@@ -36,9 +36,17 @@ from ml.pipelines import preprocessor
 
 # How strongly a feature's value and its SHAP contribution must move together before the
 # platform is allowed to show a sentence about the application rather than a neutral one.
-# 0.7 is a deliberately plain bar: a feature the model treats monotonically scores above 0.95,
-# and anything genuinely U-shaped scores near zero.
-DIRECTION_THRESHOLD = 0.7
+#
+# This started at 0.7 and was lowered to 0.45 after the first full run, which showed the bar
+# was too strict for a boosted tree: `term_months` (0.49), `open_acc` (0.55),
+# `emp_length_years` (-0.57), `pub_rec` (0.63) and `delinq_2yrs` (0.68) all pointed the way
+# economics expects and were still refused direction wording, leaving eight of ten features
+# showing a generic sentence. A rank correlation is pulled down by two things that are normal
+# here and are not disagreement: the interactions a tree is for, and ties in counts that are
+# zero for most borrowers. 0.45 keeps every feature whose direction is both measurable and
+# economically right, and still excludes `repayment_burden` (-0.20), which fails on the sign
+# as well. It changes only the wording shown with a score, never a score or a grade.
+DIRECTION_THRESHOLD = 0.45
 
 # Enough rows for a stable global picture without waiting on SHAP for an hour. Tree SHAP is
 # cheap for boosted trees and expensive for a 300-tree forest, so the forest gets fewer.

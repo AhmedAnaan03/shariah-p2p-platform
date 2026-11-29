@@ -86,6 +86,29 @@ def test_the_measured_direction_matches_the_data_the_model_was_given(shap_values
     assert summary.loc["purpose_group", "measured direction"] == "no order (category)"
 
 
+def test_a_feature_that_disagrees_with_economics_never_gets_direction_wording(shap_values, trained_model):
+    """TC-23-22: the guard that keeps a feature like repayment_burden - whose contribution
+    runs opposite to what credit economics says - from telling a borrower something the
+    model did not conclude, however strong the correlation is."""
+    _, split = trained_model
+    rows = split.X_holdout.head(400)
+
+    # dti normally points the way economics expects; flipping its contributions makes it a
+    # strong but economically backwards feature.
+    flipped = explain.ShapValues(
+        encoded=shap_values.encoded, values=shap_values.values, base_value=shap_values.base_value,
+        grouped=shap_values.grouped.assign(dti=-shap_values.grouped["dti"]),
+        features=shap_values.features,
+    )
+    summary = explain.direction_consistency(flipped, rows).set_index("feature")
+
+    assert summary.loc["dti", "measured direction"] == "higher lowers risk"
+    assert summary.loc["dti", "expected direction"] == "higher raises risk"
+    assert summary.loc["dti", "agrees with economics"] is False or not summary.loc["dti", "agrees with economics"]
+    assert summary.loc["dti", "wording"] == "neutral"
+    assert abs(summary.loc["dti", "value vs shap (spearman)"]) > explain.DIRECTION_THRESHOLD
+
+
 def test_a_category_is_never_given_a_high_or_low_direction(shap_values, trained_model):
     """TC-23-15: the two categorical features always fall back to their neutral wording."""
     _, split = trained_model
