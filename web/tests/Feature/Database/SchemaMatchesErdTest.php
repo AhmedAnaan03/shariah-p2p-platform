@@ -77,6 +77,12 @@ class SchemaMatchesErdTest extends TestCase
             'open_credit_lines' => false, 'late_payments_2y' => false, 'public_records' => false,
             'created_at' => true, 'updated_at' => true,
         ],
+        'campaign_business_details' => [
+            'id' => false, 'campaign_id' => false, 'monthly_profit' => false,
+            'revenue_latest_year' => false, 'revenue_previous_year' => false,
+            'monthly_business_commitments' => false, 'years_trading' => false, 'sector' => false,
+            'created_at' => true, 'updated_at' => true,
+        ],
         'pledges' => [
             'id' => false, 'campaign_id' => false, 'investor_id' => false, 'amount' => false,
             'status' => false, 'created_at' => true, 'updated_at' => true,
@@ -119,8 +125,8 @@ class SchemaMatchesErdTest extends TestCase
         ],
         'risk_scores' => [
             'id' => false, 'campaign_id' => false, 'status' => false, 'input_features' => false,
-            'probability_of_default' => true, 'grade' => true, 'top_factors' => true,
-            'model_version' => true, 'attempts' => false, 'error_message' => true,
+            'probability_of_default' => true, 'grade' => true, 'flagged' => true, 'top_factors' => true,
+            'out_of_range' => true, 'model_version' => true, 'attempts' => false, 'error_message' => true,
             'scored_at' => true, 'created_at' => true, 'updated_at' => true,
         ],
         'notifications' => [
@@ -185,6 +191,7 @@ class SchemaMatchesErdTest extends TestCase
             'business_reports.repayment_schedule_id' => 'repayment_schedules.id',
             'business_reports.reviewed_by' => 'users.id',
             'business_reports.submitted_by' => 'users.id',
+            'campaign_business_details.campaign_id' => 'campaigns.id',
             'campaign_financials.campaign_id' => 'campaigns.id',
             'campaigns.borrower_id' => 'users.id',
             'investor_payouts.business_report_id' => 'business_reports.id',
@@ -237,6 +244,7 @@ class SchemaMatchesErdTest extends TestCase
             'business_reports_profit_check',
             'business_reports_reason_check',
             'business_reports_review_check',
+            'campaign_business_details_amounts_check',
             'campaign_financials_employment_years_check',
             'campaign_financials_monthly_debt_check',
             'campaign_financials_monthly_income_check',
