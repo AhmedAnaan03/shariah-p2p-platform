@@ -22,7 +22,7 @@ def read(tmp_path):
 
 
 def test_the_page_can_read_the_file_before_anything_has_finished(tmp_path):
-    """TC-21-48: blank case - the page opened before the first fit still renders."""
+    """TC-21-60: blank case - the page opened before the first fit still renders."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "xgboost", "deployable", "class_weight", 5))
 
@@ -35,7 +35,7 @@ def test_the_page_can_read_the_file_before_anything_has_finished(tmp_path):
 
 
 def test_every_finished_fit_updates_the_file(tmp_path):
-    """TC-21-49: the file is rewritten after each fit, which is what the page polls."""
+    """TC-21-61: the file is rewritten after each fit, which is what the page polls."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "xgboost", "deployable", "class_weight", 4))
     progress.start_stage("imbalance")
@@ -52,7 +52,7 @@ def test_every_finished_fit_updates_the_file(tmp_path):
 
 
 def test_the_estimate_uses_how_long_that_kind_of_fit_really_takes(tmp_path):
-    """TC-21-50: a SMOTE fit takes far longer than a plain one, so counting fits equally
+    """TC-21-62: a SMOTE fit takes far longer than a plain one, so counting fits equally
     would make the estimate useless."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "xgboost", "deployable", "class_weight", 1))
@@ -68,7 +68,7 @@ def test_the_estimate_uses_how_long_that_kind_of_fit_really_takes(tmp_path):
 
 
 def test_a_finished_combination_joins_the_table_on_the_page(tmp_path):
-    """TC-21-51: the page's table is the record of what has been settled so far."""
+    """TC-21-63: the page's table is the record of what has been settled so far."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "random_forest", "full", "smote", 5))
     progress.start_stage("imbalance")
@@ -83,7 +83,7 @@ def test_a_finished_combination_joins_the_table_on_the_page(tmp_path):
 
 
 def test_resumed_work_moves_the_estimate_past_it(tmp_path):
-    """TC-21-52: fits that a resumed run skips must not be counted as still to do."""
+    """TC-21-64: fits that a resumed run skips must not be counted as still to do."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "xgboost", "deployable", "class_weight", 10))
 
@@ -94,7 +94,7 @@ def test_resumed_work_moves_the_estimate_past_it(tmp_path):
 
 
 def test_skipping_can_never_run_past_the_end(tmp_path):
-    """TC-21-53: invalid case - more checkpoints than planned fits does not break the page."""
+    """TC-21-65: invalid case - more checkpoints than planned fits does not break the page."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "xgboost", "deployable", "class_weight", 3))
 
@@ -105,7 +105,7 @@ def test_skipping_can_never_run_past_the_end(tmp_path):
 
 
 def test_a_finished_run_says_so_and_stops_estimating(tmp_path):
-    """TC-21-54: the page shows "finished" rather than a time remaining."""
+    """TC-21-66: the page shows "finished" rather than a time remaining."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("tuning", "xgboost", "full", "class_weight", 2))
     progress.finish("done in 3 h")
@@ -117,7 +117,7 @@ def test_a_finished_run_says_so_and_stops_estimating(tmp_path):
 
 
 def test_the_file_is_never_left_half_written(tmp_path):
-    """TC-21-55: the page polls while the run writes, so the file is swapped in atomically."""
+    """TC-21-67: the page polls while the run writes, so the file is swapped in atomically."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("tuning", "xgboost", "full", "smote", 2))
 
@@ -129,7 +129,7 @@ def test_the_file_is_never_left_half_written(tmp_path):
 
 
 def test_the_run_survives_the_progress_file_being_held_open(tmp_path):
-    """TC-21-58: Windows refuses to replace a file another process has open, and the progress
+    """TC-21-69: Windows refuses to replace a file another process has open, and the progress
     page served by `python -m http.server` opens this one every ten seconds. Watching a run
     must not be able to kill it."""
     progress = tracker(tmp_path)
@@ -143,7 +143,7 @@ def test_the_run_survives_the_progress_file_being_held_open(tmp_path):
 
 
 def test_progress_never_raises_even_when_it_cannot_be_written(tmp_path, monkeypatch):
-    """TC-21-59: hours of training are not worth losing to a full disk or a locked file."""
+    """TC-21-70: hours of training are not worth losing to a full disk or a locked file."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("tuning", "xgboost", "full", "class_weight", 1))
 
@@ -157,7 +157,7 @@ def test_progress_never_raises_even_when_it_cannot_be_written(tmp_path, monkeypa
 
 
 def test_a_fold_auc_that_could_not_be_measured_is_stored_as_null(tmp_path):
-    """TC-21-56: a fold with one class gives NaN, which is not valid JSON."""
+    """TC-21-68: a fold with one class gives NaN, which is not valid JSON."""
     progress = tracker(tmp_path)
     progress.plan(progress_module.units("imbalance", "xgboost", "full", "smote", 1))
 

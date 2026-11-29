@@ -475,7 +475,10 @@ def example_explanations(*, model, X_holdout, y_holdout, proba, grades, limit=3,
             picked.extend(rng.choice(positions, min(EXAMPLES_PER_GRADE, len(positions)), replace=False))
     if not picked:
         return [], []
-    rows = X_holdout.iloc[picked]
+    # Only the columns this model actually uses. The holdout frame carries every candidate
+    # feature, and printing the bureau-only ones next to a score would suggest the model saw
+    # a FICO score it was never given.
+    rows = X_holdout.iloc[picked][list(model.features)]
     scored = model_store.score(model, rows, limit=limit)
     for entry, position in zip(scored, picked):
         entry["actual outcome"] = "defaulted" if y_holdout[position] else "repaid"
@@ -509,6 +512,18 @@ def timed(timings, stage):
         yield
     finally:
         timings[stage] = timings.get(stage, 0.0) + time.perf_counter() - started
+
+
+def announce(stage, detail):
+    """Say which stage is starting.
+
+    Stages 1 and 2 take hours and have a progress bar each. The three after them take
+    seconds to a couple of minutes and log a single fit between them, so without a line of
+    their own the run looks like it jumps from the last fold straight to "finished" - which
+    is exactly how it looked on the first full run. `flush` because the output is often
+    being watched, or redirected to a file, while the run is still going.
+    """
+    print(f"-> {STAGES.get(stage, stage)}: {detail}", flush=True)
 
 
 # ---------------------------------------------------------------------------------------
@@ -619,6 +634,11 @@ def main(argv=None):
     # --- PB-22 ------------------------------------------------------------------------
     progress.start_stage("holdout", "refitting on the development set and scoring the holdout once")
     progress.plan(progress_module.units("holdout", chosen["model"], chosen["feature set"], chosen["balance"], 1))
+    announce(
+        "holdout",
+        f"refitting {pipelines.MODEL_LABELS[chosen['model']]} on {len(split.X_dev):,} development loans, "
+        f"then scoring the {len(split.X_holdout):,} held back - once",
+    )
     bar = progress.bar("holdout", 1)
     with timed(timings, "holdout"):
         final = stage_holdout(
@@ -627,13 +647,20 @@ def main(argv=None):
         )
     bar.close()
     print(
-        f"Holdout: AUC {final['metrics']['auc']:.4f}, F1 {final['metrics']['f1']:.4f} at threshold "
-        f"{final['threshold']:.4f}; grade cut-offs {', '.join(f'{c:.3f}' for c in final['cutoffs'])}."
+        f"   done in {reporting.human_duration(timings['holdout'])} - holdout AUC "
+        f"{final['metrics']['auc']:.4f}, F1 {final['metrics']['f1']:.4f} at threshold "
+        f"{final['threshold']:.4f}; grade cut-offs {', '.join(f'{c:.3f}' for c in final['cutoffs'])}.",
+        flush=True,
     )
 
     # --- PB-23 ------------------------------------------------------------------------
     progress.start_stage("shap", "working out what the model leans on")
     features = d.FEATURE_SETS[chosen["feature set"]]
+    announce(
+        "shap",
+        f"explaining up to {explain.GLOBAL_SAMPLE.get(chosen['model'], 20_000):,} holdout loans "
+        f"and checking each feature's direction",
+    )
     with timed(timings, "shap"):
         shap_values, shap_summary, wording = stage_shap(
             pipeline=final["pipeline"], X_holdout=split.X_holdout, features=features,
@@ -641,8 +668,12 @@ def main(argv=None):
         )
     disagreements = shap_summary[~shap_summary["agrees with economics"]]
     print(
-        f"SHAP: {len(shap_summary) - len(disagreements)} of {len(shap_summary)} features point the way "
-        f"economics expects."
+        f"   done in {reporting.human_duration(timings['shap'])} - "
+        f"{len(shap_summary) - len(disagreements)} of {len(shap_summary)} features point the way "
+        f"economics expects"
+        + (f" (not {', '.join(disagreements['feature'])})" if len(disagreements) else "")
+        + f"; {sum(wording.values())} get direction-specific wording.",
+        flush=True,
     )
 
     # --- save the model ---------------------------------------------------------------
@@ -694,6 +725,7 @@ def main(argv=None):
 
     # --- results folder ---------------------------------------------------------------
     progress.start_stage("report", "writing tables, figures and the run log")
+    announce("report", f"writing the tables and {0 if args.no_figures else 9} figures to {out}")
     model = model_store.load(args.version, args.model_dir)
     outputs = []
     with timed(timings, "report"):
@@ -701,18 +733,42 @@ def main(argv=None):
             out=out, figures=figures, args=args, facts=facts, imbalance_table=imbalance_table,
             comparison=comparison, business=business, gaps=gaps, chosen=chosen, tuned=tuned,
             final=final, shap_values=shap_values, shap_summary=shap_summary, split=split,
-            model=model, started=started_wall, timings=timings,
+            model=model, started=started_wall,
         )
+    print(f"   done in {reporting.human_duration(timings['report'])} - {len(outputs)} files.", flush=True)
+
+    # The run log is written last, outside the stage it reports on, so that its own timing
+    # table can include the report stage. (Inside it, the report stage had not finished and
+    # was missing from the table.)
+    log = reporting.run_log(
+        out / "run-log.md",
+        mode=args.mode,
+        command=f"python -m ml.train {'--full' if args.full else f'--sample {args.fraction:g}'}"
+        + (" --resume" if args.resume else ""),
+        started=started_wall, finished=datetime.now(), stage_seconds=timings,
+        data=facts, machine=model_store.machine(), libraries=model_store.library_versions(),
+        settings={
+            "seed": args.seed, "folds": args.folds, "holdout fraction": args.holdout_fraction,
+            "search size scale": args.scale, "model version": args.version,
+            "model directory": str(args.model_dir), "figures": not args.no_figures,
+            "resumed from checkpoints": args.resume,
+        },
+        outputs=sorted({p.name for p in outputs} | {"run-log.md"}),
+    )
     progress.finish(f"done in {reporting.human_duration(sum(timings.values()))}")
-    print(f"Wrote {len(outputs)} files to {out}. Total {reporting.human_duration(sum(timings.values()))}.")
+    print(
+        f"Wrote {len(outputs) + 1} files to {out}, log in {log.name}. "
+        f"Total {reporting.human_duration(sum(timings.values()))}.",
+        flush=True,
+    )
     return 0
 
 
 def write_results(
     *, out, figures, args, facts, imbalance_table, comparison, business, gaps, chosen, tuned,
-    final, shap_values, shap_summary, split, model, started, timings,
+    final, shap_values, shap_summary, split, model, started,
 ):
-    """Every table, document and figure the report needs, plus the run log."""
+    """Every table, document and figure the report needs. main() adds the run log."""
     written = []
     percent_share = ["share of loans", "observed default rate"]
 
@@ -887,22 +943,8 @@ def write_results(
             split=split, scored=scored,
         )
 
-    finished = datetime.now()
-    written.append(
-        reporting.run_log(
-            out / "run-log.md",
-            mode=args.mode,
-            command=f"python -m ml.train {'--full' if args.full else f'--sample {args.fraction:g}'}",
-            started=started, finished=finished, stage_seconds=timings,
-            data=facts, machine=model_store.machine(), libraries=model_store.library_versions(),
-            settings={
-                "seed": args.seed, "folds": args.folds, "holdout fraction": args.holdout_fraction,
-                "search size scale": args.scale, "model version": args.version,
-                "model directory": str(args.model_dir), "figures": not args.no_figures,
-            },
-            outputs=sorted(p.name if isinstance(p, Path) else str(p) for p in written),
-        )
-    )
+    # The run log is not written here: main() writes it once this function has returned, so
+    # that the report stage it is timing has actually finished by then.
     return [Path(p) for p in written]
 
 
