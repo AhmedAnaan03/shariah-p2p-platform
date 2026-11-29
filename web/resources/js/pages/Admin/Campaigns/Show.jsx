@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
@@ -10,6 +10,7 @@ import DocumentList from '../../../components/DocumentList';
 import EmptyState from '../../../components/EmptyState';
 import Money from '../../../components/Money';
 import RadioCards from '../../../components/RadioCards';
+import RiskAssessment from '../../../components/RiskAssessment';
 import StatusBadge from '../../../components/StatusBadge';
 import Textarea from '../../../components/Textarea';
 import TextLink from '../../../components/TextLink';
@@ -32,9 +33,17 @@ const BUTTONS = {
  * Review one campaign (PB-15). The borrower's self-declared credit history is shown next to
  * the MMA credit report they attached (PB-14), so the two can be compared before deciding.
  * Every decision is confirmed first; rejecting and suspending need a reason.
+ *
+ * PB-26 / PB-61: the model's grade with its factors, model version, review threshold and any
+ * out-of-range flags, stated as advisory, and for an SME the business health check and the
+ * figures behind it. Approval waits until the latest score is in (PB-25).
  */
-export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, decisions, fundingDays, deadlineIfApproved, decideUrl, back }) {
+export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back }) {
     const { url } = usePage();
+    const [retrying, setRetrying] = useState(false);
+    const retry = rescoreUrl
+        ? () => router.post(rescoreUrl, {}, { preserveScroll: true, onStart: () => setRetrying(true), onFinish: () => setRetrying(false) })
+        : undefined;
     // After the decision the server goes back to where the review was opened from (PB-54).
     const form = useForm({ decision: '', reason: '', return_to: back.fromLink ? back.url : '' });
     const [confirming, setConfirming] = useState(false);
@@ -82,6 +91,33 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                 )}
             </Card>
 
+            <Card title="Risk assessment" description={risk.description}>
+                <div className="space-y-5">
+                    <RiskAssessment risk={risk} health={health} onRetry={retry} retrying={retrying} />
+                    {/* A request never scored (made before PB-25) can be started from here too. */}
+                    {rescoreUrl && risk.state === 'pending' && (
+                        <Button variant="secondary" size="sm" iconLeft="arrows-clockwise" onClick={retry} loading={retrying}>
+                            Score again
+                        </Button>
+                    )}
+                </div>
+            </Card>
+
+            {business && (
+                <Card title="Business figures" description="What the business declared on this request. Years trading and sector were copied from its verified profile when it was submitted.">
+                    <div className="grid gap-6 @bp-md/shell:grid-cols-2">
+                        <DescriptionList columns={1} items={business.map((row) => [row.label, row.value, row.mono])} />
+                        {bankStatement ? (
+                            <DocumentList documents={[bankStatement]} />
+                        ) : (
+                            <EmptyState kind="documents" title="No bank statements attached" compact>
+                                The business didn’t attach its last 6 months of bank statements, so the documents check is flagged.
+                            </EmptyState>
+                        )}
+                    </div>
+                </Card>
+            )}
+
             <Card title="Credit history: check the answers against the report" description="The borrower’s own answers. Compare each one with the MMA Credit Information System report.">
                 <div className="grid gap-6 @bp-md/shell:grid-cols-2">
                     <DescriptionList columns={1} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
@@ -107,7 +143,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                                 ...campaign.terms.map((term) => [term.label, term.value, term.mono]),
                             ]}
                         />
-                        {tenureOutsideTrainingRange && (
+                        {tenureOutsideTrainingRange && risk.state !== 'ready' && (
                             <Alert tone="info" role="note">
                                 The risk model learned from 36 and 60 month loans only. A {campaign.tenure_months} month tenure is outside that range, so treat its risk grade with care.
                             </Alert>
@@ -157,6 +193,11 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                         {form.errors.decision && (
                             <Alert tone="danger" role="alert">
                                 {form.errors.decision}
+                            </Alert>
+                        )}
+                        {!scored && decisions.includes('approve') && !form.errors.decision && (
+                            <Alert tone="info" role="note">
+                                Approval waits until the risk score is in, so no campaign is listed without one. You can reject at any time.
                             </Alert>
                         )}
 

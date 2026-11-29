@@ -14,6 +14,7 @@ use App\Support\Money;
 use App\Support\MudarabahPresenter;
 use App\Support\RepaymentHistory;
 use App\Support\ReturnUrl;
+use App\Support\RiskPresenter;
 use App\Support\SchedulePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,25 +86,20 @@ class CampaignController extends Controller
         $access->authorize(); // 404 for a campaign that isn't open
 
         $campaign = Campaign::whereKey($campaign->id)->withFunding()
-            ->with(['borrower.borrowerProfile', 'currentRiskScore', 'financials'])
+            ->with(['borrower.borrowerProfile', 'currentRiskScore', 'businessDetails', 'bankStatement'])
             ->firstOrFail();
         $user = $request->user();
         $pledge = Gate::inspect('pledge', $campaign);
-        $score = $campaign->currentRiskScore;
         $myPledges = $campaign->pledges()->where('investor_id', $user->id)->orderBy('id')->get();
 
         return Inertia::render('Investor/Campaigns/Show', [
             'campaign' => CampaignPresenter::forInvestor($campaign),
-            // The borrower's own credit history answers, from the request's snapshot (PB-14),
-            // and how they have repaid earlier campaigns here.
-            'creditHistory' => $campaign->financials ? CampaignPresenter::creditHistory($campaign->financials) : null,
+            // How the borrower has repaid earlier campaigns here (PB-17). Their own credit history
+            // answers are no longer shown: investors see the grade instead (data minimisation,
+            // docs/decisions.md 29 Nov 2026).
             'repaymentHistory' => RepaymentHistory::for($campaign->borrower, $campaign),
-            // Reserved for the AI-assisted grade and its explanation (PB-25, PB-26).
-            'risk' => $score ? [
-                'grade' => $score->grade,
-                'probability' => round((float) $score->probability_of_default * 100, 1),
-                'model' => $score->model_version,
-            ] : null,
+            // PB-26, PB-61: the grade with general factor groups, and the business health check.
+            ...RiskPresenter::forInvestor($campaign),
             'pledge' => ['allowed' => $pledge->allowed(), 'reason' => $pledge->message()],
             // PB-19: what the pledge form needs. Money as "12500.00" strings, exact.
             'pledging' => [

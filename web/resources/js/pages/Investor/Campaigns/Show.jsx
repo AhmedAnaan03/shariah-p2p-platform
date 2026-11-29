@@ -12,7 +12,7 @@ import EmptyState from '../../../components/EmptyState';
 import FundingRing from '../../../components/FundingRing';
 import Money from '../../../components/Money';
 import MoneyInput from '../../../components/MoneyInput';
-import RiskGradeCard from '../../../components/RiskGradeCard';
+import RiskAssessment from '../../../components/RiskAssessment';
 import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
 import Term from '../../../components/Term';
@@ -29,9 +29,11 @@ import { pledgeConsequence, pledgeLabel, pledgeProblem, toCents } from '../../..
  * A campaign's page for investors (PB-17): every disclosure an investor needs before pledging.
  * The purpose and business background, the borrower as investors may see them (never an
  * individual borrower's name), amount, tenure, contract and its terms, the projected return,
- * the borrower's credit history answers and repayment history on the platform, and funding.
+ * the borrower's repayment history on the platform, and funding.
  *
- * The risk grade area is reserved and labelled until the campaign is scored (PB-25, PB-26).
+ * PB-26 / PB-61: the risk grade with the general groups of factors behind it, and for an SME the
+ * business health check. Never the borrower's own credit history answers or figures: those are
+ * for the administrator (data minimisation, reversing PB-17's choice to show them).
  * A Shariah-only investor can't reach a conventional campaign's page: the server sends them
  * back to the marketplace (PB-31). The exception is a campaign they pledged to before turning
  * Shariah-only on: it is their own investment, so it stays open to them with a note, shown in
@@ -43,7 +45,7 @@ import { pledgeConsequence, pledgeLabel, pledgeProblem, toCents } from '../../..
  * Once it is paid out (PB-34, PB-28), the schedule comes first, with the investor's share of every
  * row. A Mudarabah's schedule is planned capital returns, not a debt (labels from the server).
  */
-export default function CampaignShow({ campaign, creditHistory, repaymentHistory, risk, pledge, pledging, standing, schedule, mudarabah, myPledges, shariahOnlyNote, back }) {
+export default function CampaignShow({ campaign, repaymentHistory, risk, health, pledge, pledging, standing, schedule, mudarabah, myPledges, shariahOnlyNote, back }) {
     useModePreview(shariahOnlyNote ? 'conventional' : null);
     const shariah = isShariahContract(campaign.contract_type);
     const days = daysLeft(campaign.funding_deadline);
@@ -127,19 +129,8 @@ export default function CampaignShow({ campaign, creditHistory, repaymentHistory
                         </Card>
                     )}
 
-                    {/* Reserved for the AI-assisted risk grade (PB-25) and its explanation (PB-26). */}
-                    <Card title="Risk grade" description="An AI-assisted estimate of the chance the borrower misses repayments.">
-                        <RiskGradeCard
-                            grade={risk?.grade}
-                            probability={risk?.probability}
-                            model={risk?.model}
-                            title={TEXT.riskReservedTitle}
-                            sentence={risk ? undefined : TEXT.riskReserved}
-                        >
-                            <EmptyState kind="search" title={TEXT.riskExplanationTitle} compact>
-                                {TEXT.riskExplanationReserved}
-                            </EmptyState>
-                        </RiskGradeCard>
+                    <Card title={TEXT.riskTitle} description={TEXT.riskNote}>
+                        <RiskAssessment risk={risk} health={health} />
                     </Card>
                 </div>
 
@@ -214,12 +205,6 @@ export default function CampaignShow({ campaign, creditHistory, repaymentHistory
                             />
                         )}
                     </Card>
-
-                    {creditHistory && (
-                        <Card title={TEXT.creditTitle} description={TEXT.creditNote}>
-                            <DescriptionList columns={1} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
-                        </Card>
-                    )}
                 </div>
             </div>
         </>

@@ -13,8 +13,12 @@ import Spinner from './Spinner';
  *   saying why there is no grade yet. PB-17 reserves it; PB-25 and PB-26 fill it.
  *
  * `children` go under it: the explanation (RiskExplanation, PB-26) or its placeholder.
+ *
+ * PB-26: `heading` replaces "Grade B: Low risk" (e.g. "Owner risk (model): B"), with `meaning`
+ * then shown under it ("Low owner risk" for a Mudarabah); `probabilityLabel` replaces
+ * "Estimated chance of missed repayments" where a request has no repayments to miss.
  */
-export default function RiskGradeCard({ grade, probability, sentence, model, state, title = 'Not yet scored', children }) {
+export default function RiskGradeCard({ grade, probability, sentence, model, state, title = 'Not yet scored', heading, meaning, probabilityLabel = 'Estimated chance of missed repayments', children }) {
     const shown = state ?? (grade ? 'ready' : 'pending');
 
     return (
@@ -33,11 +37,12 @@ export default function RiskGradeCard({ grade, probability, sentence, model, sta
                 )}
                 <div className="min-w-0">
                     <p className="text-h4 text-text">
-                        {shown === 'ready' ? `Grade ${grade}: ${GRADE_MEANINGS[grade]}` : shown === 'scoring' ? 'Scoring…' : title}
+                        {shown === 'ready' ? (heading ?? `Grade ${grade}: ${meaning ?? GRADE_MEANINGS[grade]}`) : shown === 'scoring' ? 'Scoring…' : title}
                     </p>
+                    {shown === 'ready' && heading && <p className="mt-1 text-body text-text-secondary">{meaning ?? GRADE_MEANINGS[grade]}</p>}
                     {shown === 'ready' && probability !== undefined && probability !== null && (
                         <p className="mt-1 text-body text-text-secondary">
-                            Estimated chance of missed repayments: <span className="font-mono">{formatPercent(probability)}</span>
+                            {probabilityLabel}: <span className="font-mono">{formatPercent(probability)}</span>
                         </p>
                     )}
                     {sentence && <p className="mt-1 max-w-prose text-body text-text-muted">{sentence}</p>}

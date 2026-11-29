@@ -4,9 +4,11 @@
  * To use a new icon, import it and add it below.
  */
 import {
+    ArrowDownIcon,
     ArrowLeftIcon,
     ArrowRightIcon,
     ArrowsClockwiseIcon,
+    ArrowUpIcon,
     BankIcon,
     BellIcon,
     BriefcaseIcon,
@@ -73,9 +75,11 @@ import {
 } from '@phosphor-icons/react';
 
 export const ICONS = {
+    'arrow-down': ArrowDownIcon,
     'arrow-left': ArrowLeftIcon,
     'arrow-right': ArrowRightIcon,
     'arrows-clockwise': ArrowsClockwiseIcon,
+    'arrow-up': ArrowUpIcon,
     bank: BankIcon,
     bell: BellIcon,
     briefcase: BriefcaseIcon,

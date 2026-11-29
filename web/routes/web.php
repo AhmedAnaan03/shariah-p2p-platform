@@ -165,6 +165,8 @@ Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin')->name('admin.'
     Route::get('/campaigns', [AdminCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}', [AdminCampaignController::class, 'show'])->name('campaigns.show');
     Route::post('/campaigns/{campaign}/decision', [AdminCampaignController::class, 'decide'])->name('campaigns.decide');
+    // PB-25: start a failed or missing risk score again.
+    Route::post('/campaigns/{campaign}/rescore', [AdminCampaignController::class, 'rescore'])->name('campaigns.rescore');
 
     // PB-29: Mudarabah business reports, approved (with the loss's cause) or rejected.
     Route::get('/reports', [AdminBusinessReportController::class, 'index'])->name('reports.index');

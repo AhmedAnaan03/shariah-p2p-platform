@@ -15,6 +15,7 @@ import FundingRing from '../../../components/FundingRing';
 import Money from '../../../components/Money';
 import RepaymentScheduleChart from '../../../components/RepaymentScheduleChart';
 import RepaymentTimeline from '../../../components/RepaymentTimeline';
+import RiskAssessment from '../../../components/RiskAssessment';
 import StatusBadge from '../../../components/StatusBadge';
 import TextLink from '../../../components/TextLink';
 import { investorsText } from '../../../lib/campaigns';
@@ -34,8 +35,12 @@ import { toCents } from '../../../lib/wallet';
  * PB-35: a conventional or Murabahah borrower pays the next instalment, or pays off early, from
  * here, each confirmed in a dialog that shows the amount and how it is worked out. PB-29: a
  * Mudarabah business sees its capital account and reports each period instead.
+ *
+ * PB-26 / PB-61: their own risk grade with its reasons in plain sentences (housing and
+ * repayment burden only ever described, never counted for or against them), and for an SME
+ * the business health check with the figures it was worked out from.
  */
-export default function CampaignShow({ campaign, funding, schedule, repayment, mudarabah, finances, creditHistory, creditReport, back }) {
+export default function CampaignShow({ campaign, funding, schedule, repayment, mudarabah, finances, creditHistory, creditReport, risk, health, business, bankStatement, back }) {
     return (
         <>
             <TextLink href={back.url} icon="arrow-left">
@@ -78,6 +83,10 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                 </Card>
             )}
 
+            <Card title="Risk assessment" description={risk.description}>
+                <RiskAssessment risk={risk} health={health} />
+            </Card>
+
             <div className="grid gap-6 @bp-lg/shell:grid-cols-2">
                 <Card title="Request">
                     <DescriptionList
@@ -112,6 +121,18 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                 <Card title="MMA credit report">
                     <DocumentList documents={creditReport ? [creditReport] : []} emptyTitle="No credit report attached" emptyMessage="You chose not to attach one to this request." />
                 </Card>
+
+                {business && (
+                    <Card title="Your business figures" description="Years trading and sector were copied from your profile when you submitted.">
+                        <DescriptionList columns={1} items={business.map((row) => [row.label, row.value, row.mono])} />
+                    </Card>
+                )}
+
+                {business && (
+                    <Card title="Bank statements">
+                        <DocumentList documents={bankStatement ? [bankStatement] : []} emptyTitle="No bank statements attached" emptyMessage="You didn’t attach your last 6 months of bank statements to this request." />
+                    </Card>
+                )}
             </div>
         </>
     );

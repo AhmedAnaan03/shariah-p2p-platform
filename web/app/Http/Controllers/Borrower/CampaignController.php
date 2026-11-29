@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Borrower;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Campaign\StoreCampaignRequest;
 use App\Http\Requests\Kyc\StoreKycDocumentRequest;
+use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Services\CampaignSubmissionService;
@@ -16,9 +17,11 @@ use App\Support\Money;
 use App\Support\MudarabahPresenter;
 use App\Support\RepaymentPresenter;
 use App\Support\ReturnUrl;
+use App\Support\RiskPresenter;
 use App\Support\SchedulePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -89,6 +92,11 @@ class CampaignController extends Controller
             'canSubmit' => $permission->allowed(),
             'blockedReason' => $permission->message(),
             'isSme' => $profile?->isSme() ?? false,
+            // PB-61: copied onto an SME request at submission; shown so the borrower knows.
+            'businessProfile' => $profile?->isSme() ? [
+                'years_trading' => $profile->years_operating,
+                'sector' => BorrowerProfile::SECTORS[$profile->sector] ?? $profile->sector,
+            ] : null,
             // PB-58: the verified financial profile, shown read-only; it is copied into the
             // request when it is submitted. Changing it is done in the profile.
             'finances' => $profile?->hasFinancialProfile() ? CampaignPresenter::finances($profile) : null,
@@ -112,7 +120,12 @@ class CampaignController extends Controller
 
     public function store(StoreCampaignRequest $request, CampaignSubmissionService $submissions): RedirectResponse
     {
-        $campaign = $submissions->submit($request->user(), $request->validated(), $request->file('credit_report'));
+        $campaign = $submissions->submit(
+            $request->user(),
+            Arr::except($request->validated(), ['credit_report', 'bank_statement']),
+            $request->file('credit_report'),
+            $request->file('bank_statement'),
+        );
 
         return to_route('borrower.campaigns.show', $campaign)
             ->with('status', 'Your request has been submitted. An administrator will review it before it is shown to investors.');
@@ -123,7 +136,9 @@ class CampaignController extends Controller
         // Someone else's request answers 404 (CampaignPolicy::view).
         Gate::authorize('view', $campaign);
 
-        $campaign = Campaign::whereKey($campaign->id)->withFunding()->with(['financials', 'creditReport'])->firstOrFail();
+        $campaign = Campaign::whereKey($campaign->id)->withFunding()
+            ->with(['financials', 'creditReport', 'latestRiskScore', 'businessDetails', 'bankStatement', 'borrower.borrowerProfile'])
+            ->firstOrFail();
 
         return Inertia::render('Borrower/Campaigns/Show', [
             'campaign' => CampaignPresenter::details($campaign),
@@ -142,6 +157,10 @@ class CampaignController extends Controller
             'finances' => CampaignPresenter::finances($campaign->financials),
             'creditHistory' => CampaignPresenter::creditHistory($campaign->financials),
             'creditReport' => $campaign->creditReport?->toListItem(),
+            // PB-26, PB-61: their own grade and its reasons, and their business health check.
+            ...RiskPresenter::forBorrower($campaign),
+            'business' => CampaignPresenter::businessDetails($campaign),
+            'bankStatement' => $campaign->bankStatement?->toListItem(),
             // PB-54: back to the (filtered) list the borrower came from.
             'back' => ReturnUrl::back($request, 'borrower.campaigns.index'),
         ]);
