@@ -5,6 +5,8 @@ import os
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
+from ml.version import bundled_version
+
 SERVICE_NAME = "risk-service"
 SERVICE_VERSION = "0.1.0"
 
@@ -20,9 +22,11 @@ def create_app(test_config=None):
     app.config.from_mapping(
         SERVICE_NAME=SERVICE_NAME,
         SERVICE_VERSION=SERVICE_VERSION,
-        # No trained model exists yet. PB-22 replaces this with the version of the
-        # saved model file. An empty value counts as "no model".
-        MODEL_VERSION=os.environ.get("MODEL_VERSION") or None,
+        # The version of the model committed in this checkout (PB-22), so /health reports
+        # what would actually score an application. MODEL_VERSION in the environment wins,
+        # for pointing a running service at a different version; an empty value falls back
+        # to the bundled model, and None means no model has been trained yet.
+        MODEL_VERSION=os.environ.get("MODEL_VERSION") or bundled_version(),
     )
     if test_config is not None:
         app.config.update(test_config)

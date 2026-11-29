@@ -1,0 +1,11 @@
+# Extra libraries for training the model (PB-21 to PB-23): `python -m ml.train`.
+# Not needed by the Flask service or by CI, which install requirements-dev.txt and never
+# train. Install with:
+#   pip install -r requirements-train.txt
+-r requirements.txt
+# Charts for the results folder (risk-service/reports/figures). shap 0.54 does not depend on
+# matplotlib, so the training run has to ask for it; ml/charts.py is the only module that
+# imports it, and ml/train.py imports that module lazily.
+matplotlib==3.11.2
+# Progress bars for the training stages.
+tqdm==4.70.1
