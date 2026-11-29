@@ -27,13 +27,21 @@ def create_app(test_config=None):
         # for pointing a running service at a different version; an empty value falls back
         # to the bundled model, and None means no model has been trained yet.
         MODEL_VERSION=os.environ.get("MODEL_VERSION") or bundled_version(),
+        # Where the model folders live; tests point it at a small synthetic model.
+        MODEL_ROOT=None,
+        # The shared secret the web app sends with every /score request (PB-24). Read from
+        # the environment - `flask run` loads risk-service/.env through python-dotenv - and
+        # never written in code. Unset means /score refuses every request.
+        RISK_SERVICE_KEY=os.environ.get("RISK_SERVICE_KEY") or None,
     )
     if test_config is not None:
         app.config.update(test_config)
 
     from app.health import health_bp
+    from app.score import score_bp
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(score_bp)
 
     @app.errorhandler(HTTPException)
     def json_error(error):
