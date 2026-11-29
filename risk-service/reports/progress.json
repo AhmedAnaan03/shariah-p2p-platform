@@ -1,8 +1,8 @@
 {
   "mode": "full",
-  "started_at": 1795932769.471709,
-  "updated_at": 1795932788.454488,
-  "elapsed_seconds": 19.0,
+  "started_at": 1795934644.8663433,
+  "updated_at": 1795934662.9048884,
+  "elapsed_seconds": 18.0,
   "eta_seconds": 0.0,
   "fits_done": 676,
   "fits_planned": 676,
@@ -35,7 +35,7 @@
       "label": "Writing the results"
     }
   ],
-  "note": "done in 17 s",
+  "note": "done in 16 s",
   "current": {},
   "finished": [
     {
@@ -121,7 +121,7 @@
     }
   ],
   "mean_fit_seconds": {
-    "xgboost:class_weight": 6.3
+    "xgboost:class_weight": 6.2
   },
   "complete": true
 }

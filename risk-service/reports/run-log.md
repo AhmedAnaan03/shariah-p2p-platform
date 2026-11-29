@@ -10,15 +10,15 @@ Written by `python -m ml.train --full --resume` on 29 Nov 2026. Mode: **full**.
 
 ## Timing
 
-Started 29 Nov 2026 14:12, finished 14:13 (local time), **17 s** in total.
+Started 29 Nov 2026 14:44, finished 14:44 (local time), **16 s** in total.
 
 | stage | time | share of run |
 |---|---|---:|
-| load | 5 s | 29.41% |
+| load | 5 s | 28.04% |
 | imbalance | 0 s | 0.15% |
-| tuning | 0 s | 0.31% |
-| holdout | 7 s | 41.76% |
-| shap | 2 s | 12.07% |
+| tuning | 0 s | 0.32% |
+| holdout | 7 s | 43.31% |
+| shap | 2 s | 11.88% |
 | report | 3 s | 16.30% |
 
 ## Data

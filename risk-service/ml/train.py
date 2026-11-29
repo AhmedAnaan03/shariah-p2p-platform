@@ -952,11 +952,15 @@ def write_figures(*, figures, comparison, imbalance_table, chosen, tuned, final,
     """Draw every chart. Imported here so matplotlib is only needed by a training run."""
     from ml import charts
 
+    chosen_auc = float(chosen["cv auc"])
     written = [
-        charts.model_comparison(comparison, figures, "PB-21-model-comparison", FEATURE_SET_ORDER, pipelines.MODEL_LABELS),
+        charts.model_comparison(
+            comparison, figures, "PB-21-model-comparison", FEATURE_SET_ORDER,
+            pipelines.MODEL_LABELS, chosen_auc=chosen_auc,
+        ),
         charts.imbalance_comparison(
             imbalance_table, figures, "PB-21-imbalance", pipelines.MODEL_LABELS,
-            pipelines.MODEL_NAMES, FEATURE_SET_ORDER,
+            pipelines.MODEL_NAMES, FEATURE_SET_ORDER, chosen_auc=chosen_auc,
         ),
     ]
     best_set = chosen["feature set"]
@@ -991,16 +995,35 @@ def write_figures(*, figures, comparison, imbalance_table, chosen, tuned, final,
             "Holdout loans in ten slices by predicted probability, after the isotonic calibration.",
         )
     )
+    # The two SHAP figures show the same numbers at different grain, which is worth saying on
+    # the figures themselves: the importance chart sums a feature's encoded columns back
+    # together, the beeswarm keeps them apart, and that alone changes the order.
+    categories = ", ".join(
+        f'"{phrases.PHRASES[feature].label}" is '
+        f"{len([c for c in shap_values.encoded.columns if c.startswith(f'{feature}_')])} columns added up"
+        for feature in d.CATEGORICAL_FEATURES
+        if feature in shap_values.features
+    )
+    disagreeing = shap_summary.loc[~shap_summary["agrees with economics"], "feature"]
+    footnote = "  ".join(
+        f"{phrases.PHRASES[f].label} ({f}): {phrases.DIRECTION_CAVEATS[f]}"
+        for f in disagreeing
+        if f in phrases.DIRECTION_CAVEATS
+    )
     written.append(
         charts.shap_importance(
             shap_summary, figures, "PB-23-shap-importance",
-            "Averaged over the holdout. Colour shows which way a higher value pushes the risk.",
+            "Averaged over the holdout, with each feature's encoded columns summed back together:\n"
+            f"{categories}.",
+            footnote=footnote or None,
         )
     )
     written.append(
         charts.shap_beeswarm(
             shap_values, figures, "PB-23-shap-summary",
-            "One dot per loan per column; red is a high value for that column.",
+            "One dot per loan per column; red is a high value for that column. The order differs from\n"
+            "the importance chart because each column is shown on its own rather than summed into its feature.",
+            labels=explain.encoded_labels(shap_values.encoded.columns, shap_values.features),
         )
     )
     if scored:

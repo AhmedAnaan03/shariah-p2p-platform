@@ -37,6 +37,16 @@ from ml.dataset import CATEGORICAL_FEATURES, FULL_FEATURES
 # or shows an interest rate, and nothing is ever described as guaranteed).
 FORBIDDEN_WORDS = ("interest", "guarantee")
 
+# Where a feature's measured direction is known not to be readable as economics, the reason.
+# It goes under the global SHAP figure, so a reader who sees a feature greyed out there is
+# told why in the same place rather than having to find it in the report.
+DIRECTION_CAVEATS = {
+    "repayment_burden": (
+        "Collinear with amount against income (exact identity); direction not interpretable, "
+        "so excluded from direction wording."
+    ),
+}
+
 
 @dataclass(frozen=True)
 class Phrase:

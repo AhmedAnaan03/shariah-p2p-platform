@@ -85,6 +85,27 @@ def source_feature(column, features):
     raise KeyError(f"cannot tell which feature the column {column!r} came from")
 
 
+def encoded_labels(columns, features, phrases=None):
+    """Plain-English names for the model's own columns, for the SHAP summary plot.
+
+    `dti` -> "Existing repayments", `home_ownership_RENT` -> "Housing: RENT",
+    `missingindicator_emp_length_years` -> "Years in the job or business (not given)".
+    The same wording as the importance chart, so the two figures can be read together.
+    """
+    phrases = phrases or phrase_map(features)
+    labels = {}
+    for column in columns:
+        feature = source_feature(column, features)
+        label = phrases[feature]["label"]
+        if column == f"missingindicator_{feature}":
+            labels[column] = f"{label} (not given)"
+        elif column != feature:
+            labels[column] = f"{label}: {column[len(feature) + 1:]}"
+        else:
+            labels[column] = label
+    return labels
+
+
 def _normalise(values):
     """SHAP output -> a plain (rows, columns) array of contributions towards default.
 
