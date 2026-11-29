@@ -19,6 +19,11 @@ use Illuminate\Validation\ValidationException;
  * Built like VerificationService (PB-11): the campaign row is locked, everything the decision
  * changes (campaign, attached credit report, audit entry) is written in one transaction, and
  * the borrower is notified only after it has committed.
+ *
+ * PB-25: a request can only be approved once its latest risk score is in, so no campaign
+ * reaches the marketplace without a risk assessment. The grade itself never decides anything:
+ * a grade E request can be approved and a grade A one rejected. Rejecting needs no score, so a
+ * request can always be turned down even while the risk service is down.
  */
 class CampaignReviewService
 {
@@ -86,6 +91,10 @@ class CampaignReviewService
                 ]);
             }
 
+            if ($decision === self::APPROVE && ! self::hasScore($campaign)) {
+                throw ValidationException::withMessages(['decision' => self::NOT_SCORED]);
+            }
+
             $statusBefore = $campaign->status;
             $campaign->status = $to;
             $campaign->status_reason = $reason;
@@ -125,6 +134,17 @@ class CampaignReviewService
         $campaign->borrower->notify(new CampaignDecided($campaign, $decision, $reason));
 
         return $campaign;
+    }
+
+    public const NOT_SCORED = 'This request can’t be approved until its risk score is in. If scoring failed, choose “Score again”.';
+
+    /**
+     * Whether the request's latest scoring attempt has finished. A pending score for changed
+     * figures doesn't count, even if an older one had a grade.
+     */
+    public static function hasScore(Campaign $campaign): bool
+    {
+        return $campaign->latestRiskScore()->first()?->isScored() ?? false;
     }
 
     private static function refusal(string $decision, string $status): string
