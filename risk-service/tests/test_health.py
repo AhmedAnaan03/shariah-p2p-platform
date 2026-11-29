@@ -3,7 +3,10 @@
 import re
 from pathlib import Path
 
+import pytest
+
 from app import create_app
+from ml.version import METADATA_FILE, bundled_version, version_dir
 
 REQUIREMENTS = Path(__file__).resolve().parent.parent / "requirements.txt"
 
@@ -23,20 +26,31 @@ def test_health_reports_service_name_and_version(client):
     assert body["service_version"] == "0.1.0"
 
 
-def test_model_version_is_null_when_no_model_is_configured(monkeypatch):
+def test_model_version_reports_the_model_committed_in_this_checkout(monkeypatch):
+    """PB-22: /health names the model that would actually score an application, so the web
+    app can tell which version produced a `risk_scores` row. It is null until one is trained."""
     monkeypatch.delenv("MODEL_VERSION", raising=False)
 
     body = create_app().test_client().get("/health").get_json()
 
-    assert body["model_version"] is None
+    assert body["model_version"] == bundled_version()
 
 
-def test_blank_model_version_counts_as_no_model(monkeypatch):
+def test_blank_model_version_falls_back_to_the_committed_model(monkeypatch):
     monkeypatch.setenv("MODEL_VERSION", "")
 
     body = create_app().test_client().get("/health").get_json()
 
-    assert body["model_version"] is None
+    assert body["model_version"] == bundled_version()
+
+
+def test_the_reported_version_is_one_that_can_actually_be_loaded():
+    """A version on /health that no saved model matches would make a score untraceable."""
+    version = bundled_version()
+    if version is None:
+        pytest.skip("no model is committed yet; `python -m ml.train --full` writes one (PB-22)")
+
+    assert (version_dir(version) / METADATA_FILE).exists()
 
 
 def test_model_version_is_read_from_environment(monkeypatch):
