@@ -1,0 +1,202 @@
+{
+  "version": "1.0.0",
+  "created_at": "2026-11-29T06:13:05+00:00",
+  "model": "xgboost",
+  "model_label": "XGBoost",
+  "feature_set": "self_declared",
+  "features": [
+    "term_months",
+    "purpose_group",
+    "loan_to_income",
+    "repayment_burden",
+    "dti",
+    "emp_length_years",
+    "home_ownership",
+    "open_acc",
+    "delinq_2yrs",
+    "pub_rec"
+  ],
+  "balance": "class_weight",
+  "hyperparameters": {
+    "subsample": 0.7,
+    "reg_lambda": 1.0,
+    "n_estimators": 500,
+    "min_child_weight": 50,
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "colsample_bytree": 0.85
+  },
+  "decision_threshold": 0.1587,
+  "grade_cutoffs": [
+    0.1,
+    0.135,
+    0.17,
+    0.24
+  ],
+  "grade_bands": {
+    "A": "under 10.0%",
+    "B": "10.0% to under 13.5%",
+    "C": "13.5% to under 17.0%",
+    "D": "17.0% to under 24.0%",
+    "E": "24.0% and above"
+  },
+  "grade_shares": [
+    0.2,
+    0.25,
+    0.25,
+    0.2,
+    0.1
+  ],
+  "calibration": {
+    "method": "isotonic regression on the development set's out-of-fold predictions",
+    "why": "class weighting inflates the raw scores, so they are rescaled to real default rates before being stored as probability_of_default",
+    "brier": {
+      "before calibration": 0.23646217092937052,
+      "after calibration": 0.12534680119844221,
+      "always predicting the base rate": 0.12884693304139413
+    }
+  },
+  "phrases": {
+    "term_months": {
+      "label": "Repayment period",
+      "phrase": "How long the borrower has to repay.",
+      "raises": "The repayment period is long, which leaves more time for things to go wrong.",
+      "lowers": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "higher_is_riskier": true
+    },
+    "purpose_group": {
+      "label": "Purpose of financing",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "raises": "Financing for this purpose was repaid less often in the training data.",
+      "lowers": "Financing for this purpose was repaid more often in the training data.",
+      "higher_is_riskier": null
+    },
+    "loan_to_income": {
+      "label": "Amount against yearly income",
+      "phrase": "The amount requested compared with the borrower's yearly income.",
+      "raises": "The amount requested is large next to the borrower's yearly income.",
+      "lowers": "The amount requested is small next to the borrower's yearly income.",
+      "higher_is_riskier": true
+    },
+    "repayment_burden": {
+      "label": "Repayment against monthly income",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "raises": "The monthly repayment takes a large share of the borrower's monthly income.",
+      "lowers": "The monthly repayment takes a small share of the borrower's monthly income.",
+      "higher_is_riskier": true
+    },
+    "dti": {
+      "label": "Existing repayments",
+      "phrase": "What the borrower already pays each month on other financing, as a share of income.",
+      "raises": "The borrower already spends a large share of their income on existing repayments.",
+      "lowers": "The borrower spends little of their income on existing repayments.",
+      "higher_is_riskier": true
+    },
+    "emp_length_years": {
+      "label": "Years in the job or business",
+      "phrase": "How long the borrower has been in their current job or running their business.",
+      "raises": "The borrower has been in their current job or business for a short time, or did not say how long.",
+      "lowers": "The borrower has been in their current job or business for a long time.",
+      "higher_is_riskier": false
+    },
+    "home_ownership": {
+      "label": "Housing",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "raises": "Borrowers in this housing situation repaid less often in the training data.",
+      "lowers": "Borrowers in this housing situation repaid more often in the training data.",
+      "higher_is_riskier": null
+    },
+    "open_acc": {
+      "label": "Open credit facilities",
+      "phrase": "How many loans, financing facilities and cards the borrower has open.",
+      "raises": "The borrower has many facilities open at once.",
+      "lowers": "The borrower has few facilities open at once.",
+      "higher_is_riskier": true
+    },
+    "delinq_2yrs": {
+      "label": "Late payments, past 2 years",
+      "phrase": "How many times the borrower was 30 or more days late in the past two years.",
+      "raises": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "lowers": "The borrower has no repayment 30 or more days late in the past two years.",
+      "higher_is_riskier": true
+    },
+    "pub_rec": {
+      "label": "Judgments and written-off debts",
+      "phrase": "Court judgments, bankruptcies or debts written off against the borrower.",
+      "raises": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+      "lowers": "The borrower has no court judgment, bankruptcy or written-off debt on record.",
+      "higher_is_riskier": true
+    }
+  },
+  "direction_wording": {
+    "home_ownership": false,
+    "dti": true,
+    "loan_to_income": true,
+    "term_months": true,
+    "pub_rec": true,
+    "delinq_2yrs": true,
+    "emp_length_years": true,
+    "purpose_group": false,
+    "open_acc": true,
+    "repayment_burden": false
+  },
+  "metrics": {
+    "cross_validation": {
+      "auc_mean": 0.6276799302708814,
+      "auc_sd": 0.0011644928440850122,
+      "f1": 0.3056595584706936,
+      "precision": 0.21489013326686465,
+      "recall": 0.5291882738914171
+    },
+    "holdout": {
+      "loans": 155480,
+      "defaults": 23622,
+      "auc": 0.6247863865256568,
+      "threshold": 0.1587,
+      "f1": 0.3035203749831282,
+      "precision": 0.21370194384449245,
+      "recall": 0.5235797138260944,
+      "true_negatives": 86351,
+      "false_positives": 45507,
+      "false_negatives": 11254,
+      "true_positives": 12368,
+      "auc_before_calibration": 0.6248476622363408
+    },
+    "holdout_business_purpose": {
+      "loans": 1947,
+      "defaults": 499,
+      "auc": 0.5819788748768255,
+      "threshold": 0.1587,
+      "f1": 0.4186471663619744,
+      "precision": 0.27116637063351096,
+      "recall": 0.9178356713426854,
+      "true_negatives": 217,
+      "false_positives": 1231,
+      "false_negatives": 41,
+      "true_positives": 458
+    }
+  },
+  "training": {
+    "mode": "full",
+    "dataset": "LendingClub accepted loans 2007-2018Q4 (CC0); see risk-service/DATA.md",
+    "snapshot_month": "2019-03-01",
+    "population_rows": 777399,
+    "development_rows": 621919,
+    "holdout_rows": 155480,
+    "default_rate": 0.1519322767330547,
+    "seed": 42,
+    "folds": 5,
+    "libraries": {
+      "python": "3.12.10",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "xgboost": "3.4.1",
+      "imbalanced-learn": "0.14.2",
+      "shap": "0.54.1",
+      "scipy": "1.18.1",
+      "pyarrow": "26.0.1",
+      "joblib": "1.6.0"
+    }
+  }
+}

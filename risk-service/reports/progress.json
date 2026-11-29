@@ -1,0 +1,127 @@
+{
+  "mode": "full",
+  "started_at": 1795932769.471709,
+  "updated_at": 1795932788.454488,
+  "elapsed_seconds": 19.0,
+  "eta_seconds": 0.0,
+  "fits_done": 676,
+  "fits_planned": 676,
+  "percent": 100.0,
+  "stage": "report",
+  "stage_label": "Writing the results",
+  "stages": [
+    {
+      "name": "load",
+      "label": "Loading the data"
+    },
+    {
+      "name": "imbalance",
+      "label": "Stage 1: class weights vs SMOTE"
+    },
+    {
+      "name": "tuning",
+      "label": "Stage 2: hyperparameter search"
+    },
+    {
+      "name": "holdout",
+      "label": "PB-22: holdout, grades, saving"
+    },
+    {
+      "name": "shap",
+      "label": "PB-23: SHAP explanations"
+    },
+    {
+      "name": "report",
+      "label": "Writing the results"
+    }
+  ],
+  "note": "done in 17 s",
+  "current": {},
+  "finished": [
+    {
+      "stage": "tuning",
+      "model": "logistic_regression",
+      "feature_set": "deployable",
+      "balance": "class_weight",
+      "cv_auc": 0.6189,
+      "seconds": 34.2,
+      "candidates": 7
+    },
+    {
+      "stage": "tuning",
+      "model": "random_forest",
+      "feature_set": "deployable",
+      "balance": "class_weight",
+      "cv_auc": 0.6205,
+      "seconds": 854.8,
+      "candidates": 12
+    },
+    {
+      "stage": "tuning",
+      "model": "xgboost",
+      "feature_set": "deployable",
+      "balance": "class_weight",
+      "cv_auc": 0.6215,
+      "seconds": 425.6,
+      "candidates": 20
+    },
+    {
+      "stage": "tuning",
+      "model": "logistic_regression",
+      "feature_set": "self_declared",
+      "balance": "class_weight",
+      "cv_auc": 0.6232,
+      "seconds": 43.0,
+      "candidates": 7
+    },
+    {
+      "stage": "tuning",
+      "model": "random_forest",
+      "feature_set": "self_declared",
+      "balance": "class_weight",
+      "cv_auc": 0.6257,
+      "seconds": 891.9,
+      "candidates": 12
+    },
+    {
+      "stage": "tuning",
+      "model": "xgboost",
+      "feature_set": "self_declared",
+      "balance": "class_weight",
+      "cv_auc": 0.6277,
+      "seconds": 399.0,
+      "candidates": 20
+    },
+    {
+      "stage": "tuning",
+      "model": "logistic_regression",
+      "feature_set": "full",
+      "balance": "class_weight",
+      "cv_auc": 0.6634,
+      "seconds": 53.3,
+      "candidates": 7
+    },
+    {
+      "stage": "tuning",
+      "model": "random_forest",
+      "feature_set": "full",
+      "balance": "class_weight",
+      "cv_auc": 0.6655,
+      "seconds": 1203.8,
+      "candidates": 12
+    },
+    {
+      "stage": "tuning",
+      "model": "xgboost",
+      "feature_set": "full",
+      "balance": "class_weight",
+      "cv_auc": 0.6709,
+      "seconds": 464.7,
+      "candidates": 20
+    }
+  ],
+  "mean_fit_seconds": {
+    "xgboost:class_weight": 6.3
+  },
+  "complete": true
+}

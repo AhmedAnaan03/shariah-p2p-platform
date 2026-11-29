@@ -1,0 +1,10 @@
+model,feature set,balance,candidates tried,cv auc,cv auc sd,chosen hyperparameters,search seconds
+logistic_regression,deployable,class_weight,7,0.6189223377742457,0.0015957063102952811,{'C': 3.0},34.15250139999807
+random_forest,deployable,class_weight,12,0.6204552496919464,0.0012875287525106877,"{'n_estimators': 300, 'min_samples_leaf': 50, 'max_features': 'sqrt', 'max_depth': 12}",854.757281000002
+xgboost,deployable,class_weight,20,0.6215142518097851,0.0013964000242825004,"{'subsample': 0.7, 'reg_lambda': 20.0, 'n_estimators': 300, 'min_child_weight': 20, 'max_depth': 3, 'learning_rate': 0.05, 'colsample_bytree': 0.7}",425.5666094000044
+logistic_regression,self_declared,class_weight,7,0.623246442315539,0.0016591204132523295,{'C': 0.3},43.006862700001875
+random_forest,self_declared,class_weight,12,0.6256791952397471,0.001269411653282716,"{'n_estimators': 200, 'min_samples_leaf': 100, 'max_features': 'sqrt', 'max_depth': 16}",891.9288118000004
+xgboost,self_declared,class_weight,20,0.6276799302708814,0.0011644928440850122,"{'subsample': 0.7, 'reg_lambda': 1.0, 'n_estimators': 500, 'min_child_weight': 50, 'max_depth': 3, 'learning_rate': 0.05, 'colsample_bytree': 0.85}",399.0261508999956
+logistic_regression,full,class_weight,7,0.6634362985216203,0.0017204617999538336,{'C': 3.0},53.34046839999792
+random_forest,full,class_weight,12,0.6655395145886397,0.00179035335756579,"{'n_estimators': 200, 'min_samples_leaf': 100, 'max_features': 'sqrt', 'max_depth': 16}",1203.7755086000052
+xgboost,full,class_weight,20,0.6709316203653447,0.0014725482923203122,"{'subsample': 0.85, 'reg_lambda': 20.0, 'n_estimators': 500, 'min_child_weight': 50, 'max_depth': 4, 'learning_rate': 0.05, 'colsample_bytree': 0.85}",464.6566862999989

@@ -1,0 +1,11 @@
+feature,plain label,mean abs shap,value vs shap (spearman),measured direction,expected direction,agrees with economics,wording,share of total
+home_ownership,Housing,0.18814261257648468,,no order (category),no order (category),True,neutral,0.21926990308888278
+dti,Existing repayments,0.17311929166316986,0.979153821085107,higher raises risk,higher raises risk,True,direction,0.20176104597446076
+loan_to_income,Amount against yearly income,0.14595933258533478,0.9683361406348209,higher raises risk,higher raises risk,True,direction,0.17010760227374722
+term_months,Repayment period,0.11522010713815689,0.487492069543074,higher raises risk,higher raises risk,True,direction,0.13428271979482467
+pub_rec,Judgments and written-off debts,0.07395458221435547,0.6309001623528258,higher raises risk,higher raises risk,True,direction,0.08619001220963869
+delinq_2yrs,"Late payments, past 2 years",0.05546524375677109,0.6837550883964113,higher raises risk,higher raises risk,True,direction,0.06464170161559948
+emp_length_years,Years in the job or business,0.050828516483306885,-0.5656690538675497,higher lowers risk,higher lowers risk,True,direction,0.05923785011179003
+purpose_group,Purpose of financing,0.018751434981822968,,no order (category),no order (category),True,neutral,0.021853769727845838
+open_acc,Open credit facilities,0.01844414509832859,0.5473990920405546,higher raises risk,higher raises risk,True,direction,0.021495640210819945
+repayment_burden,Repayment against monthly income,0.018155941739678383,-0.20294024773000924,higher lowers risk,higher raises risk,False,neutral,0.021159754992390593

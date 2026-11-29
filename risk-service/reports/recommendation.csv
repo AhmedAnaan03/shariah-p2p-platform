@@ -1,0 +1,2 @@
+production model,feature set,imbalance handling,cv auc,holdout auc,holdout f1,decision threshold,saved version
+XGBoost,self_declared,Class weights,0.6276799302708814,0.6247863865256568,0.3035203749831282,0.1587,1.0.0
