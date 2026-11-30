@@ -201,9 +201,9 @@ class BusinessHealthCheckTest extends TestCase
     public static function missingDocuments(): array
     {
         return [
-            'TC-61-27 no bank statements' => [['business_registration' => true, 'financial_statement' => true, 'bank_statement' => false], 'Missing: Bank statements for the last 6 months.'],
-            'TC-61-28 two missing' => [['business_registration' => false, 'financial_statement' => true, 'bank_statement' => false], 'Missing: Business registration and bank statements for the last 6 months.'],
-            'TC-61-29 nothing on file' => [[], 'Missing: Business registration, financial statements and bank statements for the last 6 months.'],
+            'TC-61-27 no bank statements' => [['business_registration' => true, 'financial_statement' => true, 'bank_statement' => false], 'Missing: Bank statements for the last 3 months.'],
+            'TC-61-28 two missing' => [['business_registration' => false, 'financial_statement' => true, 'bank_statement' => false], 'Missing: Business registration and bank statements for the last 3 months.'],
+            'TC-61-29 nothing on file' => [[], 'Missing: Business registration, financial statements and bank statements for the last 3 months.'],
         ];
     }
 

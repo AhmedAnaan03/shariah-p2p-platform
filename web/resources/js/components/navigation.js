@@ -38,6 +38,8 @@ export const NAVIGATION = {
                 items: [
                     { href: '/admin', label: 'Overview', icon: 'house' },
                     { href: '/admin/verifications', label: 'Verifications', icon: 'user-list' },
+                    // PB-62: verified users' changes to their KYC details.
+                    { href: '/admin/kyc-updates', label: 'KYC updates', icon: 'user-check' },
                     { href: '/admin/campaigns', label: 'Campaigns', icon: 'clipboard-text' },
                     { href: '/admin/reports', label: 'Business reports', icon: 'scales' },
                 ],
@@ -53,11 +55,18 @@ export const NAVIGATION = {
 export const DEMO_CONTROLS = { href: '/admin/demo', label: 'Demo controls', icon: 'clock' };
 
 /**
+ * PB-62: once the account is verified, "Account setup" becomes "Update KYC", which shows the
+ * verified details and sends changes for review.
+ */
+export const UPDATE_KYC = { label: 'Update KYC', icon: 'identification-card' };
+
+/**
  * The navigation for a role with the current page marked `active`. The longest matching link
  * wins, so /borrower/onboarding/address highlights "Account setup", not "Overview".
+ * `verified` swaps "Account setup" for "Update KYC" (PB-62).
  */
-export function navigationFor(role, url, { demoTools = false } = {}) {
-    const base = NAVIGATION[role] ?? { portal: '', groups: [] };
+export function navigationFor(role, url, { demoTools = false, verified = false } = {}) {
+    const base = withKyc(NAVIGATION[role] ?? { portal: '', groups: [] }, role, verified);
     const config = demoTools && role === 'admin' ? { ...base, groups: [...base.groups, { label: 'Demo', items: [DEMO_CONTROLS] }] } : base;
     const path = url.split('?')[0];
     const all = config.groups.flatMap((group) => group.items);
@@ -70,6 +79,20 @@ export function navigationFor(role, url, { demoTools = false } = {}) {
         groups: config.groups.map((group) => ({
             ...group,
             items: group.items.map((item) => ({ ...item, active: item === current })),
+        })),
+    };
+}
+
+function withKyc(config, role, verified) {
+    if (!verified || (role !== 'borrower' && role !== 'investor')) {
+        return config;
+    }
+    const setup = `/${role}/onboarding`;
+    return {
+        ...config,
+        groups: config.groups.map((group) => ({
+            ...group,
+            items: group.items.map((item) => (item.href === setup ? { ...item, ...UPDATE_KYC, href: `/${role}/kyc` } : item)),
         })),
     };
 }

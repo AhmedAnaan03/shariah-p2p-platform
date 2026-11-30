@@ -59,6 +59,10 @@ class VerificationService
             if (! $approved) {
                 $applicant->verification_submitted_at = null;
             }
+            // PB-62: verifying the account starts its periodic KYC review.
+            if ($approved) {
+                $applicant->renewKycReview();
+            }
             $applicant->save();
 
             // Documents rejected in an earlier review keep that earlier decision.

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Onboarding;
 
+use App\Http\Requests\Profile\Concerns\ValidatesBusinessFigures;
+use App\Models\BorrowerProfile;
 use App\Models\CampaignFinancials;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,20 +13,25 @@ use Illuminate\Validation\Rule;
  * Validates the borrower's financial profile, the onboarding wizard's finance step (PB-58; the
  * fields and messages were on the financing request form in PB-14).
  *
- * Unlike the other steps it stays open after verification: a verified borrower whose finances
- * change updates them here, which sends the account back to the administrator
- * (OnboardingController::saveFinances). Only a suspended account can't change them.
+ * PB-62: an SME also declares its business figures here (on each request in PB-61). Like the
+ * other steps it locks once the account is verified: a verified borrower changes their finances
+ * in Update KYC, as a reviewed update (KycFinancesRequest), and the account stays verified.
+ * PB-58 sent the whole account back to pending instead, which also stopped repayments.
  */
 class FinancialProfileRequest extends FormRequest
 {
+    use ValidatesBusinessFigures;
+
     public function authorize(): bool
     {
-        return $this->user()->status !== 'suspended';
+        return $this->user()->canEditVerificationDetails();
     }
 
     protected function failedAuthorization(): void
     {
-        throw new AuthorizationException('Your account is suspended, so your financial profile can\'t be changed.');
+        throw new AuthorizationException($this->user()->status === 'verified'
+            ? 'Your account is verified, so change your finances in Update KYC.'
+            : 'Your account is suspended, so your financial profile can\'t be changed.');
     }
 
     /**
@@ -38,12 +45,27 @@ class FinancialProfileRequest extends FormRequest
                 $this->merge([$field => preg_replace('/[\s,]+/', '', $this->input($field))]);
             }
         }
+        $this->stripBusinessFigureSeparators();
     }
 
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
+    {
+        // PB-62: an SME declares its business figures in the same step.
+        return [
+            ...$this->financeRules(),
+            ...($this->user()->borrowerProfile?->isSme() ? $this->businessFigureRules() : []),
+        ];
+    }
+
+    /**
+     * The financial profile itself (PB-58), what the risk model uses.
+     *
+     * @return array<string, mixed>
+     */
+    protected function financeRules(): array
     {
         $count = ['required', 'integer', 'min:0', 'max:'.CampaignFinancials::MAX_COUNT];
 
@@ -71,6 +93,7 @@ class FinancialProfileRequest extends FormRequest
         $employment = 'Choose how long you have been in your job or running the business.';
 
         return [
+            ...$this->businessFigureMessages(),
             'monthly_income.required' => 'Enter your monthly income before tax.',
             'monthly_income.numeric' => 'Enter your monthly income as a number, like 40000.',
             'monthly_income.decimal' => 'Enter your monthly income with at most 2 decimal places.',
@@ -108,6 +131,16 @@ class FinancialProfileRequest extends FormRequest
      */
     public function financialData(): array
     {
-        return $this->validated();
+        return $this->safe()->only(BorrowerProfile::FINANCIAL_FIELDS);
+    }
+
+    /**
+     * An SME's business figures, or nothing for an individual.
+     *
+     * @return array<string, mixed>
+     */
+    public function businessData(): array
+    {
+        return $this->safe()->only(BorrowerProfile::BUSINESS_FIGURE_FIELDS);
     }
 }

@@ -50,7 +50,10 @@ class DatabaseSeeder extends Seeder
 
         User::factory()->admin()->create(['name' => 'Aminath Nashwa', 'email' => 'admin@example.com', 'password' => $password]);
 
-        $borrower = User::factory()->borrower()->verified()->submitted()->create(['name' => 'Ahmed Shiyam', 'email' => 'borrower@example.com', 'password' => $password]);
+        // PB-62: overdue on purpose (reviewed 97 days ago, 90-day period), to show the banner and
+        // the block on new requests, while the Mudarabah below keeps working. Use sme@example.com
+        // (due soon, not yet blocked) to create requests.
+        $borrower = User::factory()->borrower()->verified()->submitted()->kycReviewedDaysAgo(97)->create(['name' => 'Ahmed Shiyam', 'email' => 'borrower@example.com', 'password' => $password]);
         BorrowerProfile::factory()->individual()->for($borrower)->create([
             'phone' => '+960 7712345', 'national_id_no' => 'A142857',
             ...DemoData::address('male'),
@@ -58,17 +61,21 @@ class DatabaseSeeder extends Seeder
         ]);
         DemoData::documents($borrower, 'approved');
 
-        $sme = User::factory()->borrower()->verified()->submitted()->create(['name' => 'Mariyam Zoona', 'email' => 'sme@example.com', 'password' => $password]);
+        // PB-62: due soon (reviewed 80 days ago, so due in 10), to show the reminder.
+        $sme = User::factory()->borrower()->verified()->submitted()->kycReviewedDaysAgo(80)->create(['name' => 'Mariyam Zoona', 'email' => 'sme@example.com', 'password' => $password]);
         BorrowerProfile::factory()->for($sme)->create([
             'phone' => '+960 7798102', 'national_id_no' => 'A205118',
             'business_name' => 'Reef Breeze Guest House', 'business_registration_no' => 'SP-0217/2018',
             'sector' => 'tourism', 'years_operating' => 7,
             ...DemoData::address('fuvahmulah'),
             ...DemoData::finances(monthlyIncome: 95_000, repayments: 18_000, years: 7, housing: 'own_with_home_loan', openLines: 3, late: 1),
+            // PB-62: the business figures, on the profile (on each request in PB-61).
+            'monthly_profit' => 38_000, 'revenue_latest_year' => 1_200_000, 'revenue_previous_year' => 1_260_000, 'monthly_business_commitments' => 9_500,
         ]);
         DemoData::documents($sme, 'approved');
 
-        $investor = User::factory()->investor()->verified()->submitted()->create(['name' => 'Ibrahim Rasheed', 'email' => 'investor@example.com', 'password' => $password]);
+        // PB-62: an investor's review is yearly; reviewed 200 days ago, so current.
+        $investor = User::factory()->investor()->verified()->submitted()->kycReviewedDaysAgo(200)->create(['name' => 'Ibrahim Rasheed', 'email' => 'investor@example.com', 'password' => $password]);
         InvestorProfile::factory()->for($investor)->create([
             'phone' => '+960 9605511', 'national_id_no' => 'A318009',
             ...DemoData::address('hulhumale'),
@@ -116,5 +123,8 @@ class DatabaseSeeder extends Seeder
         // with the risk service running.
         RiskDemo::awaitingReview($sme, $borrower);
         RiskDemo::businessDetails();
+
+        // PB-62: a KYC update waiting in the admin's queue: the Shariah investor has moved house.
+        KycDemo::movedHouse($shariahInvestor, 'hulhumale');
     }
 }

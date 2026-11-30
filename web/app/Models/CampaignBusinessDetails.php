@@ -16,10 +16,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * `years_trading` and `sector` are snapshots of the verified profile's years_operating and
  * sector, copied when the request is submitted, like CampaignFinancials (PB-58).
+ *
+ * PB-62: the figures now come from the verified business profile rather than the form, and the
+ * row also keeps what the check used that isn't on the profile (the platform commitments and
+ * the new monthly payment), the bank statement it counted, and the result itself. A past
+ * assessment then never changes; rows from before PB-62 have no result and are worked out as
+ * PB-61 did (BusinessHealthInput).
  */
 #[Fillable([
     'monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments',
     'years_trading', 'sector',
+    'platform_monthly_commitments', 'monthly_payment', 'bank_statement_id', 'result', 'assessed_at',
 ])]
 class CampaignBusinessDetails extends Model
 {
@@ -46,11 +53,23 @@ class CampaignBusinessDetails extends Model
             'revenue_previous_year' => 'decimal:2',
             'monthly_business_commitments' => 'decimal:2',
             'years_trading' => 'integer',
+            'platform_monthly_commitments' => 'decimal:2',
+            'monthly_payment' => 'decimal:2',
+            'result' => 'array',
+            'assessed_at' => 'datetime',
         ];
     }
 
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    /**
+     * The SME's profile bank statement the check counted (PB-62), or null.
+     */
+    public function bankStatement(): BelongsTo
+    {
+        return $this->belongsTo(KycDocument::class, 'bank_statement_id');
     }
 }

@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     // The financial profile (PB-58).
     'monthly_income', 'monthly_debt_repayments', 'employment_years', 'housing',
     'open_credit_lines', 'late_payments_2y', 'public_records',
+    // An SME's business figures (PB-62; on each request in PB-61).
+    'monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments',
 ])]
 // Kept out of arrays/JSON (and so out of React page props) unless a page asks for it.
 #[Hidden(['national_id_no'])]
@@ -63,6 +65,44 @@ class BorrowerProfile extends Model
         'open_credit_lines', 'late_payments_2y', 'public_records',
     ];
 
+    /**
+     * An SME's business figures (PB-62): declared on the profile, checked by an administrator,
+     * kept current through Update KYC, and snapshotted with the health check into each request
+     * (CampaignBusinessDetails). NULL for an individual.
+     */
+    public const BUSINESS_FIGURE_FIELDS = ['monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments'];
+
+    /**
+     * Upper limit that catches typing mistakes, not a real rule.
+     */
+    public const MAX_BUSINESS_AMOUNT = 1_000_000_000;
+
+    /**
+     * Whether an SME has declared every business figure. Always true for an individual, who
+     * has none to declare.
+     */
+    public function hasBusinessFigures(): bool
+    {
+        if (! $this->isSme()) {
+            return true;
+        }
+        foreach (self::BUSINESS_FIGURE_FIELDS as $field) {
+            if ($this->{$field} === null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function businessFigures(): array
+    {
+        return $this->only(self::BUSINESS_FIGURE_FIELDS);
+    }
+
     public function hasFinancialProfile(): bool
     {
         foreach (self::FINANCIAL_FIELDS as $field) {
@@ -101,6 +141,10 @@ class BorrowerProfile extends Model
             'open_credit_lines' => 'integer',
             'late_payments_2y' => 'integer',
             'public_records' => 'integer',
+            'monthly_profit' => 'decimal:2',
+            'revenue_latest_year' => 'decimal:2',
+            'revenue_previous_year' => 'decimal:2',
+            'monthly_business_commitments' => 'decimal:2',
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\RepaymentSchedule;
 use App\Models\User;
+use App\Support\KycReview;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -18,7 +19,10 @@ use InvalidArgumentException;
  * days, so the next unpaid row is due today (or N days ago) and the gaps between rows stay the same.
  * Paid rows keep their dates. Every move is audit-logged with "demo" in its action.
  *
- * Only the admin "Demo controls" page and `php artisan demo:advance-schedule` call this, and both
+ * PB-62: it also moves a user's KYC review date (moveKycReview), so the review can be shown due
+ * soon or overdue without waiting 90 days, the same way: the clock stays, the stored date moves.
+ *
+ * Only the admin "Demo controls" page and the `demo:` artisan commands call this, and both
  * exist only when APP_ENV is local (see routes/web.php and AdvanceDemoSchedule). The tests call
  * the service directly, so the rule it applies is covered without the tool being reachable.
  */
@@ -71,5 +75,46 @@ class DemoClock
 
             return ['days_moved' => $days, 'next_no' => $next->instalment_no, 'next_date' => $next->due_date->toDateString()];
         });
+    }
+
+    /** How the demo places a KYC review: due in this many days, or overdue by this many. */
+    public const KYC_DUE_SOON_DAYS = 7;
+
+    public const KYC_OVERDUE_DAYS = 7;
+
+    /**
+     * Move a verified user's last KYC review back so the review is due soon (in 7 days) or
+     * overdue (7 days ago), clear the reminders sent so far, and send the one that now applies.
+     * $to is KycReview::DUE_SOON or KycReview::OVERDUE.
+     *
+     * @return array{reviewed_at: string, due_date: string, state: ?string}
+     */
+    public function moveKycReview(User $user, string $to, ?User $actor = null): array
+    {
+        if (! in_array($to, [KycReview::DUE_SOON, KycReview::OVERDUE], true)) {
+            throw new InvalidArgumentException('Choose due soon or overdue.');
+        }
+        if (! KycReview::applies($user)) {
+            throw new InvalidArgumentException('Only a verified borrower or investor has a KYC review.');
+        }
+
+        $result = DB::transaction(function () use ($user, $to, $actor) {
+            $daysFromDue = $to === KycReview::DUE_SOON ? self::KYC_DUE_SOON_DAYS : -self::KYC_OVERDUE_DAYS;
+            $reviewedAt = KycReview::today()->addDays($daysFromDue - KycReview::periodDays($user))->setTime(9, 0);
+
+            $user->forceFill([
+                'kyc_reviewed_at' => $reviewedAt,
+                'kyc_due_soon_notified_at' => null,
+                'kyc_overdue_notified_at' => null,
+            ])->save();
+
+            AuditLog::record('demo.kyc_review_moved', $user, ['to' => $to, 'reviewed_at' => $reviewedAt->toIso8601String()], $actor);
+
+            return ['reviewed_at' => $reviewedAt->toIso8601String(), 'due_date' => KycReview::dueDate($user)->toDateString()];
+        });
+
+        app(KycReminders::class)->remind($user->fresh());
+
+        return [...$result, 'state' => KycReview::state($user->fresh())];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Campaign;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -16,6 +17,11 @@ class CampaignPolicy
     public const NO_FINANCIAL_PROFILE = 'Complete your financial profile in account setup before you submit a financing request.';
 
     public const NOT_VERIFIED = 'Your account must be verified before you can submit a financing request.';
+
+    public const NO_BUSINESS_FIGURES = 'Add your business’s figures in Update KYC before you submit a financing request. An administrator checks them first.';
+
+    /** PB-62: the response code for a refusal Update KYC can fix, so the page links there. */
+    public const NEEDS_KYC = 'needs_kyc';
 
     /** The response code browse() uses for a campaign hidden by Shariah-only mode (PB-31). */
     public const HIDDEN_BY_SHARIAH_ONLY = 'hidden_by_shariah_only';
@@ -39,9 +45,21 @@ class CampaignPolicy
 
         // PB-58: every request carries a snapshot of the financial profile, so a borrower verified
         // before the profile existed must complete it first (which sends it for checking).
-        return $user->borrowerProfile?->hasFinancialProfile()
-            ? Response::allow()
-            : Response::deny(self::NO_FINANCIAL_PROFILE);
+        if (! $user->borrowerProfile?->hasFinancialProfile()) {
+            return Response::deny(self::NO_FINANCIAL_PROFILE, self::NEEDS_KYC);
+        }
+
+        // PB-62: an overdue periodic review blocks new financing only, never what exists.
+        if (KycReview::blocksNewExposure($user)) {
+            return Response::deny(KycReview::OVERDUE_MESSAGE_REQUEST, self::NEEDS_KYC);
+        }
+
+        // PB-62: an SME's health check runs on its verified business figures.
+        if (! $user->borrowerProfile->hasBusinessFigures()) {
+            return Response::deny(self::NO_BUSINESS_FIGURES, self::NEEDS_KYC);
+        }
+
+        return Response::allow();
     }
 
     /**

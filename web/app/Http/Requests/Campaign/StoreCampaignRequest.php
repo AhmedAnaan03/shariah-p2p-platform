@@ -4,7 +4,6 @@ namespace App\Http\Requests\Campaign;
 
 use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\Campaign;
-use App\Models\CampaignBusinessDetails;
 use App\Models\KycDocument;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -13,7 +12,8 @@ use Illuminate\Validation\Rule;
 /**
  * Validates a new financing request (PB-13) and its optional MMA credit report (PB-14). The
  * financial information the risk model uses comes from the borrower's verified financial profile
- * since PB-58 (FinancialProfileRequest), copied into the request when it is submitted.
+ * since PB-58 (FinancialProfileRequest), copied into the request when it is submitted, and an
+ * SME's business figures from its verified business profile since PB-62.
  *
  * Contract terms are two-way, like the CHECK constraints on campaigns: each term is required
  * for its own contract and prohibited for the other two. So a Murabahah or Mudarabah request
@@ -73,30 +73,8 @@ class StoreCampaignRequest extends FormRequest
             // Optional MMA credit report: the same checks as a KYC upload (PB-09).
             'credit_report' => ['nullable', 'file', "mimes:{$extensions}", "extensions:{$extensions}", 'max:'.KycDocument::MAX_KILOBYTES],
 
-            // PB-61: an SME's business figures for the health check, and its bank statements.
-            // Prohibited for an individual, who has no business to check. The statements are
-            // optional so a business can still apply without them; the health check's
-            // "documents complete" check then says they are missing.
-            ...$this->businessRules($extensions),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function businessRules(string $extensions): array
-    {
-        $sme = $this->user()?->borrowerProfile?->isSme() ?? false;
-        $max = CampaignBusinessDetails::MAX_AMOUNT;
-        $money = fn (int $min) => [$sme ? 'required' : 'prohibited', 'numeric', 'decimal:0,2', "min:{$min}", "max:{$max}"];
-
-        return [
-            // A loss is a negative profit.
-            'monthly_profit' => $money(-$max),
-            'revenue_latest_year' => $money(0),
-            'revenue_previous_year' => $money(0),
-            'monthly_business_commitments' => $money(0),
-            'bank_statement' => [$sme ? 'nullable' : 'prohibited', 'file', "mimes:{$extensions}", "extensions:{$extensions}", 'max:'.KycDocument::MAX_KILOBYTES],
+            // PB-62: no business figures or bank statements here any more. An SME's come from its
+            // verified business profile (Update KYC), so anything else sent is ignored.
         ];
     }
 
@@ -163,27 +141,6 @@ class StoreCampaignRequest extends FormRequest
             'credit_report.extensions' => StoreKycDocumentRequest::WRONG_TYPE,
             'credit_report.max' => StoreKycDocumentRequest::TOO_LARGE,
 
-            'monthly_profit.required' => 'Enter your business’s average monthly profit. Enter a loss as a negative number.',
-            'monthly_profit.numeric' => 'Enter the profit as a number, like 25000, or -5000 for a loss.',
-            'revenue_latest_year.required' => 'Enter your business’s revenue for the last full year.',
-            'revenue_previous_year.required' => 'Enter your business’s revenue for the year before.',
-            'monthly_business_commitments.required' => 'Enter what the business pays each month on existing financing. Enter 0 if it has none.',
-            'revenue_latest_year.min' => 'Revenue can’t be negative.',
-            'revenue_previous_year.min' => 'Revenue can’t be negative.',
-            'monthly_business_commitments.min' => 'The monthly commitments can’t be negative. Enter 0 if there are none.',
-            ...collect(CampaignBusinessDetails::FORM_FIELDS)->flatMap(fn (string $field) => [
-                "{$field}.numeric" => 'Enter an amount in MVR as a number, like 25000.',
-                "{$field}.decimal" => 'Enter the amount with at most 2 decimal places.',
-                "{$field}.max" => 'That amount looks too large. Check it is in MVR, not laari.',
-                "{$field}.prohibited" => 'Business figures only apply to a business (SME) account.',
-            ])->except(['monthly_profit.numeric'])->all(),
-            'monthly_profit.min' => 'That loss looks too large. Check it is in MVR, not laari.',
-            'bank_statement.prohibited' => 'Bank statements only apply to a business (SME) account.',
-            'bank_statement.file' => 'Choose a file to upload.',
-            'bank_statement.uploaded' => 'The file could not be uploaded. '.StoreKycDocumentRequest::TOO_LARGE,
-            'bank_statement.mimes' => StoreKycDocumentRequest::WRONG_TYPE,
-            'bank_statement.extensions' => StoreKycDocumentRequest::WRONG_TYPE,
-            'bank_statement.max' => StoreKycDocumentRequest::TOO_LARGE,
         ];
     }
 }

@@ -65,7 +65,7 @@ class DocumentSlotsTest extends TestCase
     {
         return [
             'individual borrower' => ['individual', 'borrower', ['national_id', 'proof_of_address', 'salary_slip'], 'National ID card'],
-            'SME borrower' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement'], 'National ID card'],
+            'SME borrower' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], 'National ID card'],
             'investor' => ['investor', 'investor', ['national_id', 'proof_of_address'], 'National ID card'],
         ];
     }
@@ -230,8 +230,12 @@ class DocumentSlotsTest extends TestCase
             'sector' => 'fisheries', 'years_operating' => 3,
         ]);
 
+        // PB-62: an SME declares its business figures in the finance step first.
+        $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/finances');
+        $user->borrowerProfile->update(['monthly_profit' => 20_000, 'revenue_latest_year' => 500_000, 'revenue_previous_year' => 450_000, 'monthly_business_commitments' => 0]);
+
         $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/documents');
         $this->actingAs($user)->get('/borrower/onboarding/documents')
-            ->assertInertia(fn (Assert $page) => $page->has('slots', 4)->where('slots.1.document', null));
+            ->assertInertia(fn (Assert $page) => $page->has('slots', 5)->where('slots.1.document', null));
     }
 }

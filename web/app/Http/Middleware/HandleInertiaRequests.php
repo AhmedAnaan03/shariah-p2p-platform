@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Role;
+use App\Support\KycReview;
 use App\Support\PlatformMode;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -54,6 +55,9 @@ class HandleInertiaRequests extends Middleware
                     'status' => $user->status,
                     // The admin's reason after a rejection or suspension; shown to the user.
                     'status_reason' => $user->status_reason,
+                    // PB-62: the periodic KYC review, for the banner and the "Update KYC" link.
+                    // Null for admins and for accounts not verified yet.
+                    'kyc' => KycReview::toArray($user),
                 ] : null,
             ],
 

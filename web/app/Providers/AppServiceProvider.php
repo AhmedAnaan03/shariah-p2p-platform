@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\Campaign;
 use App\Models\Role;
 use App\Models\User;
+use App\Policies\CampaignPolicy;
+use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Gate;
@@ -79,6 +81,12 @@ class AppServiceProvider extends ServiceProvider
 
             if ($user->status !== 'verified') {
                 return Response::deny('Your account must be verified before you can pledge.');
+            }
+
+            // PB-62: an overdue KYC review blocks new investments only. Existing pledges, payouts
+            // and the wallet are untouched (the move-money gate doesn't look at the review).
+            if (KycReview::blocksNewExposure($user)) {
+                return Response::deny(KycReview::OVERDUE_MESSAGE_PLEDGE, CampaignPolicy::NEEDS_KYC);
             }
 
             if ($campaign !== null && ! $campaign->isListed()) {

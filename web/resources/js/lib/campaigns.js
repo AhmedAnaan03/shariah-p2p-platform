@@ -51,7 +51,9 @@ export const CAMPAIGN_PAGE_TEXT = {
     riskTitle: 'Risk assessment',
     // PB-26: investors see the grade and the general groups of factors behind it, never the
     // borrower's own credit history answers (data minimisation, docs/decisions.md 29 Nov 2026).
-    riskNote: 'The grade and the general factors behind it. The borrower’s own credit details are checked by an administrator and never shown to investors.',
+    // PB-62: one general sentence about the periodic review, true of every request, instead of
+    // a per-borrower badge whose absence would reveal a borrower's KYC state.
+    riskNote: 'The grade and the general factors behind it. The borrower’s own credit details are checked by an administrator and never shown to investors. Every borrower’s details were reviewed within 90 days before their request was submitted.',
     repaymentTitle: 'Repayment history on Amanah P2P',
 };
 

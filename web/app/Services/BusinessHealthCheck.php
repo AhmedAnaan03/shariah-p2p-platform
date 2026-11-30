@@ -34,7 +34,7 @@ final class BusinessHealthCheck
     private const DOCUMENT_NAMES = [
         'business_registration' => 'business registration',
         'financial_statement' => 'financial statements',
-        'bank_statement' => 'bank statements for the last 6 months',
+        'bank_statement' => 'bank statements for the last 3 months',
     ];
 
     /**
@@ -170,7 +170,7 @@ final class BusinessHealthCheck
         ));
 
         if ($missing === []) {
-            return self::check('documents', 'Documents', self::PASS, 'Business registration, financial statements and 6 months of bank statements are on file.');
+            return self::check('documents', 'Documents', self::PASS, 'Business registration, financial statements and the last 3 months of bank statements are on file.');
         }
 
         $names = array_map(fn (string $type) => self::DOCUMENT_NAMES[$type] ?? $type, $missing);

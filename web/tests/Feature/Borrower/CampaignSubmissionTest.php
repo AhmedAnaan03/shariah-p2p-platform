@@ -42,11 +42,12 @@ class CampaignSubmissionTest extends TestCase
             'monthly_income' => 40_000, 'monthly_debt_repayments' => 6_000, 'employment_years' => 7,
             'housing' => 'own_with_home_loan', 'open_credit_lines' => 3, 'late_payments_2y' => 1, 'public_records' => 0,
         ])->user;
-        $this->borrower->forceFill(['status' => 'verified'])->save();
+        $this->borrower->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
     }
 
     /**
-     * PB-61: the business figures an SME request carries (the factory's borrower is an SME).
+     * PB-61: the business figures an SME request carried. Since PB-62 they come from the verified
+     * business profile, and the form ignores them (RiskDisplayTest checks that).
      */
     public const BUSINESS = [
         'monthly_profit' => '20000',
@@ -63,7 +64,7 @@ class CampaignSubmissionTest extends TestCase
      */
     public static function validInput(array $overrides = []): array
     {
-        return array_merge(self::BUSINESS, [
+        return array_merge([
             'title' => 'Second delivery van for Malé routes',
             'purpose' => 'growth',
             'description' => 'A second refrigerated van so we can deliver fish to hotels twice a day.',
@@ -174,7 +175,7 @@ class CampaignSubmissionTest extends TestCase
                 ->where('finances.0', ['label' => 'Monthly income', 'value' => 'MVR 40,000.00', 'mono' => true])
                 ->where('finances.1.value', 'MVR 480,000.00')
                 ->has('creditHistory', 3)
-                ->where('financesUrl', route('borrower.onboarding.show', 'finances').'?return_to=%2Fborrower%2Fcampaigns%2Fcreate')
+                ->where('financesUrl', route('borrower.kyc.edit', 'finances').'?return_to=%2Fborrower%2Fcampaigns%2Fcreate')
                 ->where('limits.minAmount', Campaign::MIN_AMOUNT)
                 ->where('limits.maxAmount', Campaign::MAX_AMOUNT)
             );

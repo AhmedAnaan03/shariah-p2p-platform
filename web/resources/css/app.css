@@ -278,3 +278,20 @@
         background-image: none;
     }
 }
+
+/* PB-62 review: a figure that scales with the card it sits in (StatCard is a size container).
+   11 % of the card's width fits "MVR 10,000,000.00" in the mono font; clamp() keeps it between
+   the table figure size (15 px, the smallest a stat may get) and the 40 px figure-xl token, so
+   it never runs out of its card from a 390 px phone up and never grows past the design size. */
+@utility text-figure-fit {
+    font-size: clamp(var(--text-figure), 11cqi, var(--text-figure-xl));
+    line-height: var(--text-figure-xl--line-height);
+    letter-spacing: var(--text-figure-xl--letter-spacing);
+    font-weight: var(--text-figure-xl--font-weight);
+}
+
+/* The currency code beside a fitted figure: smaller and muted, scaling the same way. */
+@utility text-figure-fit-code {
+    font-size: clamp(var(--text-code), 6cqi, var(--text-figure-lg));
+    line-height: var(--text-figure-lg--line-height);
+}

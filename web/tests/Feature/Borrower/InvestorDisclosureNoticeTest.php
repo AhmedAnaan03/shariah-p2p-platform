@@ -12,8 +12,8 @@ use Tests\TestCase;
 
 /**
  * PB-17: before investors see a borrower's credit history answers and repayment history on the
- * campaign page, the borrower is told so, on the onboarding finance step and the financing
- * request form; an individual is also told their name is never shown.
+ * campaign page, the borrower is told so, on the onboarding finance step, Update KYC's finances
+ * (PB-62) and the financing request form; an individual is also told their name is never shown.
  */
 class InvestorDisclosureNoticeTest extends TestCase
 {
@@ -25,7 +25,7 @@ class InvestorDisclosureNoticeTest extends TestCase
     public static function pages(): array
     {
         return [
-            'onboarding finance step' => ['/borrower/onboarding/finances'],
+            'Update KYC finances' => ['/borrower/kyc/finances'],
             'financing request form' => ['/borrower/campaigns/create'],
         ];
     }
@@ -59,10 +59,19 @@ class InvestorDisclosureNoticeTest extends TestCase
                 ->where('investorDisclosure.body.1', fn (string $text) => str_contains($text, 'business name')));
     }
 
-    public function test_both_pages_render_the_notice_component(): void
+    public function test_the_onboarding_finance_step_tells_a_borrower_who_is_not_verified_yet(): void
+    {
+        $user = User::factory()->borrower()->create();
+        BorrowerProfile::factory()->individual()->for($user)->create();
+
+        $this->actingAs($user)->get('/borrower/onboarding/finances')
+            ->assertInertia(fn (Assert $page) => $page->where('investorDisclosure.title', InvestorDisclosure::TITLE));
+    }
+
+    public function test_every_page_renders_the_notice_component(): void
     {
         // The pages put the prop on screen through DisclosureNotice.
-        foreach (['Onboarding/Finances.jsx', 'Borrower/Campaigns/Create.jsx'] as $page) {
+        foreach (['Onboarding/Finances.jsx', 'Kyc/Edit.jsx', 'Borrower/Campaigns/Create.jsx'] as $page) {
             $source = file_get_contents(resource_path("js/pages/{$page}"));
             $this->assertStringContainsString('<DisclosureNotice notice={investorDisclosure} />', $source, $page);
         }

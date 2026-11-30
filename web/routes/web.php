@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\ThemePreferenceController;
 use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DemoControlsController;
+use App\Http\Controllers\Admin\KycUpdateController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Borrower\RepaymentController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
 use App\Http\Controllers\Investor\PledgeController;
 use App\Http\Controllers\Investor\ShariahPreferenceController;
+use App\Http\Controllers\KycController;
 use App\Http\Controllers\KycDocumentController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
@@ -91,6 +93,19 @@ $onboardingRoutes = function (string $role): void {
 };
 
 /*
+| Update KYC (PB-62): what account setup becomes once the account is verified. Registered inside
+| the borrower and investor groups, so it inherits their role gate; always the signed-in user's
+| own details. A change waits for an administrator; the verified details stay in force until then.
+*/
+$kycRoutes = function (): void {
+    Route::get('/kyc', [KycController::class, 'show'])->name('kyc.show');
+    Route::post('/kyc/confirm', [KycController::class, 'confirm'])->name('kyc.confirm');
+    Route::post('/kyc/documents', [KycController::class, 'uploadDocument'])->name('kyc.documents.upload');
+    Route::get('/kyc/{section}', [KycController::class, 'edit'])->whereIn('section', KycController::SECTIONS)->name('kyc.edit');
+    Route::put('/kyc/{section}', [KycController::class, 'update'])->whereIn('section', KycController::SECTIONS)->name('kyc.update');
+};
+
+/*
 | The simulated wallet (PB-18), for borrowers and investors, registered inside each group below so
 | it inherits the role gate. No user id in the URLs: it is always the signed-in user's own wallet.
 */
@@ -104,12 +119,14 @@ $walletRoutes = function (): void {
 | One portal per role. Every route a later item adds for a role goes inside its group, so it
 | inherits the gate: e.g. a borrower opening /investor/... gets 403 Forbidden.
 */
-Route::middleware(['auth', 'role:'.Role::BORROWER])->prefix('borrower')->name('borrower.')->group(function () use ($onboardingRoutes, $walletRoutes) {
+Route::middleware(['auth', 'role:'.Role::BORROWER])->prefix('borrower')->name('borrower.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
     Route::get('/', [PortalController::class, 'borrower'])->name('portal');
 
     $walletRoutes();
 
     $onboardingRoutes(Role::BORROWER);
+
+    $kycRoutes();
 
     // The financial profile is the borrower's own onboarding step (PB-58).
     Route::put('/onboarding/finances', [OnboardingController::class, 'saveFinances'])->name('onboarding.finances');
@@ -130,12 +147,14 @@ Route::middleware(['auth', 'role:'.Role::BORROWER])->prefix('borrower')->name('b
     Route::post('/campaigns/{campaign}/reports', [BorrowerBusinessReportController::class, 'store'])->name('campaigns.reports.store');
 });
 
-Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('investor.')->group(function () use ($onboardingRoutes, $walletRoutes) {
+Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('investor.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
     Route::get('/', [PortalController::class, 'investor'])->name('portal');
 
     $walletRoutes();
 
     $onboardingRoutes(Role::INVESTOR);
+
+    $kycRoutes();
 
     // The risk acknowledgement is the investor's last onboarding step (PB-53).
     Route::post('/onboarding/risk', [OnboardingController::class, 'acceptRisk'])->name('onboarding.risk');
@@ -160,6 +179,11 @@ Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin')->name('admin.'
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
     Route::get('/verifications/{user}', [VerificationController::class, 'show'])->name('verifications.show');
     Route::post('/verifications/{user}/decision', [VerificationController::class, 'decide'])->name('verifications.decide');
+
+    // PB-62: verified users' KYC updates, approved or rejected.
+    Route::get('/kyc-updates', [KycUpdateController::class, 'index'])->name('kyc-updates.index');
+    Route::get('/kyc-updates/{kycUpdate}', [KycUpdateController::class, 'show'])->name('kyc-updates.show');
+    Route::post('/kyc-updates/{kycUpdate}/decision', [KycUpdateController::class, 'decide'])->name('kyc-updates.decide');
 
     // Campaign review (PB-15): approve, reject or suspend.
     Route::get('/campaigns', [AdminCampaignController::class, 'index'])->name('campaigns.index');
@@ -193,5 +217,7 @@ if (app()->environment('local')) {
         Route::post('/campaigns/{campaign}/advance', [DemoControlsController::class, 'advance'])->whereNumber('campaign')->name('advance');
         // PB-29: submit a sample Mudarabah business report (a profit or a loss).
         Route::post('/campaigns/{campaign}/sample-report', [DemoControlsController::class, 'sampleReport'])->whereNumber('campaign')->name('sample-report');
+        // PB-62: make a user's KYC review due soon or overdue.
+        Route::post('/users/{user}/kyc-review', [DemoControlsController::class, 'kycReview'])->whereNumber('user')->name('kyc-review');
     });
 }

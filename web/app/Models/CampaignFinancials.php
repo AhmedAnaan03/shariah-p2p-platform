@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'monthly_income', 'monthly_debt_repayments', 'employment_years', 'housing',
     'open_credit_lines', 'late_payments_2y', 'public_records',
+    // PB-62: commitments on this platform when the request was made (worked out, not declared).
+    'platform_monthly_commitments',
 ])]
 class CampaignFinancials extends Model
 {
@@ -62,6 +64,7 @@ class CampaignFinancials extends Model
         return [
             'monthly_income' => 'decimal:2',
             'monthly_debt_repayments' => 'decimal:2',
+            'platform_monthly_commitments' => 'decimal:2',
             'employment_years' => 'integer',
             'open_credit_lines' => 'integer',
             'late_payments_2y' => 'integer',

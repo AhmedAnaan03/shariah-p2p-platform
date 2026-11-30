@@ -12,7 +12,8 @@ use App\Models\User;
  * isn't one of the user's slots can't be uploaded at all.
  *
  *   individual borrower  national ID, proof of address, salary slip (PB-58)
- *   SME borrower         national ID, business registration, proof of address, financial statement
+ *   SME borrower         national ID, business registration, proof of address, financial
+ *                        statement, bank statements for the last 3 months (PB-62)
  *   investor             national ID, proof of address
  *
  * One place, so the wizard, the upload validation, the checklist and the admin review always
@@ -43,7 +44,9 @@ final class DocumentSlots
             'national_id' => ['label' => 'National ID card', 'description' => 'Both sides of the national ID card of the business owner or a director.'],
             'business_registration' => ['label' => 'Business registration certificate', 'description' => 'The certificate from the Ministry of Economic Development, showing the registration number on your profile.'],
             'proof_of_address' => ['label' => 'Proof of business address', 'description' => 'A utility bill, tenancy agreement or council letter from the last 3 months for the business premises.'],
-            'financial_statement' => ['label' => 'Financial statement', 'description' => 'Your most recent annual accounts or 6 months of business bank statements.'],
+            'financial_statement' => ['label' => 'Financial statement', 'description' => 'Your most recent annual accounts.'],
+            // PB-62: renewed at every quarterly review, for the business health check.
+            'bank_statement' => ['label' => 'Business bank statements', 'description' => 'Statements for the business’s bank account covering the last 3 months. You upload new ones at each quarterly review.'],
         ],
         self::INVESTOR => [
             'national_id' => ['label' => 'National ID card', 'description' => 'Both sides of your Maldivian national ID card, in one PDF or as one photo.'],

@@ -68,7 +68,7 @@ final class RiskFeatures
             'tenure_months' => $campaign->tenure_months,
             'purpose' => $campaign->purpose,
             ...$campaign->financials->only([
-                'monthly_income', 'monthly_debt_repayments', 'employment_years', 'housing',
+                'monthly_income', 'monthly_debt_repayments', 'platform_monthly_commitments', 'employment_years', 'housing',
                 'open_credit_lines', 'late_payments_2y', 'public_records',
             ]),
         ]);
@@ -95,14 +95,27 @@ final class RiskFeatures
             'loan_to_income' => $amount / $annualIncome,
             'repayment_burden' => ($amount / $tenure) / $monthlyIncome,
             // LendingClub's dti: monthly debt repayments (excluding housing and the new
-            // request) as a percentage of monthly income.
-            'dti' => (float) $application['monthly_debt_repayments'] / $monthlyIncome * 100,
+            // request) as a percentage of monthly income. PB-62: the repayments are what the
+            // borrower declares outside this platform plus their commitments on it, worked out
+            // from their schedules; never the new request's own payment, which LendingClub's dti
+            // left out too (that payment is only in the health check's cover ratio).
+            'dti' => self::existingRepayments($application) / $monthlyIncome * 100,
             'emp_length_years' => min((int) $application['employment_years'], CampaignFinancials::MAX_EMPLOYMENT_YEARS),
             'home_ownership' => self::HOME_OWNERSHIP[$application['housing']],
             'open_acc' => (int) $application['open_credit_lines'],
             'delinq_2yrs' => (int) $application['late_payments_2y'],
             'pub_rec' => (int) $application['public_records'],
         ];
+    }
+
+    /**
+     * Monthly repayments the model counts as existing: outside the platform plus on it.
+     *
+     * @param  array<string, mixed>  $application
+     */
+    public static function existingRepayments(array $application): float
+    {
+        return (float) $application['monthly_debt_repayments'] + (float) ($application['platform_monthly_commitments'] ?? 0);
     }
 
     /**

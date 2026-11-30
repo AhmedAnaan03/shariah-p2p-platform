@@ -118,6 +118,9 @@ class ScreenshotSeeder extends Seeder
         // service runs here), so the grade, its explanation and the health check are checked.
         RiskDemo::businessDetails();
         RiskDemo::sampleScores();
+
+        // PB-62: a KYC update in the admin's queue, for the queue and review pages.
+        KycDemo::movedHouse($investor, 'male_maafannu');
     }
 
     /**

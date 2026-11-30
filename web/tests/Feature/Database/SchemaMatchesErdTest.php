@@ -30,6 +30,8 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'role_id' => false, 'name' => false, 'email' => false,
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true, 'verification_submitted_at' => true, 'remember_token' => true,
+            // PB-62: the periodic KYC review and its reminders.
+            'kyc_reviewed_at' => true, 'kyc_due_soon_notified_at' => true, 'kyc_overdue_notified_at' => true,
             'created_at' => true, 'updated_at' => true,
         ],
         'borrower_profiles' => [
@@ -39,7 +41,15 @@ class SchemaMatchesErdTest extends TestCase
             'business_registration_no' => true, 'sector' => true, 'years_operating' => true,
             'monthly_income' => true, 'monthly_debt_repayments' => true, 'employment_years' => true,
             'housing' => true, 'open_credit_lines' => true, 'late_payments_2y' => true,
-            'public_records' => true, 'created_at' => true, 'updated_at' => true,
+            'public_records' => true,
+            // PB-62: an SME's business figures, NULL for an individual.
+            'monthly_profit' => true, 'revenue_latest_year' => true, 'revenue_previous_year' => true, 'monthly_business_commitments' => true,
+            'created_at' => true, 'updated_at' => true,
+        ],
+        'kyc_updates' => [
+            'id' => false, 'user_id' => false, 'kind' => false, 'status' => false, 'pending_user_id' => true,
+            'proposed_changes' => true, 'document_ids' => true, 'submitted_at' => false, 'reviewed_by' => true,
+            'reviewed_at' => true, 'reason' => true, 'created_at' => true, 'updated_at' => true,
         ],
         'investor_profiles' => [
             'id' => false, 'user_id' => false, 'phone' => false, 'national_id_no' => false,
@@ -48,7 +58,7 @@ class SchemaMatchesErdTest extends TestCase
             'created_at' => true, 'updated_at' => true,
         ],
         'kyc_documents' => [
-            'id' => false, 'user_id' => false, 'campaign_id' => true, 'document_type' => false, 'original_name' => false,
+            'id' => false, 'user_id' => false, 'campaign_id' => true, 'kyc_update_id' => true, 'document_type' => false, 'original_name' => false,
             'storage_path' => false, 'mime_type' => false, 'size_bytes' => false, 'status' => false,
             'reviewed_by' => true, 'reviewed_at' => true, 'rejection_reason' => true,
             'replaced_at' => true, 'current_slot' => true,
@@ -73,7 +83,7 @@ class SchemaMatchesErdTest extends TestCase
         ],
         'campaign_financials' => [
             'id' => false, 'campaign_id' => false, 'monthly_income' => false,
-            'monthly_debt_repayments' => false, 'employment_years' => false, 'housing' => false,
+            'monthly_debt_repayments' => false, 'platform_monthly_commitments' => false, 'employment_years' => false, 'housing' => false,
             'open_credit_lines' => false, 'late_payments_2y' => false, 'public_records' => false,
             'created_at' => true, 'updated_at' => true,
         ],
@@ -81,6 +91,9 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'campaign_id' => false, 'monthly_profit' => false,
             'revenue_latest_year' => false, 'revenue_previous_year' => false,
             'monthly_business_commitments' => false, 'years_trading' => false, 'sector' => false,
+            // PB-62: what the check used besides the profile, and its result.
+            'platform_monthly_commitments' => true, 'monthly_payment' => true, 'bank_statement_id' => true,
+            'result' => true, 'assessed_at' => true,
             'created_at' => true, 'updated_at' => true,
         ],
         'pledges' => [
@@ -191,6 +204,7 @@ class SchemaMatchesErdTest extends TestCase
             'business_reports.repayment_schedule_id' => 'repayment_schedules.id',
             'business_reports.reviewed_by' => 'users.id',
             'business_reports.submitted_by' => 'users.id',
+            'campaign_business_details.bank_statement_id' => 'kyc_documents.id',
             'campaign_business_details.campaign_id' => 'campaigns.id',
             'campaign_financials.campaign_id' => 'campaigns.id',
             'campaigns.borrower_id' => 'users.id',
@@ -203,8 +217,11 @@ class SchemaMatchesErdTest extends TestCase
             'investor_profiles.user_id' => 'users.id',
             'islands.atoll_id' => 'atolls.id',
             'kyc_documents.campaign_id' => 'campaigns.id',
+            'kyc_documents.kyc_update_id' => 'kyc_updates.id',
             'kyc_documents.reviewed_by' => 'users.id',
             'kyc_documents.user_id' => 'users.id',
+            'kyc_updates.reviewed_by' => 'users.id',
+            'kyc_updates.user_id' => 'users.id',
             'pledges.campaign_id' => 'campaigns.id',
             'pledges.investor_id' => 'users.id',
             'repayment_schedules.campaign_id' => 'campaigns.id',
@@ -235,6 +252,7 @@ class SchemaMatchesErdTest extends TestCase
             ->all();
 
         $this->assertSame([
+            'borrower_profiles_business_figures_check',
             'borrower_profiles_employment_years_check',
             'borrower_profiles_monthly_income_check',
             'borrower_profiles_postcode_check',
@@ -258,6 +276,7 @@ class SchemaMatchesErdTest extends TestCase
             'investor_payouts_transfer_check',
             'investor_profiles_postcode_check',
             'kyc_documents_campaign_link_check',
+            'kyc_updates_decision_check',
             'pledges_amount_check',
             'repayment_schedules_capital_due_check',
             'repayment_schedules_return_due_check',

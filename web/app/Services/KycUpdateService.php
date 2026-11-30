@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AuditLog;
+use App\Models\Campaign;
+use App\Models\KycDocument;
+use App\Models\KycUpdate;
+use App\Models\Role;
+use App\Models\User;
+use App\Notifications\KycUpdateDecided;
+use App\Support\BusinessHealthInput;
+use App\Support\KycFields;
+use App\Support\Money;
+use App\Support\PlatformActivity;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Update KYC (PB-62): a verified user's changes, the administrator's decision, and the
+ * one-click confirmation.
+ *
+ * The rule throughout: one set of verified details is in force at all times. A change goes
+ * into the user's one pending KycUpdate and touches nothing else; approving it applies the
+ * whole update in one transaction; rejecting it leaves everything as it was. The account stays
+ * `verified` all along, so nothing that needs a verified account (payments, top-ups,
+ * withdrawals) ever stops because the user updated their details. PB-58 sent the account back
+ * to pending instead, which stopped repayments too.
+ *
+ * Every step locks the user's row, so two saves (or a save and a decision) can't interleave,
+ * and the unique index on kyc_updates.pending_user_id refuses a second pending update anyway.
+ */
+class KycUpdateService
+{
+    public const PENDING_BLOCKS_CONFIRM = 'You already have changes waiting for an administrator, so there is nothing to confirm yet. Your review stays on hold until they are decided.';
+
+    public function __construct(private readonly KycDocumentStore $documents) {}
+
+    /**
+     * Save one section's values. A change to the phone number applies at once; every other
+     * change is added to the pending update (created if there is none). Changing a field back
+     * to its verified value takes it out of the update, and an update left with nothing in it
+     * is withdrawn.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array{update: ?KycUpdate, immediate: list<string>, reviewed: list<string>}
+     */
+    public function propose(User $user, string $section, array $values): array
+    {
+        return DB::transaction(function () use ($user, $section, $values) {
+            $user = self::locked($user);
+            $profile = KycFields::profile($user);
+            $fields = KycFields::sections($user)[$section] ?? [];
+            $immediate = [];
+            $proposed = [];
+
+            foreach ($fields as $field) {
+                if (! array_key_exists($field, $values)) {
+                    continue;
+                }
+                $old = KycFields::normalise($field, $profile->{$field});
+                $new = KycFields::normalise($field, $values[$field]);
+                if (in_array($field, KycFields::IMMEDIATE, true)) {
+                    if ($old !== $new) {
+                        $profile->{$field} = $values[$field];
+                        $immediate[] = $field;
+                    }
+
+                    continue;
+                }
+                $proposed[$field] = ['old' => $old, 'new' => $new];
+            }
+
+            if ($immediate !== []) {
+                $profile->save();
+                AuditLog::record('kyc.contact_changed', $user, ['fields' => $immediate], $user);
+            }
+
+            $update = $user->pendingKycUpdate;
+            $changes = $update?->changeList() ?? [];
+            foreach ($proposed as $field => $change) {
+                if ($change['old'] === $change['new']) {
+                    unset($changes[$field]);
+                } else {
+                    // The old value is always what is verified now, however often it is edited.
+                    $changes[$field] = ['old' => $changes[$field]['old'] ?? $change['old'], 'new' => $change['new']];
+                }
+            }
+
+            if ($update === null && $changes === []) {
+                return ['update' => null, 'immediate' => $immediate, 'reviewed' => []];
+            }
+            if ($update !== null && $changes === [] && $update->documentIds() === []) {
+                $update->delete();
+                AuditLog::record('kyc.update_withdrawn', $user, [], $user);
+
+                return ['update' => null, 'immediate' => $immediate, 'reviewed' => []];
+            }
+
+            $update ??= self::newUpdate($user);
+            $update->proposed_changes = $changes === [] ? null : $changes;
+            if ($changes !== []) {
+                $update->kind = KycUpdate::KIND_UPDATE;
+            }
+            $update->save();
+
+            AuditLog::record('kyc.update_submitted', $user, ['update_id' => $update->id, 'fields' => array_keys($changes)], $user);
+
+            return ['update' => $update, 'immediate' => $immediate, 'reviewed' => array_keys(array_intersect_key($changes, $proposed))];
+        });
+    }
+
+    /**
+     * A new document for one of the user's slots. It waits with the pending update; the
+     * verified document stays current until the update is approved. Uploading the same slot
+     * again replaces the earlier upload within the update.
+     */
+    public function addDocument(User $user, UploadedFile $file, string $type, string $kind = KycUpdate::KIND_UPDATE): KycUpdate
+    {
+        $document = null;
+
+        try {
+            return DB::transaction(function () use ($user, $file, $type, $kind, &$document) {
+                $user = self::locked($user);
+                $update = $user->pendingKycUpdate ?? self::newUpdate($user, $kind);
+                if ($update->exists && $update->changeList() !== [] || $type !== KycDocument::TYPE_BANK_STATEMENT) {
+                    $update->kind = KycUpdate::KIND_UPDATE;
+                }
+                $update->save();
+
+                KycDocument::where('kyc_update_id', $update->id)->where('document_type', $type)
+                    ->whereNull('replaced_at')->update(['replaced_at' => now()]);
+                $document = $this->documents->store($user, $file, $type, null, $update);
+
+                $update->document_ids = [...$update->documentIds(), $document->id];
+                $update->save();
+
+                AuditLog::record('kyc.document_submitted', $user, ['update_id' => $update->id, 'document_id' => $document->id, 'document_type' => $type], $user);
+
+                return $update;
+            });
+        } catch (Throwable $e) {
+            if ($document !== null) {
+                $this->documents->discard($document);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * "Nothing has changed — confirm my details". Renews the review at once, with no admin
+     * review, for borrowers and investors. An SME has to send its bank statements for the last
+     * 3 months, which an administrator checks first: the review renews when that is approved.
+     *
+     * Returns the pending update for an SME, null when the review was renewed.
+     */
+    public function confirm(User $user, ?UploadedFile $bankStatement = null): ?KycUpdate
+    {
+        $user = User::whereKey($user->id)->firstOrFail();
+        if ($user->pendingKycUpdate !== null) {
+            throw ValidationException::withMessages(['confirm' => self::PENDING_BLOCKS_CONFIRM]);
+        }
+
+        if ($user->borrowerProfile?->isSme()) {
+            if ($bankStatement === null) {
+                throw ValidationException::withMessages(['file' => 'Upload your business bank statements for the last 3 months to confirm your details.']);
+            }
+
+            return $this->addDocument($user, $bankStatement, KycDocument::TYPE_BANK_STATEMENT, KycUpdate::KIND_CONFIRMATION);
+        }
+
+        DB::transaction(function () use ($user) {
+            $user = self::locked($user);
+            if ($user->pendingKycUpdate !== null) {
+                throw ValidationException::withMessages(['confirm' => self::PENDING_BLOCKS_CONFIRM]);
+            }
+            $user->renewKycReview();
+            $user->save();
+            AuditLog::record('kyc.confirmed', $user, ['reviewed_at' => $user->kyc_reviewed_at->toIso8601String()], $user);
+        });
+
+        return null;
+    }
+
+    /**
+     * Apply the whole update: the profile's new values, the new documents as the current ones
+     * (each replacing the one in its slot), and a renewed review. Then refresh the snapshots of
+     * the user's requests still awaiting review, which rescores them through RescoreOnChange.
+     * An SME's review only renews when the update brings new bank statements (one per quarter).
+     */
+    public function approve(KycUpdate $update, User $admin): KycUpdate
+    {
+        [$update, $user, $renewed] = DB::transaction(function () use ($update, $admin) {
+            [$update, $user] = self::lockedPending($update);
+            $profile = KycFields::profile($user);
+            foreach ($update->changeList() as $field => $change) {
+                $profile->{$field} = $change['new'];
+            }
+            $profile->save();
+
+            $documents = KycDocument::where('kyc_update_id', $update->id)->whereNull('replaced_at')->get();
+            foreach ($documents as $document) {
+                $user->kycDocuments()->where('document_type', $document->document_type)->update(['replaced_at' => now()]);
+                $document->forceFill([
+                    'kyc_update_id' => null,
+                    'status' => 'approved',
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                ])->save();
+            }
+
+            $renewed = self::renewsReview($user, $documents->pluck('document_type')->all());
+            if ($renewed) {
+                $user->renewKycReview();
+                $user->save();
+            }
+
+            $update->forceFill(['status' => KycUpdate::STATUS_APPROVED, 'reviewed_by' => $admin->id, 'reviewed_at' => now()])->save();
+            $refreshed = self::refreshAwaitingReview($user->unsetRelations());
+
+            AuditLog::record('kyc.update_approved', $update, [
+                'user_id' => $user->id,
+                'fields' => array_keys($update->changeList()),
+                'document_ids' => $documents->pluck('id')->all(),
+                'review_renewed' => $renewed,
+                'requests_refreshed' => $refreshed,
+            ], $admin);
+
+            return [$update, $user, $renewed];
+        });
+
+        // After the commit: a rolled-back decision never sends anything.
+        $user->notify(new KycUpdateDecided(true, null, $renewed));
+
+        return $update;
+    }
+
+    /**
+     * Whether approving an update with these new documents renews the user's review. Investors
+     * and individual borrowers: always. An SME: only with that quarter's bank statements.
+     * Works from the user, not the profile, because an investor's profile has no isSme().
+     *
+     * @param  list<string>  $documentTypes
+     */
+    public static function renewsReview(User $user, array $documentTypes): bool
+    {
+        $sme = $user->hasRole(Role::BORROWER) && (bool) $user->borrowerProfile?->isSme();
+
+        return ! $sme || in_array(KycDocument::TYPE_BANK_STATEMENT, $documentTypes, true);
+    }
+
+    /**
+     * Turn the update down. Nothing about the account changes: the verified details and
+     * documents stay, and so does the review date, so a review that has passed its due date is
+     * overdue again at once, with no new grace period.
+     */
+    public function reject(KycUpdate $update, User $admin, string $reason): KycUpdate
+    {
+        [$update, $user] = DB::transaction(function () use ($update, $admin, $reason) {
+            [$update, $user] = self::lockedPending($update);
+
+            KycDocument::where('kyc_update_id', $update->id)->whereNull('replaced_at')->get()
+                ->each(fn (KycDocument $document) => $document->forceFill([
+                    'status' => 'rejected',
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                    'rejection_reason' => $reason,
+                ])->save());
+
+            $update->forceFill([
+                'status' => KycUpdate::STATUS_REJECTED,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now(),
+                'reason' => $reason,
+            ])->save();
+
+            AuditLog::record('kyc.update_rejected', $update, ['user_id' => $user->id, 'reason' => $reason], $admin);
+
+            return [$update, $user];
+        });
+
+        $user->notify(new KycUpdateDecided(false, $reason));
+
+        return $update;
+    }
+
+    /**
+     * Copy the newly verified profile into the user's requests that are still awaiting review:
+     * the financial snapshot (with the platform commitments as they are now) and an SME's
+     * health check. Changing the financial snapshot rescores the request through the PB-25
+     * observer, which only starts a new score if the model's features actually changed.
+     *
+     * Approved, listed, funded, paying and finished requests are left alone: their scores and
+     * health checks belong to the decision already made on them.
+     *
+     * @return list<int> the ids of the requests refreshed
+     */
+    public static function refreshAwaitingReview(User $user): array
+    {
+        $profile = $user->borrowerProfile;
+        if ($profile === null) {
+            return [];
+        }
+
+        $refreshed = [];
+        $campaigns = $user->campaigns()->where('status', Campaign::STATUS_SUBMITTED)->with(['financials', 'businessDetails'])->get();
+        foreach ($campaigns as $campaign) {
+            $campaign->setRelation('borrower', $user);
+            $campaign->financials?->update([
+                ...$profile->financialProfile(),
+                'platform_monthly_commitments' => Money::fromCents(PlatformActivity::monthlyCommitmentsCents($user)),
+            ]);
+            if ($profile->isSme() && $profile->hasBusinessFigures()) {
+                $snapshot = BusinessHealthInput::snapshot($campaign, $profile);
+                $campaign->businessDetails
+                    ? $campaign->businessDetails->update($snapshot)
+                    : $campaign->businessDetails()->create($snapshot);
+            }
+            $refreshed[] = $campaign->id;
+        }
+
+        return $refreshed;
+    }
+
+    private static function locked(User $user): User
+    {
+        return User::whereKey($user->id)->lockForUpdate()->with(['role', 'borrowerProfile', 'investorProfile', 'pendingKycUpdate'])->firstOrFail();
+    }
+
+    private static function newUpdate(User $user, string $kind = KycUpdate::KIND_UPDATE): KycUpdate
+    {
+        $update = new KycUpdate(['kind' => $kind]);
+        $update->user()->associate($user);
+        $update->submitted_at = now();
+
+        return $update;
+    }
+
+    /**
+     * @return array{KycUpdate, User}
+     */
+    private static function lockedPending(KycUpdate $update): array
+    {
+        // The user's row first, then the update's: the order propose() takes them in, so a
+        // save and a decision at the same moment wait for each other instead of deadlocking.
+        $user = self::locked(User::findOrFail($update->user_id));
+        $update = KycUpdate::whereKey($update->id)->lockForUpdate()->firstOrFail();
+        if (! $update->isPending()) {
+            throw ValidationException::withMessages(['decision' => 'This update has already been decided.']);
+        }
+
+        return [$update, $user];
+    }
+}

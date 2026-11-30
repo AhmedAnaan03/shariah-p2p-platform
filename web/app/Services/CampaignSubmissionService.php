@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\Campaign;
-use App\Models\CampaignBusinessDetails;
 use App\Models\KycDocument;
 use App\Models\User;
+use App\Support\BusinessHealthInput;
+use App\Support\Money;
+use App\Support\PlatformActivity;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -16,8 +17,9 @@ use Throwable;
  * Submits a borrower's financing request (PB-13) with a snapshot of their financial profile
  * (PB-14, from the profile since PB-58) and optional credit report, all or nothing.
  *
- * An SME request also gets its business figures and bank statements for the health check
- * (PB-61), with years trading and sector copied from the verified profile. And every request
+ * An SME request also gets its business health check (PB-61): since PB-62 worked out from the
+ * verified business profile, the platform commitments and the new monthly payment, and saved
+ * with its inputs and result, so the assessment never changes afterwards. And every request
  * gets a pending risk score whose call to Flask is queued for after the commit (PB-25), so
  * the borrower never waits for, or depends on, the risk service.
  */
@@ -31,15 +33,15 @@ class CampaignSubmissionService
     /**
      * @param  array<string, mixed>  $data  StoreCampaignRequest::validated()
      */
-    public function submit(User $borrower, array $data, ?UploadedFile $creditReport = null, ?UploadedFile $bankStatement = null): Campaign
+    public function submit(User $borrower, array $data, ?UploadedFile $creditReport = null): Campaign
     {
         // Files are written to disk inside the transaction; if anything after them fails, the
         // rows roll back and this deletes the files, so nothing is left half-saved.
         $stored = [];
 
         try {
-            return DB::transaction(function () use ($borrower, $data, $creditReport, $bankStatement, &$stored) {
-                $campaign = new Campaign(Arr::except($data, CampaignBusinessDetails::FORM_FIELDS));
+            return DB::transaction(function () use ($borrower, $data, $creditReport, &$stored) {
+                $campaign = new Campaign($data);
                 // Workflow fields are not mass-assignable: set them one by one.
                 $campaign->borrower()->associate($borrower);
                 $campaign->status = Campaign::STATUS_SUBMITTED;
@@ -47,25 +49,25 @@ class CampaignSubmissionService
                 $campaign->save();
 
                 // PB-58: a snapshot of the verified financial profile, so this request is scored
-                // on what was true when it was made, even if the profile changes later.
-                $campaign->financials()->create($borrower->borrowerProfile->financialProfile());
-
+                // on what was true when it was made, even if the profile changes later. PB-62:
+                // with the borrower's commitments on this platform, worked out from their
+                // schedules. A KYC update still waiting for approval is never used: the profile
+                // only changes when an administrator approves it.
                 $profile = $borrower->borrowerProfile;
+                $campaign->financials()->create([
+                    ...$profile->financialProfile(),
+                    'platform_monthly_commitments' => Money::fromCents(PlatformActivity::monthlyCommitmentsCents($borrower)),
+                ]);
+
                 if ($profile->isSme()) {
-                    // PB-61: the figures from the form, plus years trading and sector as they
-                    // stand on the verified profile today.
-                    $campaign->businessDetails()->create([
-                        ...Arr::only($data, CampaignBusinessDetails::FORM_FIELDS),
-                        'years_trading' => $profile->years_operating,
-                        'sector' => $profile->sector,
-                    ]);
+                    // PB-61 / PB-62: the health check on the verified business profile, saved
+                    // with what it used and what it found.
+                    $campaign->setRelation('borrower', $borrower);
+                    $campaign->businessDetails()->create(BusinessHealthInput::snapshot($campaign, $profile));
                 }
 
                 if ($creditReport !== null) {
                     $stored['credit_report'] = $this->documents->store($borrower, $creditReport, KycDocument::TYPE_CREDIT_REPORT, $campaign);
-                }
-                if ($bankStatement !== null) {
-                    $stored['bank_statement'] = $this->documents->store($borrower, $bankStatement, KycDocument::TYPE_BANK_STATEMENT, $campaign);
                 }
 
                 AuditLog::record('campaign.submitted', $campaign, [
@@ -73,7 +75,6 @@ class CampaignSubmissionService
                     'amount_requested' => $campaign->amount_requested,
                     'tenure_months' => $campaign->tenure_months,
                     'credit_report_id' => ($stored['credit_report'] ?? null)?->id,
-                    'bank_statement_id' => ($stored['bank_statement'] ?? null)?->id,
                 ], $borrower);
 
                 // PB-25: the pending row is part of the submission; the call to Flask is queued

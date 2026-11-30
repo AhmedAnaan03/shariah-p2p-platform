@@ -18,6 +18,9 @@
         </include>
     </source>
     <php>
+        <!-- PB-62: the suite (about 1,470 tests, with 5 MB encrypted uploads) needs more than
+             PHP's default 128 MB in one process. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_NAME" value="Amanah P2P"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

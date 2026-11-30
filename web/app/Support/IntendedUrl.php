@@ -139,10 +139,20 @@ final class IntendedUrl
             // OnboardingController::show: a step of this user's wizard (a later one redirects).
             'borrower.onboarding.show' => fn (User $user, Route $route) => OnboardingSteps::for($user)->has($route->parameter('step')),
             'investor.onboarding.show' => fn (User $user, Route $route) => OnboardingSteps::for($user)->has($route->parameter('step')),
+            // PB-62, KycController::edit: a section this user has (an investor has no finances).
+            'borrower.kyc.edit' => fn (User $user, Route $route) => self::kycSection($user, $route->parameter('section')),
+            'investor.kyc.edit' => fn (User $user, Route $route) => self::kycSection($user, $route->parameter('section')),
+            // role:admin is all it needs.
+            'admin.kyc-updates.show' => fn () => true,
             // KycDocumentPolicy::view (the owner or an administrator), and the file is still there.
             'documents.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('document'))
                 && app(KycDocumentStore::class)->exists($route->parameter('document')),
         ];
+    }
+
+    private static function kycSection(User $user, string $section): bool
+    {
+        return $section === 'documents' || array_key_exists($section, KycFields::sections($user));
     }
 
     private static function isFile(string $url): bool

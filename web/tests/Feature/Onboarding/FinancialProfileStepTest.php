@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\BorrowerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesOnboardedUsers;
@@ -69,7 +68,6 @@ class FinancialProfileStepTest extends TestCase
                 ->where('isSme', false)
                 ->has('housing', 4)
                 ->has('employmentYears', 11)
-                ->where('verified', false)
                 ->where('wizard.steps.2.key', 'finances')
             );
     }
@@ -165,51 +163,26 @@ class FinancialProfileStepTest extends TestCase
         $this->assertNull($borrower->fresh()->verification_submitted_at);
     }
 
-    public function test_a_verified_borrower_who_changes_it_goes_back_into_verification(): void
+    public function test_a_verified_borrower_changes_it_in_update_kyc_not_here(): void
     {
-        Carbon::setTestNow('2026-11-23 09:00:00');
-        $borrower = $this->onboardedBorrower(['status' => 'verified']);
-        $before = $borrower->borrowerProfile->financialProfile();
+        // PB-62 replaces PB-58's rule (a change sent the whole account back to pending): the
+        // finance step locks like the others, and changes go to Update KYC as a reviewed update.
+        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()]);
 
-        $this->actingAs($borrower)->get('/borrower/onboarding/finances')
-            ->assertInertia(fn (Assert $page) => $page->where('wizard.locked', false)->where('verified', true));
-
-        $this->save($borrower, $this->input(['monthly_income' => '55000']))
-            ->assertRedirect('/borrower/onboarding/review')
-            ->assertSessionHas('status', 'Your financial profile has been saved. Because it changed, an administrator will check it again before you can submit new financing requests.');
+        $this->actingAs($borrower)->get('/borrower/onboarding/finances')->assertRedirect('/borrower/kyc');
+        $this->save($borrower, $this->input(['monthly_income' => '55000']))->assertForbidden();
 
         $borrower->refresh();
-        $this->assertSame('pending_verification', $borrower->status);
-        $this->assertTrue($borrower->verification_submitted_at->equalTo(now()), 'Straight back into the queue.');
-        $this->assertSame('55000.00', $borrower->borrowerProfile->monthly_income);
-
-        $entry = AuditLog::sole();
-        $this->assertSame('user.financial_profile_changed', $entry->action);
-        $this->assertEquals($before['monthly_income'], $entry->details['before']['monthly_income']);
-
-        $this->actingAs($borrower)->post('/borrower/campaigns', [])->assertForbidden();
-        $this->actingAs(User::factory()->admin()->create())->get('/admin/verifications')
-            ->assertInertia(fn (Assert $page) => $page->where('applicants.0.id', $borrower->id));
-    }
-
-    public function test_saving_the_same_figures_keeps_a_verified_borrower_verified(): void
-    {
-        $borrower = $this->onboardedBorrower(['status' => 'verified']);
-        $same = array_map(fn ($value) => (string) $value, $borrower->borrowerProfile->financialProfile());
-
-        $this->save($borrower, [...$same, 'return_to' => '/borrower/campaigns/create'])
-            ->assertRedirect('/borrower/campaigns/create');
-
-        $this->assertSame('verified', $borrower->fresh()->status);
+        $this->assertSame('verified', $borrower->status);
+        $this->assertNotSame('55000.00', $borrower->borrowerProfile->monthly_income);
         $this->assertSame(0, AuditLog::count());
     }
 
     public function test_a_verified_borrower_still_cannot_change_their_other_details(): void
     {
-        $borrower = $this->onboardedBorrower(['status' => 'verified']);
+        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()]);
 
-        $this->actingAs($borrower)->get('/borrower/onboarding/profile')
-            ->assertInertia(fn (Assert $page) => $page->where('wizard.locked', true));
+        $this->actingAs($borrower)->get('/borrower/onboarding/profile')->assertRedirect('/borrower/kyc');
         $this->actingAs($borrower)->put('/borrower/onboarding/profile', [])->assertForbidden();
     }
 

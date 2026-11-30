@@ -119,4 +119,61 @@ class RiskFeaturesTest extends TestCase
     {
         $this->assertSame($outside, RiskFeatures::tenureOutsideTrainingRange($tenure));
     }
+
+    /**
+     * PB-62: the model's existing repayments (dti) are the declared outside repayments plus the
+     * commitments worked out on this platform, split in any way, never the new request's own
+     * payment: LendingClub's dti excluded the loan being applied for, and so does this.
+     *
+     * @return array<string, array{int|float, int|float}>
+     */
+    public static function splits(): array
+    {
+        return [
+            'TC-62-F01 all outside the platform' => [6_000, 0],
+            'TC-62-F02 all on the platform' => [0, 6_000],
+            'TC-62-F03 split 2,500 + 3,500' => [2_500, 3_500],
+            'TC-62-F04 with cents' => [1_234.56, 4_765.44],
+        ];
+    }
+
+    #[DataProvider('splits')]
+    public function test_existing_repayments_are_outside_plus_platform_commitments_as_in_the_fixture(int|float $outside, int|float $platform): void
+    {
+        // The first fixture applicant declares MVR 6,000 a month: the same features however
+        // that 6,000 is split between outside repayments and platform commitments.
+        $fixture = self::fixture()['applicants'][0];
+        $this->assertEquals(6_000, $fixture['application']['monthly_debt_repayments']);
+
+        $application = [...$fixture['application'], 'monthly_debt_repayments' => $outside, 'platform_monthly_commitments' => $platform];
+
+        foreach (RiskFeatures::fromValues($application) as $name => $value) {
+            $expected = $fixture['expected_features'][$name];
+            is_string($expected) ? $this->assertSame($expected, $value, $name) : $this->assertEqualsWithDelta($expected, $value, self::fixture()['tolerance'], $name);
+        }
+    }
+
+    public function test_the_new_requests_own_payment_is_not_an_existing_repayment(): void
+    {
+        // TC-62-F05: a bigger request changes loan_to_income and repayment_burden, never dti.
+        $application = self::fixture()['applicants'][0]['application'];
+        $bigger = [...$application, 'amount_requested' => $application['amount_requested'] * 3];
+
+        $this->assertSame(RiskFeatures::fromValues($application)['dti'], RiskFeatures::fromValues($bigger)['dti']);
+        $this->assertNotSame(RiskFeatures::fromValues($application)['repayment_burden'], RiskFeatures::fromValues($bigger)['repayment_burden']);
+    }
+
+    public function test_for_adds_the_snapshots_platform_commitments(): void
+    {
+        // TC-62-F06: RiskFeatures::for reads them from the request's financial snapshot.
+        $application = self::fixture()['applicants'][0]['application'];
+        $campaign = new Campaign([
+            'amount_requested' => $application['amount_requested'],
+            'tenure_months' => $application['tenure_months'],
+            'purpose' => $application['purpose'],
+        ]);
+        $campaign->setRelation('financials', new CampaignFinancials([...$application, 'monthly_debt_repayments' => 4_000, 'platform_monthly_commitments' => 2_000]));
+
+        $this->assertEqualsWithDelta(self::fixture()['applicants'][0]['expected_features']['dti'], RiskFeatures::for($campaign)['dti'], self::fixture()['tolerance']);
+    }
 }

@@ -11,11 +11,12 @@ use App\Models\RiskScore;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use App\Support\BusinessHealthInput;
+use App\Support\Money;
 use App\Support\RiskPresenter;
 use App\Support\RiskWording;
 use Database\Factories\RiskScoreFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -424,21 +425,25 @@ class RiskDisplayTest extends TestCase
         $this->assertNull(RiskPresenter::forAdmin($campaign)['health']);
     }
 
-    // ---- Submitting an SME request (PB-61) ----------------------------------------------------
+    // ---- Submitting an SME request (PB-61; from the profile since PB-62) ----------------------
 
     private function smeBorrower(): User
     {
-        $user = BorrowerProfile::factory()->create(['sector' => 'fisheries', 'years_operating' => 4])->user;
-        $user->forceFill(['status' => 'verified'])->save();
+        $user = BorrowerProfile::factory()->create([
+            'sector' => 'fisheries', 'years_operating' => 4,
+            'monthly_profit' => -2500.50, 'revenue_latest_year' => 900_000, 'revenue_previous_year' => 800_000, 'monthly_business_commitments' => 2_000,
+        ])->user;
+        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
 
         return $user;
     }
 
     public function test_an_sme_request_stores_its_figures_with_years_and_sector_from_the_profile(): void
     {
+        // TC-62-S01: the verified business profile's figures, not anything sent with the form.
         $borrower = $this->smeBorrower();
 
-        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['monthly_profit' => '-2500.50']))
+        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(CampaignSubmissionTest::BUSINESS))
             ->assertSessionHasNoErrors();
 
         $details = Campaign::sole()->businessDetails;
@@ -450,77 +455,104 @@ class RiskDisplayTest extends TestCase
         $this->assertSame('fisheries', $details->sector);
     }
 
-    public function test_a_later_profile_change_does_not_change_what_was_assessed(): void
+    public function test_the_health_check_is_saved_with_what_it_used(): void
     {
+        // TC-62-S02: the result, the platform commitments and the new payment are saved, so the
+        // assessment never changes afterwards.
         $borrower = $this->smeBorrower();
         $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())->assertSessionHasNoErrors();
 
-        $borrower->borrowerProfile->update(['sector' => 'health', 'years_operating' => 9]);
-
-        $details = Campaign::sole()->businessDetails;
-        $this->assertSame('fisheries', $details->sector);
-        $this->assertSame(4, $details->years_trading);
+        $campaign = Campaign::sole();
+        $details = $campaign->businessDetails;
+        $this->assertSame('0.00', $details->platform_monthly_commitments);
+        $this->assertSame(Money::fromCents(BusinessHealthInput::firstPaymentCents($campaign)), $details->monthly_payment);
+        $this->assertNotNull($details->assessed_at);
+        $this->assertSame(6, $details->result['total']);
+        $this->assertSame($details->result, BusinessHealthInput::resultFor($campaign));
     }
 
-    public function test_bank_statements_are_stored_encrypted_and_linked_to_the_request(): void
+    public function test_a_later_profile_change_does_not_change_what_was_assessed(): void
     {
+        // TC-62-S03: neither the figures nor the result move with the profile afterwards.
         $borrower = $this->smeBorrower();
-        $file = $this->pdfFile('statements.pdf');
-        $plain = $file->get();
+        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())->assertSessionHasNoErrors();
+        $campaign = Campaign::sole();
+        $campaign->forceFill(['status' => Campaign::STATUS_LIVE])->save();
+        $before = BusinessHealthInput::resultFor($campaign->fresh());
 
-        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['bank_statement' => $file]))
-            ->assertSessionHasNoErrors();
+        $borrower->borrowerProfile->update(['sector' => 'health', 'years_operating' => 9, 'monthly_profit' => 90_000]);
+        Config::set('business_health.repayment_cover.pass', 9.0);
 
-        $statement = Campaign::sole()->bankStatement;
-        $this->assertSame(KycDocument::TYPE_BANK_STATEMENT, $statement->document_type);
-        $this->assertSame(Campaign::sole()->id, $statement->campaign_id);
-        $this->assertSame($plain, Crypt::decryptString(Storage::disk(KycDocumentStore::DISK)->get($statement->storage_path)));
-        // Not an identity document: it never fills a KYC slot.
-        $this->assertFalse($borrower->kycDocuments()->where('document_type', KycDocument::TYPE_BANK_STATEMENT)->exists());
+        $details = $campaign->fresh()->businessDetails;
+        $this->assertSame('fisheries', $details->sector);
+        $this->assertSame(4, $details->years_trading);
+        $this->assertSame('-2500.50', $details->monthly_profit);
+        $this->assertSame($before, BusinessHealthInput::resultFor($campaign->fresh()));
+    }
+
+    public function test_the_profile_bank_statements_count_for_the_documents_check(): void
+    {
+        // TC-62-S04: an approved statement from this quarter counts; it is recorded on the request.
+        $borrower = $this->smeBorrower();
+        foreach (['business_registration', 'financial_statement', KycDocument::TYPE_BANK_STATEMENT] as $type) {
+            KycDocument::factory()->ofType($type)->for($borrower)->create(['status' => 'approved']);
+        }
+
+        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())->assertSessionHasNoErrors();
+
+        $details = Campaign::sole()->businessDetails;
+        $this->assertSame($borrower->kycDocuments()->where('document_type', KycDocument::TYPE_BANK_STATEMENT)->value('id'), $details->bank_statement_id);
+        $this->assertSame('pass', collect($details->result['checks'])->firstWhere('key', 'documents')['result']);
+    }
+
+    #[DataProvider('unusableStatements')]
+    public function test_old_or_unapproved_bank_statements_do_not_count(int $ageDays, string $status): void
+    {
+        // TC-62-S05: older than a quarter, or not approved (waiting with an update), is missing.
+        $borrower = $this->smeBorrower();
+        KycDocument::factory()->ofType(KycDocument::TYPE_BANK_STATEMENT)->for($borrower)->create(['status' => $status, 'created_at' => now()->subDays($ageDays)]);
+
+        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())->assertSessionHasNoErrors();
+
+        $details = Campaign::sole()->businessDetails;
+        $this->assertNull($details->bank_statement_id);
+        $this->assertSame('flag', collect($details->result['checks'])->firstWhere('key', 'documents')['result']);
     }
 
     /**
-     * @return array<string, array{array<string, mixed>, string, string}>
+     * @return array<string, array{int, string}>
      */
-    public static function invalidBusinessInput(): array
+    public static function unusableStatements(): array
     {
         return [
-            'TC-61-40 no profit' => [['monthly_profit' => ''], 'monthly_profit', 'Enter your business’s average monthly profit. Enter a loss as a negative number.'],
-            'TC-61-41 profit not a number' => [['monthly_profit' => 'lots'], 'monthly_profit', 'Enter the profit as a number, like 25000, or -5000 for a loss.'],
-            'TC-61-42 negative revenue' => [['revenue_latest_year' => '-1'], 'revenue_latest_year', 'Revenue can’t be negative.'],
-            'TC-61-43 no commitments figure' => [['monthly_business_commitments' => ''], 'monthly_business_commitments', 'Enter what the business pays each month on existing financing. Enter 0 if it has none.'],
-            'TC-61-44 a statement that is not a document' => [['bank_statement' => 'text'], 'bank_statement', 'Choose a file to upload.'],
+            'TC-62-S05a 91 days old' => [91, 'approved'],
+            'TC-62-S05b this quarter, still pending' => [5, 'pending'],
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $override
-     */
-    #[DataProvider('invalidBusinessInput')]
-    public function test_invalid_business_figures_are_refused_with_a_clear_message(array $override, string $field, string $message): void
+    public function test_the_platform_commitments_are_part_of_the_commitments_checked(): void
     {
-        $this->actingAs($this->smeBorrower())->post('/borrower/campaigns', CampaignSubmissionTest::validInput($override))
-            ->assertSessionHasErrors([$field => $message]);
+        // TC-62-S06: a repaying Murabahah's next payment is added to the declared outside ones.
+        $borrower = $this->smeBorrower();
+        $repaying = Campaign::factory()->murabahah()->live()->for($borrower, 'borrower')->create();
+        $repaying->forceFill(['status' => Campaign::STATUS_REPAYING])->save();
+        $repaying->repaymentSchedules()->create(['instalment_no' => 1, 'due_date' => now()->addMonth(), 'capital_due' => 3_000, 'return_due' => 500]);
 
-        $this->assertSame(0, Campaign::count());
+        $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())->assertSessionHasNoErrors();
+
+        $details = Campaign::where('status', Campaign::STATUS_SUBMITTED)->sole()->businessDetails;
+        $this->assertSame('3500.00', $details->platform_monthly_commitments);
+        $this->assertSame(2_000 + 3_500.0, BusinessHealthInput::for(Campaign::where('status', Campaign::STATUS_SUBMITTED)->sole())['monthly_commitments']);
     }
 
-    public function test_an_individual_cannot_send_business_figures(): void
+    public function test_an_individual_request_has_no_business_figures_even_if_some_are_sent(): void
     {
+        // TC-62-S07: the form has no business fields; anything sent is ignored.
         $user = BorrowerProfile::factory()->individual()->create()->user;
-        $user->forceFill(['status' => 'verified'])->save();
+        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
 
-        $this->actingAs($user)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())
-            ->assertSessionHasErrors(['monthly_profit' => 'Business figures only apply to a business (SME) account.']);
-    }
-
-    public function test_an_individual_request_has_no_business_figures(): void
-    {
-        $user = BorrowerProfile::factory()->individual()->create()->user;
-        $user->forceFill(['status' => 'verified'])->save();
-        $input = array_diff_key(CampaignSubmissionTest::validInput(['purpose' => 'personal']), CampaignSubmissionTest::BUSINESS);
-
-        $this->actingAs($user)->post('/borrower/campaigns', $input)->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['purpose' => 'personal', ...CampaignSubmissionTest::BUSINESS]))
+            ->assertSessionHasNoErrors();
 
         $this->assertNull(Campaign::sole()->businessDetails);
     }

@@ -1,10 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import Card from '../../components/Card';
-import CountInput from '../../components/CountInput';
-import Input from '../../components/Input';
 import OnboardingFrame from '../../components/OnboardingFrame';
+import { BusinessDetailsFields, PersonalFields } from '../../components/ProfileFields';
 import RadioCards from '../../components/RadioCards';
-import Select from '../../components/Select';
 
 const TYPE_ICONS = { individual: 'user', sme: 'storefront' };
 
@@ -36,15 +34,6 @@ export default function OnboardingProfile({ wizard, profile, borrowerTypes, sect
         form.put(`/${wizard.role}/onboarding/profile`, { preserveScroll: true });
     }
 
-    // Each field's common props: value, change handler, server error, and locked once verified.
-    const field = (name) => ({
-        id: name,
-        value: form.data[name],
-        onChange: (e) => form.setData(name, e.target.value),
-        error: form.errors[name],
-        disabled: wizard.locked,
-    });
-
     return (
         <OnboardingFrame wizard={wizard} onSubmit={submit} processing={form.processing}>
             <Card title="About you" description="An administrator checks these details against your documents.">
@@ -61,32 +50,15 @@ export default function OnboardingProfile({ wizard, profile, borrowerTypes, sect
                         />
                     )}
 
-                    <fieldset className="grid gap-5 @bp-sm/shell:grid-cols-2">
-                        <legend className="sr-only">Personal details</legend>
-                        <Input {...field('phone')} type="tel" label="Phone number" autoComplete="tel" hint="For example 7771234 or +960 7771234." />
-                        <Input {...field('national_id_no')} label="National ID card number" hint="The letter A and 6 digits, like A123456." />
-                    </fieldset>
+                    <PersonalFields form={form} disabled={wizard.locked} />
                 </div>
             </Card>
 
             {borrower && isSme && (
                 <Card title="Your business">
-                    <fieldset className="grid gap-5 @bp-sm/shell:grid-cols-2">
-                        <legend className="sr-only">Business details</legend>
-                        <Input {...field('business_name')} label="Business name" autoComplete="organization" />
-                        <Input {...field('business_registration_no')} label="Business registration number" hint="As on your registration certificate, like C-0412/2021." />
-                        <Select
-                            {...field('sector')}
-                            onChange={(value) => form.setData('sector', value)}
-                            label="Sector"
-                            placeholder="Choose a sector"
-                            options={sectors}
-                        />
-                        <CountInput {...field('years_operating')} onChange={(value) => form.setData('years_operating', value)} label="Years operating" />
-                    </fieldset>
+                    <BusinessDetailsFields form={form} sectors={sectors} disabled={wizard.locked} />
                 </Card>
             )}
-
         </OnboardingFrame>
     );
 }

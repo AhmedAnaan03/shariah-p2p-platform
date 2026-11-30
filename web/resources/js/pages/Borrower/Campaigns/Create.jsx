@@ -30,9 +30,6 @@ const TERMS_BY_CONTRACT = {
 };
 const ALL_TERMS = Object.values(TERMS_BY_CONTRACT).flat();
 
-// PB-61: only a business sends these.
-const BUSINESS_FIELDS = ['monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments', 'bank_statement'];
-
 /**
  * A new financing request (PB-13) with the borrower's financial information and optional MMA
  * credit report (PB-14), sent in one go. Every field the risk model uses is required; the
@@ -40,11 +37,12 @@ const BUSINESS_FIELDS = ['monthly_profit', 'revenue_latest_year', 'revenue_previ
  *
  * Picking Murabahah or Mudarabah puts the page in Shariah mode straight away (README, "Modes").
  *
- * PB-61: a business (SME) also gives its profit, revenue for two years and existing financing
- * commitments, and can attach 6 months of bank statements, for the business health check.
- * Years trading and sector come from its verified profile and are shown, not asked again.
+ * PB-62: an SME's business figures come from its verified business profile (Update KYC), shown
+ * here read-only; the business health check runs on them, with the platform's own figures and
+ * this request's monthly payment, when the request is submitted. The form itself only asks
+ * about this request.
  */
-export default function CampaignCreate({ canSubmit, blockedReason, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage }) {
+export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage }) {
     const form = useForm({
         title: '',
         purpose: '',
@@ -58,13 +56,6 @@ export default function CampaignCreate({ canSubmit, blockedReason, isSme, busine
         markup_amount: null,
         investor_profit_share_percent: '',
         credit_report: null,
-        // PB-61, SME only. A loss is sent as a negative profit.
-        profit_kind: 'profit',
-        monthly_profit: null,
-        revenue_latest_year: null,
-        revenue_previous_year: null,
-        monthly_business_commitments: null,
-        bank_statement: null,
     });
 
     const contract = form.data.contract_type;
@@ -76,8 +67,8 @@ export default function CampaignCreate({ canSubmit, blockedReason, isSme, busine
                 tone="warning"
                 title="You can’t submit a request yet"
                 action={
-                    <Button href="/borrower" variant="secondary" size="sm">
-                        See your verification steps
+                    <Button href={blockedAction.href} variant="secondary" size="sm">
+                        {blockedAction.label}
                     </Button>
                 }
             >
@@ -92,13 +83,6 @@ export default function CampaignCreate({ canSubmit, blockedReason, isSme, busine
         form.transform((data) => {
             const sent = { ...data };
             ALL_TERMS.filter((term) => !keep.includes(term)).forEach((term) => delete sent[term]);
-            if (isSme) {
-                const profit = toNumber(sent.monthly_profit);
-                sent.monthly_profit = profit !== null && sent.profit_kind === 'loss' ? -profit : sent.monthly_profit;
-            } else {
-                BUSINESS_FIELDS.forEach((name) => delete sent[name]);
-            }
-            delete sent.profit_kind;
             return sent;
         });
         // forceFormData: multipart, which the optional file upload needs.
@@ -238,7 +222,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, isSme, busine
                 description="From your verified financial profile. They are saved with this request. Investors don’t see your income figures."
                 actions={
                     <TextLink href={financesUrl} icon="pencil-simple">
-                        Update in your profile
+                        Update in Update KYC
                     </TextLink>
                 }
             >
@@ -248,58 +232,23 @@ export default function CampaignCreate({ canSubmit, blockedReason, isSme, busine
                     {/* PB-17, PB-26: what investors see, and that they never see the credit history answers. */}
                     <DisclosureNotice notice={investorDisclosure} />
                     <p className="max-w-prose text-body-sm text-text-muted">
-                        Changing them sends your account to an administrator to check again before you can submit a request.
+                        A change is checked by an administrator first. Until then these verified figures are the ones used. Your commitments on this platform are worked out from your schedules and added for the risk assessment.
                     </p>
                 </div>
             </Card>
 
+            {/* PB-62: the verified business figures, read-only. The health check runs on them at submission. */}
             {isSme && (
-                <Card title="Your business" description="Used for the business health check shown next to your risk grade. Investors see the check’s sentences, never these figures.">
-                    <div className="space-y-5">
-                        <DescriptionList
-                            items={[
-                                ['Years trading', businessProfile.years_trading === 1 ? '1 year' : `${businessProfile.years_trading} years`],
-                                ['Sector', businessProfile.sector],
-                            ]}
-                        />
-                        <p className="max-w-prose text-body-sm text-text-muted">From your verified profile, and saved with this request.</p>
-                        <RadioCards
-                            name="profit_kind"
-                            legend="Over the last year, on average, the business made"
-                            columns={2}
-                            options={[
-                                { value: 'profit', label: 'A profit', icon: 'trend-up' },
-                                { value: 'loss', label: 'A loss', icon: 'warning' },
-                            ]}
-                            value={form.data.profit_kind}
-                            onChange={(value) => form.setData('profit_kind', value)}
-                        />
-                        <div className="grid gap-5 @bp-sm/shell:grid-cols-2">
-                            <MoneyInput
-                                {...money('monthly_profit')}
-                                label={form.data.profit_kind === 'loss' ? 'Average monthly loss' : 'Average monthly profit'}
-                                hint="After the business’s costs, before your own drawings."
-                            />
-                            <MoneyInput
-                                {...money('monthly_business_commitments')}
-                                label="Monthly payments on the business’s existing financing"
-                                hint="Enter 0 if the business has none."
-                            />
-                            <MoneyInput {...money('revenue_latest_year')} label="Revenue, last full year" hint="From your financial statements." />
-                            <MoneyInput {...money('revenue_previous_year')} label="Revenue, the year before" />
-                        </div>
-                        <FileDropzone
-                            id="bank_statement"
-                            label="Bank statements for the last 6 months (optional)"
-                            hint="One PDF, JPG or PNG, 5 MB or smaller. Without them the health check marks the documents as incomplete."
-                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                            maxBytes={maxBytes}
-                            tooLargeMessage={tooLargeMessage}
-                            progress={form.progress?.percentage}
-                            onChange={(file) => form.setData('bank_statement', file)}
-                            error={form.errors.bank_statement}
-                        />
-                    </div>
+                <Card
+                    title="Your business"
+                    description="From your verified business profile. The business health check shown next to your risk grade runs on these, with your commitments on this platform and this request’s monthly payment. Investors see the check’s sentences, never these figures."
+                    actions={
+                        <TextLink href={businessProfile.editUrl} icon="pencil-simple">
+                            Update in Update KYC
+                        </TextLink>
+                    }
+                >
+                    <DescriptionList items={businessProfile.rows} />
                 </Card>
             )}
 

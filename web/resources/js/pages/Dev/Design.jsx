@@ -53,7 +53,7 @@ import Sidebar from '../../components/Sidebar';
 import SiteHeader from '../../components/SiteHeader';
 import Skeleton from '../../components/Skeleton';
 import Spinner from '../../components/Spinner';
-import StatCard from '../../components/StatCard';
+import StatCard, { StatGrid } from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import Switch from '../../components/Switch';
 import Table from '../../components/Table';
@@ -552,6 +552,17 @@ function DataDisplay() {
                 <StatCard label="Wallet balance" value={12500} format="money" icon="wallet" />
                 <StatCard label="Funded" value={64.2} format="pct" icon="chart-line-up" />
             </div>
+            {/* PB-62 review: StatGrid, two across until there is room for four; the figures scale to fit. */}
+            <StatGrid>
+                <StatCard label="Monthly commitments on this platform" value={21600} format="money" icon="calendar-blank" />
+                <StatCard label="Amount outstanding" value={1250000} format="money" icon="scales">
+                    Includes the agreed markup still to pay, so it is higher than the amount financed.
+                </StatCard>
+                <StatCard label="Payments made on time" value={null} icon="check-circle">
+                    No payments due yet
+                </StatCard>
+                <StatCard label="Total financed" value={10000000} format="money" icon="hand-coins" />
+            </StatGrid>
             <DescriptionList
                 items={[
                     ['Phone', '+960 774 2210', true],

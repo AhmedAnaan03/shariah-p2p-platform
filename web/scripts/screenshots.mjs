@@ -113,6 +113,14 @@ const PAGES = [
     ['admin', 'admin-reports', '/admin/reports'], // PB-29
     ['admin', 'admin-report-review', null], // PB-29: a report waiting for a decision
     ['admin', 'admin-demo-controls', '/admin/demo'], // PB-34: demo tool, local only
+    // PB-62: Update KYC (its hub and section pages) and the admin's KYC update queue.
+    ['verifiedBorrower', 'borrower-kyc', '/borrower/kyc'],
+    ['verifiedBorrower', 'borrower-kyc-finances', '/borrower/kyc/finances'],
+    ['verifiedBorrower', 'borrower-kyc-business', '/borrower/kyc/business'],
+    ['verifiedBorrower', 'borrower-kyc-documents', '/borrower/kyc/documents'],
+    ['investor', 'investor-kyc', '/investor/kyc'], // an update waiting for review
+    ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
+    ['admin', 'admin-kyc-update-review', null],
     ['guest', 'design-preview', '/dev/design'],
 ];
 
@@ -128,6 +136,7 @@ const FIRST_LINK = {
     'borrower-mudarabah': ['/borrower/campaigns?status=repaying&search=Food', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'borrower-report-form': ['/borrower/campaigns?status=repaying&search=kiosk', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])', '/reports/create'],
     'admin-report-review': ['/admin/reports?status=submitted', 'a[href*="/admin/reports/"]'],
+    'admin-kyc-update-review': ['/admin/kyc-updates', 'a[href*="/admin/kyc-updates/"]'],
 };
 
 const failures = [];

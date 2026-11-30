@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import cx from '../lib/cx';
 import Alert from './Alert';
 import Breadcrumbs from './Breadcrumbs';
+import KycReviewNotice from './KycReviewNotice';
 import MobileNav from './MobileNav';
 import ModeSwitch, { useShariahSwitch } from './ModeSwitch';
 import { navigationFor } from './navigation';
@@ -33,7 +34,7 @@ const COLLAPSED_KEY = 'amanah.sidebar.collapsed';
 export default function PortalLayout({ title, description, breadcrumbs, children }) {
     const page = usePage();
     const user = page.props.auth?.user;
-    const navigation = navigationFor(user?.role, page.url, { demoTools: page.props.demoTools });
+    const navigation = navigationFor(user?.role, page.url, { demoTools: page.props.demoTools, verified: user?.status === 'verified' });
     const shariahSwitch = useShariahSwitch();
     const [menuOpen, setMenuOpen] = useState(false);
     const [collapsed, setCollapsed] = useCollapsedSidebar();
@@ -87,6 +88,8 @@ export default function PortalLayout({ title, description, breadcrumbs, children
                                 <div className="space-y-6">
                                     {description && <p className="max-w-prose text-body-lg text-text-secondary">{description}</p>}
                                     <AccountStatusNotice user={user} />
+                                    {/* PB-62: the periodic KYC review, due soon or overdue. */}
+                                    <KycReviewNotice kyc={user?.kyc} url={page.url} />
                                     {children}
                                 </div>
                             </PageTransition>

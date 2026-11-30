@@ -180,7 +180,7 @@ class KycDocumentUploadTest extends TestCase
     public function test_a_verified_borrowers_documents_are_locked(): void
     {
         $borrower = $this->borrower();
-        $borrower->forceFill(['status' => 'verified'])->save();
+        $borrower->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
 
         $this->upload($borrower, $this->pdfFile())->assertForbidden();
 

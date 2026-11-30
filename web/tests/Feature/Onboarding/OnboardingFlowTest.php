@@ -130,14 +130,14 @@ class OnboardingFlowTest extends TestCase
         $this->assertNotNull($investor->fresh()->verification_submitted_at);
     }
 
-    public function test_a_verified_account_can_read_every_step_but_save_none(): void
+    public function test_a_verified_account_is_sent_to_update_kyc_and_can_save_no_step(): void
     {
-        $borrower = $this->onboardedBorrower(['status' => 'verified']);
+        // PB-62: once verified, account setup becomes Update KYC.
+        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()]);
 
-        $this->actingAs($borrower)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/review');
-        $this->actingAs($borrower)->get('/borrower/onboarding/address')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('wizard.locked', true));
+        $this->actingAs($borrower)->get('/borrower/onboarding')->assertRedirect('/borrower/kyc');
+        $this->actingAs($borrower)->get('/borrower/onboarding/address')->assertRedirect('/borrower/kyc');
+        $this->actingAs($borrower)->get('/borrower/onboarding/review')->assertRedirect('/borrower/kyc');
 
         $this->actingAs($borrower)->put('/borrower/onboarding/address', [])->assertForbidden();
         $this->actingAs($borrower)->put('/borrower/onboarding/profile', [])->assertForbidden();

@@ -40,7 +40,7 @@ class VerificationChecklistTest extends TestCase
         $this->assertTrue($checklist->isReadyForReview());
     }
 
-    public function test_an_sme_needs_all_four_business_slots(): void
+    public function test_an_sme_needs_all_five_business_slots(): void
     {
         $borrower = User::factory()->borrower()->submitted()->create();
         BorrowerProfile::factory()->for($borrower)->create(); // SME by default
@@ -48,11 +48,12 @@ class VerificationChecklistTest extends TestCase
 
         $checklist = VerificationChecklist::for($borrower);
 
-        $this->assertSame(['national_id', 'business_registration', 'proof_of_address', 'financial_statement'], $checklist->requiredDocumentTypes());
+        // PB-62: and the last 3 months of bank statements, renewed at each quarterly review.
+        $this->assertSame(['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], $checklist->requiredDocumentTypes());
         $this->assertSame(['business_registration', 'financial_statement'], $checklist->missingDocumentTypes());
         $this->assertFalse($checklist->isReadyForReview());
 
-        $this->fillSlots($borrower, except: ['national_id', 'proof_of_address']);
+        $this->fillSlots($borrower, except: ['national_id', 'proof_of_address', 'bank_statement']);
         $this->assertTrue(VerificationChecklist::for($borrower->fresh())->isReadyForReview());
     }
 
