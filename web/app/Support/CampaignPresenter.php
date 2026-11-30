@@ -223,6 +223,34 @@ final class CampaignPresenter
         ];
     }
 
+    /**
+     * An SME request's business figures (PB-61), for the administrator and the borrower who
+     * made it. Investors never get this: they see the health check's sentences, which quote
+     * ratios rather than amounts.
+     *
+     * @return list<array{label: string, value: string, mono: bool}>|null
+     */
+    public static function businessDetails(Campaign $campaign): ?array
+    {
+        $details = $campaign->businessDetails;
+        if ($details === null) {
+            return null;
+        }
+
+        $band = config('business_health.sector_bands')[$details->sector] ?? 'medium';
+        $years = (int) $details->years_trading;
+
+        return [
+            ['label' => 'Average monthly profit', 'value' => self::money($details->monthly_profit), 'mono' => true],
+            ['label' => 'Revenue, last full year', 'value' => self::money($details->revenue_latest_year), 'mono' => true],
+            ['label' => 'Revenue, the year before', 'value' => self::money($details->revenue_previous_year), 'mono' => true],
+            ['label' => 'Existing monthly business financing commitments', 'value' => self::money($details->monthly_business_commitments), 'mono' => true],
+            ['label' => $campaign->isMudarabah() ? 'Planned monthly capital return' : 'New monthly payment', 'value' => self::money(BusinessHealthInput::firstPaymentCents($campaign) / 100), 'mono' => true],
+            ['label' => 'Years trading (from the profile)', 'value' => $years === 1 ? '1 year' : "{$years} years", 'mono' => false],
+            ['label' => 'Sector (from the profile)', 'value' => (BorrowerProfile::SECTORS[$details->sector] ?? $details->sector)." · {$band} exposure band", 'mono' => false],
+        ];
+    }
+
     private static function money(mixed $value): string
     {
         return 'MVR '.number_format((float) $value, 2);

@@ -55,6 +55,7 @@ erDiagram
     islands |o--o{ investor_profiles : "address (PB-53)"
     campaigns |o--o| kyc_documents : "credit report (PB-14)"
     campaigns ||--o| campaign_financials : "financial information (PB-14)"
+    campaigns ||--o| campaign_business_details : "SME business figures (PB-61)"
     users |o--o{ kyc_documents : "reviews"
     users ||--o{ campaigns : "raises (borrower)"
     users ||--o{ pledges : "makes (investor)"
@@ -140,7 +141,7 @@ erDiagram
         bigint id PK
         bigint user_id FK "owner"
         bigint campaign_id FK "nullable, set only for a credit_report (PB-14)"
-        enum document_type "national_id | business_registration | financial_statement | proof_of_address | other | credit_report | salary_slip"
+        enum document_type "national_id | business_registration | financial_statement | proof_of_address | other | credit_report | salary_slip | business_report | bank_statement"
         varchar original_name
         varchar storage_path "private disk"
         varchar mime_type
@@ -199,6 +200,17 @@ erDiagram
         smallint open_credit_lines "self-declared"
         smallint late_payments_2y "self-declared"
         smallint public_records "self-declared"
+    }
+
+    campaign_business_details {
+        bigint id PK
+        bigint campaign_id FK, UK
+        decimal monthly_profit "average monthly profit, negative for a loss (PB-61)"
+        decimal revenue_latest_year ">= 0, last full year"
+        decimal revenue_previous_year ">= 0, the year before"
+        decimal monthly_business_commitments ">= 0, existing business financing"
+        tinyint years_trading "snapshot of borrower_profiles.years_operating at submission"
+        varchar sector "snapshot of borrower_profiles.sector at submission"
     }
 
     pledges {
@@ -300,7 +312,9 @@ erDiagram
         json input_features "exact payload sent to the service"
         decimal probability_of_default "nullable until scored"
         enum grade "nullable, A | B | C | D | E"
+        boolean flagged "nullable, at or above the model's review threshold (PB-24)"
         json top_factors "nullable, SHAP factors"
+        json out_of_range "nullable, features outside the training range; NULL = not checked (PB-24)"
         varchar model_version "nullable until scored"
         tinyint attempts "default 0"
         varchar error_message "nullable"
@@ -346,7 +360,8 @@ erDiagram
 | wallet_transactions | CHECK `type <> 'repayment'` or `repayment_id` NOT NULL; `mudarabah_payment` needs `business_report_id`; `mudarabah_payout` needs `pledge_id` and `business_report_id` | Every repayment and Mudarabah movement traces to its source (PB-35, PB-29) |
 | pledges, repayments | CHECK `amount > 0` | No zero or negative money movements |
 | campaign_financials | CHECK `monthly_income > 0` (was `annual_income`, PB-58), `monthly_debt_repayments >= 0`, `employment_years <= 10`; counts are unsigned; UNIQUE `campaign_id` | One set of financial information per request, with no impossible values (PB-14) |
-| kyc_documents | CHECK (`document_type` in (`credit_report`, `business_report`) and `campaign_id` NOT NULL) or (any other type and `campaign_id` NULL) | A credit report or a business report's document always belongs to a campaign; an identity document never does (PB-14, PB-29) |
+| kyc_documents | CHECK (`document_type` in (`credit_report`, `business_report`, `bank_statement`) and `campaign_id` NOT NULL) or (any other type and `campaign_id` NULL) | A credit report, a business report's document or an SME's bank statements always belong to a campaign; an identity document never does (PB-14, PB-29, PB-61) |
+| campaign_business_details | CHECK both revenues and `monthly_business_commitments` ≥ 0 (profit may be negative: a loss); UNIQUE `campaign_id` | One set of business figures per SME request, with no impossible values (PB-61) |
 | wallet_accounts | CHECK exactly one owner: (`type = 'user'`, `user_id` set) or (`type = 'escrow'`, `campaign_id` set) or (`type = 'external'`, no owner, `singleton = 1`) | Every wallet has exactly one owner; the outside world (simulated bank) is one account (PB-18) |
 | wallet_accounts | UNIQUE `singleton`; UNIQUE `(id, type)` | Only one external account; the target of the composite foreign key below |
 | wallet_transactions | CHECK `amount > 0` and (`wallet_type = 'external'` or `balance_after >= 0`) | The database itself refuses a negative user or escrow balance; only the outside world goes below zero (PB-18) |

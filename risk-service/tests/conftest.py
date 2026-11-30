@@ -81,7 +81,13 @@ def synthetic_data():
 
 
 @pytest.fixture(scope="session")
-def trained_model(synthetic_data, tmp_path_factory):
+def models_root(tmp_path_factory):
+    """The temporary folder the synthetic model is saved into."""
+    return tmp_path_factory.mktemp("models")
+
+
+@pytest.fixture(scope="session")
+def trained_model(synthetic_data, models_root):
     """A model trained, calibrated and saved exactly as `python -m ml.train` saves one."""
     X, y = synthetic_data
     split = evaluate.split_holdout(X, y, fraction=0.25, seed=42)
@@ -104,7 +110,7 @@ def trained_model(synthetic_data, tmp_path_factory):
 
     threshold = evaluate.best_f1_threshold(split.y_dev, dev_calibrated)
     cutoffs = evaluate.grade_cutoffs(dev_calibrated)
-    root = tmp_path_factory.mktemp("models")
+    root = models_root
     model_store.save(
         calibrated,
         {

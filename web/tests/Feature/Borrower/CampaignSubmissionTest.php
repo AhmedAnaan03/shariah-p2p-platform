@@ -46,14 +46,24 @@ class CampaignSubmissionTest extends TestCase
     }
 
     /**
-     * A complete, valid conventional request. The financial information comes from the
-     * borrower's profile since PB-58, not from this form.
+     * PB-61: the business figures an SME request carries (the factory's borrower is an SME).
+     */
+    public const BUSINESS = [
+        'monthly_profit' => '20000',
+        'revenue_latest_year' => '900000',
+        'revenue_previous_year' => '800000',
+        'monthly_business_commitments' => '2000',
+    ];
+
+    /**
+     * A complete, valid conventional request from an SME. The financial information comes from
+     * the borrower's profile since PB-58, not from this form.
      *
      * @return array<string, mixed>
      */
     public static function validInput(array $overrides = []): array
     {
-        return array_merge([
+        return array_merge(self::BUSINESS, [
             'title' => 'Second delivery van for Malé routes',
             'purpose' => 'growth',
             'description' => 'A second refrigerated van so we can deliver fish to hotels twice a day.',
@@ -400,8 +410,8 @@ class CampaignSubmissionTest extends TestCase
     {
         $this->submit(self::validInput());
 
-        $entry = AuditLog::sole();
-        $this->assertSame('campaign.submitted', $entry->action);
+        // PB-25 adds a second entry, campaign.scoring_started, for the queued score.
+        $entry = AuditLog::where('action', 'campaign.submitted')->sole();
         $this->assertSame($this->borrower->id, $entry->actor_id);
         $this->assertSame(Campaign::class, $entry->subject_type);
         $this->assertSame(Campaign::sole()->id, $entry->subject_id);
@@ -432,7 +442,7 @@ class CampaignSubmissionTest extends TestCase
         $this->assertNotSame($plain, $stored);
         $this->assertSame($plain, Crypt::decryptString($stored));
 
-        $this->assertSame($report->id, AuditLog::sole()->details['credit_report_id']);
+        $this->assertSame($report->id, AuditLog::where('action', 'campaign.submitted')->sole()->details['credit_report_id']);
     }
 
     public function test_a_request_without_a_credit_report_is_accepted(): void

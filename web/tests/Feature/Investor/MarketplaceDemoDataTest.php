@@ -3,11 +3,13 @@
 namespace Tests\Feature\Investor;
 
 use App\Models\Campaign;
+use App\Models\RiskScore;
 use App\Models\User;
 use App\Services\PledgeService;
 use App\Services\WalletLedger;
 use App\Support\LedgerReconciler;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\ScreenshotSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -87,5 +89,35 @@ class MarketplaceDemoDataTest extends TestCase
         $this->actingAs(User::where('email', 'sme@example.com')->first())->get("/borrower/campaigns/{$laundry->id}")
             ->assertInertia(fn (Assert $page) => $page->where('schedule.total', '21600.00'));
         $this->assertSame([], LedgerReconciler::problems());
+    }
+
+    public function test_the_demo_has_sme_business_figures_and_two_requests_waiting_for_review(): void
+    {
+        // PB-25, PB-61: nothing is scored at seed time (risk:rescore --sync does that), every SME
+        // request has its business figures, and the admin queue has two requests in it.
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(0, RiskScore::count());
+        $this->assertSame(
+            ['A second wing for the guest house', 'Laptop and course fees for an accounting diploma'],
+            Campaign::where('status', Campaign::STATUS_SUBMITTED)->orderBy('id')->pluck('title')->all(),
+        );
+
+        $sme = Campaign::with(['borrower.borrowerProfile', 'businessDetails'])->get()
+            ->filter(fn (Campaign $campaign) => $campaign->borrower->borrowerProfile?->isSme());
+        $this->assertNotEmpty($sme);
+        foreach ($sme as $campaign) {
+            $this->assertNotNull($campaign->businessDetails, $campaign->title);
+            $this->assertSame($campaign->borrower->borrowerProfile->sector, $campaign->businessDetails->sector);
+        }
+        $this->assertNull(Campaign::where('title', 'Laptop and course fees for an accounting diploma')->sole()->businessDetails);
+    }
+
+    public function test_the_screenshot_data_has_a_sample_score_for_every_request(): void
+    {
+        $this->seed(ScreenshotSeeder::class);
+
+        $this->assertSame(0, Campaign::whereHas('financials')->whereDoesntHave('riskScores')->count());
+        $this->assertSame(0, RiskScore::where('status', '!=', RiskScore::STATUS_SCORED)->count());
     }
 }

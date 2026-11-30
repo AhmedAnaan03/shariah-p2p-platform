@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Starts the Flask risk service on port 5001 (PB-24). `composer dev` in web/ runs this next to
+# the web server, the queue worker and the scheduler, so one command starts everything.
+#
+# It runs from risk-service/, so `flask run` reads risk-service/.env (RISK_SERVICE_KEY) through
+# python-dotenv. Only the runtime requirements are needed: `pip install -r requirements.txt`.
+cd "$(dirname "$0")/.." || exit 1
+
+if [ ! -x .venv/bin/flask ]; then
+    echo "risk-service: no virtual environment yet. Set it up once with:"
+    echo "  cd risk-service && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    echo "Until then requests are submitted as usual and their scores stay pending."
+    # Wait instead of exiting, so the dev runner doesn't restart this over and over.
+    exec sleep 2147483647
+fi
+
+if [ ! -f .env ]; then
+    echo "risk-service: no .env, so /score will refuse every request. Copy .env.example to .env and set RISK_SERVICE_KEY."
+fi
+
+exec .venv/bin/flask --app app run --port "${RISK_SERVICE_PORT:-5001}"

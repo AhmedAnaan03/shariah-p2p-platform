@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CampaignDecisionRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
+use App\Models\RiskScore;
 use App\Services\CampaignReviewService;
+use App\Services\RiskScorer;
 use App\Support\CampaignPresenter;
 use App\Support\ListFilters;
 use App\Support\ReturnUrl;
 use App\Support\RiskFeatures;
+use App\Support\RiskPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -61,7 +64,7 @@ class CampaignController extends Controller
 
     public function show(Request $request, Campaign $campaign): Response
     {
-        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport']);
+        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'latestRiskScore', 'businessDetails', 'bankStatement']);
         $borrower = $campaign->borrower;
         $profile = $borrower->borrowerProfile;
         $features = RiskFeatures::for($campaign);
@@ -86,6 +89,14 @@ class CampaignController extends Controller
                 ['label' => 'Existing debt repayments as a share of income', 'value' => number_format($features['dti'], 1).'%', 'mono' => true],
             ],
             'tenureOutsideTrainingRange' => RiskFeatures::tenureOutsideTrainingRange($campaign->tenure_months),
+            // PB-26, PB-61: the model's grade with everything behind it, and the business health
+            // check. The grade is advisory: it never decides the request.
+            ...RiskPresenter::forAdmin($campaign),
+            'business' => CampaignPresenter::businessDetails($campaign),
+            'bankStatement' => $campaign->bankStatement?->toListItem(),
+            // PB-25: approval waits for the latest score; a failed one can be started again.
+            'scored' => CampaignReviewService::hasScore($campaign),
+            'rescoreUrl' => self::canRescore($campaign) ? route('admin.campaigns.rescore', $campaign) : null,
             'decisions' => CampaignReviewService::decisionsFor($campaign),
             'fundingDays' => Campaign::FUNDING_DAYS,
             // For the approve confirmation: the deadline if approved now, as a Maldives date.
@@ -94,6 +105,35 @@ class CampaignController extends Controller
             // PB-54: back to the (filtered) list or page the admin came from.
             'back' => ReturnUrl::back($request, 'admin.campaigns.index'),
         ]);
+    }
+
+    /**
+     * "Score again" (PB-25): start a new score for a request waiting for review whose last
+     * score failed or was never made. The call itself is queued as usual.
+     */
+    public function rescore(Request $request, Campaign $campaign, RiskScorer $scorer): RedirectResponse
+    {
+        $campaign->load(['latestRiskScore', 'financials']);
+        abort_unless($campaign->status === Campaign::STATUS_SUBMITTED, 409, 'Only a request waiting for review can be scored again.');
+
+        if (! self::canRescore($campaign)) {
+            return back()->with('status', 'This request is already scored, or its score is on its way.');
+        }
+
+        $scorer->retry($campaign);
+
+        return back()->with('status', 'Scoring again. The grade appears here when the risk service answers.');
+    }
+
+    /**
+     * "Score again" is for a request waiting for review whose score failed or was never made
+     * (one submitted before PB-25). A pending score is already on its way, and a finished one
+     * is the score the admin is reviewing.
+     */
+    private static function canRescore(Campaign $campaign): bool
+    {
+        return $campaign->status === Campaign::STATUS_SUBMITTED
+            && in_array($campaign->latestRiskScore?->status, [null, RiskScore::STATUS_FAILED], true);
     }
 
     public function decide(CampaignDecisionRequest $request, Campaign $campaign, CampaignReviewService $reviews): RedirectResponse

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Observers\RescoreOnChange;
 use Database\Factories\CampaignFinancialsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * profile changes later. Income is stored monthly, as declared; RiskFeatures works out the
  * annual figure the model was trained on.
  */
+// PB-25: rescored when its scored figures change before review.
+#[ObservedBy(RescoreOnChange::class)]
 #[Fillable([
     'monthly_income', 'monthly_debt_repayments', 'employment_years', 'housing',
     'open_credit_lines', 'late_payments_2y', 'public_records',

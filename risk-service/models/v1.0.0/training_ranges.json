@@ -1,0 +1,77 @@
+{
+  "version": "1.0.0",
+  "population": "development set (the holdout is excluded)",
+  "rows": 621919,
+  "quantiles": [
+    0.005,
+    0.995
+  ],
+  "sparse_share": 0.01,
+  "numeric": {
+    "term_months": {
+      "low": 36.0,
+      "high": 60.0,
+      "min": 36.0,
+      "max": 60.0,
+      "values": [
+        36,
+        60
+      ]
+    },
+    "loan_to_income": {
+      "low": 0.020197843822843824,
+      "high": 0.49884647045122865,
+      "min": 0.0003090094544280424,
+      "max": 1.3375
+    },
+    "repayment_burden": {
+      "low": 0.006666666666666667,
+      "high": 0.16302786806749547,
+      "min": 0.00010300315147601414,
+      "max": 0.44583333333333336
+    },
+    "dti": {
+      "low": 1.08,
+      "high": 38.73,
+      "min": 0.0,
+      "max": 49.95
+    },
+    "emp_length_years": {
+      "low": 0.0,
+      "high": 10.0,
+      "min": 0.0,
+      "max": 10.0
+    },
+    "open_acc": {
+      "low": 3.0,
+      "high": 31.0,
+      "min": 0.0,
+      "max": 84.0
+    },
+    "delinq_2yrs": {
+      "low": 0.0,
+      "high": 5.0,
+      "min": 0.0,
+      "max": 30.0
+    },
+    "pub_rec": {
+      "low": 0.0,
+      "high": 3.0,
+      "min": 0.0,
+      "max": 86.0
+    }
+  },
+  "categorical": {
+    "purpose_group": {
+      "business": 0.012828,
+      "education": 0.000526,
+      "personal": 0.986646
+    },
+    "home_ownership": {
+      "MORTGAGE": 0.477205,
+      "OTHER": 0.000289,
+      "OWN": 0.102097,
+      "RENT": 0.420408
+    }
+  }
+}

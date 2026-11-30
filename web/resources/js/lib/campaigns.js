@@ -48,13 +48,11 @@ export function investorsText(count) {
  */
 export const CAMPAIGN_PAGE_TEXT = {
     riskWarning: 'You could lose some or all of your money. Your returns could be lower than expected, or you could receive nothing. Only pledge what you can afford to lose.',
-    riskReservedTitle: 'Not yet scored',
-    riskReserved: 'This campaign hasn’t been given an AI-assisted risk grade yet. The grade, and the factors behind it, will appear here once it is scored.',
-    riskExplanationTitle: 'Why this grade',
-    riskExplanationReserved: 'The factors that raise or lower this campaign’s risk will be listed here.',
+    riskTitle: 'Risk assessment',
+    // PB-26: investors see the grade and the general groups of factors behind it, never the
+    // borrower's own credit history answers (data minimisation, docs/decisions.md 29 Nov 2026).
+    riskNote: 'The grade and the general factors behind it. The borrower’s own credit details are checked by an administrator and never shown to investors.',
     repaymentTitle: 'Repayment history on Amanah P2P',
-    creditTitle: 'Credit history, as declared by the borrower',
-    creditNote: 'The borrower’s own answers. An administrator checked them against the borrower’s MMA credit report, where one was attached, before approving the campaign.',
 };
 
 /** Every fixed string the card and campaign page show on a Shariah campaign, for the wording test. */

@@ -3,9 +3,9 @@
 A separate Python service that trains the credit-risk model, scores an application and
 explains the score in plain language. The Laravel web app calls it over REST.
 
-Right now it has a health check, the prepared training data (PB-12), the training pipeline
-(PB-21 to PB-23) and the trained model it produced. The REST endpoint that serves it is
-PB-24. The dataset, its licence and how to download it are in [`DATA.md`](DATA.md); the
+It has a health check, the prepared training data (PB-12), the training pipeline
+(PB-21 to PB-23), the trained model it produced, and the scoring endpoint that serves it,
+`POST /score` (PB-24; contract in [`docs/api.md`](../docs/api.md)). The dataset, its licence and how to download it are in [`DATA.md`](DATA.md); the
 results of the training run are in [`reports/`](reports/README.md).
 
 ## Requirements
@@ -89,14 +89,21 @@ is a pickle, it only loads against the pinned library versions - which is why
 
 ## Running locally
 
+The service only needs the runtime requirements (`pip install -r requirements.txt`). The
+training extras are not needed to score. It reads its shared secret from `risk-service/.env`:
+
 ```sh
-flask --app app run --port 5001
+cp .env.example .env        # then set RISK_SERVICE_KEY, the same value as in web/.env
+bin/serve                   # flask --app app run --port 5001, from this folder
 curl http://localhost:5001/health
 ```
 
 ```json
-{"model_version":null,"service":"risk-service","service_version":"0.1.0","status":"ok"}
+{"model_version":"1.0.0","service":"risk-service","service_version":"0.1.0","status":"ok"}
 ```
+
+`composer dev` in `web/` runs `bin/serve` together with the web server, the queue worker and the
+scheduler, so one command starts everything.
 
 Port 5001 is used because macOS's AirPlay Receiver already listens on Flask's default 5000.
 
@@ -110,6 +117,7 @@ different version: `MODEL_VERSION=1.0.0 flask --app app run --port 5001`.
 | Method | Path | Response |
 |---|---|---|
 | GET | `/health` | `200` with `status`, `service`, `service_version`, `model_version` |
+| POST | `/score` | Needs `X-Risk-Service-Key`. `200` with probability, grade, flagged, model version, top factors and out-of-range flags; `422` with field errors; `401` without the key. See [`docs/api.md`](../docs/api.md) |
 
 Errors (for example `404` for an unknown path, `405` for a wrong method) come back as JSON:
 `{"error": "Not Found", "message": "..."}`.
@@ -126,6 +134,10 @@ pytest
 |---|---|
 | `app/__init__.py` | `create_app()` factory: config, routes, JSON error handler |
 | `app/health.py` | `GET /health` blueprint |
+| `app/score.py` | `POST /score` blueprint: the shared-secret check, scoring and out-of-range flags (PB-24) |
+| `app/validation.py` | The rules for each of the ten features; a 422 names every bad field |
+| `bin/serve` | Starts the service on port 5001 from this folder (used by `composer dev`) |
+| `ml/ranges.py` | `python -m ml.ranges`: the training range of each feature, saved as `models/v<version>/training_ranges.json`, and the check against it |
 | `tests/` | pytest tests; `conftest.py` gives each test a fresh app and test client |
 | `ml/dataset.py` | Dataset rules: default label, modelling population, the three feature sets (deployable, self-declared, full), and the role of every raw column |
 | `ml/prepare.py` | `python -m ml.prepare`: raw CSV to Parquet, once |

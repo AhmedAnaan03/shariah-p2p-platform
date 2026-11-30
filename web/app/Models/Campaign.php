@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Exceptions\ContractRuleViolation;
+use App\Observers\RescoreOnChange;
 use App\Support\Money;
+use App\Support\RiskFeatures;
 use Database\Factories\CampaignFactory;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +20,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 // Status, review and funding fields are changed by the workflow code, not by the borrower's form.
+// PB-25: rescored when its scored figures change before review.
+#[ObservedBy(RescoreOnChange::class)]
 #[Fillable([
     'title', 'purpose', 'description', 'business_background', 'amount_requested', 'tenure_months',
     'contract_type', 'interest_rate_percent', 'markup_amount', 'asset_description',
@@ -412,6 +417,31 @@ class Campaign extends Model
         return $this->hasOne(KycDocument::class)->where('document_type', KycDocument::TYPE_CREDIT_REPORT);
     }
 
+    /**
+     * An SME request's business figures for the health check (PB-61); none for an individual.
+     */
+    public function businessDetails(): HasOne
+    {
+        return $this->hasOne(CampaignBusinessDetails::class);
+    }
+
+    /**
+     * The bank statements for the last 6 months an SME attached to this request (PB-61).
+     */
+    public function bankStatement(): HasOne
+    {
+        return $this->hasOne(KycDocument::class)->where('document_type', KycDocument::TYPE_BANK_STATEMENT);
+    }
+
+    /**
+     * Whether this request is for a business purpose (start-up or growth), the group the risk
+     * model is least reliable for (business-loan AUC 0.58, PB-22).
+     */
+    public function isBusinessPurpose(): bool
+    {
+        return (RiskFeatures::PURPOSE_GROUPS[$this->purpose] ?? null) === 'business';
+    }
+
     public function pledges(): HasMany
     {
         return $this->hasMany(Pledge::class);
@@ -464,5 +494,16 @@ class Campaign extends Model
     public function currentRiskScore(): HasOne
     {
         return $this->hasOne(RiskScore::class)->ofMany(['id' => 'max'], fn ($query) => $query->where('status', RiskScore::STATUS_SCORED));
+    }
+
+    /**
+     * The latest scoring attempt, whatever its status (PB-25). When the request's features
+     * change before review a new pending row starts, so this can be pending while
+     * currentRiskScore still holds the grade for the old figures. Review pages and the approval
+     * rule use this one: a grade for figures that have since changed is not a score.
+     */
+    public function latestRiskScore(): HasOne
+    {
+        return $this->hasOne(RiskScore::class)->latestOfMany();
     }
 }

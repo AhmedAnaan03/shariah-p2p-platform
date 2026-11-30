@@ -34,6 +34,8 @@ import Pagination from '../../components/Pagination';
 import ProgressBar from '../../components/ProgressBar';
 import RiskGrade from '../../components/RiskGrade';
 import RiskGradeCard from '../../components/RiskGradeCard';
+import RiskExplanation from '../../components/RiskExplanation';
+import HealthCheckList from '../../components/HealthCheckList';
 import DocumentSlot from '../../components/DocumentSlot';
 import ListFilters from '../../components/ListFilters';
 import OnboardingStepper from '../../components/OnboardingStepper';
@@ -152,6 +154,41 @@ function Campaigns() {
                 <RiskGradeCard state="scoring" />
                 <RiskGradeCard grade="B" probability={8.2} model="xgb-2026-12" />
             </div>
+            {/* PB-26 / PB-61: the explanation in each state, and the health check. */}
+            <div className="grid gap-6 @bp-md/shell:grid-cols-2">
+                <RiskExplanation
+                    model="1.0.0"
+                    factors={[
+                        { label: 'Purpose of financing', effect: 45, direction: 'raises', phrase: 'What the financing is for: business, education or personal use.', value: 'Business' },
+                        { label: 'Existing repayments', effect: -12, direction: 'lowers', phrase: 'The borrower spends little of their income on existing repayments.', value: '15.0% of income' },
+                        { label: 'Late payments, past 2 years', effect: 9, direction: 'raises' },
+                    ]}
+                    considered={[{ label: 'Housing', phrase: 'Whether the borrower rents, owns, owns with a home loan, or lives in family housing.' }]}
+                />
+                <div className="space-y-6">
+                    {/* As investors see it: general groups, "raises" or "lowers" with no percentages. */}
+                    <RiskExplanation
+                        shares={false}
+                        factors={[
+                            { label: 'The request: amount, period and purpose', effect: 45, direction: 'raises' },
+                            { label: 'Credit history', effect: 22, direction: 'raises' },
+                            { label: 'Financial capacity', effect: -7, direction: 'lowers' },
+                        ]}
+                    />
+                    <RiskExplanation state="scoring" />
+                    <RiskExplanation state="pending" />
+                    <RiskExplanation state="failed" onRetry={() => {}} />
+                </div>
+            </div>
+            <HealthCheckList
+                label="Business health (rules)"
+                summary="4 of 6 checks passed"
+                checks={[
+                    { key: 'cover', label: 'Repayment cover', result: 'pass', sentence: 'Monthly profit covers the new monthly payment and existing commitments 2.46 times (at least 1.25 times passes).' },
+                    { key: 'sector', label: 'Sector', result: 'warning', sentence: 'The business is in a sector more exposed to seasons, weather or visitor numbers; worth checking how it handles a slow season.' },
+                    { key: 'documents', label: 'Documents', result: 'flag', sentence: 'Missing: Bank statements for the last 6 months.' },
+                ]}
+            />
             <div className="grid gap-6 @bp-md/shell:grid-cols-2">
                 <WalletCard
                     available={49000}

@@ -113,6 +113,11 @@ class ScreenshotSeeder extends Seeder
         // PB-35, PB-29: a paid instalment, Mudarabah reports (approved and waiting) and a period
         // ready to report, for the repayment card, the report pages and the admin review.
         MarketplaceCampaigns::repaymentsAndReports(User::where('email', 'verified-borrower@example.com')->sole(), $truckOwner, User::where('email', 'admin@example.com')->sole());
+
+        // PB-26, PB-61: business figures for the SME requests and sample risk scores (no risk
+        // service runs here), so the grade, its explanation and the health check are checked.
+        RiskDemo::businessDetails();
+        RiskDemo::sampleScores();
     }
 
     /**

@@ -89,14 +89,16 @@ class CampaignPageTest extends TestCase
                 ->where('campaign.borrower.business_name', 'Reef Dive Supplies')
                 ->where('campaign.borrower.sector_label', 'Tourism and hospitality')
                 ->where('campaign.borrower.years_operating', 6)
-                ->has('creditHistory', 3)
+                // PB-26: no longer the borrower's own credit history answers (data minimisation).
+                ->missing('creditHistory')
                 ->where('repaymentHistory.fundedCampaigns', 0)
                 ->where('repaymentHistory.summary', fn (string $text) => str_starts_with($text, 'No repayment history'))
                 // Funding: 0% until pledging exists (PB-19).
                 ->where('campaign.raised', 0)
                 ->where('campaign.investors', 0)
-                // The risk grade area is reserved (PB-26 fills it).
-                ->where('risk', null)
+                // Not scored yet: the risk area says so (PB-26).
+                ->where('risk.state', 'pending')
+                ->where('risk.grade', null)
                 ->where('pledge.allowed', true)
                 ->where('back.url', '/investor/campaigns')
                 // Never the borrower's own details.
@@ -191,18 +193,20 @@ class CampaignPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('back.url', '/investor/campaigns'));
     }
 
-    public function test_a_scored_campaign_shows_its_grade_in_the_reserved_area(): void
+    public function test_a_scored_campaign_shows_its_grade_but_not_its_probability(): void
     {
         $campaign = Campaign::factory()->live()->create();
         $score = new RiskScore(['input_features' => [], 'grade' => 'B', 'probability_of_default' => 0.0825, 'model_version' => 'xgb-2026-12']);
         $score->campaign()->associate($campaign);
         $score->forceFill(['status' => RiskScore::STATUS_SCORED])->save();
 
+        // PB-26: investors see the grade and general factors only, never the probability.
         $this->actingAs($this->investor)->get("/investor/campaigns/{$campaign->id}")
             ->assertInertia(fn (Assert $page) => $page
+                ->where('risk.state', 'ready')
                 ->where('risk.grade', 'B')
-                ->where('risk.probability', 8.3)
-                ->where('risk.model', 'xgb-2026-12'));
+                ->where('risk.model', 'xgb-2026-12')
+                ->missing('risk.probability'));
     }
 
     // ----- Repayment history -----
@@ -271,14 +275,15 @@ class CampaignPageTest extends TestCase
         $this->assertSame($expected, RepaymentHistory::summary($record));
     }
 
-    public function test_the_snapshot_and_not_the_current_profile_is_shown(): void
+    public function test_no_credit_history_count_reaches_the_investor_page(): void
     {
+        // PB-26 reverses PB-17: the borrower's own answers stay with the administrator.
         $campaign = Campaign::factory()->live()->create();
         $this->assertInstanceOf(CampaignFinancials::class, $campaign->financials);
         BorrowerProfile::factory()->for($campaign->borrower)->create(['late_payments_2y' => 7]);
-        $campaign->financials->update(['late_payments_2y' => 2]);
+        $campaign->financials->update(['late_payments_2y' => 2, 'public_records' => 3]);
 
         $this->actingAs($this->investor)->get("/investor/campaigns/{$campaign->id}")
-            ->assertInertia(fn (Assert $page) => $page->where('creditHistory.1.value', '2'));
+            ->assertInertia(fn (Assert $page) => $page->missing('creditHistory')->missing('finances'));
     }
 }

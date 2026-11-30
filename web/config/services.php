@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    // The Flask risk-scoring service (PB-24, PB-25). Laravel calls POST /score server to
+    // server with the shared secret in the X-Risk-Service-Key header. The secret lives in
+    // .env only (the same value as RISK_SERVICE_KEY in risk-service/.env), never in code.
+    'risk' => [
+        'url' => env('RISK_SERVICE_URL', 'http://127.0.0.1:5001'),
+        'key' => env('RISK_SERVICE_KEY'),
+        // Seconds. Scoring one application takes well under a second; a slow or hung service
+        // fails the attempt and the queued job retries later, so a submission never waits on it.
+        'timeout' => (int) env('RISK_SERVICE_TIMEOUT', 5),
+    ],
+
 ];

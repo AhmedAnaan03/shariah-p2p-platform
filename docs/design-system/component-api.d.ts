@@ -100,7 +100,8 @@ export declare function RoleBadge(props: { role: 'investor' | 'borrower' | 'admi
 export interface RiskGradeProps { grade: Grade; variant?: 'solid' | 'tinted'; size?: 'sm' | 'md' | 'lg'; tooltip?: boolean }
 export declare function RiskGrade(props: RiskGradeProps): React.ReactElement;
 /** PB-17: `title` names the pending state ("Not yet scored"); `children` go under it (the explanation, PB-26). */
-export interface RiskGradeCardProps { grade?: Grade; probability?: number; sentence?: Node; model?: string; state?: 'ready' | 'scoring' | 'pending'; title?: Node; children?: Node }
+/** PB-26: `heading` replaces "Grade B: Low risk" (e.g. "Owner risk (model): B"), `meaning` the grade's meaning ("Low owner risk"), `probabilityLabel` the "Estimated chance of missed repayments" wording. */
+export interface RiskGradeCardProps { grade?: Grade; probability?: number; sentence?: Node; model?: string; state?: 'ready' | 'scoring' | 'pending'; title?: Node; heading?: Node; meaning?: string; probabilityLabel?: string; children?: Node }
 export declare function RiskGradeCard(props: RiskGradeCardProps): React.ReactElement;
 export interface ProgressBarProps { value: number; max?: number; label: string; size?: 'sm' | 'md' | 'lg'; showValue?: boolean; tone?: Tone }
 export declare function ProgressBar(props: ProgressBarProps): React.ReactElement;
@@ -178,8 +179,22 @@ export interface MobileNavProps { open: boolean; onClose: () => void; portal?: S
 export declare function MobileNav(props: MobileNavProps): React.ReactElement | null;
 
 /* Signature */
-export interface RiskExplanationProps { factors?: { label: string; effect: number }[]; summary?: Node; model?: string; state?: 'ready' | 'scoring' | 'pending' | 'failed'; onRetry?: () => void; howHref?: string }
+/**
+ * PB-26: `effect` is the factor's signed share of this score's movement in percent (positive raises
+ * the risk), not percentage points of probability: SHAP works in log-odds before calibration, so
+ * points can't be worked out honestly (docs/decisions.md, 29 Nov 2026). `phrase` is the plain
+ * sentence (borrower and admin only). `considered` lists factors with their neutral description and
+ * no direction (a borrower's housing). `scaleLabel` captions the bars.
+ */
+/** PB-26 review: each row is a label next to its own bar track (labels wrap, never over the bars), on a symmetric axis around a centred zero line, max-w-2xl. Every bar ends in a caption, "raises · 34%", or only "raises" with `shares` false (investors). `value` (admins) is shown under the label. `scoring` shows the loading skeleton. */
+export interface RiskExplanationProps { factors?: { label: string; effect: number; direction: 'raises' | 'lowers'; phrase?: string; value?: string | null }[]; considered?: { label: string; phrase: string }[]; summary?: Node; model?: string; state?: 'ready' | 'scoring' | 'pending' | 'failed'; shares?: boolean; onRetry?: () => void; retrying?: boolean; howHref?: string; scaleLabel?: string }
 export declare function RiskExplanation(props: RiskExplanationProps): React.ReactElement;
+/** PB-61: the rule-based business health check, "Business health (rules): 4 of 6 checks passed", one row per check with a Pass / Warning / Flag badge and its sentence. */
+export interface HealthCheckListProps { label: string; summary: string; description?: Node; checks: { key: string; label: string; result: 'pass' | 'warning' | 'flag'; sentence: string }[] }
+export declare function HealthCheckList(props: HealthCheckListProps): React.ReactElement;
+/** PB-26 / PB-61: a request's RiskGradeCard + RiskExplanation, the business caveat and (admin) advisory note, threshold badge and out-of-range flags, then the HealthCheckList. Props are RiskPresenter's output for one audience. `poll` is useScorePolling's result: "Scoring…" with the skeleton while polling, "Still scoring — check back shortly" after its timeout; the arriving grade fades in and is announced in a polite live region ("Risk grade ready: C"). */
+export interface RiskAssessmentProps { risk: { state: 'ready' | 'pending' | 'failed'; label: string; grade?: Grade | null; meaning?: string | null; description?: string; model?: string | null; caveat?: string | null; factors: RiskExplanationProps['factors']; considered: RiskExplanationProps['considered']; probability?: number; probabilityLabel?: string; threshold?: string; flagged?: boolean; advisory?: string; outOfRange?: { label: string; value: string; reason: string }[] | null; error?: string | null; queued?: boolean; shares?: boolean }; health?: HealthCheckListProps | null; onRetry?: () => void; retrying?: boolean; poll?: { polling: boolean; timedOut: boolean } }
+export declare function RiskAssessment(props: RiskAssessmentProps): React.ReactElement;
 
 /* Charts */
 export interface ChartFrameProps { title: Node; takeaway: Node; legend?: { label: string; color: string; dashed?: boolean; line?: boolean }[]; table?: { columns: Node[]; rows: Node[][] }; actions?: Node; children: Node }

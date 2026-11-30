@@ -49,8 +49,11 @@ class AppServiceProvider extends ServiceProvider
 
         // `composer dev` (php artisan dev) also runs the scheduler, so funding deadlines are
         // settled automatically while the app runs locally (PB-20).
+        // PB-24: and the Flask risk service, so submitted requests are scored without a second
+        // terminal. Its script explains what to do if the Python environment isn't set up.
         if ($this->app->runningInConsole() && $this->app->environment('local')) {
             DevCommands::artisan('schedule:work', 'scheduler');
+            DevCommands::register(base_path('../risk-service/bin/serve'), 'risk');
         }
     }
 

@@ -10,3 +10,6 @@ shap==0.54.1
 # Columnar file format for the prepared training data (PB-12); the training pipeline
 # reads only the columns it needs from it.
 pyarrow==26.0.1
+# Lets `flask run` read risk-service/.env (RISK_SERVICE_KEY, MODEL_VERSION), so the shared
+# secret lives in a git-ignored file rather than the code or the shell (PB-24).
+python-dotenv==1.2.4

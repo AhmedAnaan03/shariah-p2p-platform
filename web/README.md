@@ -74,6 +74,9 @@ composer run dev       # everything in one terminal (recommended)
 - `scheduler`: `php artisan schedule:work`, which runs the scheduled jobs every minute. Added in
   PB-20 (`AppServiceProvider`, local only) so funding deadlines are settled automatically while the
   app runs.
+- `risk`: the Flask risk service on port 5001 (`risk-service/bin/serve`, PB-24), so submitted
+  requests are scored by the queue worker. It needs the Python environment set up once (see
+  `risk-service/README.md`); until then it says so and requests stay "score pending".
 
 Or run the pieces yourself: `npm run dev` and `php artisan serve` in two terminals (no
 scheduler; run the deadline job by hand, below), or `npm run build` once and only
@@ -106,6 +109,30 @@ be watched (times are from when you seeded):
 With `composer run dev` running, this happens within a minute of the deadline; otherwise run
 `php artisan campaigns:settle-deadlines` once the deadline has passed. Emails go to
 `storage/logs/laravel.log` (`MAIL_MAILER=log`).
+
+### Risk scores and the business health check (PB-24 to PB-26, PB-61)
+
+Set the same `RISK_SERVICE_KEY` in `web/.env` and `risk-service/.env` (see the two
+`.env.example` files). Then:
+
+```sh
+php artisan risk:rescore --sync          # score everything unscored, pending or failed, now (no queue needed)
+php artisan risk:rescore                 # the same, through the queue worker
+php artisan risk:rescore --campaign=12   # score campaign 12 again, even if it has a score
+```
+
+- Submitting a request saves it with a **pending** score; the queue worker asks Flask and stores
+  the grade, factors and model version. If Flask is down the request still goes in, the score
+  stays pending and is retried (30 s, 2 min, 10 min, 30 min; then failed). An administrator can
+  press **Score again** on a failed one.
+- A request can only be **approved** once its latest score is in. The grade itself never
+  approves or rejects anything.
+- Changing a request's scored figures before review (amount, tenure, purpose or the financial
+  snapshot) starts a new score automatically.
+- After `migrate:fresh --seed`, run `php artisan risk:rescore --sync` with Flask running: the
+  seeder never calls Flask, so every demo request starts unscored.
+- SME requests also show the **business health check** (six rules, thresholds in
+  `config/business_health.php`).
 
 ### Repayments, payouts and Mudarabah reports (PB-35, PB-36, PB-29)
 

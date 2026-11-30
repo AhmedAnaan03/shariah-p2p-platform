@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\KycDocument;
+use App\Models\RiskScore;
 use App\Models\User;
 use App\Notifications\CampaignDecided;
 use App\Services\KycDocumentStore;
@@ -41,6 +42,8 @@ class CampaignReviewTest extends TestCase
 
         $this->admin = User::factory()->admin()->create();
         $this->campaign = Campaign::factory()->submitted()->create(['title' => 'Second delivery van']);
+        // PB-25: approval needs a finished risk score.
+        RiskScore::factory()->for($this->campaign)->create();
     }
 
     private function decide(array $input, ?Campaign $campaign = null, ?User $as = null)

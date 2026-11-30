@@ -39,6 +39,10 @@ class DatabaseSeeder extends Seeder
      * (see MarketplaceCampaigns::funding); the 10-minute one, "Solar water heaters for the guest
      * house", is sme@example.com's own, so its funding progress shows on that borrower's request page.
      *   new-investor@example.com      investor who has only registered (onboarding from the start)
+     *
+     * Waiting for review (PB-25, PB-61): sme's Mudarabah "A second wing for the guest house" and
+     * borrower's "Laptop and course fees for an accounting diploma". Every request is unscored
+     * until `php artisan risk:rescore --sync` runs with the risk service up.
      */
     public function run(): void
     {
@@ -106,5 +110,11 @@ class DatabaseSeeder extends Seeder
 
         // Two campaigns already funded and paid out, with schedules (PB-34).
         MarketplaceCampaigns::paidOut($investor, $shariahInvestor, $sme, $borrower);
+
+        // PB-61: business figures and bank statements for every SME request, and two requests
+        // waiting for review (PB-25). None is scored here: run `php artisan risk:rescore --sync`
+        // with the risk service running.
+        RiskDemo::awaitingReview($sme, $borrower);
+        RiskDemo::businessDetails();
     }
 }

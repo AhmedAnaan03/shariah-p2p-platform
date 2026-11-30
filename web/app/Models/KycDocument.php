@@ -38,6 +38,12 @@ class KycDocument extends Model
     public const TYPE_BUSINESS_REPORT = 'business_report';
 
     /**
+     * An SME's bank statements for the last 6 months, attached to a financing request for the
+     * business health check (PB-61). Belongs to the request, like a credit report.
+     */
+    public const TYPE_BANK_STATEMENT = 'bank_statement';
+
+    /**
      * Plain-language names for the document_type enum. ('other' exists in the schema but is
      * not offered yet.)
      */
@@ -50,6 +56,7 @@ class KycDocument extends Model
         self::TYPE_CREDIT_REPORT => 'MMA credit report',
         'salary_slip' => 'Salary slip',
         self::TYPE_BUSINESS_REPORT => 'Business report document',
+        self::TYPE_BANK_STATEMENT => 'Bank statements, last 6 months',
     ];
 
     /**
