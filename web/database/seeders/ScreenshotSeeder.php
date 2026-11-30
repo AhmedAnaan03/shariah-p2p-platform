@@ -55,6 +55,11 @@ class ScreenshotSeeder extends Seeder
         ]);
         DemoData::documents($investor, 'approved');
 
+        // PB-37: a verified investor with nothing invested yet, for the dashboard's empty state.
+        $fresh = User::factory()->investor()->verified()->submitted()->create(['name' => 'Mariyam Shifa', 'email' => 'verified-investor@example.com', 'password' => $password]);
+        InvestorProfile::factory()->for($fresh)->create(['phone' => '+960 9607788', 'national_id_no' => 'A135790', ...DemoData::address('hulhumale'), 'risk_acknowledged_at' => now()->subDay()]);
+        DemoData::documents($fresh, 'approved');
+
         // Investor who has only registered: the mode switch is disabled until the profile exists.
         User::factory()->investor()->create(['name' => 'Hassan Nizam', 'email' => 'new-investor@example.com', 'password' => $password]);
 

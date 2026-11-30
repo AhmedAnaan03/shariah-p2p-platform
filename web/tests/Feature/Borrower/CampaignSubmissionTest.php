@@ -527,11 +527,11 @@ class CampaignSubmissionTest extends TestCase
     public function test_the_portal_home_counts_the_borrowers_requests(): void
     {
         $this->actingAs($this->borrower)->get('/borrower')
-            ->assertInertia(fn (Assert $page) => $page->where('requestCount', 0));
+            ->assertInertia(fn (Assert $page) => $page->where('dashboard.requestCount', 0));
 
         Campaign::factory()->submitted()->for($this->borrower, 'borrower')->create();
 
         $this->actingAs($this->borrower)->get('/borrower')
-            ->assertInertia(fn (Assert $page) => $page->where('requestCount', 1));
+            ->assertInertia(fn (Assert $page) => $page->where('dashboard.requestCount', 1));
     }
 }

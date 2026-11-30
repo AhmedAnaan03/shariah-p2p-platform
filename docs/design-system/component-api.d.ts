@@ -105,7 +105,7 @@ export interface RiskGradeCardProps { grade?: Grade; probability?: number; sente
 export declare function RiskGradeCard(props: RiskGradeCardProps): React.ReactElement;
 export interface ProgressBarProps { value: number; max?: number; label: string; size?: 'sm' | 'md' | 'lg'; showValue?: boolean; tone?: Tone }
 export declare function ProgressBar(props: ProgressBarProps): React.ReactElement;
-/** PB-62 review: the card is a size container and its figure scales to fit (15–40 px); `value` null shows an em dash. Lay several out with StatGrid (2 across, 4 from 48rem of its own width). */
+/** PB-62 review: the card is a size container and its figure scales to fit (15–40 px); `value` null shows an em dash. Lay several out with StatGrid (1 per row below 28rem, 2 across, 4 from 48rem of its own width; PB-37/38). */
 export interface StatCardProps { label: Node; value: number | null; format?: 'money' | 'pct' | 'count'; delta?: number; deltaLabel?: Node; icon?: string; spark?: Node }
 export declare function StatCard(props: StatCardProps): React.ReactElement;
 export declare function StatGrid(props: { children: Node }): React.ReactElement;
@@ -204,7 +204,8 @@ export declare function ChartFrame(props: ChartFrameProps): React.ReactElement;
 /** PB-17 review: `children` (raised, target, investors) sit beside the ring, or under it when there isn't room. */
 export interface FundingRingProps { value: number; max: number; size?: number; stroke?: number; label?: string; children?: Node }
 export declare function FundingRing(props: FundingRingProps): React.ReactElement;
-export interface DonutChartProps { data: { label: string; value: number; color?: string }[]; size?: number; thickness?: number; centerLabel?: string; format?: (v: number) => string }
+/** PB-37: Recharts PieChart, 14 px ring with 2 px gaps, the total in the centre (`centerCaption` under it). Label each slice beside it (LegendLinks), never by colour alone. */
+export interface DonutChartProps { data: { label: string; value: number; color?: string }[]; size?: number; thickness?: number; centerLabel?: string; centerCaption?: string }
 export declare function DonutChart(props: DonutChartProps): React.ReactElement;
 export interface ReturnsChartProps { data: { month: string; expected: number; received?: number }[]; height?: number }
 export declare function ReturnsChart(props: ReturnsChartProps): React.ReactElement;
@@ -213,6 +214,7 @@ export declare function PayoutsChart(props: PayoutsChartProps): React.ReactEleme
 /** PB-34: Recharts stacked bars, capital below and return above. `returnLabel` null (Mudarabah) draws capital only, labelled as planned capital returns. */
 export interface RepaymentScheduleChartProps { data: { label: string; capital: number; ret: number }[]; height?: number; capitalLabel?: string; returnLabel?: string | null }
 export declare function RepaymentScheduleChart(props: RepaymentScheduleChartProps): React.ReactElement;
+/** PB-37: Recharts BarChart layout="vertical"; each bar labelled with its name and value. */
 export interface HorizontalBarChartProps { data: { label: string; value: number; color?: string }[]; format?: (v: number) => string }
 export declare function HorizontalBarChart(props: HorizontalBarChartProps): React.ReactElement;
 export interface LineChartProps { data: { label: string; value: number }[]; height?: number; fmtY?: (v: number) => string; threshold?: number; label?: string }
@@ -224,6 +226,15 @@ export declare function Sparkline(props: SparklineProps): React.ReactElement;
 /** The periodic KYC review banner on portal pages: warning when due soon, danger when overdue, with "Go to Update KYC". Hidden on the Update KYC pages. `kyc` is the shared auth.user.kyc prop. */
 export interface KycReviewNoticeProps { kyc: { state: 'current' | 'due_soon' | 'overdue' | 'under_review'; dueDate: string; daysLeft: number; periodDays: number; url: string } | null; url?: string }
 export declare function KycReviewNotice(props: KycReviewNoticeProps): React.ReactElement | null;
+/** PB-37/38: the dashboards' short KYC review card: a badge, the date and "Go to Update KYC". It never repeats KycReviewNotice's warning. */
+export interface KycReviewCardProps { kyc: KycReviewNoticeProps['kyc']; className?: string }
+export declare function KycReviewCard(props: KycReviewCardProps): React.ReactElement | null;
+/** PB-37: a chart's legend as links (dot, name as a link, share, amount), placed under a ChartFrame, never inside its image. */
+export interface LegendLinksProps { items: { key: string; label: string; color: string; percent: number; value: number | string; href: string }[]; label?: string }
+export declare function LegendLinks(props: LegendLinksProps): React.ReactElement;
+/** PB-38: the borrower dashboard's summary of a request's assessment: RiskGradeCard and the business health result in one line. */
+export interface AssessmentSummaryProps { risk: { state: 'ready' | 'pending' | 'failed'; label: string; grade?: Grade | null; meaning?: string | null }; health?: { label: string; summary: string; passed: number; total: number } | null }
+export declare function AssessmentSummary(props: AssessmentSummaryProps): React.ReactElement;
 /** The profile's field groups, shared by the onboarding wizard and Update KYC so each field is asked the same way. Each takes the page's Inertia `form`. */
 export interface ProfileFieldsProps { form: unknown; disabled?: boolean }
 export declare function PersonalFields(props: ProfileFieldsProps): React.ReactElement;

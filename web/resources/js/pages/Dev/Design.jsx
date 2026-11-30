@@ -27,6 +27,12 @@ import CampaignCard from '../../components/CampaignCard';
 import BusinessReportTable from '../../components/BusinessReportTable';
 import ChartFrame from '../../components/ChartFrame';
 import RepaymentScheduleChart from '../../components/RepaymentScheduleChart';
+import DonutChart from '../../components/DonutChart';
+import HorizontalBarChart from '../../components/HorizontalBarChart';
+import LegendLinks from '../../components/LegendLinks';
+import KycReviewCard from '../../components/KycReviewCard';
+import AssessmentSummary from '../../components/AssessmentSummary';
+import { contractChart, gradeChart } from '../../lib/dashboard';
 import RepaymentTimeline from '../../components/RepaymentTimeline';
 import { chartData, chartLegend, chartTable, scheduleTakeaway, timelineItems } from '../../lib/schedule';
 import FundingRing from '../../components/FundingRing';
@@ -96,6 +102,7 @@ export default function Design() {
                     <DataDisplay />
                     <Campaigns />
                     <Schedules />
+                    <Dashboards />
                     <BusinessReports />
                     <Overlays />
                     <Shell mode={mode} setMode={setMode} />
@@ -305,6 +312,60 @@ function Schedules() {
                     </Card>
                 </div>
             ))}
+        </Section>
+    );
+}
+
+// PB-37, PB-38: the dashboards' charts and cards, with sample server figures.
+const SAMPLE_CONTRACTS = [
+    { key: 'murabahah', label: 'Murabahah', value: '9000.00', percent: 60, url: '/investor/investments?contract=murabahah' },
+    { key: 'mudarabah', label: 'Mudarabah', value: '4500.00', percent: 30, url: '/investor/investments?contract=mudarabah' },
+    { key: 'conventional', label: 'Conventional', value: '1500.00', percent: 10, url: '/investor/investments?contract=conventional' },
+];
+const SAMPLE_GRADES = [
+    { grade: 'A', label: 'Grade A', value: '3000.00', percent: 20 },
+    { grade: 'B', label: 'Grade B', value: '7500.00', percent: 50 },
+    { grade: 'C', label: 'Grade C', value: '4500.00', percent: 30 },
+    { grade: 'D', label: 'Grade D', value: '0.00', percent: 0 },
+    { grade: 'E', label: 'Grade E', value: '0.00', percent: 0 },
+];
+
+function Dashboards() {
+    const contracts = contractChart(SAMPLE_CONTRACTS, '15000.00');
+    const grades = gradeChart(SAMPLE_GRADES);
+    const kyc = (state, daysLeft) => ({ state, dueDate: '2027-02-12', daysLeft, periodDays: 90, url: '#' });
+
+    return (
+        <Section id="dashboards" title="Dashboards" description="DonutChart with LegendLinks, HorizontalBarChart, KycReviewCard and AssessmentSummary (PB-37, PB-38).">
+            <div className="grid gap-6 @bp-lg/shell:grid-cols-2">
+                <Card>
+                    <div className="space-y-5">
+                        <ChartFrame title="Portfolio by contract type" takeaway={contracts.takeaway} table={contracts.table}>
+                            <div className="flex justify-center">
+                                <DonutChart data={contracts.data} centerLabel="MVR 15,000.00" centerCaption="at work" />
+                            </div>
+                        </ChartFrame>
+                        <LegendLinks items={contracts.legendLinks} />
+                    </div>
+                </Card>
+                <Card>
+                    <ChartFrame title="Portfolio by risk grade" takeaway={grades.takeaway} table={grades.table}>
+                        <HorizontalBarChart data={grades.data} />
+                    </ChartFrame>
+                </Card>
+            </div>
+            <div className="grid gap-6 @bp-lg/shell:grid-cols-2">
+                <KycReviewCard kyc={kyc('current', 40)} />
+                <KycReviewCard kyc={kyc('due_soon', 6)} />
+                <KycReviewCard kyc={kyc('overdue', -3)} />
+                <KycReviewCard kyc={kyc('under_review', 6)} />
+            </div>
+            <Card title="Latest request’s assessment" description="Café refit">
+                <AssessmentSummary
+                    risk={{ state: 'ready', label: 'Owner risk (model)', grade: 'B', meaning: 'Low owner risk' }}
+                    health={{ label: 'Business health (rules)', summary: '5 of 6 checks passed', passed: 5, total: 6 }}
+                />
+            </Card>
         </Section>
     );
 }

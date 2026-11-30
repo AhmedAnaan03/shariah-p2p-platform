@@ -38,16 +38,17 @@ export default function StatCard({ label, value, format = 'count', icon, childre
 }
 
 /**
- * A row of StatCards (PB-62 review): two across, and four across once the grid itself is wide
- * enough (48rem) for each card to hold a full-size figure. It responds to its own width, not
- * the screen's, so it works the same inside a narrow card or a wide dashboard.
+ * A row of StatCards (PB-62 review): one card per row while the grid is narrower than 28rem (a
+ * phone below about 480 px, PB-37/38), two across from there, and four across once the grid
+ * itself is wide enough (48rem) for each card to hold a full-size figure. It responds to its own
+ * width, not the screen's, so it works the same inside a narrow card or a wide dashboard.
  *
  *   <StatGrid><StatCard ... /><StatCard ... /><StatCard ... /><StatCard ... /></StatGrid>
  */
 export function StatGrid({ children }) {
     return (
         <div className="@container">
-            <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">{children}</div>
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">{children}</div>
         </div>
     );
 }

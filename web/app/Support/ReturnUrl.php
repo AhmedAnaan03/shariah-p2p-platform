@@ -41,6 +41,7 @@ final class ReturnUrl
         'investor.portal' => ['Back to overview', 'Overview'],
         'investor.campaigns.index' => ['Back to the marketplace', 'Marketplace'],
         'investor.campaigns.show' => ['Back to the campaign', 'Campaign'],
+        'investor.investments.index' => ['Back to your investments', 'Investments'],
     ];
 
     /**
