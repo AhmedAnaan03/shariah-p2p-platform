@@ -4,6 +4,8 @@ const FIGURE = {
     figure: 'text-figure',
     'figure-lg': 'text-figure-lg',
     'figure-xl': 'text-figure-xl',
+    // PB-62 review: scales with its container (StatCard).
+    fit: 'text-figure-fit',
 };
 
 // The currency code is smaller and muted, before the figure.
@@ -11,6 +13,7 @@ const CODE = {
     figure: 'text-code',
     'figure-lg': 'text-figure',
     'figure-xl': 'text-figure-lg',
+    fit: 'text-figure-fit-code',
 };
 
 /**
@@ -20,6 +23,9 @@ const CODE = {
  *   <Money value={12500} />                       MVR 12,500.00
  *   <Money value={5000} decimals={0} size="figure-lg" />
  *   <Money value={1200} sign />                   MVR +1,200.00 (received money)
+ *   <Money value={21600} size="fit" />            scales with its container (StatCard); if even
+ *                                                 the smallest size can't fit, "MVR" goes on its
+ *                                                 own line rather than the figure leaving the card
  */
 export default function Money({ value, size = 'figure', code = 'MVR', decimals = 2, sign = false, className = '' }) {
     const amount = formatAmount(value, { decimals, sign });
@@ -28,10 +34,12 @@ export default function Money({ value, size = 'figure', code = 'MVR', decimals =
         return <span className={`font-mono ${FIGURE[size]} text-text-muted ${className}`}>{EMPTY}</span>;
     }
 
+    const fit = size === 'fit';
+
     return (
-        <span className={`inline-flex items-baseline gap-1 whitespace-nowrap font-mono ${className}`}>
+        <span className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline font-mono ${className}`}>
             <span className={`${CODE[size]} text-text-muted`}>{code}</span>
-            <span className={FIGURE[size]}>{amount}</span>
+            <span className={`${FIGURE[size]} whitespace-nowrap`}>{amount}</span>
         </span>
     );
 }

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Models\KycUpdate;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\KycUpdateDecided;
 use App\Support\BusinessHealthInput;
@@ -210,7 +211,7 @@ class KycUpdateService
                 ])->save();
             }
 
-            $renewed = ! $profile->isSme() || $documents->contains('document_type', KycDocument::TYPE_BANK_STATEMENT);
+            $renewed = self::renewsReview($user, $documents->pluck('document_type')->all());
             if ($renewed) {
                 $user->renewKycReview();
                 $user->save();
@@ -234,6 +235,20 @@ class KycUpdateService
         $user->notify(new KycUpdateDecided(true, null, $renewed));
 
         return $update;
+    }
+
+    /**
+     * Whether approving an update with these new documents renews the user's review. Investors
+     * and individual borrowers: always. An SME: only with that quarter's bank statements.
+     * Works from the user, not the profile, because an investor's profile has no isSme().
+     *
+     * @param  list<string>  $documentTypes
+     */
+    public static function renewsReview(User $user, array $documentTypes): bool
+    {
+        $sme = $user->hasRole(Role::BORROWER) && (bool) $user->borrowerProfile?->isSme();
+
+        return ! $sme || in_array(KycDocument::TYPE_BANK_STATEMENT, $documentTypes, true);
     }
 
     /**

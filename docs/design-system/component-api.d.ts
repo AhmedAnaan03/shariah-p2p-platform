@@ -16,7 +16,7 @@ export interface ModeScopeProps { mode?: Mode; appearance?: 'light' | 'dark'; as
 export declare function ModeScope(props: ModeScopeProps): React.ReactElement;
 export interface IconProps { name: string; size?: 16 | 20 | 24 | number; weight?: 'regular' | 'bold'; label?: string; className?: string }
 export declare function Icon(props: IconProps): React.ReactElement;
-export interface MoneyProps { value: number; size?: 'figure' | 'figure-lg' | 'figure-xl'; code?: string; decimals?: number; sign?: boolean; className?: string }
+export interface MoneyProps { value: number; /** fit (PB-62 review): scales with its container, as in StatCard. */ size?: 'figure' | 'figure-lg' | 'figure-xl' | 'fit'; code?: string; decimals?: number; sign?: boolean; className?: string }
 export declare function Money(props: MoneyProps): React.ReactElement;
 export declare function KhatamIcon(props: { size?: number; className?: string }): React.ReactElement;
 export declare function MotifTexture(props: { size?: number; className?: string }): React.ReactElement;
@@ -105,8 +105,10 @@ export interface RiskGradeCardProps { grade?: Grade; probability?: number; sente
 export declare function RiskGradeCard(props: RiskGradeCardProps): React.ReactElement;
 export interface ProgressBarProps { value: number; max?: number; label: string; size?: 'sm' | 'md' | 'lg'; showValue?: boolean; tone?: Tone }
 export declare function ProgressBar(props: ProgressBarProps): React.ReactElement;
-export interface StatCardProps { label: Node; value: number; format?: 'money' | 'pct' | 'count'; delta?: number; deltaLabel?: Node; icon?: string; spark?: Node }
+/** PB-62 review: the card is a size container and its figure scales to fit (15–40 px); `value` null shows an em dash. Lay several out with StatGrid (2 across, 4 from 48rem of its own width). */
+export interface StatCardProps { label: Node; value: number | null; format?: 'money' | 'pct' | 'count'; delta?: number; deltaLabel?: Node; icon?: string; spark?: Node }
 export declare function StatCard(props: StatCardProps): React.ReactElement;
+export declare function StatGrid(props: { children: Node }): React.ReactElement;
 export interface WalletCardProps { available: number; held: number; transactions?: { title: Node; date: string; amount: number }[]; onTopUp?: () => void; onWithdraw?: () => void }
 export declare function WalletCard(props: WalletCardProps): React.ReactElement;
 /** PB-16: `business` is the SME's name (left out for an individual borrower); `rate` is the figure ("8.5%", "7.5%", "60 : 40") and `rateUnit` the line under it ("a year", "in total", "investors : business"). */

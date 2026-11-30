@@ -95,7 +95,7 @@ class KycUpdateController extends Controller
                     ? [...$current->toListItem(), 'type_label' => DocumentSlots::labelFor($user, $current->document_type)]
                     : null,
             ])->values(),
-            'renewsReview' => ! $user->borrowerProfile?->isSme() || $proposed->contains('document_type', KycDocument::TYPE_BANK_STATEMENT),
+            'renewsReview' => KycUpdateService::renewsReview($user, $proposed->pluck('document_type')->all()),
             'canDecide' => $kycUpdate->isPending(),
             'decideUrl' => route('admin.kyc-updates.decide', $kycUpdate),
             'back' => ReturnUrl::back($request, 'admin.kyc-updates.index'),

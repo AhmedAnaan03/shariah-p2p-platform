@@ -6,7 +6,7 @@ import Card from '../../components/Card';
 import DescriptionList from '../../components/DescriptionList';
 import DocumentList from '../../components/DocumentList';
 import FileDropzone from '../../components/FileDropzone';
-import StatCard from '../../components/StatCard';
+import StatCard, { StatGrid } from '../../components/StatCard';
 import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
 import { formatDate } from '../../lib/format';
@@ -154,7 +154,7 @@ function PendingCard({ pending }) {
 function ActivityCard({ role, activity }) {
     return (
         <Card title="From your activity on the platform" description="Worked out from your own financing and wallet on Amanah P2P, so it is always current. You don’t need to enter or confirm these.">
-            <div className="grid gap-4 @bp-sm/shell:grid-cols-2 @bp-lg/shell:grid-cols-4">
+            <StatGrid>
                 {role === 'investor' ? (
                     <>
                         <StatCard label="Total invested" value={activity.totalInvested} format="money" icon="hand-coins" />
@@ -165,14 +165,17 @@ function ActivityCard({ role, activity }) {
                 ) : (
                     <>
                         <StatCard label="Monthly commitments on this platform" value={activity.monthlyCommitments} format="money" icon="calendar-blank" />
-                        <StatCard label="Amount outstanding" value={activity.outstanding} format="money" icon="scales" />
-                        <StatCard label="Payments made on time" value={activity.paidOnTime} icon="check-circle">
+                        <StatCard label="Amount outstanding" value={activity.outstanding} format="money" icon="scales">
+                            {activity.outstandingNote}
+                        </StatCard>
+                        {/* "—" until a payment is due: 0 would read as none made on time. */}
+                        <StatCard label="Payments made on time" value={activity.paymentsDue === 0 ? null : activity.paidOnTime} icon="check-circle">
                             {activity.paymentsDue === 0 ? 'No payments due yet' : `of ${activity.paymentsDue} due so far`}
                         </StatCard>
                         <StatCard label="Total financed" value={activity.totalFinanced} format="money" icon="hand-coins" />
                     </>
                 )}
-            </div>
+            </StatGrid>
         </Card>
     );
 }

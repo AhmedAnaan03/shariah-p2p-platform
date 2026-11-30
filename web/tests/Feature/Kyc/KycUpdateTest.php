@@ -98,6 +98,7 @@ class KycUpdateTest extends TestCase
                 ->has('activity', fn (Assert $activity) => $activity
                     ->where('monthlyCommitments', '0.00')
                     ->where('outstanding', '0.00')
+                    ->where('outstandingNote', 'Nothing is being paid back on this platform yet.')
                     ->where('totalFinanced', '0.00')
                     ->where('paymentsDue', 0)
                     ->where('paidOnTime', 0))

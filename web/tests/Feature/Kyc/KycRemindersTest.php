@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesWallets;
 use Tests\TestCase;
 
@@ -190,5 +191,38 @@ class KycRemindersTest extends TestCase
         $this->assertSame(['12000.00', '2000.00', '10000.00', '0.00'], [$figures['totalInvested'], $figures['heldInEscrow'], $figures['capitalOut'], $figures['returnsReceived']]);
         $this->assertSame(2, Pledge::where('investor_id', $investor->id)->count());
         $this->assertSame(0, InvestorPayout::count());
+    }
+
+    /**
+     * @return array<string, array{list<string>, string}>
+     */
+    public static function outstandingNotes(): array
+    {
+        return [
+            'TC-62-M12 nothing being paid back' => [[], 'Nothing is being paid back on this platform yet.'],
+            'TC-62-M13 Murabahah' => [['murabahah'], 'Includes the agreed markup still to pay, so it is higher than the amount financed.'],
+            'TC-62-M14 conventional' => [['conventional'], 'Includes the agreed profit still to pay, so it is higher than the amount financed.'],
+            'TC-62-M15 Mudarabah' => [['mudarabah'], 'For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
+            'TC-62-M16 Murabahah and conventional' => [['murabahah', 'conventional'], 'Includes the agreed markup or profit still to pay, so it is higher than the amount financed.'],
+            'TC-62-M17 Murabahah and Mudarabah' => [['murabahah', 'mudarabah'], 'Includes the agreed markup still to pay, so it is higher than the amount financed. For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $contracts
+     */
+    #[DataProvider('outstandingNotes')]
+    public function test_the_amount_outstanding_says_why_it_is_more_than_was_financed(array $contracts, string $note): void
+    {
+        $borrower = $this->borrower(0);
+        foreach ($contracts as $contract) {
+            $campaign = Campaign::factory()->{$contract}()->live()->for($borrower, 'borrower')->create();
+            $campaign->forceFill(['status' => Campaign::STATUS_REPAYING])->save();
+        }
+        // A request still under review doesn't count.
+        Campaign::factory()->murabahah()->submitted()->for($borrower, 'borrower')->create();
+
+        $this->assertSame($note, PlatformActivity::outstandingNote($borrower));
+        $this->assertSame([], RiskWording::bannedWordsIn($note, RiskWording::MUDARABAH_BANNED), 'No interest, owed, repay, instalment or late.');
     }
 }
