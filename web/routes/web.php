@@ -15,6 +15,7 @@ use App\Http\Controllers\Borrower\BusinessReportController as BorrowerBusinessRe
 use App\Http\Controllers\Borrower\CampaignController as BorrowerCampaignController;
 use App\Http\Controllers\Borrower\RepaymentController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
+use App\Http\Controllers\Investor\InvestmentController;
 use App\Http\Controllers\Investor\PledgeController;
 use App\Http\Controllers\Investor\ShariahPreferenceController;
 use App\Http\Controllers\KycController;
@@ -171,6 +172,9 @@ Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('i
     // PB-19: pledge from the wallet into the campaign's escrow.
     Route::post('/campaigns/{campaign}/pledges', [PledgeController::class, 'store'])->whereNumber('campaign')
         ->middleware('can:pledge,campaign')->name('campaigns.pledges.store');
+
+    // PB-37: the investor's own investments, one row per campaign they pledged to.
+    Route::get('/investments', [InvestmentController::class, 'index'])->name('investments.index');
 });
 
 Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin')->name('admin.')->group(function () {

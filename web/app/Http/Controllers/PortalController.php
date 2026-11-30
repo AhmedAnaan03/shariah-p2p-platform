@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Support\Dashboard\BorrowerDashboard;
+use App\Support\Dashboard\InvestorDashboard;
 use App\Support\OnboardingSteps;
 use App\Support\VerificationChecklist;
 use Illuminate\Http\Request;
@@ -11,8 +13,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The home page of each role's portal. For now it shows the onboarding steps (PB-09 to PB-11,
- * PB-53); later items add dashboards. The routes and their role gates stay the same.
+ * The home page of each role's portal: the onboarding steps until the account is verified
+ * (PB-09 to PB-11, PB-53), then the dashboard (PB-37 investor, PB-38 borrower). The dashboard
+ * data is only worked out for a verified account; the page shows the steps otherwise.
  */
 class PortalController extends Controller
 {
@@ -22,14 +25,17 @@ class PortalController extends Controller
 
         return Inertia::render('Borrower/Portal', [
             'onboarding' => self::onboarding($user),
-            'requestCount' => $user->campaigns()->count(),
+            'dashboard' => $user->status === 'verified' ? BorrowerDashboard::for($user) : null,
         ]);
     }
 
     public function investor(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('Investor/Portal', [
-            'onboarding' => self::onboarding($request->user()),
+            'onboarding' => self::onboarding($user),
+            'dashboard' => $user->status === 'verified' ? InvestorDashboard::for($user) : null,
         ]);
     }
 

@@ -25,6 +25,8 @@ export const NAVIGATION = {
                 items: [
                     { href: '/investor', label: 'Overview', icon: 'house' },
                     { href: '/investor/campaigns', label: 'Marketplace', icon: 'storefront' },
+                    // PB-37: every campaign the investor has pledged to.
+                    { href: '/investor/investments', label: 'Investments', icon: 'chart-pie-slice' },
                     { href: '/investor/wallet', label: 'Wallet', icon: 'wallet' },
                     { href: '/investor/onboarding', label: 'Account setup', icon: 'user-check' },
                 ],

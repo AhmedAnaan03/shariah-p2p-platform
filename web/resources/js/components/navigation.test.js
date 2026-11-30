@@ -43,3 +43,16 @@ describe('navigationFor and Update KYC', () => {
         expect(navigationFor('admin', '/admin/kyc-updates/3').groups[0].items.find((item) => item.active)).toMatchObject({ label: 'KYC updates' });
     });
 });
+
+/** PB-37: the investor's Investments page. */
+describe('navigationFor and Investments', () => {
+    it('TC-3738-J15 gives investors an Investments link, active on the filtered list too', () => {
+        const items = navigationFor('investor', '/investor/investments?contract=murabahah').groups.flatMap((group) => group.items);
+        expect(items.find((item) => item.href === '/investor/investments')).toMatchObject({ label: 'Investments', active: true });
+    });
+
+    it('TC-3738-J16 never gives borrowers or admins the link', () => {
+        expect(hrefs(navigationFor('borrower', '/borrower'))).not.toContain('/investor/investments');
+        expect(hrefs(navigationFor('admin', '/admin'))).not.toContain('/investor/investments');
+    });
+});

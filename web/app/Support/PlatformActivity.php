@@ -3,8 +3,6 @@
 namespace App\Support;
 
 use App\Models\Campaign;
-use App\Models\InvestorPayout;
-use App\Models\Pledge;
 use App\Models\RepaymentSchedule;
 use App\Models\Role;
 use App\Models\User;
@@ -24,7 +22,7 @@ use Illuminate\Support\Collection;
  *   - total financed: requests that were funded.
  *
  * Investors: invested in total, still held in escrow, capital not yet returned, and returns
- * received.
+ * received, added up from PortfolioPositions (PB-37).
  *
  * All amounts in cents.
  */
@@ -74,38 +72,14 @@ final class PlatformActivity
     }
 
     /**
-     * PB-62 review: why the amount outstanding is more than was financed, worded for the
-     * contracts the borrower is paying back. A Murabahah's outstanding amount includes the
-     * agreed markup and a conventional one the agreed return still to come, so it is higher than
-     * the amount financed; a Mudarabah's is only its planned capital return, since the profit
-     * share depends on what the business earns. Never "interest" (the page may be in Shariah
-     * mode) and never "owed" (a Mudarabah is not a debt).
+     * Why the amount outstanding is more than was financed, worded for the contracts the
+     * borrower is paying back and the mode their pages are in (OutstandingWording, PB-37/38).
      */
     public static function outstandingNote(User $borrower): string
     {
         $contracts = $borrower->campaigns()->whereIn('status', self::PAYING)->distinct()->pluck('contract_type')->all();
-        $murabahah = in_array(Campaign::CONTRACT_MURABAHAH, $contracts, true);
-        $conventional = in_array(Campaign::CONTRACT_CONVENTIONAL, $contracts, true);
-        $mudarabah = in_array(Campaign::CONTRACT_MUDARABAH, $contracts, true);
 
-        if (! $murabahah && ! $conventional && ! $mudarabah) {
-            return 'Nothing is being paid back on this platform yet.';
-        }
-
-        $parts = [];
-        if ($murabahah || $conventional) {
-            $what = match (true) {
-                $murabahah && $conventional => 'the agreed markup or profit',
-                $murabahah => 'the agreed markup',
-                default => 'the agreed profit',
-            };
-            $parts[] = "Includes {$what} still to pay, so it is higher than the amount financed.";
-        }
-        if ($mudarabah) {
-            $parts[] = 'For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.';
-        }
-
-        return implode(' ', $parts);
+        return OutstandingWording::note($contracts, PlatformMode::for($borrower));
     }
 
     /**
@@ -113,18 +87,14 @@ final class PlatformActivity
      */
     public static function forInvestor(User $investor): array
     {
-        $pledges = Pledge::where('investor_id', $investor->id);
-        $settled = Money::fromDatabase((clone $pledges)->where('status', 'settled')->sum('amount'));
-        $payouts = InvestorPayout::where('investor_id', $investor->id);
-        $capitalBack = Money::fromDatabase((clone $payouts)->sum('capital_amount'))
-            + Money::fromDatabase((clone $payouts)->sum('loss_restored_amount'));
-        $losses = Money::fromDatabase((clone $payouts)->sum('loss_amount'));
+        // PB-37: the same per-campaign positions the dashboard and the Investments page add up.
+        $totals = PortfolioPositions::totals(PortfolioPositions::for($investor));
 
         return [
-            'totalInvested' => Money::fromCents(Money::fromDatabase((clone $pledges)->whereIn('status', Pledge::COUNTED_STATUSES)->sum('amount'))),
-            'heldInEscrow' => Money::fromCents(Money::fromDatabase((clone $pledges)->where('status', 'held')->sum('amount'))),
-            'capitalOut' => Money::fromCents(max(0, $settled - $capitalBack - $losses)),
-            'returnsReceived' => Money::fromCents(Money::fromDatabase((clone $payouts)->sum('return_amount'))),
+            'totalInvested' => Money::fromCents($totals['investedCents']),
+            'heldInEscrow' => Money::fromCents($totals['heldCents']),
+            'capitalOut' => Money::fromCents($totals['capitalOutCents']),
+            'returnsReceived' => Money::fromCents($totals['returnsCents']),
         ];
     }
 

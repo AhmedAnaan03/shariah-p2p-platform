@@ -194,17 +194,23 @@ class KycRemindersTest extends TestCase
     }
 
     /**
-     * @return array<string, array{list<string>, string}>
+     * The note itself, for every contract set and mode, is OutstandingWordingTest's (PB-37/38).
+     * These check that Update KYC picks the borrower's contracts being paid back and their mode.
+     *
+     * @return array<string, array{list<string>, bool, string}>
      */
     public static function outstandingNotes(): array
     {
         return [
-            'TC-62-M12 nothing being paid back' => [[], 'Nothing is being paid back on this platform yet.'],
-            'TC-62-M13 Murabahah' => [['murabahah'], 'Includes the agreed markup still to pay, so it is higher than the amount financed.'],
-            'TC-62-M14 conventional' => [['conventional'], 'Includes the agreed profit still to pay, so it is higher than the amount financed.'],
-            'TC-62-M15 Mudarabah' => [['mudarabah'], 'For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
-            'TC-62-M16 Murabahah and conventional' => [['murabahah', 'conventional'], 'Includes the agreed markup or profit still to pay, so it is higher than the amount financed.'],
-            'TC-62-M17 Murabahah and Mudarabah' => [['murabahah', 'mudarabah'], 'Includes the agreed markup still to pay, so it is higher than the amount financed. For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
+            'TC-62-M12 nothing being paid back' => [[], false, 'Nothing is being paid back on this platform yet.'],
+            'TC-62-M13 Murabahah' => [['murabahah'], true, 'Includes the agreed markup still to pay, so it is higher than the amount financed.'],
+            // PB-37/38: in Shariah mode a conventional contract keeps the neutral wording...
+            'TC-62-M14 conventional, Shariah mode' => [['conventional'], true, 'Includes the agreed profit still to pay, so it is higher than the amount financed.'],
+            // ...and in conventional mode it says the interest is included.
+            'TC-3738-W18 conventional, conventional mode' => [['conventional'], false, 'Includes the interest still to pay, so it is higher than the amount financed.'],
+            'TC-62-M15 Mudarabah' => [['mudarabah'], true, 'For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
+            'TC-62-M16 Murabahah and conventional' => [['murabahah', 'conventional'], true, 'Includes the agreed markup or profit still to pay, so it is higher than the amount financed.'],
+            'TC-62-M17 Murabahah and Mudarabah' => [['murabahah', 'mudarabah'], true, 'Includes the agreed markup still to pay, so it is higher than the amount financed. For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
         ];
     }
 
@@ -212,17 +218,20 @@ class KycRemindersTest extends TestCase
      * @param  list<string>  $contracts
      */
     #[DataProvider('outstandingNotes')]
-    public function test_the_amount_outstanding_says_why_it_is_more_than_was_financed(array $contracts, string $note): void
+    public function test_the_amount_outstanding_says_why_it_is_more_than_was_financed(array $contracts, bool $shariahMode, string $note): void
     {
         $borrower = $this->borrower(0);
         foreach ($contracts as $contract) {
             $campaign = Campaign::factory()->{$contract}()->live()->for($borrower, 'borrower')->create();
             $campaign->forceFill(['status' => Campaign::STATUS_REPAYING])->save();
         }
-        // A request still under review doesn't count.
-        Campaign::factory()->murabahah()->submitted()->for($borrower, 'borrower')->create();
+        // A request still under review doesn't count towards the note, but as the latest request
+        // it decides the borrower's mode (PlatformMode).
+        Campaign::factory()->{$shariahMode ? 'murabahah' : 'conventional'}()->submitted()->for($borrower, 'borrower')->create();
 
         $this->assertSame($note, PlatformActivity::outstandingNote($borrower));
-        $this->assertSame([], RiskWording::bannedWordsIn($note, RiskWording::MUDARABAH_BANNED), 'No interest, owed, repay, instalment or late.');
+        if ($shariahMode) {
+            $this->assertSame([], RiskWording::bannedWordsIn($note, RiskWording::SHARIAH_BANNED), 'No interest or guaranteed in Shariah mode.');
+        }
     }
 }
