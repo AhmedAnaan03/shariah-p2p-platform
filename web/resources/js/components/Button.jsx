@@ -41,6 +41,10 @@ const ICON_ONLY = {
  * ConfirmDialog. While `loading` (or the older `processing`) the button is disabled, keeps its
  * width and label, shows a spinner in place of the icon, and sets aria-busy. With `href` it is
  * an Inertia <Link>; `method="post"` makes that link send a POST and render as a <button>.
+ *
+ * `wrap` (PB-62) lets a long label break onto a second line instead of running off a narrow
+ * screen: the button keeps at least its normal height and grows. For labels that must be said in
+ * full, like "Nothing has changed — confirm my details".
  */
 export default function Button({
     variant = 'primary',
@@ -53,6 +57,7 @@ export default function Button({
     processing = false,
     disabled = false,
     fullWidth = false,
+    wrap = false,
     href,
     method,
     className = '',
@@ -65,11 +70,14 @@ export default function Button({
     const iconSize = size === 'sm' ? 16 : 20;
 
     const classes = cx(
-        'inline-flex items-center justify-center gap-2 rounded-md whitespace-nowrap select-none',
+        'inline-flex items-center justify-center gap-2 rounded-md select-none',
+        wrap ? 'text-center whitespace-normal' : 'whitespace-nowrap',
         'transition-[background-color,color,filter,box-shadow] duration-(--duration-fast) ease-standard',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled)',
         VARIANTS[variant],
         variant === 'link' ? 'h-auto p-0 text-body font-medium' : SIZES[size],
+        // Grows with a second line: the normal height becomes the minimum.
+        wrap && variant !== 'link' && 'h-auto min-h-(--control-md) py-2',
         icon && variant !== 'link' && cx(ICON_ONLY[size], 'px-0'),
         fullWidth && 'w-full',
         className,

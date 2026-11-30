@@ -153,6 +153,31 @@ php artisan demo:sample-report 12 --loss            # DEMO, local only: submit a
 - `php artisan wallet:reconcile` also checks every repayment, report and payout, and that no
   Mudarabah capital account goes below zero.
 
+### Update KYC and the periodic review (PB-62)
+
+```sh
+php artisan kyc:remind    # send the review reminders that are due (the scheduler runs it daily at 08:00, Malé time)
+```
+
+- Once verified, **Account setup** becomes **Update KYC**: the verified details, what the
+  platform knows from the user's own activity (read-only), and **Change** on each section. A
+  change waits for an administrator under **KYC updates**; the verified details stay in force
+  until it is approved, and stay as they were if it is rejected. The account stays verified
+  throughout, so payments, top-ups and withdrawals carry on.
+- A review is due 90 days (borrowers and SMEs) or 365 days (investors) after the last approval
+  or confirmation (`config/kyc.php`). Reminders go out 14 days before and when it becomes
+  overdue. While overdue the user can't submit a new financing request or make a new
+  investment; nothing they already have is affected.
+- **Nothing has changed — confirm my details** renews the review at once. An SME uploads its
+  last 3 months of bank statements instead, which an administrator checks before it renews.
+- An SME's business figures (profit, two years' revenue, outside commitments) are on its
+  profile; the financing request form no longer asks for them.
+- **Demo controls** (admin, local only) can make any verified user's review due soon or overdue
+  and sends the reminder at once.
+- **Seeded accounts**: `borrower@example.com` is overdue on purpose (its Mudarabah keeps
+  running), `sme@example.com` is due soon, the investors are current, and the Shariah investor
+  has an update waiting in the admin's queue. Use `sme@example.com` to create requests.
+
 On a developer machine (`APP_ENV=local`) the design preview at
 <http://localhost:8000/dev/design> shows every shared component in every state, with a
 conventional / Shariah mode toggle. It is never registered in tests or production.

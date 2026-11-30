@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Investor;
 
+use App\Models\BorrowerProfile;
 use App\Models\Campaign;
+use App\Models\KycUpdate;
 use App\Models\RiskScore;
 use App\Models\User;
 use App\Services\PledgeService;
 use App\Services\WalletLedger;
+use App\Support\KycReview;
 use App\Support\LedgerReconciler;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\ScreenshotSeeder;
@@ -109,6 +112,8 @@ class MarketplaceDemoDataTest extends TestCase
         foreach ($sme as $campaign) {
             $this->assertNotNull($campaign->businessDetails, $campaign->title);
             $this->assertSame($campaign->borrower->borrowerProfile->sector, $campaign->businessDetails->sector);
+            // PB-62: worked out from the profile and saved with its result.
+            $this->assertNotNull($campaign->businessDetails->result, $campaign->title);
         }
         $this->assertNull(Campaign::where('title', 'Laptop and course fees for an accounting diploma')->sole()->businessDetails);
     }
@@ -119,5 +124,34 @@ class MarketplaceDemoDataTest extends TestCase
 
         $this->assertSame(0, Campaign::whereHas('financials')->whereDoesntHave('riskScores')->count());
         $this->assertSame(0, RiskScore::where('status', '!=', RiskScore::STATUS_SCORED)->count());
+    }
+
+    public function test_the_demo_accounts_have_sensible_kyc_review_dates(): void
+    {
+        // PB-62: borrower@ is overdue on purpose (with a Mudarabah still being paid), sme@ is due
+        // soon, the investors are current, and one update waits in the admin's queue.
+        $this->seed(DatabaseSeeder::class);
+        $state = fn (string $email) => KycReview::state(User::where('email', $email)->sole());
+
+        $this->assertSame(KycReview::OVERDUE, $state('borrower@example.com'));
+        $this->assertTrue(Campaign::where('status', Campaign::STATUS_REPAYING)->whereHas('borrower', fn ($q) => $q->where('email', 'borrower@example.com'))->exists());
+        $this->assertSame(KycReview::DUE_SOON, $state('sme@example.com'));
+        $this->assertSame(KycReview::CURRENT, $state('investor@example.com'));
+        $this->assertSame(KycReview::UNDER_REVIEW, $state('shariah-investor@example.com'));
+        $this->assertSame(1, KycUpdate::where('status', KycUpdate::STATUS_PENDING)->count());
+        $this->assertSame(0, User::where('status', 'verified')->whereHas('role', fn ($q) => $q->whereIn('name', ['borrower', 'investor']))->whereNull('kyc_reviewed_at')->count());
+
+        // Every SME profile has its business figures, so it can submit requests.
+        $this->assertTrue(BorrowerProfile::where('borrower_type', 'sme')->get()->every->hasBusinessFigures());
+    }
+
+    public function test_the_screenshot_data_has_a_kyc_update_to_review_and_a_current_sme(): void
+    {
+        $this->seed(ScreenshotSeeder::class);
+
+        $this->assertSame(1, KycUpdate::where('status', KycUpdate::STATUS_PENDING)->count());
+        $faiz = User::where('email', 'verified-borrower@example.com')->sole();
+        $this->assertSame(KycReview::CURRENT, KycReview::state($faiz));
+        $this->assertTrue($faiz->borrowerProfile->hasBusinessFigures());
     }
 }

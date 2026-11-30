@@ -245,8 +245,8 @@ class BorrowerProfileTest extends TestCase
             ->assertForbidden();
 
         $this->assertSame('Original Ltd', $borrower->fresh()->borrowerProfile->business_name);
-        $this->actingAs($borrower)->get('/borrower/onboarding/profile')
-            ->assertInertia(fn (Assert $page) => $page->where('wizard.locked', true));
+        // PB-62: a verified account changes its details in Update KYC, as a reviewed update.
+        $this->actingAs($borrower)->get('/borrower/onboarding/profile')->assertRedirect('/borrower/kyc');
     }
 
     public function test_a_rejected_borrower_who_fixes_their_profile_stays_rejected_until_they_submit_again(): void

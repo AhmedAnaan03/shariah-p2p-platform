@@ -61,7 +61,7 @@ class CampaignController extends Controller
         $pledge = Gate::forUser($user)->inspect('pledge');
 
         return Inertia::render('Investor/Campaigns/Index', [
-            'pledge' => ['allowed' => $pledge->allowed(), 'reason' => $pledge->message()],
+            'pledge' => self::pledgeProps($pledge),
             'campaigns' => self::paginated($page),
             'hasAny' => Campaign::visibleTo($user)->exists(),
             'shariahOnly' => $shariahOnly,
@@ -100,7 +100,7 @@ class CampaignController extends Controller
             'repaymentHistory' => RepaymentHistory::for($campaign->borrower, $campaign),
             // PB-26, PB-61: the grade with general factor groups, and the business health check.
             ...RiskPresenter::forInvestor($campaign),
-            'pledge' => ['allowed' => $pledge->allowed(), 'reason' => $pledge->message()],
+            'pledge' => self::pledgeProps($pledge),
             // PB-19: what the pledge form needs. Money as "12500.00" strings, exact.
             'pledging' => [
                 'url' => route('investor.campaigns.pledges.store', $campaign),
@@ -159,6 +159,21 @@ class CampaignController extends Controller
                     'url' => $link['url'],
                     'active' => $link['active'],
                 ])->values(),
+        ];
+    }
+
+    /**
+     * Whether the investor may pledge, why not, and (PB-62) where to fix it when the reason is
+     * an overdue KYC review.
+     *
+     * @return array{allowed: bool, reason: ?string, actionUrl: ?string}
+     */
+    private static function pledgeProps(\Illuminate\Auth\Access\Response $pledge): array
+    {
+        return [
+            'allowed' => $pledge->allowed(),
+            'reason' => $pledge->message(),
+            'actionUrl' => $pledge->code() === CampaignPolicy::NEEDS_KYC ? route('investor.kyc.show') : null,
         ];
     }
 }

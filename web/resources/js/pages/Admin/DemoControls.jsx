@@ -10,6 +10,8 @@ import ListFilters from '../../components/ListFilters';
 import StatusBadge from '../../components/StatusBadge';
 import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
+import { formatDate } from '../../lib/format';
+import { kycStatus } from '../../lib/kyc';
 import { withReturn } from '../../lib/returnUrl';
 
 const MUDARABAH = 'mudarabah';
@@ -25,8 +27,11 @@ const MUDARABAH = 'mudarabah';
  * PB-35: "overdue" marks the instalment late at once. PB-29: a Mudarabah also gets "sample
  * report" buttons (a profit or a loss) that submit its next period's report, moving the period to
  * today first if needed, and open the admin review page to decide it.
+ *
+ * PB-62: a user's KYC review can be made due soon or overdue, to show the reminders, the banner
+ * and the block on new financing and investments without waiting 90 days.
  */
-export default function DemoControls({ campaigns, hasAny, filters, filterOptions, defaultOverdueDays }) {
+export default function DemoControls({ campaigns, hasAny, filters, filterOptions, defaultOverdueDays, kycUsers = [], kycDays }) {
     const { url } = usePage();
     const [busy, setBusy] = useState(null);
 
@@ -40,6 +45,42 @@ export default function DemoControls({ campaigns, hasAny, filters, filterOptions
         setBusy(`${campaign.id}-${outcome}`);
         router.post(campaign.sampleReportUrl, { outcome }, { onFinish: () => setBusy(null) });
     }
+
+    function moveKyc(user, to) {
+        setBusy(`kyc-${user.id}-${to}`);
+        router.post(user.url, { to }, { preserveScroll: true, onFinish: () => setBusy(null) });
+    }
+
+    const kycColumns = [
+        { key: 'name', label: 'User', render: (row) => `${row.name} (${row.role_label})` },
+        { key: 'email', label: 'Email' },
+        {
+            key: 'state',
+            label: 'KYC review',
+            render: (row) => {
+                const status = kycStatus(row);
+                return (
+                    <Badge size="sm" tone={status.tone}>
+                        {status.badge} · due {formatDate(row.dueDate)}
+                    </Badge>
+                );
+            },
+        },
+        {
+            key: 'actions',
+            label: <span className="sr-only">Demo actions</span>,
+            render: (row) => (
+                <div className="flex flex-wrap justify-end gap-2">
+                    <Button size="sm" variant="secondary" loading={busy === `kyc-${row.id}-due_soon`} onClick={() => moveKyc(row, 'due_soon')}>
+                        Due in {kycDays.dueSoon} days<span className="sr-only"> for {row.name}</span>
+                    </Button>
+                    <Button size="sm" variant="secondary" loading={busy === `kyc-${row.id}-overdue`} onClick={() => moveKyc(row, 'overdue')}>
+                        {kycDays.overdue} days overdue<span className="sr-only"> for {row.name}</span>
+                    </Button>
+                </div>
+            ),
+        },
+    ];
 
     const columns = [
         {
@@ -124,6 +165,16 @@ export default function DemoControls({ campaigns, hasAny, filters, filterOptions
                     <Table columns={columns} rows={campaigns} caption="Repaying campaigns" stack="wide" />
                 )}
             </Card>
+
+            {kycUsers.length > 0 && (
+                <Card
+                    title="KYC reviews"
+                    description="Move a verified user’s last review back so it is due soon or overdue. The reminder that applies is sent at once, and the banner and the block on new financing and investments follow."
+                    actions={<Badge tone="warning" icon="clock">Demo only</Badge>}
+                >
+                    <Table columns={kycColumns} rows={kycUsers} caption="Verified users’ KYC reviews" stack="wide" />
+                </Card>
+            )}
         </>
     );
 }

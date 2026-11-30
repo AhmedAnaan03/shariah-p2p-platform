@@ -20,7 +20,6 @@ use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
 use App\Support\OnboardingSteps;
 use App\Support\ProfilePresenter;
-use App\Support\ReturnUrl;
 use App\Support\RiskAcknowledgement;
 use App\Support\VerificationChecklist;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +38,9 @@ use Inertia\Response;
  * run; the user's role picks the steps and the profile. Every save redirects to the next step
  * (or back to the same one), never out of the wizard. Earlier steps can be changed until the
  * account is verified: the form requests refuse saves once it is (canEditVerificationDetails).
+ *
+ * PB-62: once verified, the wizard is replaced by Update KYC (KycController), where a change
+ * becomes a reviewed update and the account stays verified.
  */
 class OnboardingController extends Controller
 {
@@ -47,7 +49,11 @@ class OnboardingController extends Controller
      */
     public function start(Request $request): RedirectResponse
     {
-        $steps = OnboardingSteps::for(self::user($request));
+        $user = self::user($request);
+        if ($user->status === 'verified') {
+            return to_route($user->role->name.'.kyc.show');
+        }
+        $steps = OnboardingSteps::for($user);
 
         return redirect($steps->url($steps->current()));
     }
@@ -58,6 +64,11 @@ class OnboardingController extends Controller
         $steps = OnboardingSteps::for($user);
 
         abort_unless($steps->has($step), 404);
+
+        // PB-62: a verified account changes its details in Update KYC.
+        if ($user->status === 'verified') {
+            return to_route($user->role->name.'.kyc.show');
+        }
 
         // A later step than the user has reached: take them to the one they are on.
         if (! $steps->canOpen($step)) {
@@ -76,7 +87,7 @@ class OnboardingController extends Controller
             ...match ($step) {
                 OnboardingSteps::PROFILE => $this->profileProps($user),
                 OnboardingSteps::ADDRESS => $this->addressProps($user),
-                OnboardingSteps::FINANCES => $this->financeProps($user, $request),
+                OnboardingSteps::FINANCES => $this->financeProps($user),
                 OnboardingSteps::DOCUMENTS => $this->documentProps($user),
                 OnboardingSteps::RISK => $this->riskProps($user),
                 OnboardingSteps::REVIEW => $this->reviewProps($user),
@@ -116,10 +127,9 @@ class OnboardingController extends Controller
     }
 
     /**
-     * The borrower's financial profile (PB-58). Open even after verification: if a verified
-     * borrower changes it, the account goes straight back to the administrator (pending and
-     * submitted, since every other step is done) and can't raise new requests until approved
-     * again. Requests already made keep their own snapshot (CampaignFinancials).
+     * The borrower's financial profile (PB-58), and for an SME its business figures (PB-62).
+     * Like every step it locks once the account is verified (FinancialProfileRequest); after
+     * that the borrower changes it in Update KYC, as a reviewed update.
      */
     public function saveFinances(FinancialProfileRequest $request): RedirectResponse
     {
@@ -129,38 +139,8 @@ class OnboardingController extends Controller
         }
 
         $profile = $user->borrowerProfile;
-        $before = $profile->financialProfile();
-        $profile->fill($request->financialData());
-        $changed = $profile->isDirty(BorrowerProfile::FINANCIAL_FIELDS);
-        $backToVerification = $changed && $user->status === 'verified';
-
-        DB::transaction(function () use ($user, $profile, $before, $backToVerification) {
-            $profile->save();
-
-            if ($backToVerification) {
-                // Not mass-assignable: set one by one.
-                $user->status = 'pending_verification';
-                $user->status_reason = null;
-                $user->verification_submitted_at = now();
-                $user->save();
-
-                AuditLog::record('user.financial_profile_changed', $user, [
-                    'before' => $before,
-                    'after' => $profile->financialProfile(),
-                ]);
-            }
-        });
-
-        if ($backToVerification) {
-            return redirect(OnboardingSteps::for($user->unsetRelations())->url(OnboardingSteps::REVIEW))
-                ->with('status', 'Your financial profile has been saved. Because it changed, an administrator will check it again before you can submit new financing requests.');
-        }
-
-        // Opened from the financing request form and nothing changed: go back there.
-        $returnTo = ReturnUrl::sanitize($request->input(ReturnUrl::PARAM));
-        if ($returnTo !== null && $user->status === 'verified') {
-            return redirect($returnTo)->with('status', 'Your financial profile has been saved.');
-        }
+        $profile->fill([...$request->financialData(), ...$request->businessData()]);
+        $profile->save();
 
         return $this->continueFrom($user, OnboardingSteps::FINANCES, 'Your financial profile has been saved.');
     }
@@ -326,14 +306,14 @@ class OnboardingController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function financeProps(User $user, Request $request): array
+    private function financeProps(User $user): array
     {
         $profile = $user->borrowerProfile;
 
         return [
             'finances' => array_map(
                 fn ($value) => $value === null ? '' : (string) $value,
-                $profile->financialProfile(),
+                [...$profile->financialProfile(), ...($profile->isSme() ? $profile->businessFigures() : [])],
             ),
             'isSme' => $profile->isSme(),
             'housing' => self::options(CampaignFinancials::HOUSING),
@@ -342,11 +322,8 @@ class OnboardingController extends Controller
                 range(0, CampaignFinancials::MAX_EMPLOYMENT_YEARS),
             ),
             'maxCount' => CampaignFinancials::MAX_COUNT,
-            'verified' => $user->status === 'verified',
             // PB-17: what investors will see on the campaign page, and what they never see.
             'investorDisclosure' => InvestorDisclosure::forBorrower($profile->isSme()),
-            // Opened from the financing request form: a way back there (PB-54).
-            'returnTo' => ReturnUrl::sanitize($request->query(ReturnUrl::PARAM)),
         ];
     }
 

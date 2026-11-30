@@ -108,7 +108,18 @@ export default function CampaignShow({ campaign, repaymentHistory, risk, health,
                             ) : pledge.allowed ? (
                                 <PledgeForm campaign={campaign} pledging={pledging} />
                             ) : (
-                                <Alert tone="warning" role="note" title="Pledging is locked">
+                                <Alert
+                                    tone="warning"
+                                    role="note"
+                                    title="Pledging is locked"
+                                    action={
+                                        pledge.actionUrl && (
+                                            <Button href={pledge.actionUrl} variant="secondary" size="sm" iconLeft="identification-card">
+                                                Go to Update KYC
+                                            </Button>
+                                        )
+                                    }
+                                >
                                     {pledge.reason}
                                 </Alert>
                             )}

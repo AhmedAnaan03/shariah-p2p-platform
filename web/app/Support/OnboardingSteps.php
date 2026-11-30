@@ -142,12 +142,13 @@ final class OnboardingSteps
     }
 
     /**
-     * Whether this step can be saved now. Every step locks once the account is verified, except
-     * the borrower's finances (PB-58): a change there sends the account back for verification.
+     * Whether this step can be saved now. Every step locks once the account is verified: PB-62
+     * moved later changes to Update KYC, where they are reviewed while the account stays
+     * verified (PB-58 had left the finance step open and sent the account back instead).
      */
     public function isLocked(string $step): bool
     {
-        if ($step === self::FINANCES || $step === self::RISK) {
+        if ($step === self::RISK) {
             return $this->user->status === 'suspended';
         }
 

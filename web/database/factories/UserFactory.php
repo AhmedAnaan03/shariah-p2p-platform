@@ -57,7 +57,17 @@ class UserFactory extends Factory
      */
     public function verified(): static
     {
-        return $this->state(fn () => ['status' => 'verified']);
+        // PB-62: verified now, so the periodic review is current.
+        return $this->state(fn () => ['status' => 'verified', 'kyc_reviewed_at' => now()]);
+    }
+
+    /**
+     * PB-62: the details were last verified or confirmed this many days ago. With the default
+     * periods a borrower is overdue after 90 days and an investor after 365.
+     */
+    public function kycReviewedDaysAgo(int $days): static
+    {
+        return $this->state(fn () => ['kyc_reviewed_at' => now()->subDays($days)]);
     }
 
     /**

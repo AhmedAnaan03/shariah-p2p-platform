@@ -40,7 +40,20 @@ class BorrowerProfileFactory extends Factory
             'open_credit_lines' => fake()->numberBetween(0, 4),
             'late_payments_2y' => 0,
             'public_records' => 0,
+            // An SME's business figures (PB-62; on each request in PB-61).
+            'monthly_profit' => fake()->numberBetween(10, 80) * 1000,
+            'revenue_latest_year' => fake()->numberBetween(4, 20) * 100_000,
+            'revenue_previous_year' => fake()->numberBetween(4, 20) * 100_000,
+            'monthly_business_commitments' => fake()->randomElement([0, 2000, 5000]),
         ];
+    }
+
+    /**
+     * PB-62: an SME that hasn't declared its business figures yet.
+     */
+    public function withoutBusinessFigures(): static
+    {
+        return $this->state(fn () => array_fill_keys(BorrowerProfile::BUSINESS_FIGURE_FIELDS, null));
     }
 
     public function individual(): static
@@ -51,6 +64,10 @@ class BorrowerProfileFactory extends Factory
             'business_registration_no' => null,
             'sector' => null,
             'years_operating' => null,
+            'monthly_profit' => null,
+            'revenue_latest_year' => null,
+            'revenue_previous_year' => null,
+            'monthly_business_commitments' => null,
         ]);
     }
 

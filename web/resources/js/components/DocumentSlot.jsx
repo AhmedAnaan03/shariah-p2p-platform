@@ -17,6 +17,10 @@ import Icon from './Icon';
  * new file takes the slot and the old one is kept by the server but no longer shown. The file
  * goes up as soon as it is chosen and "Upload" is pressed, so each slot saves on its own.
  * A rejected document shows the administrator's reason and asks for a replacement.
+ *
+ * PB-62, Update KYC: `slot.pendingDocument` is a new upload waiting with the user's KYC update.
+ * It is shown under the verified document, which stays current until an administrator approves
+ * the update; uploading again replaces the waiting one.
  */
 export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessage, locked = false }) {
     const form = useForm({ document_type: slot.type, file: null });
@@ -24,6 +28,7 @@ export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessag
     // A new key gives a fresh, empty file input after a successful upload.
     const [inputKey, setInputKey] = useState(0);
     const document = slot.document;
+    const waiting = slot.pendingDocument ?? null;
     const rejected = document?.status === 'rejected';
     const showUpload = !locked && (!document || replacing || rejected);
     const id = `file-${slot.type}`;
@@ -77,6 +82,19 @@ export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessag
                                 </Button>
                             )
                         }
+                    />
+                </div>
+            )}
+
+            {waiting && (
+                <div className="mt-2">
+                    <DocumentRow
+                        title="New file, waiting for review"
+                        name={waiting.original_name}
+                        size={formatBytes(waiting.size_bytes)}
+                        uploaded={formatDate(waiting.uploaded_at)}
+                        status={waiting.status}
+                        href={waiting.url}
                     />
                 </div>
             )}

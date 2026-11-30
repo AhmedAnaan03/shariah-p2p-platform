@@ -38,8 +38,9 @@ class KycDocument extends Model
     public const TYPE_BUSINESS_REPORT = 'business_report';
 
     /**
-     * An SME's bank statements for the last 6 months, attached to a financing request for the
-     * business health check (PB-61). Belongs to the request, like a credit report.
+     * An SME's business bank statements. PB-61 attached 6 months of them to each financing
+     * request (those stay with their requests); since PB-62 the SME keeps the last 3 months on
+     * its profile (campaign_id NULL), renewed at each quarterly review.
      */
     public const TYPE_BANK_STATEMENT = 'bank_statement';
 
@@ -56,7 +57,7 @@ class KycDocument extends Model
         self::TYPE_CREDIT_REPORT => 'MMA credit report',
         'salary_slip' => 'Salary slip',
         self::TYPE_BUSINESS_REPORT => 'Business report document',
-        self::TYPE_BANK_STATEMENT => 'Bank statements, last 6 months',
+        self::TYPE_BANK_STATEMENT => 'Business bank statements',
     ];
 
     /**
@@ -125,6 +126,14 @@ class KycDocument extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    /**
+     * PB-62: the KYC update this document was uploaded with, while it waits for approval.
+     */
+    public function kycUpdate(): BelongsTo
+    {
+        return $this->belongsTo(KycUpdate::class);
     }
 
     public function reviewer(): BelongsTo

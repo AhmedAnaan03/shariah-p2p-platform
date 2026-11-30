@@ -27,7 +27,7 @@ export declare function BackgroundPattern(props: BackgroundPatternProps): React.
 export declare function usePlatformMode(initial?: Mode): [Mode, (m: Mode) => void];
 
 /* Actions */
-export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'; size?: 'sm' | 'md' | 'lg'; iconLeft?: string; iconRight?: string; icon?: string; loading?: boolean; children?: Node }
+export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'; size?: 'sm' | 'md' | 'lg'; iconLeft?: string; iconRight?: string; icon?: string; loading?: boolean; /** PB-62: a long label may wrap onto a second line on narrow screens. */ wrap?: boolean; children?: Node }
 export declare function Button(props: ButtonProps): React.ReactElement;
 export interface ButtonGroupProps { options: (string | { value: string; label: Node; icon?: string })[]; value?: string; onChange?: (v: string) => void; size?: 'sm' | 'md'; 'aria-label': string }
 export declare function ButtonGroup(props: ButtonGroupProps): React.ReactElement;
@@ -217,3 +217,19 @@ export interface LineChartProps { data: { label: string; value: number }[]; heig
 export declare function LineChart(props: LineChartProps): React.ReactElement;
 export interface SparklineProps { data: number[]; width?: number; height?: number; label?: string }
 export declare function Sparkline(props: SparklineProps): React.ReactElement;
+
+/* PB-62: Update KYC */
+/** The periodic KYC review banner on portal pages: warning when due soon, danger when overdue, with "Go to Update KYC". Hidden on the Update KYC pages. `kyc` is the shared auth.user.kyc prop. */
+export interface KycReviewNoticeProps { kyc: { state: 'current' | 'due_soon' | 'overdue' | 'under_review'; dueDate: string; daysLeft: number; periodDays: number; url: string } | null; url?: string }
+export declare function KycReviewNotice(props: KycReviewNoticeProps): React.ReactElement | null;
+/** The profile's field groups, shared by the onboarding wizard and Update KYC so each field is asked the same way. Each takes the page's Inertia `form`. */
+export interface ProfileFieldsProps { form: unknown; disabled?: boolean }
+export declare function PersonalFields(props: ProfileFieldsProps): React.ReactElement;
+export declare function BusinessDetailsFields(props: ProfileFieldsProps & { sectors: { value: string; label: string }[] }): React.ReactElement;
+export declare function AddressFields(props: ProfileFieldsProps & { atolls: { value: string; label: string; islands: { value: string; label: string }[] }[] }): React.ReactElement;
+export declare function FinanceFields(props: ProfileFieldsProps & { isSme?: boolean; housing: { value: string; label: string }[]; employmentYears: { value: string; label: string }[] }): React.ReactElement;
+export declare function CreditHistoryFields(props: ProfileFieldsProps): React.ReactElement;
+/** An SME's business figures; the form holds `profit_kind` (lib/businessFigures.js) so a loss is entered as a positive amount. */
+export declare function BusinessFiguresFields(props: ProfileFieldsProps): React.ReactElement;
+/** PB-62: DocumentSlot's `slot.pendingDocument` is a new upload waiting with a KYC update, shown under the verified one. */
+

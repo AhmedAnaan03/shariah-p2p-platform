@@ -58,7 +58,10 @@ final class VerificationChecklist
             return true;
         }
 
-        return $this->user->borrowerProfile?->hasFinancialProfile() ?? false;
+        // PB-62: an SME declares its business figures in the same step.
+        $profile = $this->user->borrowerProfile;
+
+        return $profile !== null && $profile->hasFinancialProfile() && $profile->hasBusinessFigures();
     }
 
     /**

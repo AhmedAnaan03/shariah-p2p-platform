@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Campaign;
 use App\Models\KycDocument;
+use App\Models\KycUpdate;
 use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
@@ -24,9 +25,11 @@ class KycDocumentStore
 
     /**
      * Save an uploaded (already validated) file for its owner and record it. $campaign is the
-     * financing request a credit report belongs to; identity documents have none.
+     * financing request a credit report belongs to; identity documents have none. $update is
+     * the KYC update a verified user's new document waits with (PB-62): it isn't the current
+     * document until that update is approved.
      */
-    public function store(User $owner, UploadedFile $file, string $documentType, ?Campaign $campaign = null): KycDocument
+    public function store(User $owner, UploadedFile $file, string $documentType, ?Campaign $campaign = null, ?KycUpdate $update = null): KycDocument
     {
         // The name on disk is random, never the uploader's file name: it can't be guessed,
         // can't contain "../" and can't overwrite another file. guessExtension() and
@@ -47,6 +50,7 @@ class KycDocumentStore
             ]);
             $document->user()->associate($owner);
             $document->campaign()->associate($campaign);
+            $document->kycUpdate()->associate($update);
             $document->save();
 
             return $document;

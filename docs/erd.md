@@ -57,6 +57,10 @@ erDiagram
     campaigns ||--o| campaign_financials : "financial information (PB-14)"
     campaigns ||--o| campaign_business_details : "SME business figures (PB-61)"
     users |o--o{ kyc_documents : "reviews"
+    users ||--o{ kyc_updates : "sends (PB-62)"
+    users |o--o{ kyc_updates : "decides (PB-62)"
+    kyc_updates |o--o{ kyc_documents : "new documents waiting (PB-62)"
+    kyc_documents |o--o{ campaign_business_details : "bank statements counted (PB-62)"
     users ||--o{ campaigns : "raises (borrower)"
     users ||--o{ pledges : "makes (investor)"
     campaigns ||--o{ pledges : "receives"
@@ -99,6 +103,9 @@ erDiagram
         enum theme "nullable: light | dark; NULL = follow the device (PB-55, PB-57)"
         enum theme_system_at_choice "nullable: the device's light | dark when the choice was made (PB-57)"
         timestamp verification_submitted_at "nullable, set by Submit at the end of onboarding (PB-53)"
+        timestamp kyc_reviewed_at "nullable, last verified or confirmed; review due 90 days later (borrowers) or 365 (investors) (PB-62)"
+        timestamp kyc_due_soon_notified_at "nullable, the due-soon reminder this period (PB-62)"
+        timestamp kyc_overdue_notified_at "nullable, the overdue reminder this period (PB-62)"
     }
 
     borrower_profiles {
@@ -122,6 +129,24 @@ erDiagram
         smallint open_credit_lines "nullable, self-declared"
         smallint late_payments_2y "nullable, self-declared"
         smallint public_records "nullable, self-declared"
+        decimal monthly_profit "nullable, SME only, negative for a loss (PB-62)"
+        decimal revenue_latest_year "nullable, SME only, >= 0"
+        decimal revenue_previous_year "nullable, SME only, >= 0"
+        decimal monthly_business_commitments "nullable, SME only, >= 0, financing outside this platform"
+    }
+
+    kyc_updates {
+        bigint id PK
+        bigint user_id FK "the verified user"
+        enum kind "update | confirmation (an SME's quarterly statements)"
+        enum status "pending | approved | rejected"
+        bigint pending_user_id "generated: user_id while pending, else NULL; UK, one pending per user"
+        text proposed_changes "nullable, encrypted JSON {field: {old, new}}"
+        json document_ids "nullable, documents sent with it"
+        timestamp submitted_at
+        bigint reviewed_by FK "nullable, admin user"
+        timestamp reviewed_at "nullable"
+        varchar reason "nullable, required when rejected"
     }
 
     investor_profiles {
@@ -140,7 +165,8 @@ erDiagram
     kyc_documents {
         bigint id PK
         bigint user_id FK "owner"
-        bigint campaign_id FK "nullable, set only for a credit_report (PB-14)"
+        bigint campaign_id FK "nullable, set for a credit_report (PB-14), business_report (PB-29) or a PB-61 bank_statement"
+        bigint kyc_update_id FK "nullable, set while the document waits for its KYC update (PB-62)"
         enum document_type "national_id | business_registration | financial_statement | proof_of_address | other | credit_report | salary_slip | business_report | bank_statement"
         varchar original_name
         varchar storage_path "private disk"
@@ -151,7 +177,7 @@ erDiagram
         timestamp reviewed_at "nullable"
         varchar rejection_reason "nullable"
         timestamp replaced_at "nullable, set when a newer upload takes the slot (PB-53)"
-        varchar current_slot "generated: document_type while current, else NULL; UK with user_id"
+        varchar current_slot "generated: document_type while current (not replaced, no campaign, no pending update), else NULL; UK with user_id"
     }
 
     atolls {
@@ -194,7 +220,8 @@ erDiagram
         bigint id PK
         bigint campaign_id FK, UK
         decimal monthly_income "snapshot of the profile at submission (PB-58), > 0; the model uses × 12"
-        decimal monthly_debt_repayments "excluding housing, >= 0"
+        decimal monthly_debt_repayments "excluding housing, >= 0; outside this platform since PB-62"
+        decimal platform_monthly_commitments "worked out from the borrower's schedules at submission (PB-62); the model adds it"
         tinyint employment_years "0-10, 10 = ten or more"
         enum housing "rent | own | own_with_home_loan | family_home"
         smallint open_credit_lines "self-declared"
@@ -211,6 +238,11 @@ erDiagram
         decimal monthly_business_commitments ">= 0, existing business financing"
         tinyint years_trading "snapshot of borrower_profiles.years_operating at submission"
         varchar sector "snapshot of borrower_profiles.sector at submission"
+        decimal platform_monthly_commitments "nullable, commitments on this platform the check used (PB-62)"
+        decimal monthly_payment "nullable, the request's first monthly payment the check used (PB-62)"
+        bigint bank_statement_id FK "nullable, the profile statement counted (PB-62)"
+        json result "nullable, the health check as assessed; NULL before PB-62 (worked out live)"
+        timestamp assessed_at "nullable"
     }
 
     pledges {
@@ -360,7 +392,11 @@ erDiagram
 | wallet_transactions | CHECK `type <> 'repayment'` or `repayment_id` NOT NULL; `mudarabah_payment` needs `business_report_id`; `mudarabah_payout` needs `pledge_id` and `business_report_id` | Every repayment and Mudarabah movement traces to its source (PB-35, PB-29) |
 | pledges, repayments | CHECK `amount > 0` | No zero or negative money movements |
 | campaign_financials | CHECK `monthly_income > 0` (was `annual_income`, PB-58), `monthly_debt_repayments >= 0`, `employment_years <= 10`; counts are unsigned; UNIQUE `campaign_id` | One set of financial information per request, with no impossible values (PB-14) |
-| kyc_documents | CHECK (`document_type` in (`credit_report`, `business_report`, `bank_statement`) and `campaign_id` NOT NULL) or (any other type and `campaign_id` NULL) | A credit report, a business report's document or an SME's bank statements always belong to a campaign; an identity document never does (PB-14, PB-29, PB-61) |
+| kyc_documents | CHECK (`document_type` in (`credit_report`, `business_report`) and `campaign_id` NOT NULL) or `document_type = 'bank_statement'` or (any other type and `campaign_id` NULL) | A credit report or a business report's document always belongs to a campaign; an identity document never does. Bank statements may be either: PB-61's stay with their requests, PB-62's are on the SME profile (PB-14, PB-29, PB-61, PB-62) |
+| kyc_documents | UNIQUE (`user_id`, `current_slot`), where `current_slot` is the type only while the document is not replaced, not a campaign's and not waiting with a KYC update | One current document per slot; a new upload waiting for review never takes the verified one's place (PB-53, PB-62) |
+| kyc_updates | UNIQUE `pending_user_id` (generated: `user_id` while `status = 'pending'`) | At most one pending KYC update per user; decided ones stay on record (PB-62) |
+| kyc_updates | CHECK pending has no reviewer or review time; approved has a review time; rejected has a review time and a reason | A decision is always recorded with when it was made, and a rejection with why (PB-62) |
+| borrower_profiles | CHECK both revenues and `monthly_business_commitments` NULL or ≥ 0 | An SME's business figures can't be impossible; profit may be negative (a loss) (PB-62) |
 | campaign_business_details | CHECK both revenues and `monthly_business_commitments` ≥ 0 (profit may be negative: a loss); UNIQUE `campaign_id` | One set of business figures per SME request, with no impossible values (PB-61) |
 | wallet_accounts | CHECK exactly one owner: (`type = 'user'`, `user_id` set) or (`type = 'escrow'`, `campaign_id` set) or (`type = 'external'`, no owner, `singleton = 1`) | Every wallet has exactly one owner; the outside world (simulated bank) is one account (PB-18) |
 | wallet_accounts | UNIQUE `singleton`; UNIQUE `(id, type)` | Only one external account; the target of the composite foreign key below |

@@ -53,6 +53,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'verification_submitted_at' => 'datetime',
+            // PB-62: the periodic KYC review (App\Support\KycReview).
+            'kyc_reviewed_at' => 'datetime',
+            'kyc_due_soon_notified_at' => 'datetime',
+            'kyc_overdue_notified_at' => 'datetime',
         ];
     }
 
@@ -150,7 +154,9 @@ class User extends Authenticatable
     {
         // Only the current document in each slot (PB-53): a replaced upload is kept, with its
         // file, but no longer counts or shows.
-        return $this->hasMany(KycDocument::class)->whereNull('campaign_id')->whereNull('replaced_at');
+        // PB-62: nor does a document still waiting with a KYC update; the verified one is
+        // current until an administrator approves the update.
+        return $this->hasMany(KycDocument::class)->whereNull('campaign_id')->whereNull('replaced_at')->whereNull('kyc_update_id');
     }
 
     /**
@@ -167,6 +173,35 @@ class User extends Authenticatable
     public function pledges(): HasMany
     {
         return $this->hasMany(Pledge::class, 'investor_id');
+    }
+
+    /**
+     * PB-62: every KYC update the user has sent, newest first.
+     */
+    public function kycUpdates(): HasMany
+    {
+        return $this->hasMany(KycUpdate::class)->latest('id');
+    }
+
+    /**
+     * PB-62: the update waiting for an administrator, if any. There is at most one (a unique
+     * index on kyc_updates.pending_user_id).
+     */
+    public function pendingKycUpdate(): HasOne
+    {
+        return $this->hasOne(KycUpdate::class)->where('status', KycUpdate::STATUS_PENDING);
+    }
+
+    /**
+     * PB-62: renew the periodic review from now, and clear the reminders sent for the last one.
+     * Not mass-assignable: only approving a verification or a KYC update, or the user's own
+     * confirmation, renews it. The caller saves.
+     */
+    public function renewKycReview(): void
+    {
+        $this->kyc_reviewed_at = now();
+        $this->kyc_due_soon_notified_at = null;
+        $this->kyc_overdue_notified_at = null;
     }
 
     public function wallet(): HasOne

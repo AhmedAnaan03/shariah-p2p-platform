@@ -69,7 +69,7 @@ class AutoScoringTest extends TestCase
             'monthly_income' => 40_000, 'monthly_debt_repayments' => 6_000, 'employment_years' => 7,
             'housing' => 'own_with_home_loan', 'open_credit_lines' => 3, 'late_payments_2y' => 1, 'public_records' => 0,
         ])->create()->user;
-        $user->forceFill(['status' => 'verified'])->save();
+        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
 
         return $user;
     }

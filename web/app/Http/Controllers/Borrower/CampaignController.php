@@ -8,10 +8,12 @@ use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\KycDocument;
+use App\Policies\CampaignPolicy;
 use App\Services\CampaignSubmissionService;
 use App\Services\PledgeService;
 use App\Support\CampaignPresenter;
 use App\Support\InvestorDisclosure;
+use App\Support\KycFields;
 use App\Support\ListFilters;
 use App\Support\Money;
 use App\Support\MudarabahPresenter;
@@ -87,15 +89,26 @@ class CampaignController extends Controller
         $permission = Gate::forUser($user)->inspect('create', Campaign::class);
         $profile = $user->borrowerProfile;
 
+        $returnHere = [ReturnUrl::PARAM => route('borrower.campaigns.create', [], false)];
+
         return Inertia::render('Borrower/Campaigns/Create', [
             // An unverified borrower sees the page with the reason instead of the form.
             'canSubmit' => $permission->allowed(),
             'blockedReason' => $permission->message(),
+            // PB-62: a refusal Update KYC can fix (overdue review, missing figures) links there.
+            'blockedAction' => $permission->code() === CampaignPolicy::NEEDS_KYC
+                ? ['label' => 'Go to Update KYC', 'href' => route('borrower.kyc.show')]
+                : ['label' => 'See your verification steps', 'href' => route('borrower.portal')],
             'isSme' => $profile?->isSme() ?? false,
-            // PB-61: copied onto an SME request at submission; shown so the borrower knows.
+            // PB-61 / PB-62: an SME's verified business figures, read-only; the health check runs
+            // on them at submission. Changing them is a reviewed KYC update.
             'businessProfile' => $profile?->isSme() ? [
-                'years_trading' => $profile->years_operating,
-                'sector' => BorrowerProfile::SECTORS[$profile->sector] ?? $profile->sector,
+                'rows' => [
+                    ...array_map(fn (array $row) => [$row['label'], $row['value'], $row['mono']], KycFields::rows($user, KycFields::BUSINESS)),
+                    ['Years trading', KycFields::display('years_operating', $profile->years_operating), false],
+                    ['Sector', BorrowerProfile::SECTORS[$profile->sector] ?? $profile->sector, false],
+                ],
+                'editUrl' => route('borrower.kyc.edit', KycFields::BUSINESS).'?'.http_build_query($returnHere),
             ] : null,
             // PB-58: the verified financial profile, shown read-only; it is copied into the
             // request when it is submitted. Changing it is done in the profile.
@@ -103,7 +116,7 @@ class CampaignController extends Controller
             'creditHistory' => $profile?->hasFinancialProfile() ? CampaignPresenter::creditHistory($profile) : null,
             // PB-17: what investors will see on the campaign page, and what they never see.
             'investorDisclosure' => InvestorDisclosure::forBorrower($profile?->isSme() ?? false),
-            'financesUrl' => route('borrower.onboarding.show', 'finances').'?'.http_build_query([ReturnUrl::PARAM => route('borrower.campaigns.create', [], false)]),
+            'financesUrl' => route('borrower.kyc.edit', KycFields::FINANCES).'?'.http_build_query($returnHere),
             'purposes' => self::options(Campaign::PURPOSES),
             'tenures' => array_map(fn (int $months) => ['value' => (string) $months, 'label' => "{$months} months"], Campaign::TENURES),
             'limits' => [
@@ -122,9 +135,8 @@ class CampaignController extends Controller
     {
         $campaign = $submissions->submit(
             $request->user(),
-            Arr::except($request->validated(), ['credit_report', 'bank_statement']),
+            Arr::except($request->validated(), ['credit_report']),
             $request->file('credit_report'),
-            $request->file('bank_statement'),
         );
 
         return to_route('borrower.campaigns.show', $campaign)

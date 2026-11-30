@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import Alert from '../../../components/Alert';
+import Button from '../../../components/Button';
 import CampaignCard from '../../../components/CampaignCard';
 import Card from '../../../components/Card';
 import EmptyState from '../../../components/EmptyState';
@@ -24,7 +25,18 @@ export default function MarketplaceIndex({ campaigns, hasAny, shariahOnly, filte
     return (
         <>
             {!pledge.allowed && (
-                <Alert tone="warning" role="note" title="Pledging is locked">
+                <Alert
+                    tone="warning"
+                    role="note"
+                    title="Pledging is locked"
+                    action={
+                        pledge.actionUrl && (
+                            <Button href={pledge.actionUrl} variant="secondary" size="sm" iconLeft="identification-card">
+                                Go to Update KYC
+                            </Button>
+                        )
+                    }
+                >
                     {pledge.reason}
                 </Alert>
             )}

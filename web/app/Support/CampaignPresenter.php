@@ -202,7 +202,12 @@ final class CampaignPresenter
         return [
             ['label' => 'Monthly income', 'value' => self::money($financials->monthly_income), 'mono' => true],
             ['label' => 'Annual income (monthly × 12)', 'value' => self::money(CampaignFinancials::annualIncome($financials->monthly_income)), 'mono' => true],
-            ['label' => 'Monthly repayments on existing loans and cards', 'value' => self::money($financials->monthly_debt_repayments), 'mono' => true],
+            // PB-62: what the borrower declares is what they repay outside this platform; the
+            // platform's own commitments are worked out (PlatformActivity) and added for the model.
+            ['label' => 'Monthly repayments outside this platform', 'value' => self::money($financials->monthly_debt_repayments), 'mono' => true],
+            ...($financials instanceof CampaignFinancials && (float) $financials->platform_monthly_commitments > 0
+                ? [['label' => 'Monthly commitments on this platform', 'value' => self::money($financials->platform_monthly_commitments), 'mono' => true]]
+                : []),
             ['label' => 'Time in current job or business', 'value' => CampaignFinancials::employmentLabel($financials->employment_years), 'mono' => false],
             ['label' => 'Housing', 'value' => CampaignFinancials::HOUSING[$financials->housing], 'mono' => false],
         ];
@@ -244,8 +249,12 @@ final class CampaignPresenter
             ['label' => 'Average monthly profit', 'value' => self::money($details->monthly_profit), 'mono' => true],
             ['label' => 'Revenue, last full year', 'value' => self::money($details->revenue_latest_year), 'mono' => true],
             ['label' => 'Revenue, the year before', 'value' => self::money($details->revenue_previous_year), 'mono' => true],
-            ['label' => 'Existing monthly business financing commitments', 'value' => self::money($details->monthly_business_commitments), 'mono' => true],
-            ['label' => $campaign->isMudarabah() ? 'Planned monthly capital return' : 'New monthly payment', 'value' => self::money(BusinessHealthInput::firstPaymentCents($campaign) / 100), 'mono' => true],
+            ['label' => 'Monthly business financing outside this platform', 'value' => self::money($details->monthly_business_commitments), 'mono' => true],
+            // PB-62: worked out from the schedules when the request was made, not declared.
+            ...($details->platform_monthly_commitments !== null
+                ? [['label' => 'Monthly commitments on this platform', 'value' => self::money($details->platform_monthly_commitments), 'mono' => true]]
+                : []),
+            ['label' => $campaign->isMudarabah() ? 'Planned monthly capital return' : 'New monthly payment', 'value' => self::money($details->monthly_payment ?? BusinessHealthInput::firstPaymentCents($campaign) / 100), 'mono' => true],
             ['label' => 'Years trading (from the profile)', 'value' => $years === 1 ? '1 year' : "{$years} years", 'mono' => false],
             ['label' => 'Sector (from the profile)', 'value' => (BorrowerProfile::SECTORS[$details->sector] ?? $details->sector)." · {$band} exposure band", 'mono' => false],
         ];

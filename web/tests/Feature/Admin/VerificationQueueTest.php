@@ -129,9 +129,10 @@ class VerificationQueueTest extends TestCase
                     'Sector' => 'Food and beverage',
                     'Monthly income' => 'MVR 40,000.00',
                 ])
-                ->has('documents', 4)
-                ->where('documents.2.url', route('documents.show', $registration))
-                ->where('documents.3.url', route('documents.show', $id))
+                ->has('documents', 5)
+                // Newest first: the three filled by fillSlots, then these two.
+                ->where('documents.3.url', route('documents.show', $registration))
+                ->where('documents.4.url', route('documents.show', $id))
                 ->where('missingDocuments', [])
                 ->where('missingSteps', [])
                 ->where('canDecide', true)
@@ -145,7 +146,7 @@ class VerificationQueueTest extends TestCase
 
         $this->actingAs($this->admin)->get("/admin/verifications/{$borrower->id}")
             ->assertInertia(fn (Assert $page) => $page
-                ->where('missingDocuments', ['National ID card', 'Business registration certificate', 'Proof of business address', 'Financial statement'])
+                ->where('missingDocuments', ['National ID card', 'Business registration certificate', 'Proof of business address', 'Financial statement', 'Business bank statements'])
                 ->where('missingSteps', ['The account has not been submitted for verification.'])
                 ->where('canApprove', false)
             );

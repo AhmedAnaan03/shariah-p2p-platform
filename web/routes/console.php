@@ -22,3 +22,9 @@ Schedule::command('campaigns:settle-deadlines')->everyMinute()->withoutOverlappi
 | are no late fees or penalty charges for any contract, and a Mudarabah is never late.
 */
 Schedule::command('repayments:mark-late')->everyMinute()->withoutOverlapping();
+
+/*
+| PB-62: the periodic KYC review reminders, once a day. Each goes out once per review period
+| (14 days before the due date, and when it becomes overdue), so running it again is harmless.
+*/
+Schedule::command('kyc:remind')->dailyAt('08:00')->timezone('Indian/Maldives')->withoutOverlapping();

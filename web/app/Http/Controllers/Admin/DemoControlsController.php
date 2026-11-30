@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\ReportRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\DemoClock;
 use App\Services\DemoReports;
 use App\Support\CampaignPresenter;
+use App\Support\KycReview;
 use App\Support\ListFilters;
 use App\Support\Money;
 use App\Support\SchedulePresenter;
@@ -59,7 +62,38 @@ class DemoControlsController extends Controller
                 ];
             })->values(),
             'defaultOverdueDays' => DemoClock::DEFAULT_OVERDUE_DAYS,
+            // PB-62: every verified borrower and investor, to move their KYC review.
+            'kycUsers' => User::where('status', 'verified')
+                ->whereHas('role', fn ($roles) => $roles->whereIn('name', [Role::BORROWER, Role::INVESTOR]))
+                ->with(['role', 'pendingKycUpdate'])->orderBy('name')->get()
+                ->map(fn (User $user) => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role_label' => $user->role->label,
+                    'state' => KycReview::state($user),
+                    'dueDate' => KycReview::dueDate($user)->toDateString(),
+                    'url' => route('admin.demo.kyc-review', $user),
+                ])->values(),
+            'kycDays' => ['dueSoon' => DemoClock::KYC_DUE_SOON_DAYS, 'overdue' => DemoClock::KYC_OVERDUE_DAYS],
         ]);
+    }
+
+    /**
+     * PB-62: make a user's KYC review due soon or overdue, and send the reminder that applies.
+     */
+    public function kycReview(Request $request, User $user, DemoClock $clock): RedirectResponse
+    {
+        abort_unless(app()->environment('local'), 404);
+        $data = $request->validate(['to' => ['required', 'in:'.KycReview::DUE_SOON.','.KycReview::OVERDUE]]);
+
+        try {
+            $moved = $clock->moveKycReview($user, $data['to'], $request->user());
+        } catch (InvalidArgumentException $e) {
+            return back()->with('notice', $e->getMessage());
+        }
+
+        return back()->with('status', "Demo: {$user->name}’s KYC review is now ".($data['to'] === KycReview::OVERDUE ? 'overdue' : 'due soon')." (due {$moved['due_date']}).");
     }
 
     public function advance(Request $request, Campaign $campaign, DemoClock $clock): RedirectResponse
