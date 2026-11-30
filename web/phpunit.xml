@@ -31,6 +31,9 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="RISK_SERVICE_URL" value="http://risk-service.test"/>
         <env name="RISK_SERVICE_KEY" value="testing-key"/>
+        <!-- With the Vite dev server running (public/hot), Inertia would try its SSR endpoint over
+             HTTP, which Http::preventStrayRequests() refuses. Tests check props, not SSR HTML. -->
+        <env name="INERTIA_SSR_ENABLED" value="false"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -15,6 +15,7 @@ import StatusBadge from '../../../components/StatusBadge';
 import Textarea from '../../../components/Textarea';
 import TextLink from '../../../components/TextLink';
 import { formatDate } from '../../../lib/format';
+import useScorePolling from '../../../lib/useScorePolling';
 import { withReturn } from '../../../lib/returnUrl';
 
 const DECISIONS = {
@@ -41,6 +42,9 @@ const BUTTONS = {
 export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back }) {
     const { url } = usePage();
     const [retrying, setRetrying] = useState(false);
+    // While the score is on its way, reload only the risk props, including whether approval is
+    // now possible, until it is in (PB-26).
+    const poll = useScorePolling(risk.state, { only: ['risk', 'health', 'scored', 'rescoreUrl'], enabled: risk.queued });
     const retry = rescoreUrl
         ? () => router.post(rescoreUrl, {}, { preserveScroll: true, onStart: () => setRetrying(true), onFinish: () => setRetrying(false) })
         : undefined;
@@ -93,7 +97,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
 
             <Card title="Risk assessment" description={risk.description}>
                 <div className="space-y-5">
-                    <RiskAssessment risk={risk} health={health} onRetry={retry} retrying={retrying} />
+                    <RiskAssessment risk={risk} health={health} onRetry={retry} retrying={retrying} poll={poll} />
                     {/* A request never scored (made before PB-25) can be started from here too. */}
                     {rescoreUrl && risk.state === 'pending' && (
                         <Button variant="secondary" size="sm" iconLeft="arrows-clockwise" onClick={retry} loading={retrying}>

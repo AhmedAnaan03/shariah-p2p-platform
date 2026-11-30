@@ -13,12 +13,13 @@ use App\Models\RiskScore;
  *   repayment burden are listed with their neutral description only, never as raising or
  *   lowering the risk: the borrower is never told their housing counted against them
  *   (PB-21-23 report notes, Limitations).
- * - **Admin**: everything - probability, grade, every factor with its sentence, the model
+ * - **Admin**: everything - probability, grade, every factor with its sentence and the
+ *   applicant's answer (`value`), the model
  *   version, whether the probability is above the model's review threshold, and any feature
  *   outside the training range - with the statement that the grade is advisory.
  * - **Investor**: the grade and the factors as four general groups (the request, financial
  *   capacity, credit history, stability), each raising or lowering the risk. No sentences, no
- *   values and no probability, so nothing reveals the borrower's personal credit details
+ *   values, no percentages (`shares` false) and no probability, so nothing reveals the borrower's personal credit details
  *   (data minimisation, docs/decisions.md 29 Nov 2026).
  *
  * A business-purpose request carries the caveat that the model is less reliable for business
@@ -146,7 +147,11 @@ final class RiskPresenter
                 : 'Estimated chance of missed payments';
             $risk['threshold'] = $score->flagged ? self::ABOVE_THRESHOLD : self::BELOW_THRESHOLD;
             $risk['flagged'] = (bool) $score->flagged;
-            $risk['factors'] = collect($score->top_factors ?? [])->map(fn (array $f) => self::factor($f, $mudarabah))->all();
+            // The admin also sees each factor's answer, next to its label (PB-26 plan).
+            $risk['factors'] = collect($score->top_factors ?? [])->map(fn (array $f) => [
+                ...self::factor($f, $mudarabah),
+                'value' => array_key_exists('value', $f) ? self::plainValue($f['feature'], $f['value']) : null,
+            ])->all();
             $risk['outOfRange'] = $score->out_of_range === null ? null : array_map(fn (array $flag) => [
                 'label' => RiskWording::for(self::LABELS[$flag['feature']] ?? $flag['feature'], $mudarabah),
                 'value' => self::plainValue($flag['feature'], $flag['value']),
@@ -172,6 +177,8 @@ final class RiskPresenter
         $risk = self::base($campaign, $score);
         // An investor only sees campaigns that passed review, so the full caveat is true.
         $risk['caveat'] = $campaign->isBusinessPurpose() ? self::BUSINESS_CAVEAT : null;
+        // The bars say only "raises" or "lowers": no percentages for investors.
+        $risk['shares'] = false;
 
         if ($score?->isScored()) {
             $groups = [];
@@ -217,6 +224,9 @@ final class RiskPresenter
                 RiskScore::STATUS_PENDING => 'pending',
                 default => 'pending',
             },
+            // A score is on its way (a pending row with a job to work it out), so the page
+            // checks back for it. A request never scored has no row and nothing to wait for.
+            'queued' => $score?->status === RiskScore::STATUS_PENDING,
             'label' => $owner ? 'Owner risk (model)' : 'Risk grade (model)',
             'grade' => $grade,
             'meaning' => $grade ? self::meaning($grade, $mudarabah) : null,
@@ -227,6 +237,7 @@ final class RiskPresenter
             'caveat' => $campaign->isBusinessPurpose() ? ($reviewed ? self::BUSINESS_CAVEAT : self::BUSINESS_CAVEAT_BEFORE_REVIEW) : null,
             'factors' => [],
             'considered' => [],
+            'shares' => true,
         ];
     }
 
@@ -290,6 +301,9 @@ final class RiskPresenter
             'loan_to_income' => number_format((float) $value, 2).' × yearly income',
             'repayment_burden' => number_format((float) $value * 100, 1).'% of monthly income',
             'home_ownership' => ['OTHER' => 'Family home', 'RENT' => 'Rent', 'OWN' => 'Own', 'MORTGAGE' => 'Own with a home loan'][$value] ?? (string) $value,
+            'purpose_group' => ucfirst((string) $value),
+            'emp_length_years' => (int) $value >= 10 ? '10 or more years' : ((int) $value === 1 ? '1 year' : ((int) $value).' years'),
+            'open_acc', 'delinq_2yrs', 'pub_rec' => (string) (int) $value,
             default => (string) $value,
         };
     }

@@ -20,6 +20,7 @@ import StatusBadge from '../../../components/StatusBadge';
 import TextLink from '../../../components/TextLink';
 import { investorsText } from '../../../lib/campaigns';
 import { formatDate, formatMoney } from '../../../lib/format';
+import useScorePolling from '../../../lib/useScorePolling';
 import { chartData, chartLegend, chartTable, isCapitalReturn, SCHEDULE_STATES, scheduleTakeaway, timelineItems } from '../../../lib/schedule';
 import { REPORT_TEXT } from '../../../lib/mudarabah';
 import { toCents } from '../../../lib/wallet';
@@ -41,6 +42,9 @@ import { toCents } from '../../../lib/wallet';
  * the business health check with the figures it was worked out from.
  */
 export default function CampaignShow({ campaign, funding, schedule, repayment, mudarabah, finances, creditHistory, creditReport, risk, health, business, bankStatement, back }) {
+    // Just after submitting, the score is usually seconds away: check back for it (PB-26).
+    const poll = useScorePolling(risk.state, { only: ['risk', 'health'], enabled: risk.queued });
+
     return (
         <>
             <TextLink href={back.url} icon="arrow-left">
@@ -84,7 +88,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
             )}
 
             <Card title="Risk assessment" description={risk.description}>
-                <RiskAssessment risk={risk} health={health} />
+                <RiskAssessment risk={risk} health={health} poll={poll} />
             </Card>
 
             <div className="grid gap-6 @bp-lg/shell:grid-cols-2">

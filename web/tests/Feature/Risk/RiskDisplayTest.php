@@ -13,6 +13,7 @@ use App\Services\KycDocumentStore;
 use App\Support\BusinessHealthInput;
 use App\Support\RiskPresenter;
 use App\Support\RiskWording;
+use Database\Factories\RiskScoreFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -205,6 +206,114 @@ class RiskDisplayTest extends TestCase
                 ->where('rescoreUrl', route('admin.campaigns.rescore', $campaign)));
     }
 
+    public function test_the_admin_sees_each_factors_answer_next_to_it(): void
+    {
+        // TC-26-12b: the plan's "every factor with its value", shown inline (not in a tooltip).
+        $factors = RiskPresenter::forAdmin($this->smeCampaign())['risk']['factors'];
+
+        $this->assertSame(['Business', 'Own with a home loan', '1', '1', '15.0% of income'], array_column($factors, 'value'));
+    }
+
+    #[DataProvider('answers')]
+    public function test_each_answer_is_written_plainly(string $feature, mixed $value, string $expected): void
+    {
+        $campaign = Campaign::factory()->submitted()->create();
+        RiskScore::factory()->for($campaign)->create(['top_factors' => [
+            ['feature' => $feature, 'label' => 'x', 'direction' => 'raises', 'phrase' => 'x', 'size' => 0.1, 'share' => 1.0, 'strength' => 'weak', 'value' => $value],
+        ]]);
+
+        $this->assertSame($expected, RiskPresenter::forAdmin($campaign->fresh())['risk']['factors'][0]['value']);
+    }
+
+    /**
+     * @return array<string, array{string, mixed, string}>
+     */
+    public static function answers(): array
+    {
+        return [
+            'tenure' => ['term_months', 36, '36 months'],
+            'purpose' => ['purpose_group', 'education', 'Education'],
+            'loan to income' => ['loan_to_income', 0.25, '0.25 × yearly income'],
+            'repayment burden' => ['repayment_burden', 0.0833333333, '8.3% of monthly income'],
+            'dti' => ['dti', 15, '15.0% of income'],
+            'one year in the job' => ['emp_length_years', 1, '1 year'],
+            'years in the job' => ['emp_length_years', 7, '7 years'],
+            'ten or more years' => ['emp_length_years', 10, '10 or more years'],
+            'family home' => ['home_ownership', 'OTHER', 'Family home'],
+            'open facilities' => ['open_acc', 3, '3'],
+            'late payments' => ['delinq_2yrs', 0, '0'],
+            'judgments' => ['pub_rec', 2, '2'],
+        ];
+    }
+
+    public function test_only_the_admin_gets_the_answers(): void
+    {
+        $campaign = $this->smeCampaign(status: 'live');
+
+        foreach ([RiskPresenter::forBorrower($campaign), RiskPresenter::forInvestor($campaign)] as $props) {
+            foreach ($props['risk']['factors'] as $factor) {
+                $this->assertArrayNotHasKey('value', $factor);
+            }
+        }
+    }
+
+    // ---- Checking back while the score is pending (polling) ----------------------------------------
+
+    public function test_a_pending_score_is_queued_so_the_page_checks_back(): void
+    {
+        // TC-26-P09: only a score that is actually on its way starts the polling.
+        $campaign = Campaign::factory()->submitted()->create();
+        $this->assertFalse(RiskPresenter::forAdmin($campaign->fresh())['risk']['queued'], 'no score at all');
+
+        $score = RiskScore::factory()->pending()->for($campaign)->create();
+        $this->assertTrue(RiskPresenter::forAdmin($campaign->fresh())['risk']['queued'], 'pending');
+        $this->assertTrue(RiskPresenter::forBorrower($campaign->fresh())['risk']['queued'], 'pending, borrower');
+
+        $score->forceFill(['status' => RiskScore::STATUS_FAILED])->save();
+        $this->assertFalse(RiskPresenter::forAdmin($campaign->fresh())['risk']['queued'], 'failed');
+    }
+
+    public function test_the_borrowers_poll_reloads_only_the_risk_props_and_sees_the_grade_arrive(): void
+    {
+        // TC-26-P10: the partial reload the page sends every 3 s.
+        $campaign = $this->smeCampaign();
+        $campaign->latestRiskScore->forceFill(['status' => RiskScore::STATUS_PENDING, 'grade' => null, 'probability_of_default' => null, 'top_factors' => null])->save();
+
+        $this->actingAs($campaign->borrower)->get("/borrower/campaigns/{$campaign->id}")
+            ->assertInertia(function (Assert $page) use ($campaign) {
+                $page->where('risk.state', 'pending')->where('risk.queued', true);
+
+                $campaign->latestRiskScore->forceFill(['status' => RiskScore::STATUS_SCORED, 'grade' => 'C', 'probability_of_default' => 0.152, 'top_factors' => RiskScoreFactory::factors(), 'scored_at' => now()])->save();
+
+                $page->reloadOnly(['risk', 'health'], fn (Assert $reload) => $reload
+                    ->where('risk.state', 'ready')
+                    ->where('risk.grade', 'C')
+                    ->where('risk.queued', false)
+                    ->missing('campaign')
+                    ->missing('finances')
+                    ->missing('business'));
+            });
+    }
+
+    public function test_the_admins_poll_also_reloads_whether_approval_is_now_possible(): void
+    {
+        $campaign = $this->smeCampaign();
+        $campaign->latestRiskScore->forceFill(['status' => RiskScore::STATUS_PENDING, 'grade' => null, 'probability_of_default' => null, 'top_factors' => null])->save();
+
+        $this->actingAs(User::factory()->admin()->create())->get("/admin/campaigns/{$campaign->id}")
+            ->assertInertia(function (Assert $page) use ($campaign) {
+                $page->where('scored', false);
+
+                $campaign->latestRiskScore->forceFill(['status' => RiskScore::STATUS_SCORED, 'grade' => 'C', 'probability_of_default' => 0.152, 'top_factors' => RiskScoreFactory::factors(), 'scored_at' => now()])->save();
+
+                $page->reloadOnly(['risk', 'health', 'scored', 'rescoreUrl'], fn (Assert $reload) => $reload
+                    ->where('risk.grade', 'C')
+                    ->where('scored', true)
+                    ->missing('borrower')
+                    ->missing('decisions'));
+            });
+    }
+
     // ---- Investor ---------------------------------------------------------------------------------
 
     public function test_the_investor_sees_the_grade_and_general_factor_groups_only(): void
@@ -220,6 +329,7 @@ class RiskDisplayTest extends TestCase
                     ['label' => 'Stability', 'effect' => 17, 'direction' => 'raises'],
                     ['label' => 'Financial capacity', 'effect' => -7, 'direction' => 'lowers'],
                 ])
+                ->where('risk.shares', false)
                 ->missing('risk.probability')
                 ->missing('risk.outOfRange')
                 ->missing('risk.advisory')

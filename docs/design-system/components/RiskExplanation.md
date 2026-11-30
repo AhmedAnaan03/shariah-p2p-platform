@@ -19,3 +19,17 @@ under "Also considered", never as raising or lowering their risk; investors see 
 groups (the request, financial capacity, credit history, stability) with no sentences or values.
 Recharts animates the bars as one series, so the 40 ms stagger between rows isn't applied.
 
+**Layout (PB-26 review, 30 Nov 2026).** The bars are drawn as one row per factor rather than one
+Recharts chart: the label sits in a column as wide as the longest label (up to 40% of the chart),
+right-aligned against the plot, and the whole chart is at most `max-w-2xl`. Below 28rem of chart
+width each label goes above its bar. Because every row is its own grid row, a label that wraps
+makes the row taller and can't run into a bar, which a Recharts Y axis can't promise. The axis
+stays symmetric (`-max..max`) around a centred zero line, so left and right bars compare by
+length. Each bar is its own shape (`FactorBar`) and rounds only its outer end, picked from the
+sign: right for raises, left for lowers, square on the zero line. Every bar ends in a caption,
+"raises · 34%" or "lowers · 18%"; investors (`shares={false}`) get only "raises" or "lowers".
+Each half keeps room at its outer edge for the caption and bars share the rest, so the scale is
+the same for every row. Bars now grow with the 40 ms stagger the spec asks for (none with
+reduced motion). Admins see each factor's answer under its label (`value`). While a score is on
+its way, `state="scoring"` shows the loading skeleton in the chart's shape.
+

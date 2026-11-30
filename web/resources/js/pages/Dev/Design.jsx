@@ -159,13 +159,23 @@ function Campaigns() {
                 <RiskExplanation
                     model="1.0.0"
                     factors={[
-                        { label: 'Purpose of financing', effect: 45, direction: 'raises', phrase: 'What the financing is for: business, education or personal use.' },
-                        { label: 'Existing repayments', effect: -12, direction: 'lowers', phrase: 'The borrower spends little of their income on existing repayments.' },
+                        { label: 'Purpose of financing', effect: 45, direction: 'raises', phrase: 'What the financing is for: business, education or personal use.', value: 'Business' },
+                        { label: 'Existing repayments', effect: -12, direction: 'lowers', phrase: 'The borrower spends little of their income on existing repayments.', value: '15.0% of income' },
                         { label: 'Late payments, past 2 years', effect: 9, direction: 'raises' },
                     ]}
                     considered={[{ label: 'Housing', phrase: 'Whether the borrower rents, owns, owns with a home loan, or lives in family housing.' }]}
                 />
                 <div className="space-y-6">
+                    {/* As investors see it: general groups, "raises" or "lowers" with no percentages. */}
+                    <RiskExplanation
+                        shares={false}
+                        factors={[
+                            { label: 'The request: amount, period and purpose', effect: 45, direction: 'raises' },
+                            { label: 'Credit history', effect: 22, direction: 'raises' },
+                            { label: 'Financial capacity', effect: -7, direction: 'lowers' },
+                        ]}
+                    />
+                    <RiskExplanation state="scoring" />
                     <RiskExplanation state="pending" />
                     <RiskExplanation state="failed" onRetry={() => {}} />
                 </div>
