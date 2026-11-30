@@ -3,7 +3,18 @@
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
          colors="true"
+         failOnWarning="true"
+         failOnPhpunitWarning="true"
+         failOnRisky="true"
+         failOnDeprecation="true"
+         displayDetailsOnTestsThatTriggerWarnings="true"
+         displayDetailsOnPhpunitDeprecations="true"
 >
+    <!-- Treat warnings as failures, locally and in CI alike (both run `php artisan test` with this
+         file). PHPUnit warnings (e.g. a data set with more arguments than its test takes) already
+         fail the run by default; the agent summary that `php artisan test` prints when an AI
+         agent runs it doesn't count them, so run `PAO_DISABLE=1 php artisan test` and read the
+         exit code. -->
     <testsuites>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>

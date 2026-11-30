@@ -8,5 +8,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
     test: {
         include: ['resources/js/**/*.test.{js,jsx}'],
+        // Fails any test that logs a warning or error (resources/js/test-setup.js).
+        setupFiles: ['resources/js/test-setup.js'],
     },
 });

@@ -119,8 +119,11 @@ class KycDecisionTest extends TestCase
         Notification::assertSentTo($user, KycUpdateDecided::class, fn (KycUpdateDecided $n) => $n->approved && $n->reviewRenewed === $renews);
     }
 
+    /**
+     * $renewsOnApproval comes with the shared data set; a rejection never renews, whatever it says.
+     */
     #[DataProvider('accounts')]
-    public function test_rejecting_leaves_every_kind_of_account_as_it_was(string $kind, bool $statements): void
+    public function test_rejecting_leaves_every_kind_of_account_as_it_was(string $kind, bool $statements, bool $renewsOnApproval): void
     {
         $user = $this->accountWithUpdate($kind, $statements);
         $reviewedAt = $user->kyc_reviewed_at;
@@ -139,7 +142,7 @@ class KycDecisionTest extends TestCase
     }
 
     #[DataProvider('accounts')]
-    public function test_a_failure_part_way_through_an_approval_leaves_nothing_changed(string $kind, bool $statements): void
+    public function test_a_failure_part_way_through_an_approval_leaves_nothing_changed(string $kind, bool $statements, bool $renewsOnApproval): void
     {
         // TC-62-X05: the update is saved as approved last but one, after the profile, the
         // documents and the review date have all been written. Failing there must undo them all.
