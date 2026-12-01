@@ -7,6 +7,9 @@ import Icon from './Icon';
  *
  *   <Breadcrumbs items={[{ label: 'Campaign review', href: '/admin/campaigns/7?return_to=...' }, { label: 'Ibrahim Waheed' }]} />
  *
+ * Links use the back look (TextLink variant="back", REDESIGN-4) without its chevron, since the
+ * caret separators already point the way.
+ *
  * The first link goes to the page the user came from (the page's `back` prop from
  * App\Support\ReturnUrl), so it returns there with its filters, not to a fixed parent.
  */
@@ -25,7 +28,7 @@ export default function Breadcrumbs({ items }) {
                                     {item.label}
                                 </span>
                             ) : (
-                                <Link href={item.href} className="truncate rounded-xs text-ink-muted underline decoration-1 underline-offset-2 hover:text-ink hover:decoration-2">
+                                <Link href={item.href} className="truncate rounded-xs text-ink-muted transition-colors duration-(--duration-fast) ease-out hover:text-ink focus-visible:text-ink">
                                     {item.label}
                                 </Link>
                             )}

@@ -11,7 +11,7 @@ import * as RadixPopover from '@radix-ui/react-popover';
 export default function Term({ definition, children, defaultOpen }) {
     return (
         <RadixPopover.Root defaultOpen={defaultOpen}>
-            <RadixPopover.Trigger className="cursor-help font-medium text-ink underline decoration-control-border decoration-dotted decoration-2 underline-offset-4 hover:decoration-accent-strong">
+            <RadixPopover.Trigger className="cursor-help font-medium text-ink underline decoration-control-border decoration-dotted decoration-2 underline-offset-4 hover:decoration-ink">
                 {children}
             </RadixPopover.Trigger>
             <RadixPopover.Portal>

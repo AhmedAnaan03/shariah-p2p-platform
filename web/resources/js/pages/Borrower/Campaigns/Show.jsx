@@ -47,7 +47,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
 
     return (
         <>
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 
@@ -194,7 +194,7 @@ function RepaymentCard({ repayment }) {
                     ]}
                 />
                 {short && (
-                    <Alert tone="warning" role="note" action={<TextLink href="/borrower/wallet">Top up your wallet</TextLink>}>
+                    <Alert tone="warning" role="note" action={<TextLink variant="action" href="/borrower/wallet">Top up your wallet</TextLink>}>
                         Your wallet holds less than this instalment. Top up first: it is simulated, no real money.
                     </Alert>
                 )}

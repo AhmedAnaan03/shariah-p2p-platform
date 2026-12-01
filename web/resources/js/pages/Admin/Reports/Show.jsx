@@ -49,7 +49,7 @@ export default function AdminReportShow({ report, campaign, final, account, busi
 
     return (
         <>
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 
@@ -75,7 +75,7 @@ export default function AdminReportShow({ report, campaign, final, account, busi
                             This report must settle the capital: everything still invested is returned, less any genuine business loss.
                         </Alert>
                     )}
-                    <TextLink href={withReturn(campaign.url, back.url)}>Open the campaign review</TextLink>
+                    <TextLink variant="action" href={withReturn(campaign.url, back.url)}>Open the campaign review</TextLink>
                 </div>
             </Card>
 

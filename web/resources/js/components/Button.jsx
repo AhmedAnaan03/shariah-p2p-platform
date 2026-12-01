@@ -16,7 +16,7 @@ const VARIANTS = {
     outline: 'border border-control-border bg-surface text-ink hover:bg-surface-hover',
     ghost: 'text-ink hover:bg-surface-sunken',
     danger: 'bg-danger text-on-danger hover:bg-danger-ink',
-    link: 'text-accent-ink underline-offset-4 hover:underline',
+    link: 'text-ink underline decoration-ink/35 decoration-1 underline-offset-4 hover:decoration-ink focus-visible:decoration-ink', // TextLink's inline look (REDESIGN-4)
 };
 
 // sm 36 / md 44 / lg 52 px tall (v2); icon-only buttons are round. 44 px on touch screens.

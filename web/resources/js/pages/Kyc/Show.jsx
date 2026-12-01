@@ -46,7 +46,7 @@ export default function KycShow({ review, activity, role, isSme, sections, docum
                     key={section.key}
                     title={section.title}
                     actions={
-                        <TextLink href={section.editUrl} icon="pencil-simple">
+                        <TextLink variant="action" href={section.editUrl}>
                             Change<span className="sr-only"> {section.title.toLowerCase()}</span>
                         </TextLink>
                     }
@@ -59,7 +59,7 @@ export default function KycShow({ review, activity, role, isSme, sections, docum
                 title="Documents"
                 description="The documents an administrator verified. A new upload is checked first; until then the verified one stays in force."
                 actions={
-                    <TextLink href={documentsUrl} icon="upload-simple">
+                    <TextLink variant="action" href={documentsUrl}>
                         Upload new documents
                     </TextLink>
                 }

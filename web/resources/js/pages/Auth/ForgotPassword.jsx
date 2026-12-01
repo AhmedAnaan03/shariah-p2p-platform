@@ -38,7 +38,7 @@ ForgotPassword.layout = {
     title: 'Forgot your password?',
     intro: "Enter your email address and we'll send you a link to choose a new password. The link expires after 60 minutes.",
     footer: (
-        <TextLink href="/login" icon="arrow-left">
+        <TextLink href="/login" variant="back">
             Back to sign in
         </TextLink>
     ),

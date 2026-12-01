@@ -382,9 +382,14 @@ function Typography() {
                 <Money value={null} />
             </Row>
             <Row>
-                <TextLink href="/dev/design">An in-text link</TextLink>
-                <TextLink href="/dev/design" icon="arrow-left">
-                    With an icon
+                <span>
+                    A sentence with an <TextLink href="/dev/design">inline link</TextLink> in it.
+                </span>
+                <TextLink variant="action" href="/dev/design">
+                    View all
+                </TextLink>
+                <TextLink variant="back" href="/dev/design">
+                    Back
                 </TextLink>
                 <span>
                     A term explained on first use: <Term definition="A sale at cost plus an agreed, fixed markup.">Murabahah</Term>

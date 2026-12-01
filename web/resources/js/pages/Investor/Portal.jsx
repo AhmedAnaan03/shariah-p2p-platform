@@ -122,7 +122,7 @@ function InvestorDashboard({ dashboard, kyc }) {
     return (
         <div className="space-y-6">
             <StatGrid>
-                <StatCard label="Wallet balance" value={stats.walletBalance} format="money" icon="wallet" action={<TextLink href="/investor/wallet">Go to wallet</TextLink>} />
+                <StatCard label="Wallet balance" value={stats.walletBalance} format="money" icon="wallet" action={<TextLink variant="action" href="/investor/wallet">Go to wallet</TextLink>} />
                 <StatCard label="Invested" value={stats.invested} format="money" icon="hand-coins">
                     <Money value={stats.held} /> {TEXT.investor.heldNote}
                 </StatCard>
@@ -168,9 +168,9 @@ function InvestorDashboard({ dashboard, kyc }) {
                     title="Your investments"
                     className="@bp-lg/shell:col-span-7"
                     actions={
-                        <Button href="/investor/investments" variant="secondary" size="sm" iconRight="arrow-right">
+                        <TextLink variant="action" href="/investor/investments">
                             View all investments
-                        </Button>
+                        </TextLink>
                     }
                 >
                     <Table columns={investmentColumns} rows={investments} caption="Your most recent investments" stack="wide" />
@@ -180,9 +180,9 @@ function InvestorDashboard({ dashboard, kyc }) {
                     <Card
                         title="Recent activity"
                         actions={
-                            <Button href="/investor/wallet" variant="secondary" size="sm" iconRight="arrow-right">
+                            <TextLink variant="action" href="/investor/wallet">
                                 View wallet
-                            </Button>
+                            </TextLink>
                         }
                     >
                         {activity.length === 0 ? (

@@ -1,8 +1,8 @@
 /* Amanah P2P v2: generated from resources/design/tokens.json by build-theme.mjs. Do not edit by hand. */
 
 /* 1. Register every colour token so mode and theme changes interpolate (cross-fade). */
-@property --canvas { syntax: "<color>"; inherits: true; initial-value: #F0F2F5; }
-@property --canvas-top { syntax: "<color>"; inherits: true; initial-value: #E6E9EE; }
+@property --canvas { syntax: "<color>"; inherits: true; initial-value: #EEF1F6; }
+@property --canvas-top { syntax: "<color>"; inherits: true; initial-value: #E2E9F5; }
 @property --surface { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
 @property --surface-raised { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
 @property --surface-sunken { syntax: "<color>"; inherits: true; initial-value: #F4F5F8; }
@@ -57,8 +57,8 @@
 /* 2. The four combinations. Always set both attributes on <html> (or on a subtree to scope a preview). */
 :root, [data-mode="conventional"][data-theme="light"] {
   color-scheme: light;
-  --canvas: #F0F2F5;
-  --canvas-top: #E6E9EE;
+  --canvas: #EEF1F6;
+  --canvas-top: #E2E9F5;
   --surface: #FFFFFF;
   --surface-raised: #FFFFFF;
   --surface-sunken: #F4F5F8;
@@ -182,7 +182,7 @@
 [data-mode="conventional"][data-theme="dark"] {
   color-scheme: dark;
   --canvas: #0B0D11;
-  --canvas-top: #131823;
+  --canvas-top: #0F192C;
   --surface: #161A21;
   --surface-raised: #1E232C;
   --surface-sunken: #1C2129;

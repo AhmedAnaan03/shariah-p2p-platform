@@ -58,7 +58,7 @@ export default function CampaignShow({ campaign, repaymentHistory, risk, health,
 
     return (
         <>
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 
@@ -334,7 +334,7 @@ function PledgeForm({ campaign, pledging }) {
                 ]}
             />
             {!hasMoney && (
-                <Alert tone="info" role="note" action={<TextLink href={pledging.walletUrl}>Top up your wallet</TextLink>}>
+                <Alert tone="info" role="note" action={<TextLink variant="action" href={pledging.walletUrl}>Top up your wallet</TextLink>}>
                     Your wallet is empty. Top up first: it is simulated, no real money.
                 </Alert>
             )}
