@@ -12,8 +12,8 @@ import Icon from './Icon';
  *   <ThemeToggle save={false} /> the design preview: switches the page without saving
  *
  * A button with role="switch", named "Dark theme" and aria-checked when dark, so screen readers
- * say "Dark theme, switch, on". The knob slides over the sun or moon in duration-base with
- * ease-standard; with reduced motion it jumps.
+ * say "Dark theme, switch, on". The knob slides over the sun or moon on spring.snappy (its CSS
+ * form, duration-spring-snappy with easing-spring-snappy); with reduced motion it jumps.
  *
  * It shows the theme on screen now, which may follow the device (lib/theme.js). Using it makes a
  * new choice, saved with the device's setting at that moment: the choice then holds until the
@@ -53,7 +53,7 @@ export default function ThemeToggle({ vertical = false, save = true }) {
             <span
                 aria-hidden="true"
                 className={cx(
-                    'relative flex size-6 items-center justify-center rounded-full bg-accent text-on-accent shadow-pill transition-transform duration-(--duration-base) ease-standard motion-reduce:transition-none',
+                    'relative flex size-6 items-center justify-center rounded-full bg-accent text-on-accent shadow-pill transition-transform duration-(--duration-spring-snappy) ease-spring-snappy motion-reduce:transition-none',
                     dark && (vertical ? 'translate-y-6' : 'translate-x-6'),
                 )}
             >

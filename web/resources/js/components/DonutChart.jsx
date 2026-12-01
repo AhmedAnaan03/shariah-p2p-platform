@@ -1,5 +1,5 @@
 import { Pie, PieChart, Tooltip } from 'recharts';
-import { duration, useReducedMotion } from '../lib/motion';
+import { fillEasing, settle, useReducedMotion } from '../lib/motion';
 import Money from './Money';
 
 /**
@@ -35,8 +35,8 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
                     endAngle={-270}
                     stroke="none"
                     isAnimationActive={!reduced}
-                    animationDuration={duration.slow * 1000}
-                    animationEasing="ease-out"
+                    animationDuration={settle.fill}
+                    animationEasing={fillEasing}
                 />
                 <Tooltip content={<DonutTooltip />} />
             </PieChart>

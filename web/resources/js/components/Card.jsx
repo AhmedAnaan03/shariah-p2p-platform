@@ -1,4 +1,6 @@
+import { motion } from 'motion/react';
 import cx from '../lib/cx';
+import { tileVariants, useReducedMotion } from '../lib/motion';
 
 /**
  * A tile (design system v2, Card; README, "Canvas and tiles"): surface, radius-xl (24 px),
@@ -9,12 +11,16 @@ import cx from '../lib/cx';
  *
  * The page's h1 is in the page header, so a card's title is an h2 by default (`titleAs` to change
  * it); it always looks like the v2 `title` style (20/26). Give every card a job.
+ *
+ * A tile of the page entry (REDESIGN-3): inside PageTransition it fades and rises 8 px in turn
+ * with the other tiles; anywhere else it simply renders.
  */
 export default function Card({ title, titleAs: Heading = 'h2', description, actions, className = '', children }) {
     const hasHeader = title || description || actions;
+    const reduced = useReducedMotion();
 
     return (
-        <section className={cx('min-w-0 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7', className)}>
+        <motion.section variants={tileVariants(reduced)} className={cx('min-w-0 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7', className)}>
             {hasHeader && (
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 max-w-prose">
@@ -25,6 +31,6 @@ export default function Card({ title, titleAs: Heading = 'h2', description, acti
                 </div>
             )}
             {children && <div className={hasHeader ? 'mt-5' : ''}>{children}</div>}
-        </section>
+        </motion.section>
     );
 }

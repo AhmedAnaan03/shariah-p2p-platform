@@ -1,11 +1,11 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatCompactMoney } from '../lib/format';
-import { duration, useReducedMotion } from '../lib/motion';
+import { duration, fillEasing, settle, useReducedMotion } from '../lib/motion';
 import { SERIES_COLORS } from '../lib/schedule';
 import Money from './Money';
 
-// README, "Motion": chart bars grow from the baseline, staggered 40 ms per series.
-const STAGGER_MS = 40;
+// 2-Motion.md, "Charts": bars grow from the baseline on spring.fill, the series 30 ms apart.
+const STAGGER_MS = duration.stagger * 1000;
 
 // Axis ticks in small ink-muted (v2 .amn-sched__x).
 const TICK = { fill: 'var(--color-ink-muted)', fontSize: 'var(--text-small)' };
@@ -27,8 +27,8 @@ export default function RepaymentScheduleChart({ data, height = 240, capitalLabe
     const animation = (series) => ({
         isAnimationActive: !reduced,
         animationBegin: series * STAGGER_MS,
-        animationDuration: duration.slow * 1000,
-        animationEasing: 'ease-out',
+        animationDuration: settle.fill,
+        animationEasing: fillEasing,
     });
     const top = [999, 999, 0, 0];
 

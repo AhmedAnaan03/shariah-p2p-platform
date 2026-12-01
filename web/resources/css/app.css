@@ -90,6 +90,7 @@
 @utility control-invalid {
     --control-border-color: var(--danger);
     --control-border-hover: var(--danger);
+    --control-border-focus: var(--danger);
     --control-halo: var(--danger-soft);
 }
 
@@ -119,7 +120,8 @@
     }
 }
 
-/* Skeleton shimmer (README, "Motion"): every 1.4 s, never with reduced motion. */
+/* Skeleton shimmer (2-Motion.md, pattern 10): a skeleton-shine band sweeps across every
+   duration-shimmer; with reduced motion the block stays still. */
 @keyframes skeleton-shimmer {
     from {
         background-position: 150% 0;
@@ -129,14 +131,16 @@
     }
 }
 
-/* Radix exposes the open/close state as data-state; these drive overlay entrances and exits.
-   Values are the motion tokens. Reduced motion keeps only a short fade. */
-@keyframes overlay-in {
+/* Small Radix overlays (menus, selects, popovers, Term, tooltips) open and close with CSS on
+   their data-state. Modals, sheets and toasts use Motion instead (2-Motion.md, patterns 7 and 8).
+   Entrances use spring.smooth's CSS form (duration-spring-smooth + easing-spring-smooth); exits
+   duration-fast with easing-in, never a spring. Reduced motion: a fade over duration-fast. */
+@keyframes fade-in {
     from {
         opacity: 0;
     }
 }
-@keyframes overlay-out {
+@keyframes fade-out {
     to {
         opacity: 0;
     }
@@ -144,25 +148,20 @@
 @keyframes pop-in {
     from {
         opacity: 0;
-        scale: var(--pop-from, 0.97);
+        scale: 0.97;
     }
 }
 @keyframes pop-out {
     to {
         opacity: 0;
-        scale: var(--pop-from, 0.97);
+        scale: 0.97;
     }
 }
-@keyframes toast-in {
+/* A tooltip comes 4 px from the side it sits on (2-Motion.md, pattern 1). */
+@keyframes tooltip-in {
     from {
         opacity: 0;
-        translate: 16px 0;
-    }
-}
-@keyframes toast-out {
-    to {
-        opacity: 0;
-        translate: 16px 0;
+        translate: var(--tooltip-from, 0 0);
     }
 }
 @keyframes error-in {
@@ -172,65 +171,64 @@
     }
 }
 
-@utility animate-overlay {
-    &[data-state='open'] {
-        animation: overlay-in var(--duration-base) var(--easing-out);
-    }
-    &[data-state='closed'] {
-        animation: overlay-out var(--duration-fast) var(--easing-in);
-    }
-}
-
 @utility animate-pop {
     &[data-state='open'],
     &[data-state='delayed-open'],
     &[data-state='instant-open'] {
-        animation: pop-in var(--duration-base) var(--easing-out);
+        animation: pop-in var(--duration-spring-smooth) var(--easing-spring-smooth);
     }
     &[data-state='closed'] {
         animation: pop-out var(--duration-fast) var(--easing-in);
     }
     @media (prefers-reduced-motion: reduce) {
-        --pop-from: 1;
+        &[data-state='open'],
+        &[data-state='delayed-open'],
+        &[data-state='instant-open'] {
+            animation: fade-in var(--duration-fast) var(--easing-out);
+        }
+        &[data-state='closed'] {
+            animation: fade-out var(--duration-fast) var(--easing-in);
+        }
     }
 }
 
-@utility animate-toast {
-    &[data-state='open'] {
-        animation: toast-in var(--duration-base) var(--easing-out);
+/* Tooltips: a fade over duration-fast with a 4 px shift away from the trigger. */
+@utility animate-tooltip {
+    &[data-side='top'] {
+        --tooltip-from: 0 4px;
+    }
+    &[data-side='bottom'] {
+        --tooltip-from: 0 -4px;
+    }
+    &[data-side='left'] {
+        --tooltip-from: 4px 0;
+    }
+    &[data-side='right'] {
+        --tooltip-from: -4px 0;
+    }
+    &[data-state='delayed-open'],
+    &[data-state='instant-open'] {
+        animation: tooltip-in var(--duration-fast) var(--easing-out);
     }
     &[data-state='closed'] {
-        animation: toast-out var(--duration-fast) var(--easing-in);
-    }
-    &[data-swipe='move'] {
-        translate: var(--radix-toast-swipe-move-x) 0;
-    }
-    &[data-swipe='end'] {
-        animation: toast-out var(--duration-fast) var(--easing-in);
+        animation: fade-out var(--duration-fast) var(--easing-in);
     }
     @media (prefers-reduced-motion: reduce) {
-        &[data-state='open'] {
-            animation: overlay-in var(--duration-instant) linear;
-        }
-        &[data-state='closed'],
-        &[data-swipe='end'] {
-            animation: overlay-out var(--duration-instant) linear;
-        }
+        --tooltip-from: 0 0;
     }
 }
 
 @utility animate-error {
     animation: error-in var(--duration-fast) var(--easing-out);
     @media (prefers-reduced-motion: reduce) {
-        animation: overlay-in var(--duration-instant) linear;
+        animation: fade-in var(--duration-fast) var(--easing-out);
     }
 }
 
 @utility animate-shimmer {
-    background-image: linear-gradient(90deg, transparent 0%, var(--color-skeleton-shine) 50%, transparent 100%);
-    background-size: 200% 100%;
-    background-repeat: no-repeat;
-    animation: skeleton-shimmer 1.4s var(--ease-standard) infinite;
+    background-image: linear-gradient(90deg, var(--skeleton) 35%, var(--skeleton-shine) 50%, var(--skeleton) 65%);
+    background-size: 300% 100%;
+    animation: skeleton-shimmer var(--duration-shimmer) var(--easing-standard) infinite;
     @media (prefers-reduced-motion: reduce) {
         animation: none;
         background-image: none;

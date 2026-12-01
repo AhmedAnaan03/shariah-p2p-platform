@@ -214,8 +214,10 @@ The project's testing and evidence policy:
 Both use `scripts/screenshots.mjs`, which signs in as the demo accounts in headless Chrome
 with `prefers-reduced-motion: reduce` (so charts, rings and figures render at their final values)
 and, for every page and width, fails on a console error, an uncaught exception or a
-horizontal scrollbar, and runs axe-core's WCAG 2.2 AA rules (including the contrast of the
-rendered text) at 1440 and 390 px. It uses its own throwaway database, so your development data
+horizontal scrollbar or anything still drawn the design system v1 way (a font other than Geist,
+a monospace font, a bordered tile, a background pattern, a page off the v2 canvas gradient;
+REDESIGN-3), and runs axe-core's WCAG 2.2 AA rules (including the contrast of the rendered text)
+at 1440 and 390 px. It uses its own throwaway database, so your development data
 is untouched:
 
 ```sh
@@ -229,6 +231,8 @@ npm run check:a11y -- onboarding-borrower-profile admin-queue
 
 # REDESIGN: every page, all four combinations, at 1440 and 390 px
 npm run check:a11y -- --all --widths=1440,390 --theme=conventional,shariah,conventional-dark,shariah-dark
+# ...and once with motion on, checked after the animations settle (REDESIGN-3)
+npm run check:a11y -- --all --widths=1440,390 --theme=conventional,shariah,conventional-dark,shariah-dark --motion=full
 
 # Sprint 5 (PB-56): every page, all four themes, screenshots outside the repo
 npm run screenshots -- --out=$HOME/amanah-evidence/screenshots

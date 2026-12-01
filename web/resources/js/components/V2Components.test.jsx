@@ -121,24 +121,48 @@ describe('Tabs (v2)', () => {
     ];
 
     it('TC-R2-T01 underline tabs mark the active tab with a 2 px ink underline and a neutral count pill', () => {
-        const markup = html(<Tabs tabs={tabs} aria-label="Queue">{() => null}</Tabs>);
-        expect(markup).toContain('data-[state=active]:border-ink');
+        // REDESIGN-3: the underline is one element in the active tab (it slides), not a border.
+        const markup = html(
+            <Tabs tabs={tabs} aria-label="Queue">
+                {() => null}
+            </Tabs>,
+        );
+        expect(markup).toContain('absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-ink');
         expect(markup).toContain('bg-neutral-soft text-neutral-ink');
     });
 
     it('TC-R2-T02 segmented tabs sit on a sunken pill track with a raised thumb', () => {
-        const markup = html(<Tabs tabs={tabs} variant="segmented" aria-label="View">{() => null}</Tabs>);
+        const markup = html(
+            <Tabs tabs={tabs} variant="segmented" aria-label="View">
+                {() => null}
+            </Tabs>,
+        );
         expect(markup).toContain('rounded-pill bg-surface-sunken p-1');
-        expect(markup).toContain('data-[state=active]:bg-surface-raised');
+        expect(markup).toContain('absolute inset-0 rounded-pill bg-surface-raised shadow-pill');
     });
 
     it('TC-R2-T03 an unknown variant (invalid) falls back to underline', () => {
-        expect(html(<Tabs tabs={tabs} variant="pills" aria-label="X">{() => null}</Tabs>)).toContain('data-[state=active]:border-ink');
+        expect(
+            html(
+                <Tabs tabs={tabs} variant="pills" aria-label="X">
+                    {() => null}
+                </Tabs>,
+            ),
+        ).toContain('h-0.5 rounded-full bg-ink');
     });
 });
 
 describe('Table (v2)', () => {
-    const markup = html(<Table caption="Queue" columns={[{ key: 'name', label: 'Name' }, { key: 'amount', label: 'Amount', align: 'right', mono: true }]} rows={[{ id: 1, name: 'Aishath', amount: 'MVR 5,000.00' }]} />);
+    const markup = html(
+        <Table
+            caption="Queue"
+            columns={[
+                { key: 'name', label: 'Name' },
+                { key: 'amount', label: 'Amount', align: 'right', mono: true },
+            ]}
+            rows={[{ id: 1, name: 'Aishath', amount: 'MVR 5,000.00' }]}
+        />,
+    );
 
     it('TC-R2-D01 has no panel border; the header is a sunken pill with rounded ends', () => {
         expect(markup).not.toContain('rounded-xl border');

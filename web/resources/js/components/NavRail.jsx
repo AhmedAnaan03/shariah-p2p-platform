@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
+import { LayoutGroup, motion } from 'motion/react';
 import { PLATFORM_NAME } from '../lib/brand';
 import cx from '../lib/cx';
+import { spring } from '../lib/motion';
 import Icon from './Icon';
 import Tooltip from './Tooltip';
 import Wordmark from './Wordmark';
@@ -15,8 +17,9 @@ import Wordmark from './Wordmark';
  *   <NavRail ... layout="rail" />   only the rail; layout="bar" only the bar, in the page flow
  *                                   rather than fixed to the screen (the design preview)
  *
- * PortalLayout renders it once inside the persistent layout, so it never remounts between pages
- * (REDESIGN-3 slides the accent pill between items). The rail and the bar are two separate lists:
+ * PortalLayout renders it once inside the persistent layout, so it never remounts between pages,
+ * and the active item's accent pill slides from the old item to the new one on spring.snappy
+ * (2-Motion.md, pattern 1: a shared layoutId, one per list). Reduced motion: the pill jumps. The rail and the bar are two separate lists:
  * the shell's container queries show one and hide the other with `display`, so the hidden one is
  * out of the accessibility tree too.
  *
@@ -44,27 +47,30 @@ export default function NavRail({ portal, groups = [], footer, layout = 'auto' }
                         <Wordmark mark />
                     </Link>
 
-                    <ul className="flex flex-col gap-2">
-                        {groups
-                            .flatMap((group) => group.items)
-                            .map((item) => (
-                                <li key={item.href}>
-                                    <Tooltip content={item.label} side="right">
-                                        <Link
-                                            href={item.href}
-                                            aria-label={item.label}
-                                            aria-current={item.active ? 'page' : undefined}
-                                            className={cx(
-                                                'grid h-(--rail-item) w-16 place-items-center rounded-lg transition-colors duration-(--duration-fast) ease-out',
-                                                item.active ? 'bg-accent text-on-accent' : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
-                                            )}
-                                        >
-                                            <Icon name={item.icon} size={22} />
-                                        </Link>
-                                    </Tooltip>
-                                </li>
-                            ))}
-                    </ul>
+                    <LayoutGroup id="nav-rail">
+                        <ul className="flex flex-col gap-2">
+                            {groups
+                                .flatMap((group) => group.items)
+                                .map((item) => (
+                                    <li key={item.href}>
+                                        <Tooltip content={item.label} side="right">
+                                            <Link
+                                                href={item.href}
+                                                aria-label={item.label}
+                                                aria-current={item.active ? 'page' : undefined}
+                                                className={cx(
+                                                    'relative grid h-(--rail-item) w-16 place-items-center rounded-lg transition-colors duration-(--duration-fast) ease-out',
+                                                    item.active ? 'text-on-accent' : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
+                                                )}
+                                            >
+                                                {item.active && <Pill />}
+                                                <Icon name={item.icon} size={22} className="relative" />
+                                            </Link>
+                                        </Tooltip>
+                                    </li>
+                                ))}
+                        </ul>
+                    </LayoutGroup>
 
                     {footer && <div className="mt-auto flex flex-col items-center gap-2">{footer}</div>}
                 </nav>
@@ -79,25 +85,33 @@ export default function NavRail({ portal, groups = [], footer, layout = 'auto' }
                         auto && 'fixed inset-x-3 bottom-3 z-(--z-nav) @bp-md/shell:hidden',
                     )}
                 >
-                    {primary.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            aria-label={item.label}
-                            aria-current={item.active ? 'page' : undefined}
-                            className={cx(
-                                'flex h-(--rail-item) min-w-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-colors duration-(--duration-fast) ease-out',
-                                item.active ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink',
-                            )}
-                        >
-                            <Icon name={item.icon} size={22} />
-                            <span aria-hidden="true" className="text-caption tracking-normal whitespace-nowrap normal-case">
-                                {item.short ?? item.label}
-                            </span>
-                        </Link>
-                    ))}
+                    <LayoutGroup id="nav-bar">
+                        {primary.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                aria-label={item.label}
+                                aria-current={item.active ? 'page' : undefined}
+                                className={cx(
+                                    'relative flex h-(--rail-item) min-w-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-colors duration-(--duration-fast) ease-out',
+                                    item.active ? 'text-on-accent' : 'text-ink-muted hover:text-ink',
+                                )}
+                            >
+                                {item.active && <Pill />}
+                                <Icon name={item.icon} size={22} className="relative" />
+                                <span aria-hidden="true" className="relative text-caption tracking-normal whitespace-nowrap normal-case">
+                                    {item.short ?? item.label}
+                                </span>
+                            </Link>
+                        ))}
+                    </LayoutGroup>
                 </nav>
             )}
         </>
     );
+}
+
+/** The active item's accent pill. Shared by layoutId within its LayoutGroup, so Motion slides it to the new item. */
+function Pill() {
+    return <motion.span aria-hidden="true" layoutId="nav-pill" transition={spring.snappy} className="absolute inset-0 rounded-lg bg-accent" />;
 }

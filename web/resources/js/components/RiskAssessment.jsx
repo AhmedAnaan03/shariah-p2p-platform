@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { duration, ease, useReducedMotion } from '../lib/motion';
+import { fade } from '../lib/motion';
 import Alert from './Alert';
 import Badge from './Badge';
 import DescriptionList from './DescriptionList';
@@ -37,7 +37,8 @@ export function arrivalMessage(risk) {
  *
  * `poll` (from useScorePolling) is passed by pages that check back for a pending score: while
  * it is polling, "Scoring…" shows with the loading skeleton; after its timeout, "Still scoring —
- * check back shortly". When the grade arrives it fades in (a plain fade with reduced motion)
+ * check back shortly". When the grade arrives it fades in over duration-fast (a fade, so the same
+ * with reduced motion)
  * and a polite live region says "Risk grade ready: C".
  *
  *   <RiskAssessment risk={risk} health={health} onRetry={retry} poll={poll} />
@@ -46,7 +47,6 @@ export default function RiskAssessment({ risk, health, onRetry, retrying = false
     const ready = risk.state === 'ready';
     const scoring = risk.state === 'pending' && Boolean(poll?.polling);
     const stillScoring = risk.state === 'pending' && Boolean(poll?.timedOut);
-    const reduced = useReducedMotion();
 
     // Only a change seen on this page is announced and faded in, not the state it opened in.
     // The card is keyed by its state, so the new one mounts already knowing it has just arrived.
@@ -65,7 +65,6 @@ export default function RiskAssessment({ risk, health, onRetry, retrying = false
     const cardState = ready ? 'ready' : scoring ? 'scoring' : 'pending';
     const heading = ready ? `${risk.label}: ${risk.grade}` : scoring ? `${risk.label}: scoring…` : undefined;
     const sentence = ready ? risk.description : stillScoring ? STILL_SCORING : PENDING[risk.state];
-    const fade = reduced ? { duration: duration.instant } : { duration: duration.moderate, ease: ease.enter };
 
     return (
         <div className="space-y-8">

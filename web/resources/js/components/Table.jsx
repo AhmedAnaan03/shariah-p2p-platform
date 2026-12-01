@@ -20,8 +20,8 @@ import { rowExit, useReducedMotion } from '../lib/motion';
  * `stack="wide"` stacks below 960 px instead, for tables with many columns that would not fit
  * at 720 (the design system's rule is a minimum: every table narrower than 720 px stacks).
  *
- * A row that disappears from `rows` (an approved user leaving the queue) collapses its height
- * and fades out over 200 ms; with reduced motion it only fades.
+ * A row that disappears from `rows` (an approved user leaving the queue) closes up and fades out,
+ * an exit at duration-fast with easing-in; with reduced motion it only fades.
  */
 // Static class names, so Tailwind can find them.
 const STACK = {
