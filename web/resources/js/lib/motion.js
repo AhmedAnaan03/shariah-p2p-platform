@@ -131,6 +131,20 @@ export function liftProps(reduced) {
 }
 
 /**
+ * An action link's arrow (REDESIGN-4): the link gets `nudgeProps(reduced)` and its arrow
+ * `variants={arrowNudge}`, so hovering the link slides the arrow 2 px right on spring.snappy and
+ * back. Reduced motion: no props, so the arrow stays still.
+ */
+export const arrowNudge = {
+    rest: { x: 0, transition: spring.snappy },
+    hover: { x: 2, transition: spring.snappy },
+};
+
+export function nudgeProps(reduced) {
+    return reduced ? {} : { initial: 'rest', animate: 'rest', whileHover: 'hover' };
+}
+
+/**
  * A ring or bar filling (pattern 6): spring.fill the first time it is seen, spring.smooth for a
  * later change. Reduced motion: the final value at once.
  */

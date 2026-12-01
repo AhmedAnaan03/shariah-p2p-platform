@@ -3,6 +3,7 @@ import cx from '../lib/cx';
 import { formatBytes } from '../lib/format';
 import { describedBy, FieldError } from './Field';
 import Icon from './Icon';
+import { linkClasses } from './TextLink';
 
 /**
  * A labelled file picker you can also drop a file on (component-api.d.ts, FileDropzone;
@@ -80,7 +81,7 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
                     <Icon name="upload-simple" size={24} />
                 </span>
                 <p className="text-body text-ink">
-                    <span className="font-semibold text-accent-ink underline underline-offset-2">Choose a file</span> or drag it here
+                    <span className={cx('font-semibold', linkClasses('inline'))}>Choose a file</span> or drag it here
                 </p>
                 {hint && (
                     <p id={`${id}-hint`} className="text-small text-ink-muted">

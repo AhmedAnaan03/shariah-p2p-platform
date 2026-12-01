@@ -221,7 +221,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                 title="Your finances"
                 description="From your verified financial profile. They are saved with this request. Investors don’t see your income figures."
                 actions={
-                    <TextLink href={financesUrl} icon="pencil-simple">
+                    <TextLink variant="action" href={financesUrl}>
                         Update in Update KYC
                     </TextLink>
                 }
@@ -243,7 +243,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                     title="Your business"
                     description="From your verified business profile. The business health check shown next to your risk grade runs on these, with your commitments on this platform and this request’s monthly payment. Investors see the check’s sentences, never these figures."
                     actions={
-                        <TextLink href={businessProfile.editUrl} icon="pencil-simple">
+                        <TextLink variant="action" href={businessProfile.editUrl}>
                             Update in Update KYC
                         </TextLink>
                     }

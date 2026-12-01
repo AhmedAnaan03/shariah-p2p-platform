@@ -39,7 +39,7 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
 
     return (
         <form onSubmit={submit} noValidate className="space-y-6">
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 
@@ -103,7 +103,7 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
                         </Alert>
                     )}
                     {short && (
-                        <Alert tone="warning" role="note" action={<TextLink href="/borrower/wallet">Top up your wallet</TextLink>}>
+                        <Alert tone="warning" role="note" action={<TextLink variant="action" href="/borrower/wallet">Top up your wallet</TextLink>}>
                             {TEXT.walletShort(formatMoney(balance))}
                         </Alert>
                     )}

@@ -20,7 +20,7 @@ const MONEY = ['monthly_income', 'monthly_debt_repayments'];
 export default function KycEdit({ section, title, role, isSme, values, pendingFields, saveUrl, backUrl, backLabel, ...options }) {
     return (
         <>
-            <TextLink href={backUrl} icon="arrow-left">
+            <TextLink href={backUrl} variant="back">
                 {backLabel}
             </TextLink>
 

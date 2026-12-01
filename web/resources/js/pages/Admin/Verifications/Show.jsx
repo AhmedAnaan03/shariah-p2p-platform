@@ -49,7 +49,7 @@ export default function VerificationShow({ applicant, profile, documents, missin
 
     return (
         <>
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 

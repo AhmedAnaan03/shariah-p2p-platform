@@ -46,7 +46,7 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
 
     return (
         <>
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 
@@ -62,7 +62,7 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
                             ['KYC review due', applicant.reviewDue ? formatDate(applicant.reviewDue) : '—'],
                         ]}
                     />
-                    <TextLink href={applicant.verificationUrl}>See the full verified profile</TextLink>
+                    <TextLink variant="action" href={applicant.verificationUrl}>See the full verified profile</TextLink>
                     {update.reason && (
                         <Alert tone="danger" role="note">
                             Reason given: {update.reason}

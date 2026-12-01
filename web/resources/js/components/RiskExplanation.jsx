@@ -131,7 +131,7 @@ export default function RiskExplanation({ factors = [], considered = [], summary
             {(model || howHref) && (
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-muted">
                     {model && <span className="tabular-nums">Model {model}</span>}
-                    {howHref && <TextLink href={howHref}>How is this calculated?</TextLink>}
+                    {howHref && <TextLink variant="action" href={howHref}>How is this calculated?</TextLink>}
                 </p>
             )}
         </div>

@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const tokens = JSON.parse(readFileSync(fileURLToPath(new URL('../resources/design/tokens.json', import.meta.url)), 'utf8'));
 const THEME_IDS = tokens.color.themes.map((theme) => theme.id);
 
-/** { 'conventional-light': { canvas: '#F0F2F5', ... }, ... } with aliases resolved. */
+/** { 'conventional-light': { canvas: '#EEF1F6', ... }, ... } with aliases resolved. */
 export const THEMES = Object.fromEntries(
     THEME_IDS.map((id) => {
         const raw = Object.fromEntries(tokens.color.tokens.map((t) => [t.name, typeof t.value === 'string' ? t.value : (t.value[id] ?? t.value[THEME_IDS[0]])]));

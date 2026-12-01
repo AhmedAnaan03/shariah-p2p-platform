@@ -1,8 +1,8 @@
 import { TEXT, kycCardLine } from '../lib/dashboard';
 import { kycStatus } from '../lib/kyc';
 import Badge from './Badge';
-import Button from './Button';
 import Card from './Card';
+import TextLink from './TextLink';
 
 const ICONS = { success: 'seal-check', warning: 'clock', danger: 'warning', info: 'magnifying-glass' };
 
@@ -32,9 +32,9 @@ export default function KycReviewCard({ kyc, className = '' }) {
                     </Badge>
                     <p className="text-body text-ink-muted">{kycCardLine(kyc)}</p>
                 </div>
-                <Button href={kyc.url} variant="secondary" size="sm" iconLeft="identification-card">
+                <TextLink variant="action" href={kyc.url}>
                     {TEXT.kyc.action}
-                </Button>
+                </TextLink>
             </div>
         </Card>
     );

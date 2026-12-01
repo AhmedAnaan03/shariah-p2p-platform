@@ -73,7 +73,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
 
     return (
         <>
-            <TextLink href={back.url} icon="arrow-left">
+            <TextLink href={back.url} variant="back">
                 {back.label}
             </TextLink>
 
@@ -166,7 +166,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                             ]}
                         />
                         {/* Carries this page's address, so the record's back link returns here (PB-54). */}
-                        <TextLink href={withReturn(borrower.verification_url, url)} icon="identification-card">
+                        <TextLink variant="action" href={withReturn(borrower.verification_url, url)}>
                             Open the borrower’s verification record
                         </TextLink>
                     </div>

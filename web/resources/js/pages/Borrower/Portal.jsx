@@ -90,7 +90,7 @@ function BorrowerDashboard({ dashboard, kyc }) {
                     value={next?.amount ?? null}
                     format="money"
                     icon="calendar-blank"
-                    action={next && <TextLink href={withReturn(next.url, url)}>{next.campaign}</TextLink>}
+                    action={next && <TextLink variant="action" href={withReturn(next.url, url)}>{next.campaign}</TextLink>}
                 >
                     {next ? (
                         <div className="flex flex-wrap items-center gap-2">
@@ -110,7 +110,7 @@ function BorrowerDashboard({ dashboard, kyc }) {
                 <StatCard label="Payments made on time" value={stats.paymentsDue === 0 ? null : stats.paidOnTime} icon="check-circle">
                     {stats.onTimeNote}
                 </StatCard>
-                <StatCard label="Wallet balance" value={stats.walletBalance} format="money" icon="wallet" action={<TextLink href="/borrower/wallet">Go to wallet</TextLink>} />
+                <StatCard label="Wallet balance" value={stats.walletBalance} format="money" icon="wallet" action={<TextLink variant="action" href="/borrower/wallet">Go to wallet</TextLink>} />
             </StatGrid>
 
             <div className="grid gap-6 @bp-lg/shell:grid-cols-12">
@@ -118,14 +118,14 @@ function BorrowerDashboard({ dashboard, kyc }) {
                     title="Requests in progress"
                     className="@bp-lg/shell:col-span-7"
                     actions={
-                        <Button href="/borrower/campaigns" variant="secondary" size="sm" iconRight="arrow-right">
+                        <TextLink variant="action" href="/borrower/campaigns">
                             View all requests
-                        </Button>
+                        </TextLink>
                     }
                 >
                     {requests.length === 0 ? (
                         <EmptyState kind="campaigns" compact title={TEXT.borrower.noActive}>
-                            <TextLink href="/borrower/campaigns/create">New request</TextLink>
+                            <TextLink variant="action" href="/borrower/campaigns/create">New request</TextLink>
                         </EmptyState>
                     ) : (
                         <Table columns={columns} rows={requests} caption="Requests in progress" stack="wide" />
@@ -138,7 +138,7 @@ function BorrowerDashboard({ dashboard, kyc }) {
                             title="Latest request’s assessment"
                             description={assessment.title}
                             actions={
-                                <TextLink href={withReturn(assessment.url, url)}>
+                                <TextLink variant="action" href={withReturn(assessment.url, url)}>
                                     View the full assessment<span className="sr-only"> for {assessment.title}</span>
                                 </TextLink>
                             }
