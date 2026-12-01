@@ -1,0 +1,507 @@
+/* Amanah P2P v2 — generated from tokens.json by exports/build-theme.mjs. Do not edit by hand. */
+
+/* 1. Register every colour token so mode and theme changes interpolate (cross-fade). */
+@property --canvas { syntax: "<color>"; inherits: true; initial-value: #F0F2F5; }
+@property --canvas-top { syntax: "<color>"; inherits: true; initial-value: #E6E9EE; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
+@property --surface-raised { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
+@property --surface-sunken { syntax: "<color>"; inherits: true; initial-value: #F4F5F8; }
+@property --surface-hover { syntax: "<color>"; inherits: true; initial-value: #F7F8FA; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #E6E8EC; }
+@property --control-border { syntax: "<color>"; inherits: true; initial-value: #838B99; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #0F1218; }
+@property --ink-muted { syntax: "<color>"; inherits: true; initial-value: #596070; }
+@property --ink-subtle { syntax: "<color>"; inherits: true; initial-value: #687080; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #D9E6FF; }
+@property --accent-hover { syntax: "<color>"; inherits: true; initial-value: #C8DAFF; }
+@property --on-accent { syntax: "<color>"; inherits: true; initial-value: #0B2A5E; }
+@property --accent-strong { syntax: "<color>"; inherits: true; initial-value: #2E62D9; }
+@property --accent-ink { syntax: "<color>"; inherits: true; initial-value: #2453C4; }
+@property --success-soft { syntax: "<color>"; inherits: true; initial-value: #DEF3E6; }
+@property --success-ink { syntax: "<color>"; inherits: true; initial-value: #0F5F3A; }
+@property --success { syntax: "<color>"; inherits: true; initial-value: #1E8A55; }
+@property --warning-soft { syntax: "<color>"; inherits: true; initial-value: #FCF0D3; }
+@property --warning-ink { syntax: "<color>"; inherits: true; initial-value: #774A00; }
+@property --warning { syntax: "<color>"; inherits: true; initial-value: #B07800; }
+@property --danger-soft { syntax: "<color>"; inherits: true; initial-value: #FCE4E2; }
+@property --danger-ink { syntax: "<color>"; inherits: true; initial-value: #A11F1F; }
+@property --danger { syntax: "<color>"; inherits: true; initial-value: #D03A32; }
+@property --on-danger { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
+@property --info-soft { syntax: "<color>"; inherits: true; initial-value: #E2EAFB; }
+@property --info-ink { syntax: "<color>"; inherits: true; initial-value: #2347A6; }
+@property --info { syntax: "<color>"; inherits: true; initial-value: #3A68D8; }
+@property --neutral-soft { syntax: "<color>"; inherits: true; initial-value: #EDEFF3; }
+@property --neutral-ink { syntax: "<color>"; inherits: true; initial-value: #474F5C; }
+@property --risk-a { syntax: "<color>"; inherits: true; initial-value: #0F7B6C; }
+@property --risk-b { syntax: "<color>"; inherits: true; initial-value: #4C9A3A; }
+@property --risk-c { syntax: "<color>"; inherits: true; initial-value: #B08400; }
+@property --risk-d { syntax: "<color>"; inherits: true; initial-value: #D2652A; }
+@property --risk-e { syntax: "<color>"; inherits: true; initial-value: #C2362F; }
+@property --risk-a-soft { syntax: "<color>"; inherits: true; initial-value: #DBF0EC; }
+@property --risk-b-soft { syntax: "<color>"; inherits: true; initial-value: #E3F1DD; }
+@property --risk-c-soft { syntax: "<color>"; inherits: true; initial-value: #F7EFD2; }
+@property --risk-d-soft { syntax: "<color>"; inherits: true; initial-value: #FBE7DA; }
+@property --risk-e-soft { syntax: "<color>"; inherits: true; initial-value: #FBE2E0; }
+@property --chart-1 { syntax: "<color>"; inherits: true; initial-value: #2E62D9; }
+@property --chart-2 { syntax: "<color>"; inherits: true; initial-value: #E0702E; }
+@property --chart-3 { syntax: "<color>"; inherits: true; initial-value: #0F9C86; }
+@property --chart-4 { syntax: "<color>"; inherits: true; initial-value: #7A3E9D; }
+@property --chart-5 { syntax: "<color>"; inherits: true; initial-value: #8A92A0; }
+@property --chart-bar { syntax: "<color>"; inherits: true; initial-value: #7090DB; }
+@property --chart-bar-active { syntax: "<color>"; inherits: true; initial-value: #1F4FC2; }
+@property --chart-track { syntax: "<color>"; inherits: true; initial-value: #EEF2FB; }
+@property --scrim { syntax: "<color>"; inherits: true; initial-value: rgba(15, 18, 24, 0.28); }
+@property --skeleton { syntax: "<color>"; inherits: true; initial-value: #ECEEF2; }
+@property --skeleton-shine { syntax: "<color>"; inherits: true; initial-value: #F7F8FA; }
+
+/* 2. The four combinations. Always set both attributes on <html> (or on a subtree to scope a preview). */
+:root, [data-mode="conventional"][data-theme="light"] {
+  color-scheme: light;
+  --canvas: #F0F2F5;
+  --canvas-top: #E6E9EE;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F4F5F8;
+  --surface-hover: #F7F8FA;
+  --line: #E6E8EC;
+  --control-border: #838B99;
+  --ink: #0F1218;
+  --ink-muted: #596070;
+  --ink-subtle: #687080;
+  --accent: #D9E6FF;
+  --accent-hover: #C8DAFF;
+  --on-accent: #0B2A5E;
+  --accent-strong: #2E62D9;
+  --accent-ink: #2453C4;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #DEF3E6;
+  --success-ink: #0F5F3A;
+  --success: #1E8A55;
+  --warning-soft: #FCF0D3;
+  --warning-ink: #774A00;
+  --warning: #B07800;
+  --danger-soft: #FCE4E2;
+  --danger-ink: #A11F1F;
+  --danger: #D03A32;
+  --on-danger: #FFFFFF;
+  --info-soft: #E2EAFB;
+  --info-ink: #2347A6;
+  --info: #3A68D8;
+  --neutral-soft: #EDEFF3;
+  --neutral-ink: #474F5C;
+  --risk-a: #0F7B6C;
+  --risk-b: #4C9A3A;
+  --risk-c: #B08400;
+  --risk-d: #D2652A;
+  --risk-e: #C2362F;
+  --risk-a-soft: #DBF0EC;
+  --risk-b-soft: #E3F1DD;
+  --risk-c-soft: #F7EFD2;
+  --risk-d-soft: #FBE7DA;
+  --risk-e-soft: #FBE2E0;
+  --chart-1: #2E62D9;
+  --chart-2: #E0702E;
+  --chart-3: #0F9C86;
+  --chart-4: #7A3E9D;
+  --chart-5: #8A92A0;
+  --chart-bar: #7090DB;
+  --chart-bar-active: #1F4FC2;
+  --chart-track: #EEF2FB;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(15, 18, 24, 0.28);
+  --skeleton: #ECEEF2;
+  --skeleton-shine: #F7F8FA;
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 28px -6px rgba(17, 24, 39, 0.07);
+  --shadow-card-hover: 0 2px 4px rgba(17, 24, 39, 0.05), 0 18px 40px -10px rgba(17, 24, 39, 0.14);
+  --shadow-float: 0 4px 12px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --shadow-overlay: 0 24px 64px -12px rgba(17, 24, 39, 0.25);
+  --shadow-pill: 0 1px 2px rgba(17, 24, 39, 0.06);
+}
+[data-mode="shariah"][data-theme="light"] {
+  color-scheme: light;
+  --canvas: #EEF3EF;
+  --canvas-top: #E1ECE5;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F2F6F3;
+  --surface-hover: #F5F8F6;
+  --line: #E1E8E3;
+  --control-border: #7C8C83;
+  --ink: #0B1B18;
+  --ink-muted: #53625B;
+  --ink-subtle: #61716A;
+  --accent: #D5ECDF;
+  --accent-hover: #C3E3D1;
+  --on-accent: #092328;
+  --accent-strong: #2A835F;
+  --accent-ink: #12544F;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #DDF1E3;
+  --success-ink: #0F5F3A;
+  --success: #1E8A55;
+  --warning-soft: #FBEFD2;
+  --warning-ink: #774A00;
+  --warning: #B07800;
+  --danger-soft: #FCE4E2;
+  --danger-ink: #A11F1F;
+  --danger: #D03A32;
+  --on-danger: #FFFFFF;
+  --info-soft: #DCEFEC;
+  --info-ink: #12544F;
+  --info: #1F7F73;
+  --neutral-soft: #ECF0ED;
+  --neutral-ink: #45524C;
+  --risk-a: #0F7B6C;
+  --risk-b: #4C9A3A;
+  --risk-c: #B08400;
+  --risk-d: #D2652A;
+  --risk-e: #C2362F;
+  --risk-a-soft: #DBF0EC;
+  --risk-b-soft: #E3F1DD;
+  --risk-c-soft: #F7EFD2;
+  --risk-d-soft: #FBE7DA;
+  --risk-e-soft: #FBE2E0;
+  --chart-1: #2A835F;
+  --chart-2: #E0702E;
+  --chart-3: #3B6FD0;
+  --chart-4: #7A3E9D;
+  --chart-5: #85908A;
+  --chart-bar: #5E9A79;
+  --chart-bar-active: #1A6A4B;
+  --chart-track: #EBF3EE;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(9, 35, 40, 0.26);
+  --skeleton: #E8EFEA;
+  --skeleton-shine: #F5F9F6;
+  --shadow-card: 0 1px 2px rgba(9, 35, 40, 0.04), 0 8px 28px -6px rgba(9, 35, 40, 0.07);
+  --shadow-card-hover: 0 2px 4px rgba(9, 35, 40, 0.05), 0 18px 40px -10px rgba(9, 35, 40, 0.14);
+  --shadow-float: 0 4px 12px rgba(9, 35, 40, 0.08), 0 1px 3px rgba(9, 35, 40, 0.06);
+  --shadow-overlay: 0 24px 64px -12px rgba(9, 35, 40, 0.25);
+  --shadow-pill: 0 1px 2px rgba(9, 35, 40, 0.06);
+}
+[data-mode="conventional"][data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0B0D11;
+  --canvas-top: #131823;
+  --surface: #161A21;
+  --surface-raised: #1E232C;
+  --surface-sunken: #1C2129;
+  --surface-hover: #1A1F27;
+  --line: #262C36;
+  --control-border: #667082;
+  --ink: #F2F4F7;
+  --ink-muted: #A3ABB8;
+  --ink-subtle: #8C95A3;
+  --accent: #233658;
+  --accent-hover: #2B416A;
+  --on-accent: #DCE7FF;
+  --accent-strong: #7FA6F5;
+  --accent-ink: #9DBBF7;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #12301F;
+  --success-ink: #86DCA9;
+  --success: #4CC285;
+  --warning-soft: #33270D;
+  --warning-ink: #F2C468;
+  --warning: #E0A630;
+  --danger-soft: #3A1817;
+  --danger-ink: #FFA39B;
+  --danger: #F06A60;
+  --on-danger: #2A0B09;
+  --info-soft: #172848;
+  --info-ink: #A2BFF8;
+  --info: #6E97F0;
+  --neutral-soft: #232A34;
+  --neutral-ink: #B6BECA;
+  --risk-a: #3CC0AB;
+  --risk-b: #86C76A;
+  --risk-c: #E2B93B;
+  --risk-d: #F59A5C;
+  --risk-e: #F27A70;
+  --risk-a-soft: #10302B;
+  --risk-b-soft: #1D2F15;
+  --risk-c-soft: #322A0E;
+  --risk-d-soft: #3A2214;
+  --risk-e-soft: #3A1816;
+  --chart-1: #5A8BEA;
+  --chart-2: #E0702E;
+  --chart-3: #14A88F;
+  --chart-4: #9550B8;
+  --chart-5: #6E7787;
+  --chart-bar: #5B7FCC;
+  --chart-bar-active: #B3CBFA;
+  --chart-track: #1D2433;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --skeleton: #1F242D;
+  --skeleton-shine: #2A303A;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px -6px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 64px -12px rgba(0, 0, 0, 0.8);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+[data-mode="shariah"][data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #080F0D;
+  --canvas-top: #0D1E1A;
+  --surface: #111B19;
+  --surface-raised: #182523;
+  --surface-sunken: #16221F;
+  --surface-hover: #14201D;
+  --line: #22322E;
+  --control-border: #617670;
+  --ink: #EEF5F1;
+  --ink-muted: #9EB1A9;
+  --ink-subtle: #879A92;
+  --accent: #1B3D33;
+  --accent-hover: #224A3E;
+  --on-accent: #D3EFDF;
+  --accent-strong: #8BBB92;
+  --accent-ink: #A5D3AE;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #11301F;
+  --success-ink: #86DCA9;
+  --success: #4CC285;
+  --warning-soft: #33270D;
+  --warning-ink: #F2C468;
+  --warning: #E0A630;
+  --danger-soft: #3A1817;
+  --danger-ink: #FFA39B;
+  --danger: #F06A60;
+  --on-danger: #2A0B09;
+  --info-soft: #10302C;
+  --info-ink: #8FD6CA;
+  --info: #4FB7A8;
+  --neutral-soft: #1F2B28;
+  --neutral-ink: #B1C2BB;
+  --risk-a: #3CC0AB;
+  --risk-b: #86C76A;
+  --risk-c: #E2B93B;
+  --risk-d: #F59A5C;
+  --risk-e: #F27A70;
+  --risk-a-soft: #10302B;
+  --risk-b-soft: #1D2F15;
+  --risk-c-soft: #322A0E;
+  --risk-d-soft: #3A2214;
+  --risk-e-soft: #3A1816;
+  --chart-1: #3FA374;
+  --chart-2: #E0702E;
+  --chart-3: #5A8BEA;
+  --chart-4: #9550B8;
+  --chart-5: #6E7F78;
+  --chart-bar: #5D9A79;
+  --chart-bar-active: #B8DFBD;
+  --chart-track: #17261F;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --skeleton: #1A2724;
+  --skeleton-shine: #23332F;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px -6px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 64px -12px rgba(0, 0, 0, 0.8);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+:root {
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+  --duration-instant: 0ms;
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 320ms;
+  --duration-stagger: 30ms;
+  --duration-shimmer: 1400ms;
+  --duration-spring-press: 300ms;
+  --duration-spring-snappy: 403ms;
+  --duration-spring-smooth: 517ms;
+  --duration-spring-number: 734ms;
+  --duration-spring-fill: 1135ms;
+  --easing-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --easing-in: cubic-bezier(0.4, 0, 1, 1);
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-spring-press: linear(0, 0.112, 0.305, 0.491, 0.647, 0.759, 0.839, 0.894, 0.932, 0.956, 0.972, 0.982, 0.989, 0.993, 0.995, 0.997, 0.998, 0.999, 1);
+  --easing-spring-snappy: linear(0, 0.081, 0.246, 0.425, 0.585, 0.713, 0.811, 0.882, 0.93, 0.961, 0.98, 0.992, 0.998, 1.001, 1.002, 1.003, 1.002, 1.002, 1);
+  --easing-spring-smooth: linear(0, 0.094, 0.268, 0.448, 0.598, 0.717, 0.803, 0.866, 0.909, 0.939, 0.96, 0.973, 0.983, 0.989, 0.993, 0.995, 0.997, 0.998, 1);
+  --easing-spring-number: linear(0, 0.085, 0.249, 0.419, 0.568, 0.687, 0.778, 0.844, 0.893, 0.926, 0.95, 0.966, 0.977, 0.985, 0.99, 0.993, 0.996, 0.997, 1);
+  --easing-spring-fill: linear(0, 0.083, 0.246, 0.415, 0.564, 0.683, 0.775, 0.842, 0.89, 0.925, 0.949, 0.965, 0.977, 0.984, 0.99, 0.993, 0.995, 0.997, 1);
+  --blur-backdrop: 12px;
+  --blur-nav: 16px;
+  --z-nav: 20;
+  --z-header: 30;
+  --z-overlay: 40;
+  --z-toast: 50;
+  --z-tooltip: 60;
+  --scale-press: 0.97;
+  --lift-hover: -2px;
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  transition-property: --canvas, --canvas-top, --surface, --surface-raised, --surface-sunken, --surface-hover, --line, --control-border, --ink, --ink-muted, --ink-subtle, --accent, --accent-hover, --on-accent, --accent-strong, --accent-ink, --success-soft, --success-ink, --success, --warning-soft, --warning-ink, --warning, --danger-soft, --danger-ink, --danger, --on-danger, --info-soft, --info-ink, --info, --neutral-soft, --neutral-ink, --risk-a, --risk-b, --risk-c, --risk-d, --risk-e, --risk-a-soft, --risk-b-soft, --risk-c-soft, --risk-d-soft, --risk-e-soft, --chart-1, --chart-2, --chart-3, --chart-4, --chart-5, --chart-bar, --chart-bar-active, --chart-track, --scrim, --skeleton, --skeleton-shine;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--easing-standard);
+}
+
+/* 3. The canvas: soft grey (Conventional) or pale sage (Shariah) gradient behind floating tiles. */
+body {
+  background: var(--canvas) linear-gradient(180deg, var(--canvas-top), var(--canvas)) 0 0 / 100% 480px no-repeat;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.amn-num, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* 4. Tailwind v4: expose tokens as utilities (bg-surface, text-ink-muted, rounded-xl, shadow-card, ease-spring-smooth …). */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-top: var(--canvas-top);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-control-border: var(--control-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-focus-ring: var(--focus-ring);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-success: var(--success);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning: var(--warning);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-info: var(--info);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-ink: var(--neutral-ink);
+  --color-risk-a: var(--risk-a);
+  --color-risk-b: var(--risk-b);
+  --color-risk-c: var(--risk-c);
+  --color-risk-d: var(--risk-d);
+  --color-risk-e: var(--risk-e);
+  --color-risk-a-soft: var(--risk-a-soft);
+  --color-risk-b-soft: var(--risk-b-soft);
+  --color-risk-c-soft: var(--risk-c-soft);
+  --color-risk-d-soft: var(--risk-d-soft);
+  --color-risk-e-soft: var(--risk-e-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-bar: var(--chart-bar);
+  --color-chart-bar-active: var(--chart-bar-active);
+  --color-chart-track: var(--chart-track);
+  --color-chart-ref: var(--chart-ref);
+  --color-scrim: var(--scrim);
+  --color-skeleton: var(--skeleton);
+  --color-skeleton-shine: var(--skeleton-shine);
+  --font-sans: var(--font-sans);
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-pill: var(--radius-pill);
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-float: var(--shadow-float);
+  --shadow-overlay: var(--shadow-overlay);
+  --shadow-pill: var(--shadow-pill);
+  --ease-out: var(--easing-out);
+  --ease-in: var(--easing-in);
+  --ease-standard: var(--easing-standard);
+  --ease-spring-press: var(--easing-spring-press);
+  --ease-spring-snappy: var(--easing-spring-snappy);
+  --ease-spring-smooth: var(--easing-spring-smooth);
+  --ease-spring-number: var(--easing-spring-number);
+  --ease-spring-fill: var(--easing-spring-fill);
+  --blur-backdrop: var(--blur-backdrop);
+  --blur-nav: var(--blur-nav);
+  --text-page-title: 44px;
+  --text-page-title--line-height: 48px;
+  --text-page-title--font-weight: 600;
+  --text-page-title--letter-spacing: -0.035em;
+  --text-title-lg: 28px;
+  --text-title-lg--line-height: 34px;
+  --text-title-lg--font-weight: 600;
+  --text-title-lg--letter-spacing: -0.02em;
+  --text-title: 20px;
+  --text-title--line-height: 26px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: 16px;
+  --text-heading--line-height: 22px;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.01em;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+  --text-body-lg--letter-spacing: -0.005em;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-body-strong: 15px;
+  --text-body-strong--line-height: 22px;
+  --text-body-strong--font-weight: 500;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-small--font-weight: 400;
+  --text-small-strong: 13px;
+  --text-small-strong--line-height: 18px;
+  --text-small-strong--font-weight: 500;
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+  --text-caption--font-weight: 500;
+  --text-caption--letter-spacing: 0.06em;
+  --text-money-hero: 40px;
+  --text-money-hero--line-height: 44px;
+  --text-money-hero--font-weight: 600;
+  --text-money-hero--letter-spacing: -0.03em;
+  --text-money-lg: 28px;
+  --text-money-lg--line-height: 32px;
+  --text-money-lg--font-weight: 600;
+  --text-money-lg--letter-spacing: -0.02em;
+  --text-money: 15px;
+  --text-money--line-height: 22px;
+  --text-money--font-weight: 500;
+  --text-money-sm: 13px;
+  --text-money-sm--line-height: 18px;
+  --text-money-sm--font-weight: 500;
+}
+
+/* 5. Fonts (self-host the Fontsource files, or `import "@fontsource-variable/geist"`). */
+@font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("../fonts/geist-latin-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("../fonts/geist-latin-ext-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}

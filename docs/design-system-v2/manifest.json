@@ -1,0 +1,259 @@
+{
+  "manifestVersion": 3,
+  "name": "Amanah P2P",
+  "namespace": "Amanah",
+  "files": [
+    "1-Tokens.md",
+    "2-Motion.md",
+    "3-Content.md",
+    "4-Implementation.md",
+    "components/Alert/README.md",
+    "components/Button/README.md",
+    "components/Card/README.md",
+    "components/ChartFrame/README.md",
+    "components/DonutChart/README.md",
+    "components/EmptyState/README.md",
+    "components/FundingRing/README.md",
+    "components/HorizontalBarChart/README.md",
+    "components/Icon/README.md",
+    "components/Input/README.md",
+    "components/Modal/README.md",
+    "components/Money/README.md",
+    "components/MotionPlayground/README.md",
+    "components/NavRail/README.md",
+    "components/PageHeader/README.md",
+    "components/ProgressBar/README.md",
+    "components/RepaymentScheduleChart/README.md",
+    "components/RiskExplanation/README.md",
+    "components/RiskGrade/README.md",
+    "components/ScreenAdminReview/README.md",
+    "components/ScreenBorrowerDashboard/README.md",
+    "components/ScreenCampaign/README.md",
+    "components/ScreenDarkExample/README.md",
+    "components/ScreenInvestments/README.md",
+    "components/ScreenInvestorDashboard/README.md",
+    "components/ScreenUpdateKyc/README.md",
+    "components/Select/README.md",
+    "components/Sheet/README.md",
+    "components/Skeleton/README.md",
+    "components/StatCard/README.md",
+    "components/StatGrid/README.md",
+    "components/StatusBadge/README.md",
+    "components/Stepper/README.md",
+    "components/Table/README.md",
+    "components/Tabs/README.md",
+    "components/Toast/README.md",
+    "components/bundle.css",
+    "components/bundle.js",
+    "components/index.d.ts",
+    "exports/build-theme.mjs",
+    "exports/theme.css",
+    "fonts/geist-latin-ext-wght-normal.woff2",
+    "fonts/geist-latin-wght-normal.woff2",
+    "licenses/Geist-OFL.txt",
+    "tokens.css"
+  ],
+  "libraries": [
+    {
+      "name": "react",
+      "version": "18",
+      "global": "React"
+    },
+    {
+      "name": "react-dom",
+      "version": "18",
+      "global": "ReactDOM"
+    }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "A pill-shaped action that presses to 0.97 on a spring; primary is the one accent action per view."
+    },
+    {
+      "name": "Input",
+      "group": "Forms",
+      "summary": "A 48px text field with a label above, optional prefix/suffix (MVR, %), hint or error below."
+    },
+    {
+      "name": "Select",
+      "group": "Forms",
+      "summary": "A native styled like Input, with a chevron; native for reliable keyboard, mobile and screen-reader behaviour."
+    },
+    {
+      "name": "Card",
+      "group": "Layout",
+      "summary": "The floating white tile everything sits on: surface, radius-xl, shadow-card, space-7 padding, no border."
+    },
+    {
+      "name": "StatCard",
+      "group": "Layout",
+      "summary": "One headline figure with its label, an optional delta pill and hint, inside a tile."
+    },
+    {
+      "name": "StatGrid",
+      "group": "Layout",
+      "summary": "A responsive row of StatCards: 4 across on desktop, 2 on tablet, 1 on mobile, space-6 gutter."
+    },
+    {
+      "name": "Table",
+      "group": "Data",
+      "summary": "A roomy, borderless data table on a tile: sunken header pill, 18px rows, soft hover rows, sortable headers, a search icon button that expands and a Filters pil…"
+    },
+    {
+      "name": "StatusBadge",
+      "group": "Data",
+      "summary": "A soft tinted pill with an icon and a word, never colour alone."
+    },
+    {
+      "name": "RiskGrade",
+      "group": "Data",
+      "summary": "The A–E risk grade as a letter chip plus a 1–5 bar meter, so grades are distinguishable without colour."
+    },
+    {
+      "name": "RiskExplanation",
+      "group": "Data",
+      "summary": "Why a campaign got its grade: the grade, a one-sentence summary, the A–E scale with the current step raised, and factor rows with impact icons."
+    },
+    {
+      "name": "FundingRing",
+      "group": "Progress",
+      "summary": "A campaign's funding progress as a ring with the percentage in the centre and raised / target / days left / investors below."
+    },
+    {
+      "name": "ProgressBar",
+      "group": "Progress",
+      "summary": "An 8px rounded track with a fill that grows on first view, with an optional label and value."
+    },
+    {
+      "name": "Stepper",
+      "group": "Progress",
+      "summary": "Numbered steps for multi-step flows (KYC, campaign application), horizontal on desktop, vertical in narrow panels."
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "summary": "Two looks, one behaviour: an underline tab bar for sections of a page, and a segmented control for switching a view or filter."
+    },
+    {
+      "name": "Modal",
+      "group": "Overlays",
+      "summary": "A centred dialog over a blurred scrim that scales in from the button that opened it."
+    },
+    {
+      "name": "Sheet",
+      "group": "Overlays",
+      "summary": "A panel that slides in from the right (desktop) or up from the bottom (mobile), for filters, details and secondary tasks without leaving the page."
+    },
+    {
+      "name": "Toast",
+      "group": "Overlays",
+      "summary": "A short confirmation or error that slides in at the bottom right and leaves on its own."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Feedback",
+      "summary": "What to show when there is nothing yet: an icon in a soft circle, a title, one sentence, and the next action."
+    },
+    {
+      "name": "Skeleton",
+      "group": "Progress",
+      "summary": "Placeholder blocks with a gentle shimmer while data loads."
+    },
+    {
+      "name": "Alert",
+      "group": "Feedback",
+      "summary": "An inline message tinted by tone, or a full-width banner at the top of a page."
+    },
+    {
+      "name": "ChartFrame",
+      "group": "Charts",
+      "summary": "The tile every chart sits in: title, subtitle, actions, a legend, and an optional Chart / Table toggle as the accessible alternative."
+    },
+    {
+      "name": "DonutChart",
+      "group": "Charts",
+      "summary": "Part-to-whole for up to four categories plus \"Other\", with a centre total and a legend that lists value and share."
+    },
+    {
+      "name": "HorizontalBarChart",
+      "group": "Charts",
+      "summary": "Ranked magnitudes as rounded bars on pale tracks, with labels left and values right; optionally coloured by risk grade."
+    },
+    {
+      "name": "RepaymentScheduleChart",
+      "group": "Charts",
+      "summary": "Payments (or distributions) per period as soft rounded bars on full-height tracks, with the next one highlighted, a dashed reference line and a floating toolti…"
+    },
+    {
+      "name": "NavRail",
+      "group": "Navigation",
+      "summary": "The floating, rounded icon rail on the left, with tooltips and an accent pill that slides to the active item; below 768px it becomes a bottom bar with labels."
+    },
+    {
+      "name": "PageHeader",
+      "group": "Navigation",
+      "summary": "The large page title on the canvas with notifications and the profile chip (name + role) on the right."
+    },
+    {
+      "name": "Money",
+      "group": "Data",
+      "summary": "Every amount at 28px and larger: tabular figures, a half-size ink-muted currency prefix, and a roll to new values on spring.number."
+    },
+    {
+      "name": "Icon",
+      "group": "Foundations",
+      "summary": "The Lucide icon subset used by the components, drawn at 1.75 stroke in currentColor."
+    },
+    {
+      "name": "MotionPlayground",
+      "group": "Motion",
+      "summary": "Switch mode, theme and reduced motion to see the colour cross-fade, and try each motion pattern: the nav pill, tab indicator and segmented thumbs (snappy sprin…",
+      "page": true
+    },
+    {
+      "name": "ScreenAdminReview",
+      "group": "Screens",
+      "summary": "The admin queue: workload tiles, the queue table (segmented type filter, search, Filters with 2 active, grades, SLA under the submitted time, statuses) and a d…",
+      "page": true
+    },
+    {
+      "name": "ScreenBorrowerDashboard",
+      "group": "Screens",
+      "summary": "The borrower's view: a due-soon banner with Pay now, balance tiles, the payment schedule with the due month highlighted, financing details with a repaid progre…",
+      "page": true
+    },
+    {
+      "name": "ScreenCampaign",
+      "group": "Screens",
+      "summary": "A campaign: contract chips, description, key terms, the schedule chart, the risk explanation, and on the right the FundingRing and the invest panel.",
+      "page": true
+    },
+    {
+      "name": "ScreenDarkExample",
+      "group": "Screens",
+      "summary": "The investor dashboard in Shariah dark and Conventional dark: the same tasteful canvas idea, a green-black or blue-black canvas with a faint lighter top, sligh…",
+      "page": true
+    },
+    {
+      "name": "ScreenInvestments",
+      "group": "Screens",
+      "summary": "Everything the investor funded: summary tiles, then a table with a segmented state filter, expanding search, Filters pill, selectable rows, sortable columns, r…",
+      "page": true
+    },
+    {
+      "name": "ScreenInvestorDashboard",
+      "group": "Screens",
+      "summary": "The investor's overview in Conventional light and Shariah light: four stat tiles, payments received by month with the latest month highlighted against a dashed…",
+      "page": true
+    },
+    {
+      "name": "ScreenUpdateKyc",
+      "group": "Screens",
+      "summary": "The identity-document step of KYC: a four-step Stepper, a two-column form with Select, Inputs (one in its error state), an upload drop zone and an uploaded fil…",
+      "page": true
+    }
+  ],
+  "assetGroups": []
+}

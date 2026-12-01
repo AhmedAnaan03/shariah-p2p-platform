@@ -1,0 +1,420 @@
+/* Amanah P2P — generated from tokens.json */
+:root, [data-theme="conventional-light"] {
+  --canvas: #f0f2f5; /* Page background (the canvas), bottom stop of the canvas gradient. Tiles float on it; never put body text straight on it except page titles and the header. */
+  --canvas-top: #e6e9ee; /* Top stop of the canvas gradient: linear-gradient(180deg, canvas-top, canvas 480px). In Shariah mode this is where the pale sage shows. */
+  --surface: #ffffff; /* Cards, tiles, nav rail, table panels. No border; separation comes from shadow-card. */
+  --surface-raised: #ffffff; /* Floating layers above a tile: tooltips, menus, popovers, modals, toasts. */
+  --surface-sunken: #f4f5f8; /* Inset areas inside a tile: table header pill, input and select fills, segmented-control track, icon-button grounds. */
+  --surface-hover: #f7f8fa; /* Hovered table rows and list items on surface. */
+  --line: #e6e8ec; /* Decorative hairlines only (dividers inside a card, chart grid). Never the only boundary of a control. */
+  --control-border: #838b99; /* 1px border of inputs, selects, checkboxes and the outline button. Holds 3:1 on surface and surface-sunken. */
+  --ink: #0f1218; /* Primary text and figures on canvas, canvas-top, surface, surface-raised, surface-sunken and surface-hover. */
+  --ink-muted: #596070; /* Secondary text: subtitles, table headers, merchant sub-lines, axis labels. Legible on canvas, canvas-top and every surface. */
+  --ink-subtle: #687080; /* Placeholders and tertiary meta on surface and surface-sunken only. Not on canvas. */
+  --accent: #d9e6ff; /* The one soft accent fill: active nav pill, primary button, selected tab indicator, highlighted row. Always carries on-accent text. */
+  --accent-hover: #c8daff; /* Hover and pressed fill of accent surfaces. */
+  --on-accent: #0b2a5e; /* Text and icons on accent and accent-hover. */
+  --accent-strong: #2e62d9; /* Accent marks that must hold 3:1 on surface: progress fills, FundingRing arc, checkbox ticks, the active chart bar outline, focus ring. */
+  --accent-ink: #2453c4; /* Accent-coloured text: links, 'See all', inline actions. Legible on surface and surface-sunken. */
+  --focus-ring: var(--accent-strong); /* Keyboard focus: 2px ring with a 2px gap in the ground colour. Alias of accent-strong, 3:1 on every surface. */
+  --success-soft: #def3e6; /* Ground of Completed and Funded pills. */
+  --success-ink: #0f5f3a; /* Text and icon on success-soft. */
+  --success: #1e8a55; /* Success marks (icons, dots, chart status) on surface. Never a series colour. */
+  --warning-soft: #fcf0d3; /* Ground of Pending and Due soon pills, warning banners. */
+  --warning-ink: #774a00; /* Text and icon on warning-soft. */
+  --warning: #b07800; /* Warning marks on surface. */
+  --danger-soft: #fce4e2; /* Ground of Failed and Overdue pills, error banners, destructive confirmations. */
+  --danger-ink: #a11f1f; /* Text and icon on danger-soft; error text under inputs on surface. */
+  --danger: #d03a32; /* Danger marks on surface: invalid input border, destructive button fill (with on-danger). */
+  --on-danger: #ffffff; /* Text on a solid danger fill (destructive confirm button). */
+  --info-soft: #e2eafb; /* Ground of Under review pills and info banners. */
+  --info-ink: #2347a6; /* Text and icon on info-soft. */
+  --info: #3a68d8; /* Info marks on surface. */
+  --neutral-soft: #edeff3; /* Ground of neutral pills (Draft, Closed) and count chips. */
+  --neutral-ink: #474f5c; /* Text and icon on neutral-soft. */
+  --risk-a: #0f7b6c; /* Risk grade A mark: meter segments and chart marks. Always beside the letter A; 3:1 on surface. */
+  --risk-b: #4c9a3a; /* Risk grade B mark: meter segments and chart marks. Always beside the letter B; 3:1 on surface. */
+  --risk-c: #b08400; /* Risk grade C mark: meter segments and chart marks. Always beside the letter C; 3:1 on surface. */
+  --risk-d: #d2652a; /* Risk grade D mark: meter segments and chart marks. Always beside the letter D; 3:1 on surface. */
+  --risk-e: #c2362f; /* Risk grade E mark: meter segments and chart marks. Always beside the letter E; 3:1 on surface. */
+  --risk-a-soft: #dbf0ec; /* Ground of the grade A chip; the letter sits on it in ink. */
+  --risk-b-soft: #e3f1dd; /* Ground of the grade B chip; the letter sits on it in ink. */
+  --risk-c-soft: #f7efd2; /* Ground of the grade C chip; the letter sits on it in ink. */
+  --risk-d-soft: #fbe7da; /* Ground of the grade D chip; the letter sits on it in ink. */
+  --risk-e-soft: #fbe2e0; /* Ground of the grade E chip; the letter sits on it in ink. */
+  --chart-1: #2e62d9; /* Series 1 (follows the mode accent hue). Categorical order is fixed: chart-1 … chart-5; never cycled. */
+  --chart-2: #e0702e; /* Series 2 (orange). Not a status colour: warning is amber, danger is red. */
+  --chart-3: #0f9c86; /* Series 3 (aqua in Conventional, blue in Shariah). */
+  --chart-4: #7a3e9d; /* Series 4 (plum). Validated all-pairs against 1–3 for CVD in all four themes. */
+  --chart-5: #8a92a0; /* Series 5 / 'Other'. A sixth category folds into Other. */
+  --chart-bar: #7090db; /* Single-series bars (default state). 3:1 on surface. */
+  --chart-bar-active: #1f4fc2; /* The highlighted or hovered bar. */
+  --chart-track: #eef2fb; /* Full-height rounded track behind each bar; decorative. */
+  --chart-ref: var(--ink-muted); /* Dashed reference lines (average, target). Alias of ink-muted. */
+  --scrim: rgba(15, 18, 24, 0.28); /* Backdrop behind modals and sheets, paired with blur-backdrop. */
+  --skeleton: #eceef2; /* Skeleton block base on surface. */
+  --skeleton-shine: #f7f8fa; /* Moving highlight of the skeleton shimmer. */
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 28px -6px rgba(17, 24, 39, 0.07); /* Resting tiles: cards, nav rail, table panels. Very soft and diffuse; no border. */
+  --shadow-card-hover: 0 2px 4px rgba(17, 24, 39, 0.05), 0 18px 40px -10px rgba(17, 24, 39, 0.14); /* Interactive tiles on hover, paired with a 2px lift. */
+  --shadow-float: 0 4px 12px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.06); /* Chart tooltip card, menus, profile chip menu, toasts. */
+  --shadow-overlay: 0 24px 64px -12px rgba(17, 24, 39, 0.25); /* Modals and sheets above the scrim. */
+  --shadow-pill: 0 1px 2px rgba(17, 24, 39, 0.06); /* Segmented-control thumb and switch knob. */
+}
+[data-theme="shariah-light"] {
+  --canvas: #eef3ef;
+  --canvas-top: #e1ece5;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f2f6f3;
+  --surface-hover: #f5f8f6;
+  --line: #e1e8e3;
+  --control-border: #7c8c83;
+  --ink: #0b1b18;
+  --ink-muted: #53625b;
+  --ink-subtle: #61716a;
+  --accent: #d5ecdf;
+  --accent-hover: #c3e3d1;
+  --on-accent: #092328;
+  --accent-strong: #2a835f;
+  --accent-ink: #12544f;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #ddf1e3;
+  --success-ink: #0f5f3a;
+  --success: #1e8a55;
+  --warning-soft: #fbefd2;
+  --warning-ink: #774a00;
+  --warning: #b07800;
+  --danger-soft: #fce4e2;
+  --danger-ink: #a11f1f;
+  --danger: #d03a32;
+  --on-danger: #ffffff;
+  --info-soft: #dcefec;
+  --info-ink: #12544f;
+  --info: #1f7f73;
+  --neutral-soft: #ecf0ed;
+  --neutral-ink: #45524c;
+  --risk-a: #0f7b6c;
+  --risk-b: #4c9a3a;
+  --risk-c: #b08400;
+  --risk-d: #d2652a;
+  --risk-e: #c2362f;
+  --risk-a-soft: #dbf0ec;
+  --risk-b-soft: #e3f1dd;
+  --risk-c-soft: #f7efd2;
+  --risk-d-soft: #fbe7da;
+  --risk-e-soft: #fbe2e0;
+  --chart-1: #2a835f;
+  --chart-3: #3b6fd0;
+  --chart-4: #7a3e9d;
+  --chart-5: #85908a;
+  --chart-bar: #5e9a79;
+  --chart-bar-active: #1a6a4b;
+  --chart-track: #ebf3ee;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(9, 35, 40, 0.26);
+  --skeleton: #e8efea;
+  --skeleton-shine: #f5f9f6;
+  --shadow-card: 0 1px 2px rgba(9, 35, 40, 0.04), 0 8px 28px -6px rgba(9, 35, 40, 0.07);
+  --shadow-card-hover: 0 2px 4px rgba(9, 35, 40, 0.05), 0 18px 40px -10px rgba(9, 35, 40, 0.14);
+  --shadow-float: 0 4px 12px rgba(9, 35, 40, 0.08), 0 1px 3px rgba(9, 35, 40, 0.06);
+  --shadow-overlay: 0 24px 64px -12px rgba(9, 35, 40, 0.25);
+  --shadow-pill: 0 1px 2px rgba(9, 35, 40, 0.06);
+}
+[data-theme="conventional-dark"] {
+  --canvas: #0b0d11;
+  --canvas-top: #131823;
+  --surface: #161a21;
+  --surface-raised: #1e232c;
+  --surface-sunken: #1c2129;
+  --surface-hover: #1a1f27;
+  --line: #262c36;
+  --control-border: #667082;
+  --ink: #f2f4f7;
+  --ink-muted: #a3abb8;
+  --ink-subtle: #8c95a3;
+  --accent: #233658;
+  --accent-hover: #2b416a;
+  --on-accent: #dce7ff;
+  --accent-strong: #7fa6f5;
+  --accent-ink: #9dbbf7;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #12301f;
+  --success-ink: #86dca9;
+  --success: #4cc285;
+  --warning-soft: #33270d;
+  --warning-ink: #f2c468;
+  --warning: #e0a630;
+  --danger-soft: #3a1817;
+  --danger-ink: #ffa39b;
+  --danger: #f06a60;
+  --on-danger: #2a0b09;
+  --info-soft: #172848;
+  --info-ink: #a2bff8;
+  --info: #6e97f0;
+  --neutral-soft: #232a34;
+  --neutral-ink: #b6beca;
+  --risk-a: #3cc0ab;
+  --risk-b: #86c76a;
+  --risk-c: #e2b93b;
+  --risk-d: #f59a5c;
+  --risk-e: #f27a70;
+  --risk-a-soft: #10302b;
+  --risk-b-soft: #1d2f15;
+  --risk-c-soft: #322a0e;
+  --risk-d-soft: #3a2214;
+  --risk-e-soft: #3a1816;
+  --chart-1: #5a8bea;
+  --chart-3: #14a88f;
+  --chart-4: #9550b8;
+  --chart-5: #6e7787;
+  --chart-bar: #5b7fcc;
+  --chart-bar-active: #b3cbfa;
+  --chart-track: #1d2433;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --skeleton: #1f242d;
+  --skeleton-shine: #2a303a;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px -6px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 64px -12px rgba(0, 0, 0, 0.8);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+[data-theme="shariah-dark"] {
+  --canvas: #080f0d;
+  --canvas-top: #0d1e1a;
+  --surface: #111b19;
+  --surface-raised: #182523;
+  --surface-sunken: #16221f;
+  --surface-hover: #14201d;
+  --line: #22322e;
+  --control-border: #617670;
+  --ink: #eef5f1;
+  --ink-muted: #9eb1a9;
+  --ink-subtle: #879a92;
+  --accent: #1b3d33;
+  --accent-hover: #224a3e;
+  --on-accent: #d3efdf;
+  --accent-strong: #8bbb92;
+  --accent-ink: #a5d3ae;
+  --focus-ring: var(--accent-strong);
+  --success-soft: #11301f;
+  --success-ink: #86dca9;
+  --success: #4cc285;
+  --warning-soft: #33270d;
+  --warning-ink: #f2c468;
+  --warning: #e0a630;
+  --danger-soft: #3a1817;
+  --danger-ink: #ffa39b;
+  --danger: #f06a60;
+  --on-danger: #2a0b09;
+  --info-soft: #10302c;
+  --info-ink: #8fd6ca;
+  --info: #4fb7a8;
+  --neutral-soft: #1f2b28;
+  --neutral-ink: #b1c2bb;
+  --risk-a: #3cc0ab;
+  --risk-b: #86c76a;
+  --risk-c: #e2b93b;
+  --risk-d: #f59a5c;
+  --risk-e: #f27a70;
+  --risk-a-soft: #10302b;
+  --risk-b-soft: #1d2f15;
+  --risk-c-soft: #322a0e;
+  --risk-d-soft: #3a2214;
+  --risk-e-soft: #3a1816;
+  --chart-1: #3fa374;
+  --chart-3: #5a8bea;
+  --chart-4: #9550b8;
+  --chart-5: #6e7f78;
+  --chart-bar: #5d9a79;
+  --chart-bar-active: #b8dfbd;
+  --chart-track: #17261f;
+  --chart-ref: var(--ink-muted);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --skeleton: #1a2724;
+  --skeleton-shine: #23332f;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px -6px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 64px -12px rgba(0, 0, 0, 0.8);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+:root {
+  --space-0-5: 2px; /* Hairline gaps: bar spacers, icon-to-badge nudges. */
+  --space-1: 4px; /* Icon-to-text in pills; segmented-control inset. */
+  --space-2: 8px; /* Tight stacks: label to input, title to subtitle. */
+  --space-3: 12px; /* Gaps inside controls; button icon gap; chip rows. */
+  --space-4: 16px; /* Default gap between related items; table cell x-padding. */
+  --space-5: 20px; /* Grid gutter on mobile; card padding on mobile. */
+  --space-6: 24px; /* Grid gutter between tiles; table row y-padding x2. */
+  --space-7: 28px; /* Card padding (desktop). Generous on purpose. */
+  --space-8: 32px; /* Section gap inside a page; page padding on tablet. */
+  --space-10: 40px; /* Page padding (desktop); gap from page title to first row of tiles. */
+  --space-12: 48px; /* Large separations; empty-state vertical padding. */
+  --space-16: 64px; /* Hero breathing room. */
+  --radius-xs: 8px; /* Checkboxes, tiny chips, skeleton text lines. */
+  --radius-sm: 12px; /* Inputs, selects, small icon buttons, tooltip on mobile. */
+  --radius-md: 16px; /* Buttons (non-pill), menus, floating tooltip card, toasts. */
+  --radius-lg: 20px; /* Table header pill, inset panels inside cards, nav pill. */
+  --radius-xl: 24px; /* Cards and tiles (default), nav rail, modals. */
+  --radius-2xl: 28px; /* Large hero tiles and bottom sheets (top corners). */
+  --radius-pill: 999px; /* Status pills, Filters pill, segmented controls, avatars, chart bars. */
+  --duration-instant: 0ms; /* Reduced-motion replacement for any transform animation. */
+  --duration-fast: 160ms; /* Hover colour changes, opacity fades, tooltip show/hide. */
+  --duration-base: 240ms; /* Default UI transition (ease-out entrances). */
+  --duration-slow: 320ms; /* Mode and theme cross-fade of all colour tokens; skeleton fade-out. */
+  --duration-stagger: 30ms; /* Delay between staggered siblings (cards on page entry). */
+  --duration-shimmer: 1400ms; /* One pass of the skeleton shimmer. */
+  --duration-spring-press: 300ms; /* Settle time of the press spring (visualDuration 0.16s, bounce 0.0) when it is written as CSS with easing-spring-press. */
+  --duration-spring-snappy: 403ms; /* Settle time of the snappy spring (visualDuration 0.26s, bounce 0.12) when it is written as CSS with easing-spring-snappy. */
+  --duration-spring-smooth: 517ms; /* Settle time of the smooth spring (visualDuration 0.3s, bounce 0.0) when it is written as CSS with easing-spring-smooth. */
+  --duration-spring-number: 734ms; /* Settle time of the number spring (visualDuration 0.45s, bounce 0.0) when it is written as CSS with easing-spring-number. */
+  --duration-spring-fill: 1135ms; /* Settle time of the fill spring (visualDuration 0.7s, bounce 0.0) when it is written as CSS with easing-spring-fill. */
+  --easing-out: cubic-bezier(0.22, 1, 0.36, 1); /* Entrances, fades and anything without a spring: decelerate into place. */
+  --easing-in: cubic-bezier(0.4, 0, 1, 1); /* Exits only (toast dismiss, modal close), at duration-fast. */
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1); /* Colour cross-fades (mode and theme switch). */
+  --easing-spring-press: linear(0, 0.112, 0.305, 0.491, 0.647, 0.759, 0.839, 0.894, 0.932, 0.956, 0.972, 0.982, 0.989, 0.993, 0.995, 0.997, 0.998, 0.999, 1); /* Button and card press (scale to 0.97) and release. CSS form of the Motion spring; use with duration-spring-press. */
+  --easing-spring-snappy: linear(0, 0.081, 0.246, 0.425, 0.585, 0.713, 0.811, 0.882, 0.93, 0.961, 0.98, 0.992, 0.998, 1.001, 1.002, 1.003, 1.002, 1.002, 1); /* Sliding indicators: nav pill, tab underline, segmented thumb, toggles. The only spring with visible (tiny) bounce. CSS form of the Motion spring; use with duration-spring-snappy. */
+  --easing-spring-smooth: linear(0, 0.094, 0.268, 0.448, 0.598, 0.717, 0.803, 0.866, 0.909, 0.939, 0.96, 0.973, 0.983, 0.989, 0.993, 0.995, 0.997, 0.998, 1); /* Entrances and layout: page and card entry, hover lift, modal/sheet scale-in, toast slide. CSS form of the Motion spring; use with duration-spring-smooth. */
+  --easing-spring-number: linear(0, 0.085, 0.249, 0.419, 0.568, 0.687, 0.778, 0.844, 0.893, 0.926, 0.95, 0.966, 0.977, 0.985, 0.99, 0.993, 0.996, 0.997, 1); /* Money figures rolling to a new value. CSS form of the Motion spring; use with duration-spring-number. */
+  --easing-spring-fill: linear(0, 0.083, 0.246, 0.415, 0.564, 0.683, 0.775, 0.842, 0.89, 0.925, 0.949, 0.965, 0.977, 0.984, 0.99, 0.993, 0.995, 0.997, 1); /* Progress rings and bars filling on first view. Longer on purpose: the fill is the information. CSS form of the Motion spring; use with duration-spring-fill. */
+  --blur-backdrop: 12px; /* backdrop-filter blur behind modals and sheets. */
+  --blur-nav: 16px; /* Mobile bottom bar over scrolling content (with 80% surface). */
+  --z-nav: 20; /* Nav rail and mobile bottom bar. */
+  --z-header: 30; /* Sticky page header on scroll. */
+  --z-overlay: 40; /* Scrim, modals, sheets. */
+  --z-toast: 50; /* Toasts, above everything. */
+  --z-tooltip: 60; /* Tooltips and chart tooltip cards. */
+  --scale-press: 0.97; /* Pressed buttons and pressable cards. */
+  --lift-hover: -2px; /* translateY of a hovering interactive card. */
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-page-title: 600 44px/48px var(--font-sans); /* The one large title on the canvas per page (PageHeader). 32/36 below 768px. */
+  --text-title-lg: 600 28px/34px var(--font-sans); /* Campaign name, modal titles, empty-state headlines. */
+  --text-title: 600 20px/26px var(--font-sans); /* Card titles (Card header, ChartFrame, Table panel). */
+  --text-heading: 600 16px/22px var(--font-sans); /* Sub-sections inside a card, sheet section titles, row primary text. */
+  --text-body-lg: 400 17px/26px var(--font-sans); /* Lead paragraphs, risk explanation summaries. */
+  --text-body: 400 15px/22px var(--font-sans); /* Default UI text, table cells, form values. */
+  --text-body-strong: 500 15px/22px var(--font-sans); /* Emphasis in body, row primary labels, button labels. */
+  --text-small: 400 13px/18px var(--font-sans); /* Secondary lines, help text, table headers, tooltips. */
+  --text-small-strong: 500 13px/18px var(--font-sans); /* Status pills, Filters pill, tab labels, chips. */
+  --text-caption: 500 11px/14px var(--font-sans); /* Uppercase overlines and the role under the profile name. Use sparingly; always ink-muted. */
+  --text-money-hero: 600 40px/44px var(--font-sans); /* The headline figure of a dashboard (portfolio value, outstanding balance). Tabular figures. */
+  --text-money-lg: 600 28px/32px var(--font-sans); /* StatCard values, FundingRing centre. Tabular figures. */
+  --text-money: 500 15px/22px var(--font-sans); /* Amounts in tables and lists. Tabular figures, right-aligned. */
+  --text-money-sm: 500 13px/18px var(--font-sans); /* Deltas, chart tooltips, axis values. Tabular figures. */
+}
+.page-title {
+  font-family: var(--font-sans);
+  font-size: 44px;
+  line-height: 48px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.title-lg {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.heading {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.body-lg {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.small-strong {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.money-hero {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.money-lg {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.money {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.money-sm {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Geist Variable";
+  src: url("fonts/geist-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Variable";
+  src: url("fonts/geist-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}

@@ -1,0 +1,77 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amanah P2P</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; height: 288px; overflow: hidden; background: var(--canvas) linear-gradient(180deg, var(--canvas-top), var(--canvas)) no-repeat; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; width: 480px; height: 288px; }
+  /* blocks bound to tokens; the two groups carry the two modes */
+  .green { fill: var(--accent-strong); }
+  .deep { fill: var(--on-accent); }
+  .tint { fill: var(--accent); }
+  .blue { fill: var(--accent-strong); }
+  .navy { fill: var(--on-accent); }
+  .tile { rx: var(--radius-xl); }
+  .pill16 { rx: 8px; }
+  .bar { fill: var(--accent-strong); rx: 8px; }
+  .bar.hi { fill: var(--on-accent); }
+  .ring-track { fill: none; stroke: var(--accent); stroke-width: 14px; }
+  .ring-arc { fill: none; stroke: var(--surface); stroke-width: 14px; stroke-linecap: round; }
+  .words { position: absolute; left: var(--space-10); bottom: var(--space-6); max-width: 440px; }
+  .name { margin: 0; font-size: 104px; line-height: 0.95; font-weight: 600; letter-spacing: -0.045em; color: var(--ink); }
+  .tag { margin: var(--space-3) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 480 288" width="480" height="288">
+      <!--
+        blocks      shariah accent-strong 176×192 (the brand green, largest) · shariah on-accent 112×288 bled off the top · shariah accent 160×160 bled off the right · conventional accent-strong 160×64 and on-accent 120×32 (the second mode, smaller) — ≈45% of 960×288
+        arrangement floating tiles on the canvas, bottoms on one line space-6 above the edge, space-4 gutters, like the dashboard grid
+        pattern     a FundingRing arc cut into the green tile and five rounded chart bars (one highlighted) in the mint tile, from "soft rounded bars, a gentle highlighted bar" and the funding ring motif
+        scales      gutters space-4; bar pitch space-6, bar width space-4 with radius half of it; tile corners radius-xl, pills radius-pill
+      -->
+      <g data-scope="shariah">
+        <rect class="green tile" x="16" y="72" width="176" height="192" rx="24"/>
+        <circle class="ring-track" cx="104" cy="168" r="52"/>
+        <path class="ring-arc" d="M104 116 A52 52 0 1 1 55.4 186.5"/>
+        <rect class="deep tile" x="208" y="-24" width="112" height="288" rx="24"/>
+        <rect class="tint tile" x="336" y="104" width="160" height="160" rx="24"/>
+        <rect class="bar" x="356" y="200" width="16" height="48" rx="8"/>
+        <rect class="bar" x="380" y="176" width="16" height="72" rx="8"/>
+        <rect class="bar" x="404" y="188" width="16" height="60" rx="8"/>
+        <rect class="bar hi" x="428" y="144" width="16" height="104" rx="8"/>
+        <rect class="bar" x="452" y="164" width="16" height="84" rx="8"/>
+      </g>
+      <g data-scope="conventional">
+        <rect class="blue tile" x="336" y="24" width="160" height="64" rx="24"/>
+        <rect class="navy pill16" x="16" y="24" width="120" height="32" rx="16"/>
+      </g>
+    </svg>
+  </div>
+  <div class="words">
+    <h1 class="name">Amanah P2P</h1>
+    <p class="tag">Calm, minimalist fintech for Shariah-compliant financing.</p>
+  </div>
+</div>
+<script>
+  // Each group shows one mode in the viewer's current light or dark theme.
+  (function () {
+    var set = function () {
+      var dark = (document.documentElement.getAttribute('data-theme') || '').indexOf('dark') > -1;
+      document.querySelectorAll('[data-scope]').forEach(function (g) {
+        g.setAttribute('data-theme', g.getAttribute('data-scope') + (dark ? '-dark' : '-light'));
+      });
+    };
+    set();
+    new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  })();
+</script>
+</body>
+</html>
