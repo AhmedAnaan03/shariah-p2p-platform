@@ -29,7 +29,7 @@ export default function Textarea({ id, label, hint, error, invalid, optional, ro
                 {...textareaProps}
             />
             {maxLength && (
-                <p className="self-end px-3 pb-1.5 font-mono text-code text-text-muted" aria-live="polite">
+                <p className="self-end px-3 pb-1.5 tabular-nums text-code text-text-muted" aria-live="polite">
                     {length} / {maxLength}
                 </p>
             )}

@@ -31,7 +31,7 @@ export default function OnboardingStepper({ steps, current, orientation = 'horiz
     return (
         <Wrapper className="@container" aria-label={nav ? 'Setup steps' : undefined}>
             <p className="mb-4 text-label text-text-muted">
-                <span className="font-mono text-code text-text">{doneCount}</span> of <span className="font-mono text-code text-text">{steps.length}</span> steps done
+                <span className="tabular-nums text-code text-text">{doneCount}</span> of <span className="tabular-nums text-code text-text">{steps.length}</span> steps done
             </p>
             <ol className={cx('grid', horizontal && GRID[steps.length])}>
                 {steps.map((step, index) => {
@@ -138,7 +138,7 @@ function Marker({ state, number, done }) {
         <span
             aria-hidden="true"
             className={cx(
-                'relative flex size-7 shrink-0 items-center justify-center rounded-full border-2 bg-surface font-mono text-code',
+                'relative flex size-7 shrink-0 items-center justify-center rounded-full border-2 bg-surface tabular-nums text-code',
                 state === 'current' ? 'border-primary text-primary-ink ring-3 ring-primary-muted' : 'border-border-control text-text-muted',
             )}
         >

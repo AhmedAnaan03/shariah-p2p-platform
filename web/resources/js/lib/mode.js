@@ -4,7 +4,7 @@
  * The mode lives in one place, the data-mode attribute on <html>. The server writes it on the
  * first paint (app.blade.php) and ModeScope keeps it in step with the `mode` prop afterwards.
  * Changing the attribute is all a switch needs to do: the theme's CSS re-points every colour
- * token, and the @property registrations make the browser cross-fade them over 500 ms.
+ * token, and the @property registrations make the browser cross-fade them over 320 ms.
  */
 import { useEffect, useLayoutEffect, useState } from 'react';
 
@@ -47,7 +47,7 @@ export function usePlatformMode(initial) {
 
 /**
  * Shows a page in a mode the server hasn't stored yet: the borrower's request form follows
- * the contract they pick (PB-13), with the same 500 ms cross-fade. `preview` is the mode to
+ * the contract they pick (PB-13), with the same 320 ms cross-fade. `preview` is the mode to
  * show, or null for none yet.
  *
  * Nothing is undone here when the page is left: ModeScope re-applies the server's mode on every

@@ -23,12 +23,13 @@ export default function ModeSwitch({ mode, onChange, label = 'Shariah-only', dis
     const control = (
         <span
             className={cx(
-                'inline-flex h-(--control-md) items-center gap-2 rounded-full border border-border bg-surface pr-2 pl-3',
+                // A v2 header chip: a 56 px surface pill with shadow-card, like the bell and the profile.
+                'inline-flex h-14 items-center gap-2 rounded-pill bg-surface pr-3 pl-4 shadow-card',
                 disabled && 'opacity-(--opacity-disabled)',
             )}
         >
-            <KhatamIcon className={on ? 'text-primary' : 'text-icon'} />
-            <label htmlFor={id} className={cx('text-label whitespace-nowrap text-text', compactLabel && 'sr-only @bp-sm/shell:not-sr-only', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>
+            <KhatamIcon className={on ? 'text-accent-strong' : 'text-ink-muted'} />
+            <label htmlFor={id} className={cx('text-small-strong whitespace-nowrap text-ink', compactLabel && 'sr-only @bp-sm/shell:not-sr-only', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>
                 {label}
             </label>
             <SwitchControl id={id} checked={on} disabled={disabled} onChange={(checked) => onChange?.(checked ? 'shariah' : 'conventional')} />
@@ -42,7 +43,7 @@ export default function ModeSwitch({ mode, onChange, label = 'Shariah-only', dis
     // A disabled control can't take focus, so the explanation hangs off a focusable wrapper.
     return (
         <Tooltip content={disabledReason}>
-            <span tabIndex={0} aria-label={`${label}: ${disabledReason}`} className="rounded-full">
+            <span tabIndex={0} aria-label={`${label}: ${disabledReason}`} className="rounded-pill">
                 {control}
             </span>
         </Tooltip>
@@ -51,7 +52,7 @@ export default function ModeSwitch({ mode, onChange, label = 'Shariah-only', dis
 
 /**
  * The investor's mode switch wired to the server. Switching it:
- *   1. changes <html data-mode> straight away, so the 500 ms cross-fade plays;
+ *   1. changes <html data-mode> straight away, so the 320 ms colour cross-fade plays;
  *   2. saves the choice with PATCH /investor/preferences/shariah-only.
  * If the save fails, the palette goes back and a toast says so. Returns null for anyone who
  * isn't an investor (the server sends modeSwitch: null).

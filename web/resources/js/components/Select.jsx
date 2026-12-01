@@ -72,7 +72,7 @@ export default function Select({
                             <RadixSelect.Item
                                 key={option.value}
                                 value={String(option.value)}
-                                className="relative flex h-(--control-md) cursor-pointer items-center rounded-md pr-3 pl-8 text-body text-text outline-none select-none data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-subtle pointer-coarse:min-h-(--touch-target)"
+                                className="relative flex h-(--control-md) cursor-pointer items-center rounded-sm pr-3 pl-8 text-body text-text outline-none select-none data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-subtle pointer-coarse:min-h-(--touch-target)"
                             >
                                 <RadixSelect.ItemIndicator className="absolute left-2 text-primary">
                                     <Icon name="check" size={16} />

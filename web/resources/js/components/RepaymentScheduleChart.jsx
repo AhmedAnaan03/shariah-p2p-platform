@@ -47,7 +47,7 @@ export default function RepaymentScheduleChart({ data, height = 240, capitalLabe
 
 /**
  * README, "Data visualisation": surface-raised, radius-md, shadow-md, an overline title, figures
- * in Plex Mono and a key dot per series.
+ * in tabular figures and a key dot per series.
  */
 function ScheduleTooltip({ active, payload, label, capitalLabel, returnLabel }) {
     if (!active || !payload?.length) {

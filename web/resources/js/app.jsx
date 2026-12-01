@@ -1,7 +1,5 @@
-import '@fontsource-variable/bricolage-grotesque/opsz.css';
-import '@fontsource-variable/figtree';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
+// Geist Variable (OFL), the only family in design system v2. Figures use its tabular numerals.
+import '@fontsource-variable/geist';
 
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
@@ -41,7 +39,7 @@ createInertiaApp({
     },
 
     progress: {
-        // The mode's primary colour, so the bar turns green in Shariah mode with everything else.
-        color: 'var(--color-primary)',
+        // The mode's strong accent, so the bar turns green in Shariah mode with everything else.
+        color: 'var(--accent-strong)',
     },
 });

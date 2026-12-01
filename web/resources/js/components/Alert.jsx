@@ -3,10 +3,10 @@ import Button from './Button';
 import Icon from './Icon';
 
 const TONES = {
-    info: { box: 'border-info-border bg-info-bg', icon: 'info', ink: 'text-info' },
-    success: { box: 'border-success-border bg-success-bg', icon: 'check-circle', ink: 'text-success' },
-    warning: { box: 'border-warning-border bg-warning-bg', icon: 'warning', ink: 'text-warning' },
-    danger: { box: 'border-danger-border bg-danger-bg', icon: 'warning-circle', ink: 'text-danger' },
+    info: { box: 'border-info-border bg-info-bg', icon: 'info', ink: 'text-info-ink' },
+    success: { box: 'border-success-border bg-success-bg', icon: 'check-circle', ink: 'text-success-ink' },
+    warning: { box: 'border-warning-border bg-warning-bg', icon: 'warning', ink: 'text-warning-ink' },
+    danger: { box: 'border-danger-border bg-danger-bg', icon: 'warning-circle', ink: 'text-danger-ink' },
 };
 
 /**
@@ -22,7 +22,7 @@ export default function Alert({ tone = 'info', title, action, onDismiss, role = 
     const style = TONES[tone] ?? TONES.info;
 
     return (
-        <div role={role} className={cx('flex gap-3 rounded-lg border p-4', style.box, className)}>
+        <div role={role} className={cx('flex gap-3 rounded-md border p-4', style.box, className)}>
             <Icon name={style.icon} className={cx('mt-0.5', style.ink)} />
             <div className="min-w-0 flex-1 text-body text-text-secondary">
                 {title && <p className="font-semibold text-text">{title}</p>}

@@ -3,7 +3,7 @@ import Field, { describedBy } from './Field';
 import TextInput from './TextInput';
 
 /**
- * A percentage (component-api.d.ts, PercentInput): the figure in Plex Mono with a "%" suffix,
+ * A percentage (component-api.d.ts, PercentInput): the figure in tabular digits with a "%" suffix,
  * up to 2 decimal places. Only digits and one decimal point are kept as the user types.
  *
  *   <PercentInput id="investor_profit_share_percent" label="Investors’ share of the profit"

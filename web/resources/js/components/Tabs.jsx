@@ -26,7 +26,7 @@ export default function Tabs({ tabs, defaultValue, onChange, children, 'aria-lab
                     >
                         {tab.label}
                         {tab.count !== undefined && (
-                            <span className="rounded-sm bg-surface-subtle px-1.5 font-mono text-code text-text-secondary">{tab.count}</span>
+                            <span className="rounded-pill bg-surface-subtle px-1.5 tabular-nums text-code text-text-secondary">{tab.count}</span>
                         )}
                     </RadixTabs.Trigger>
                 ))}

@@ -6,7 +6,7 @@ import { normaliseMode, writeDocumentMode } from '../lib/mode';
  *
  * Used once, at the root (AppRoot): it keeps <html data-mode> in step with the `mode` prop the
  * server shares, and puts it back on every page change (`pageKey`, the page URL). The theme's CSS then re-points every colour token, and the @property
- * registrations make the browser cross-fade them over 500 ms (instant with reduced motion).
+ * registrations make the browser cross-fade them over 320 ms (also with reduced motion: a colour change is not movement).
  *
  * With `as`, it instead renders that element with its own data-mode / data-theme. That is only
  * for the design preview page; don't nest a second mode in the app to tint one card.

@@ -13,10 +13,10 @@ describe('StatCard', () => {
         expect(html).not.toContain('text-figure-xl');
     });
 
-    it('TC-62-Y02 keeps the mono font and the comma formatting', () => {
+    it('TC-62-Y02 keeps tabular figures (REDESIGN-1: Geist, not mono) and the comma formatting', () => {
         const html = renderToStaticMarkup(<StatCard label="Total financed" value="1250000.00" format="money" />);
 
-        expect(html).toContain('font-mono');
+        expect(html).toContain('tabular-nums');
         expect(html).toContain('>MVR<');
         expect(html).toContain('1,250,000.00');
     });
@@ -42,7 +42,7 @@ describe('StatCard', () => {
 });
 
 describe('StatGrid', () => {
-    it('TC-3738-J01 is one per row on a phone, two across from 28rem, four across from 48rem of its own width', () => {
+    it('TC-3738-J01 is one per row on a phone, two across from 36rem, four across from 48rem of its own width (REDESIGN-1)', () => {
         const html = renderToStaticMarkup(
             <StatGrid>
                 <StatCard label="A" value={1} />
@@ -51,7 +51,7 @@ describe('StatGrid', () => {
 
         expect(html).toContain('@container');
         expect(html).toContain('grid-cols-1');
-        expect(html).toContain('@md:grid-cols-2');
+        expect(html).toContain('@xl:grid-cols-2');
         expect(html).toContain('@3xl:grid-cols-4');
         expect(html).not.toMatch(/(^|\s)grid-cols-2/);
     });

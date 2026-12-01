@@ -1,9 +1,12 @@
 /**
- * The motion tokens from tailwind-theme.css as JS values for Motion (Framer Motion), which
- * takes seconds and cubic-bezier arrays rather than CSS strings. motion.test.js checks they
- * still match the CSS, so the two can't drift apart.
+ * The motion tokens of design system v2 (resources/design/tokens.json, 2-Motion.md) as JS values
+ * for Motion, which takes seconds and cubic-bezier arrays rather than CSS strings. motion.test.js
+ * checks they still match tokens.json, so the two can't drift apart.
  *
- *   <motion.div transition={{ duration: duration.moderate, ease: ease.enter }} />
+ *   <motion.div transition={{ duration: duration.base, ease: ease.enter }} />
+ *
+ * REDESIGN-1 moved the values onto v2 and kept the v1 names the components use (moderate, mode,
+ * count, enter, exit) as aliases of the nearest v2 token. REDESIGN-3 adds the v2 springs.
  */
 import { useReducedMotion } from 'motion/react';
 
@@ -11,28 +14,28 @@ export { useReducedMotion };
 
 /** Seconds. */
 export const duration = {
-    instant: 0.1, // press, tick
-    fast: 0.15, // hover, focus, exits
-    base: 0.2, // dropdowns, popovers, toasts
-    moderate: 0.25, // page, drawer, modal
-    slow: 0.4, // progress, bars
-    mode: 0.5, // the conventional ⇄ Shariah cross-fade
-    count: 0.8, // count-up
+    instant: 0, // duration-instant: the reduced-motion replacement for a movement
+    fast: 0.16, // duration-fast: hover, fades, exits
+    base: 0.24, // duration-base: default UI transition
+    moderate: 0.24, // v1 name, now duration-base
+    slow: 0.32, // duration-slow: progress, bars, the colour cross-fade
+    mode: 0.32, // v1 name, now duration-slow (the mode and theme cross-fade)
+    count: 0.734, // v1 name, now duration-spring-number (a figure rolling to a new value)
 };
 
 export const ease = {
-    standard: [0.2, 0, 0, 1],
-    enter: [0, 0, 0.2, 1],
-    exit: [0.4, 0, 1, 1],
-    mode: [0.4, 0, 0.2, 1],
+    standard: [0.2, 0, 0, 1], // easing-standard
+    enter: [0.22, 1, 0.36, 1], // easing-out
+    exit: [0.4, 0, 1, 1], // easing-in
+    mode: [0.2, 0, 0, 1], // easing-standard
 };
 
 /** If a spring is ever needed. No bounce. */
 export const spring = { type: 'spring', stiffness: 400, damping: 40 };
 
 /**
- * The page change (README, "Motion"): the new page fades in and rises 8 px over 250 ms, the old
- * one fades out over 150 ms. With reduced motion there is no movement, only a fade of 100 ms.
+ * The page change: the new page fades in and rises 8 px over duration-base, the old one fades
+ * out over duration-fast. With reduced motion there is no movement and no fade.
  */
 export function pageTransition(reduced) {
     if (reduced) {
@@ -49,14 +52,14 @@ export function pageTransition(reduced) {
     };
 }
 
-/** A row leaving a list (an approved user leaving the queue): height and opacity, 200 ms. */
+/** A row leaving a list (an approved user leaving the queue): height and opacity, duration-base. */
 export function rowExit(reduced) {
     return reduced
         ? { opacity: 0, transition: { duration: duration.instant } }
         : { opacity: 0, height: 0, transition: { duration: duration.base, ease: ease.exit } };
 }
 
-/** Button press: scale to 0.98 over 100 ms (none with reduced motion). */
+/** Button press: scale to 0.98 over duration-fast (none with reduced motion). REDESIGN-3: spring.press to 0.97. */
 export function pressProps(reduced, disabled = false) {
-    return reduced || disabled ? {} : { whileTap: { scale: 0.98 }, transition: { duration: duration.instant } };
+    return reduced || disabled ? {} : { whileTap: { scale: 0.98 }, transition: { duration: duration.fast } };
 }

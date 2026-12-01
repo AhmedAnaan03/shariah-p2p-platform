@@ -1,5 +1,4 @@
 import cx from '../lib/cx';
-import BackgroundPattern from './BackgroundPattern';
 import Icon from './Icon';
 
 const KINDS = {
@@ -16,22 +15,21 @@ const KINDS = {
  *
  *   <EmptyState kind="queue" title="No accounts are waiting">New accounts appear here once ...</EmptyState>
  *
- * `banded` puts it on the patterned band; `compact` is the small version for popovers.
+ * `compact` is the small version for popovers. (v1's `banded` went with the patterned bands in
+ * REDESIGN-1.)
  */
-export default function EmptyState({ kind = 'documents', title, children, action, banded = false, compact = false }) {
+export default function EmptyState({ kind = 'documents', title, children, action, compact = false }) {
     return (
         <div
             className={cx(
                 'relative flex flex-col items-center overflow-hidden text-center',
                 compact ? 'gap-2 px-4 py-6' : 'gap-3 px-6 py-10',
-                banded && 'rounded-lg border border-border bg-band',
             )}
         >
-            {banded && <BackgroundPattern />}
             <Illustration icon={KINDS[kind] ?? KINDS.documents} compact={compact} />
             <div className="relative max-w-prose">
                 <p className={cx('font-semibold text-text', compact ? 'text-body' : 'text-h4')}>{title}</p>
-                {children && <div className={cx('mt-1 text-body', banded ? 'text-text-secondary' : 'text-text-muted')}>{children}</div>}
+                {children && <div className="mt-1 text-body text-text-muted">{children}</div>}
             </div>
             {action && <div className="relative mt-2">{action}</div>}
         </div>

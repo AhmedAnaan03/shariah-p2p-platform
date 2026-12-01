@@ -1,0 +1,66 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import PageHeader from './PageHeader';
+import { TooltipProvider } from './Tooltip';
+
+const user = { name: 'Aishath Rasheed', email: 'aishath@example.com', role_label: 'Investor' };
+const render = (props) =>
+    renderToStaticMarkup(
+        <TooltipProvider>
+            <PageHeader title="Marketplace" user={user} {...props} />
+        </TooltipProvider>,
+    );
+
+/** REDESIGN-1: the v2 page header. */
+describe('PageHeader', () => {
+    it('TC-R1-H01 sets the title as the page h1 at page-title size, 32 px below 768 px', () => {
+        const html = render();
+
+        expect(html).toMatch(/<h1 class="text-page-title-compact text-ink @bp-md\/shell:text-page-title">Marketplace<\/h1>/);
+    });
+
+    it('TC-R1-H02 shows the subtitle under the title only when there is one', () => {
+        expect(render({ subtitle: 'Campaigns open for pledges.' })).toContain('Campaigns open for pledges.');
+        expect(render()).not.toContain('mt-1.5 max-w-prose');
+    });
+
+    it('TC-R1-H03 shows the Shariah-only switch only when it is given (investors)', () => {
+        const withSwitch = render({ modeSwitch: { mode: 'conventional', change: () => {} } });
+
+        expect(withSwitch).toContain('role="switch"');
+        expect(withSwitch).toContain('Shariah-only');
+        expect(render()).not.toContain('Shariah-only');
+    });
+
+    it('TC-R1-H04 shows the profile chip with the name and the uppercase role, named as the account menu', () => {
+        const html = render();
+
+        expect(html).toContain('Aishath Rasheed');
+        expect(html).toContain('Investor');
+        expect(html).toContain(', account menu');
+        expect(html).toContain('uppercase');
+    });
+
+    it('TC-R1-H05 keeps the notifications bell, saying when nothing is unread', () => {
+        expect(render()).toContain('aria-label="Notifications, none unread"');
+        expect(render({ unread: 2 })).toContain('aria-label="Notifications, 2 unread"');
+    });
+
+    it('TC-R1-H06 renders each chip once, reordered for phones rather than duplicated', () => {
+        const html = render({ modeSwitch: { mode: 'conventional', change: () => {} } });
+
+        expect(html.match(/role="switch"/g)).toHaveLength(1);
+        expect(html.match(/Notifications, none unread/g)).toHaveLength(1);
+        expect(html).toContain('order-3 min-w-0 basis-full @bp-md/shell:order-1');
+    });
+
+    it('TC-R1-H07 has no user chip for a guest', () => {
+        expect(render({ user: undefined })).not.toContain('account menu');
+    });
+
+    it('TC-R1-H08 shows the breadcrumb above the title', () => {
+        const html = render({ breadcrumb: <nav aria-label="Breadcrumb">Back</nav> });
+
+        expect(html.indexOf('Breadcrumb')).toBeLessThan(html.indexOf('<h1'));
+    });
+});

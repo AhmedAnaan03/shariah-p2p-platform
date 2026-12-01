@@ -2,7 +2,6 @@ import { Head, usePage } from '@inertiajs/react';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import Card from '../components/Card';
-import PageBand from '../components/PageBand';
 import PageHeading from '../components/PageHeading';
 import SiteHeader from '../components/SiteHeader';
 
@@ -33,14 +32,12 @@ export default function Welcome({ roles }) {
                     }
                 />
 
-                <main className="mx-auto max-w-(--content-max) space-y-8 px-4 py-8 @bp-sm/shell:px-8 @bp-sm/shell:py-12">
-                    <PageBand>
-                        <PageHeading
-                            eyebrow="Maldives · P2P financing & SME crowdinvesting"
-                            title="Shariah-Compliant P2P Financing Platform"
-                            lead="Connects borrowers and SMEs with investors, with AI-assisted risk analysis and an optional Shariah-compliant mode."
-                        />
-                    </PageBand>
+                <main className="mx-auto max-w-(--content-max) space-y-10 px-4 py-8 @bp-sm/shell:px-10 @bp-sm/shell:py-12">
+                    <PageHeading
+                        eyebrow="Maldives · P2P financing & SME crowdinvesting"
+                        title="Shariah-Compliant P2P Financing Platform"
+                        lead="Connects borrowers and SMEs with investors, with AI-assisted risk analysis and an optional Shariah-compliant mode."
+                    />
 
                     <div className="grid gap-6 @bp-md/shell:grid-cols-3">
                         {roles.map((role) => (

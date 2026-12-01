@@ -1,0 +1,156 @@
+/* REDESIGN-1: design system v1 names pointed at their v2 equivalents, so components that have
+   not been restyled yet keep working on the v2 palette. Temporary: REDESIGN-2 moves every
+   component onto the v2 names and deletes this file (a test then fails on any v1 name).
+
+   Only names v2 does not define are here. Names both versions use (surface, surface-raised,
+   focus-ring, success, warning, danger, info, risk-a…e, chart-1…5, skeleton-shine) now carry
+   their v2 meaning straight from theme.css; where a v1 component used one of them as a text
+   colour it was moved to the v2 -ink token in the same PR, because the bare v2 token is a 3:1
+   mark colour, not a text colour.
+
+   `@theme inline` so each utility reads the v2 variable where it is used, which keeps a
+   subtree with its own data-mode (ModeScope) right. */
+@theme inline {
+    /* Grounds and lines */
+    --color-bg: var(--canvas);
+    --color-surface-subtle: var(--surface-sunken);
+    --color-band: var(--surface-sunken);
+    --color-band-hover: var(--surface-hover);
+    --color-border: var(--line);
+    --color-border-subtle: var(--line);
+    --color-border-strong: var(--control-border);
+    --color-border-control: var(--control-border);
+
+    /* Text */
+    --color-text: var(--ink);
+    --color-text-secondary: var(--ink-muted);
+    --color-text-muted: var(--ink-muted);
+    --color-text-placeholder: var(--ink-subtle);
+    --color-icon: var(--ink-muted);
+    --color-link: var(--accent-ink);
+
+    /* v1 "primary" was a strong fill carrying white text. accent-strong with surface-coloured
+       text holds 4.5:1 in all four combinations (1-Tokens.md, Contrast: accent-strong on
+       surface), and accent-ink is darker still for hover. */
+    --color-primary: var(--accent-strong);
+    --color-primary-hover: var(--accent-ink);
+    --color-primary-pressed: var(--accent-ink);
+    --color-primary-fg: var(--surface);
+    --color-primary-subtle: var(--accent);
+    --color-primary-muted: var(--accent);
+    --color-primary-ink: var(--on-accent);
+    --color-accent-soft: var(--accent);
+    --color-nav-active: var(--accent);
+    --color-nav-active-ink: var(--on-accent);
+    --color-overlay: var(--scrim);
+
+    /* Status grounds. v2 tiles and pills have no borders, so a v1 border takes the ground. */
+    --color-success-bg: var(--success-soft);
+    --color-success-border: var(--success-soft);
+    --color-warning-bg: var(--warning-soft);
+    --color-warning-border: var(--warning-soft);
+    --color-danger-bg: var(--danger-soft);
+    --color-danger-border: var(--danger-soft);
+    --color-info-bg: var(--info-soft);
+    --color-info-border: var(--info-soft);
+    --color-neutral: var(--neutral-ink);
+    --color-neutral-bg: var(--neutral-soft);
+    --color-neutral-border: var(--neutral-soft);
+
+    /* A grade letter sits on its soft chip in ink (1-Tokens.md, risk-*-soft). */
+    --color-risk-a-ink: var(--ink);
+    --color-risk-b-ink: var(--ink);
+    --color-risk-c-ink: var(--ink);
+    --color-risk-d-ink: var(--ink);
+    --color-risk-e-ink: var(--ink);
+
+    /* Charts */
+    --color-chart-6: var(--chart-5);
+    --color-chart-grid: var(--line);
+    --color-chart-axis: var(--ink-muted);
+    --color-chart-raise: var(--chart-2);
+    --color-chart-lower: var(--chart-1);
+    --color-chart-received: var(--chart-1);
+    --color-chart-expected: var(--chart-bar);
+    --color-chart-late: var(--danger);
+
+    /* Shadows: v1 xs / sm / md / lg onto v2's named elevations. */
+    --shadow-xs: var(--shadow-pill);
+    --shadow-sm: var(--shadow-card);
+    --shadow-md: var(--shadow-float);
+    --shadow-lg: var(--shadow-overlay);
+
+    /* v1's 2 px dialog backdrop blur becomes v2's 12 px. */
+    --blur-overlay: var(--blur-backdrop);
+
+    /* Easings */
+    --ease-enter: var(--easing-out);
+    --ease-exit: var(--easing-in);
+    --ease-mode: var(--easing-standard);
+
+    /* Type: v1 style names at the nearest v2 size (literal values: one Tailwind theme variable
+       cannot reliably point at another). */
+    --text-display: 44px;
+    --text-display--line-height: 48px;
+    --text-display--letter-spacing: -0.035em;
+    --text-display--font-weight: 600;
+    --text-h1: 28px;
+    --text-h1--line-height: 34px;
+    --text-h1--letter-spacing: -0.02em;
+    --text-h1--font-weight: 600;
+    --text-h2: 28px;
+    --text-h2--line-height: 34px;
+    --text-h2--letter-spacing: -0.02em;
+    --text-h2--font-weight: 600;
+    --text-h3: 20px;
+    --text-h3--line-height: 26px;
+    --text-h3--letter-spacing: -0.015em;
+    --text-h3--font-weight: 600;
+    --text-h4: 16px;
+    --text-h4--line-height: 22px;
+    --text-h4--letter-spacing: -0.01em;
+    --text-h4--font-weight: 600;
+    --text-body-sm: 13px;
+    --text-body-sm--line-height: 18px;
+    --text-body-sm--font-weight: 400;
+    --text-label: 13px;
+    --text-label--line-height: 18px;
+    --text-label--font-weight: 500;
+    --text-overline: 11px;
+    --text-overline--line-height: 14px;
+    --text-overline--letter-spacing: 0.06em;
+    --text-overline--font-weight: 500;
+    --text-figure-xl: 40px;
+    --text-figure-xl--line-height: 44px;
+    --text-figure-xl--letter-spacing: -0.03em;
+    --text-figure-xl--font-weight: 600;
+    --text-figure-lg: 28px;
+    --text-figure-lg--line-height: 32px;
+    --text-figure-lg--letter-spacing: -0.02em;
+    --text-figure-lg--font-weight: 600;
+    --text-figure: 15px;
+    --text-figure--line-height: 22px;
+    --text-figure--font-weight: 500;
+    --text-code: 13px;
+    --text-code--line-height: 18px;
+    --text-code--font-weight: 500;
+}
+
+/* Plain variables v1 components read with var() or the (--name) shorthand. */
+:root {
+    --duration-moderate: var(--duration-base);
+    --duration-mode: var(--duration-slow);
+    --duration-count: var(--duration-spring-number);
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-dropdown: 20;
+    --z-drawer: 30;
+    --z-modal: var(--z-overlay);
+}
+
+/* v1 figures were monospace; v2 figures are Geist with tabular numerals. */
+@layer base {
+    :where(.text-figure, .text-figure-lg, .text-figure-xl, .text-code) {
+        font-variant-numeric: tabular-nums;
+    }
+}

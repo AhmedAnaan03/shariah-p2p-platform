@@ -1,8 +1,13 @@
 /**
- * The pages each role's sidebar links to. Every link stays inside that role's portal, so the
+ * The pages each role's nav rail (and phone bottom bar) links to. Every link stays inside that role's portal, so the
  * role gate on the routes and the links here always agree. Account links (change password,
- * sign out) are in the top bar's user menu. Profile, documents and (for investors) the risk
+ * sign out) are in the page header's account menu. Profile, documents and (for investors) the risk
  * acknowledgement are steps of one "Account setup" wizard since PB-53.
+ *
+ * REDESIGN-1: icons follow design system v2 where it has the same item (Overview, Investments,
+ * Financing, Campaigns), mapped onto Phosphor. `short` is the label under the icon in the phone
+ * bottom bar where the full one doesn't fit 390 px; it is always a word of the full label, which
+ * stays the link's accessible name.
  */
 export const NAVIGATION = {
     borrower: {
@@ -10,10 +15,10 @@ export const NAVIGATION = {
         groups: [
             {
                 items: [
-                    { href: '/borrower', label: 'Overview', icon: 'house' },
-                    { href: '/borrower/campaigns', label: 'Financing requests', icon: 'hand-coins' },
+                    { href: '/borrower', label: 'Overview', icon: 'squares-four' },
+                    { href: '/borrower/campaigns', label: 'Financing requests', short: 'Financing', icon: 'bank' },
                     { href: '/borrower/wallet', label: 'Wallet', icon: 'wallet' },
-                    { href: '/borrower/onboarding', label: 'Account setup', icon: 'user-check' },
+                    { href: '/borrower/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
                 ],
             },
         ],
@@ -23,12 +28,12 @@ export const NAVIGATION = {
         groups: [
             {
                 items: [
-                    { href: '/investor', label: 'Overview', icon: 'house' },
+                    { href: '/investor', label: 'Overview', icon: 'squares-four' },
                     { href: '/investor/campaigns', label: 'Marketplace', icon: 'storefront' },
                     // PB-37: every campaign the investor has pledged to.
-                    { href: '/investor/investments', label: 'Investments', icon: 'chart-pie-slice' },
+                    { href: '/investor/investments', label: 'Investments', icon: 'list' },
                     { href: '/investor/wallet', label: 'Wallet', icon: 'wallet' },
-                    { href: '/investor/onboarding', label: 'Account setup', icon: 'user-check' },
+                    { href: '/investor/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
                 ],
             },
         ],
@@ -38,12 +43,12 @@ export const NAVIGATION = {
         groups: [
             {
                 items: [
-                    { href: '/admin', label: 'Overview', icon: 'house' },
+                    { href: '/admin', label: 'Overview', icon: 'squares-four' },
                     { href: '/admin/verifications', label: 'Verifications', icon: 'user-list' },
                     // PB-62: verified users' changes to their KYC details.
-                    { href: '/admin/kyc-updates', label: 'KYC updates', icon: 'user-check' },
-                    { href: '/admin/campaigns', label: 'Campaigns', icon: 'clipboard-text' },
-                    { href: '/admin/reports', label: 'Business reports', icon: 'scales' },
+                    { href: '/admin/kyc-updates', label: 'KYC updates', short: 'KYC', icon: 'user-check' },
+                    { href: '/admin/campaigns', label: 'Campaigns', icon: 'briefcase' },
+                    { href: '/admin/reports', label: 'Business reports', short: 'Reports', icon: 'scales' },
                 ],
             },
         ],
@@ -60,7 +65,7 @@ export const DEMO_CONTROLS = { href: '/admin/demo', label: 'Demo controls', icon
  * PB-62: once the account is verified, "Account setup" becomes "Update KYC", which shows the
  * verified details and sends changes for review.
  */
-export const UPDATE_KYC = { label: 'Update KYC', icon: 'identification-card' };
+export const UPDATE_KYC = { label: 'Update KYC', short: 'KYC', icon: 'identification-card' };
 
 /**
  * The navigation for a role with the current page marked `active`. The longest matching link

@@ -139,8 +139,8 @@ function PendingCard({ pending }) {
                         rowKey={(row) => row.label}
                         columns={[
                             { key: 'label', label: 'Detail' },
-                            { key: 'old', label: 'Verified now', render: (row) => <span className={row.mono ? 'font-mono' : undefined}>{row.old}</span> },
-                            { key: 'new', label: 'Changing to', render: (row) => <span className={row.mono ? 'font-mono' : undefined}>{row.new}</span> },
+                            { key: 'old', label: 'Verified now', render: (row) => <span className={row.mono ? 'tabular-nums' : undefined}>{row.old}</span> },
+                            { key: 'new', label: 'Changing to', render: (row) => <span className={row.mono ? 'tabular-nums' : undefined}>{row.new}</span> },
                         ]}
                         rows={pending.changes}
                     />

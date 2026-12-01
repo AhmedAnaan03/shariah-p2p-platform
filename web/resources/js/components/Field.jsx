@@ -41,7 +41,7 @@ export function FieldError({ id, error }) {
     }
 
     return (
-        <p id={`${id}-error`} className="flex animate-error items-start gap-1.5 text-body-sm text-danger">
+        <p id={`${id}-error`} className="flex animate-error items-start gap-1.5 text-body-sm text-danger-ink">
             <Icon name="warning-circle" size={16} className="mt-0.5" />
             <span>{error}</span>
         </p>

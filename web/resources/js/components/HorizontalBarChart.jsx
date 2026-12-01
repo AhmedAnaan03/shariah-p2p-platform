@@ -4,7 +4,7 @@ import { duration, useReducedMotion } from '../lib/motion';
 
 // Axis ticks in body-sm, chart-axis colour (README, "Data visualisation").
 const TICK = { fill: 'var(--color-chart-axis)', fontSize: 'var(--text-body-sm)' };
-const VALUE = { fill: 'var(--color-text-secondary)', fontSize: 'var(--text-body-sm)', fontFamily: 'var(--font-mono)' };
+const VALUE = { fill: 'var(--color-text-secondary)', fontSize: 'var(--text-body-sm)', fontFamily: 'var(--tabular-nums)' };
 
 /** Height of one bar and the space around it, from the 4 px spacing scale. */
 const ROW = 36;

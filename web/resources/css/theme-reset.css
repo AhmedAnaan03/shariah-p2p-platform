@@ -1,0 +1,17 @@
+/* Clears Tailwind's default palette, fonts, type sizes, shadows, radii and easings before
+   theme.css adds the design system's own, so only design-system tokens exist as utilities (no
+   bg-blue-500, no rounded-3xl). Imported between tailwindcss and theme.css. */
+@theme {
+    --color-*: initial;
+    --font-*: initial;
+    --text-*: initial;
+    --shadow-*: initial;
+    --inset-shadow-*: initial;
+    --drop-shadow-*: initial;
+    --radius-*: initial;
+    --ease-*: initial;
+    --blur-*: initial;
+
+    --color-transparent: transparent;
+    --color-current: currentColor;
+}

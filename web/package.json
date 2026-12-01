@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "design:tokens": "node resources/design/build-theme.mjs",
+        "build": "npm run design:tokens && vite build",
         "dev": "vite",
         "test": "vitest run",
         "check:contrast": "node scripts/check-contrast.mjs",
@@ -25,9 +26,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "@fontsource-variable/bricolage-grotesque": "5.3.0",
-        "@fontsource-variable/figtree": "5.3.0",
-        "@fontsource/ibm-plex-mono": "5.3.0",
+        "@fontsource-variable/geist": "5.3.0",
         "@inertiajs/react": "^3.9.1",
         "@phosphor-icons/react": "2.1.10",
         "@radix-ui/react-accordion": "1.3.1",

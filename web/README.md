@@ -194,7 +194,8 @@ is never touched by tests.
 
 ```sh
 npm test                 # Vitest: the JS helpers in resources/js/lib (formatting, mode, motion tokens, contract wording)
-npm run check:contrast   # every text, control and focus-ring colour pair, all four themes, WCAG AA
+npm run check:contrast   # every colour pair design system v2 promises (read from resources/design/tokens.json), all four combinations, WCAG AA
+npm run design:tokens    # regenerate resources/css/theme.css from resources/design/tokens.json (npm run build runs it first)
 ```
 
 CI runs all three.
@@ -211,6 +212,7 @@ The project's testing and evidence policy:
   the repository. Report notes don't include screenshots before then.
 
 Both use `scripts/screenshots.mjs`, which signs in as the demo accounts in headless Chrome
+with `prefers-reduced-motion: reduce` (so charts, rings and figures render at their final values)
 and, for every page and width, fails on a console error, an uncaught exception or a
 horizontal scrollbar, and runs axe-core's WCAG 2.2 AA rules (including the contrast of the
 rendered text) at 1440 and 390 px. It uses its own throwaway database, so your development data
@@ -225,12 +227,16 @@ npm run build                                                         # terminal
 # Per item: axe-only, only the pages it touched, light conventional, no screenshots
 npm run check:a11y -- onboarding-borrower-profile admin-queue
 
+# REDESIGN: every page, all four combinations, at 1440 and 390 px
+npm run check:a11y -- --all --widths=1440,390 --theme=conventional,shariah,conventional-dark,shariah-dark
+
 # Sprint 5 (PB-56): every page, all four themes, screenshots outside the repo
 npm run screenshots -- --out=$HOME/amanah-evidence/screenshots
 ```
 
-Options: page names limit any run (required for `check:a11y`; a wrong name lists the valid
-ones); `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
+Options: page names limit any run (required for `check:a11y` unless `--all`; a wrong name lists
+the valid ones); `--widths=1440,390` picks the viewport widths (default 1440, 820 and 390; axe
+runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
 light conventional for `check:a11y`, all four for `screenshots`); `--out=<dir>` sets where
 screenshots go. The full run also checks the Shariah-only switch and theme toggle round trips
 and the no-flash first paint (or name `mode-switch` / `theme-toggle` to run them alone).
@@ -251,7 +257,9 @@ elsewhere). Without `--out`, screenshots go to the git-ignored
 | `resources/js/pages/` | One React component per page (e.g. `Welcome.jsx`) |
 | `resources/js/components/` | Shared UI components; pages build their forms and panels from these (see below) |
 | `resources/css/app.css` | Tailwind entry point: imports the theme, base layer, control and animation utilities |
-| `resources/css/tailwind-theme.css` | The design-system tokens (copied from `docs/design-system/`; edit it there) |
+| `resources/design/tokens.json` | The design-system v2 tokens (copied from `docs/design-system-v2/`), the source of the theme |
+| `resources/css/theme.css` | Generated from `tokens.json` by `npm run design:tokens`; never edit it by hand |
+| `resources/css/legacy-aliases.css` | REDESIGN-1 only: v1 token names on v2 values, deleted in REDESIGN-2 |
 | `resources/js/lib/` | Plain JS helpers: formatting (`format.js`), platform mode (`mode.js`), motion tokens (`motion.js`), contract types and their wording (`contracts.js`) |
 | `tests/Feature/` | HTTP-level tests run by `php artisan test` |
 | `storage/app/private/kyc/` | Uploaded KYC documents and MMA credit reports, encrypted, never served directly (PB-09, PB-14) |
@@ -260,10 +268,11 @@ elsewhere). Without `--out`, screenshots go to the git-ignored
 
 ## UI components
 
-The design system in `docs/design-system/` is the source of truth for how the UI looks and
-moves; read its `README.md` before building a page or component. Every page is built from the
-components in `resources/js/components/`, which follow the names and props in
-`docs/design-system/component-api.d.ts`. In a page, Tailwind classes are only for layout
+Design system v2 in `docs/design-system-v2/` is the source of truth for how the UI looks and
+moves (v1 in `docs/design-system/` is kept for history); read its `README.md` and numbered guides
+before building a page or component. Every page is built from the components in
+`resources/js/components/`, which follow the names and props in
+`docs/design-system-v2/components/index.d.ts` (keeping an existing component's prop names). In a page, Tailwind classes are only for layout
 (flex/grid, spacing, widths); colours, borders, shadows and control styling live in a
 component, and only design tokens are used (no raw hex colours, no arbitrary pixel values,
 no emoji). If a page needs something no component offers, add or extend a component.
@@ -274,14 +283,14 @@ Layouts are persistent (set per page name in `app.jsx`): a page passes its title
 | Component | Use |
 |---|---|
 | `Input`, `Select`, `Textarea`, `FileDropzone` | Labelled form controls with a hint and the server's error (built on `Field`, `TextInput`) |
-| `MoneyInput`, `PercentInput` | Amounts in MVR (formatted when the box loses focus) and percentages, in Plex Mono (PB-13) |
+| `MoneyInput`, `PercentInput` | Amounts in MVR (formatted when the box loses focus) and percentages, in tabular figures (PB-13) |
 | `ContractTypePicker` | Conventional / Murabahah / Mudarabah as cards; the Shariah ones carry the `ShariahBadge` (PB-13) |
 | `Checkbox`, `RadioGroup`, `RadioCards`, `Switch` | Tick box; plain radio list; options drawn as cards; on/off switch |
 | `Button`, `TextLink` | Buttons (also as Inertia links, e.g. sign-out with `method="post"`); in-text links |
 | `Alert`, `Toast` / `useToasts`, `StatusMessage`, `Spinner`, `Skeleton`, `EmptyState` | Feedback, loading and empty lists |
 | `Badge`, `StatusBadge`, `RoleBadge`, `ShariahBadge`, `ContractBadge` | Small labels, always with an icon and words |
-| `Card`, `StatCard`, `PageBand`, `PageHeading`, `DescriptionList`, `BulletList`, `Table`, `OnboardingStepper`, `DocumentList` / `DocumentRow`, `Money`, `Avatar` | Panels and read-only content |
+| `Card`, `StatCard` / `StatGrid`, `PageHeading`, `DescriptionList`, `BulletList`, `Table`, `OnboardingStepper`, `DocumentList` / `DocumentRow`, `Money`, `Avatar` | Panels and read-only content |
 | `Dialog`, `ConfirmDialog`, `Tooltip`, `Term`, `Popover`, `DropdownMenu`, `Tabs` | Overlays and navigation (Radix primitives) |
-| `Icon`, `KhatamIcon`, `BackgroundPattern`, `Wordmark` | Phosphor icons by name (`icons.js`), the khatam, the mode's texture, the brand |
+| `Icon`, `KhatamIcon`, `Wordmark` | Phosphor icons by name (`icons.js`, v2 Lucide names mapped), the khatam on the Shariah-only switch, the placeholder wordmark |
 | `AppRoot`, `ModeScope`, `ModeSwitch`, `ModePanel` | The platform mode (conventional / Shariah) and the investor's Shariah-only switch |
-| `AuthLayout`, `PortalLayout`, `Sidebar`, `TopBar`, `MobileNav`, `SiteHeader`, `PageTransition` | Page frames and the app shell |
+| `AuthLayout`, `PortalLayout`, `NavRail`, `PageHeader`, `SiteHeader`, `PageTransition` | Page frames and the v2 app shell (rail, phone bottom bar, page header) |
