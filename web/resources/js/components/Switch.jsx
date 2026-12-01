@@ -55,7 +55,7 @@ export function SwitchControl({ onChange, className = '', ...props }) {
             )}
             {...props}
         >
-            <RadixSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full bg-surface shadow-pill transition-transform duration-(--duration-fast) ease-standard data-[state=checked]:translate-x-4.5 motion-reduce:transition-none" />
+            <RadixSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full bg-surface shadow-pill transition-transform duration-(--duration-spring-snappy) ease-spring-snappy data-[state=checked]:translate-x-4.5 motion-reduce:transition-none" />
         </RadixSwitch.Root>
     );
 }

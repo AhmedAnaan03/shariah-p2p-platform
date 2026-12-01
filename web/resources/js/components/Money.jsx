@@ -1,4 +1,5 @@
 import { EMPTY, formatAmount } from '../lib/format';
+import { useRollingNumber } from '../lib/useRollingNumber';
 
 const FIGURE = {
     figure: 'text-money',
@@ -27,8 +28,15 @@ const CODE = {
  *   <Money value={21600} size="fit" />            scales with its container (StatCard); if even
  *                                                 the smallest size can't fit, "MVR" goes on its
  *                                                 own line rather than the figure leaving the card
+ *   <Money value={balance} roll />                rolls to a new value when it changes (REDESIGN-3)
+ *
+ * `roll` (2-Motion.md, pattern 5): when the value changes while the page is open, the figure rolls
+ * to it on spring.number; the first render shows the value. Tabular figures keep the width from
+ * jittering. Screen readers get only the final amount (a hidden copy), never the frames. Reduced
+ * motion: the new value at once.
  */
-export default function Money({ value, size = 'figure', code = 'MVR', decimals = 2, sign = false, className = '' }) {
+export default function Money({ value, size = 'figure', code = 'MVR', decimals = 2, sign = false, roll = false, className = '' }) {
+    const shown = useRollingNumber(value, roll);
     const amount = formatAmount(value, { decimals, sign });
 
     if (amount === EMPTY) {
@@ -37,10 +45,26 @@ export default function Money({ value, size = 'figure', code = 'MVR', decimals =
 
     const fit = size === 'fit';
 
-    return (
-        <span className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline tabular-nums ${className}`}>
+    const figure = (
+        <span
+            aria-hidden={roll || undefined}
+            className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline tabular-nums ${className}`}
+        >
             <span className={`${CODE[size]} text-ink-muted`}>{code}</span>
-            <span className={`${FIGURE[size]} whitespace-nowrap`}>{amount}</span>
+            <span className={`${FIGURE[size]} whitespace-nowrap`}>{roll ? formatAmount(shown, { decimals, sign }) : amount}</span>
         </span>
+    );
+
+    if (!roll) {
+        return figure;
+    }
+
+    return (
+        <>
+            <span className="sr-only">
+                {code} {amount}
+            </span>
+            {figure}
+        </>
     );
 }

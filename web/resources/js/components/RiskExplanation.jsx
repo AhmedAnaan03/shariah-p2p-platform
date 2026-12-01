@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Fragment } from 'react';
 import cx from '../lib/cx';
-import { duration, ease, useReducedMotion } from '../lib/motion';
+import { duration, spring, useReducedMotion } from '../lib/motion';
 import Button from './Button';
 import Icon from './Icon';
 import Skeleton from './Skeleton';
@@ -13,9 +13,9 @@ const DIRECTION = {
     lowers: { icon: 'arrow-down', text: 'lowers risk', short: 'lowers', sign: '−' },
 };
 
-// README, "Motion": bars grow over duration-slow, 40 ms apart; with reduced motion they are
-// simply there.
-const STAGGER = 0.04;
+// 2-Motion.md, "Charts": bars grow from the zero line on spring.fill, duration-stagger (30 ms)
+// apart; with reduced motion they are simply there.
+const STAGGER = duration.stagger;
 
 /**
  * Why a request got its risk grade (docs/design-system/components/RiskExplanation.md; PB-26):
@@ -208,7 +208,7 @@ export function FactorBar({ effect, max, caption: text, wide = true, reduced = f
             initial={reduced ? false : { width: 0 }}
             animate={{ width }}
             style={reduced ? { width } : undefined}
-            transition={{ duration: duration.slow, ease: ease.enter, delay }}
+            transition={{ ...spring.fill, delay }}
         />
     );
     const label = <span className="shrink-0 whitespace-nowrap text-small tabular-nums text-ink-muted">{text}</span>;

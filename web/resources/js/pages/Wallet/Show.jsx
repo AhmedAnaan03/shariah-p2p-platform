@@ -27,7 +27,14 @@ const ACTIONS = {
  * search-and-filter bar. Every movement is a pair of ledger entries written by the server.
  */
 export default function WalletShow({ available, held, transactions, hasAny, filters, filterOptions, canMoveMoney, blockedReason, limits, urls }) {
+    // The open dialog, and the last one opened: it stays mounted (with its words) while it leaves,
+    // and `count` gives each opening a fresh form.
     const [action, setAction] = useState(null);
+    const [opened, setOpened] = useState({ action: null, count: 0 });
+    const open = (next) => {
+        setAction(next);
+        setOpened((last) => ({ action: next, count: last.count + 1 }));
+    };
     const only = ['transactions', 'available', 'held'];
 
     return (
@@ -41,9 +48,11 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
             <WalletCard
                 available={available}
                 held={held}
-                transactions={transactions.data.slice(0, 3).map((entry) => ({ title: entry.description ?? entry.type_label, date: entry.created_at, amount: entry.amount }))}
-                onTopUp={canMoveMoney ? () => setAction('topUp') : undefined}
-                onWithdraw={canMoveMoney ? () => setAction('withdraw') : undefined}
+                transactions={transactions.data
+                    .slice(0, 3)
+                    .map((entry) => ({ title: entry.description ?? entry.type_label, date: entry.created_at, amount: entry.amount }))}
+                onTopUp={canMoveMoney ? () => open('topUp') : undefined}
+                onWithdraw={canMoveMoney ? () => open('withdraw') : undefined}
             />
 
             <Card title="Transactions" description="Every movement in and out of your wallet, newest first.">
@@ -90,12 +99,22 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
                 )}
             </Card>
 
-            {action && <MoneyDialog action={action} url={action === 'topUp' ? urls.topUp : urls.withdraw} available={available} limits={limits} onClose={() => setAction(null)} />}
+            {opened.action && (
+                <MoneyDialog
+                    key={opened.count}
+                    open={action !== null}
+                    action={opened.action}
+                    url={opened.action === 'topUp' ? urls.topUp : urls.withdraw}
+                    available={available}
+                    limits={limits}
+                    onClose={() => setAction(null)}
+                />
+            )}
         </>
     );
 }
 
-function MoneyDialog({ action, url, available, limits, onClose }) {
+function MoneyDialog({ open, action, url, available, limits, onClose }) {
     const form = useForm({ amount: null });
     const words = ACTIONS[action];
     const hint =
@@ -112,7 +131,7 @@ function MoneyDialog({ action, url, available, limits, onClose }) {
 
     return (
         <Dialog
-            open
+            open={open}
             onClose={onClose}
             title={words.title}
             description={SIMULATED}

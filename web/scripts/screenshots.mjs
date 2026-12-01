@@ -234,6 +234,42 @@ async function checkLayout(page, where) {
     for (const problem of problems) fail(where, problem);
 }
 
+/**
+ * REDESIGN-3 sweep: anything still drawn the design system v1 way, in the mode and theme on
+ * screen. v2 has one family (Geist, figures as tabular-nums, never a monospace), borderless tiles
+ * on the canvas gradient, and no patterned bands. A v1 class name would produce no CSS at all
+ * (no-v1-tokens.test.js catches those in the source); this catches what reaches the screen.
+ */
+async function checkV1Styling(page, where) {
+    const onCanvas = () =>
+        page.evaluate(() => [document.documentElement, document.body].some((el) => getComputedStyle(el).backgroundImage.includes('linear-gradient')));
+    // Seen once in 400 checks and never on a re-run: the canvas read as missing, as if the page
+    // were mid-navigation before its stylesheet applied. Look again after a moment before failing.
+    if (!(await onCanvas())) {
+        await new Promise((done) => setTimeout(done, 500));
+        if (!(await onCanvas())) fail(where, `v1 styling: the page is not on the v2 canvas gradient (${page.url()})`);
+    }
+    const problems = await page.evaluate(() => {
+        const found = new Set();
+        for (const el of document.querySelectorAll('body *')) {
+            if (el.closest('svg') || !el.checkVisibility()) continue;
+            const style = getComputedStyle(el);
+            const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+            if (el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim()) && !family.startsWith('Geist')) {
+                found.add(`text in ${family}, not Geist: <${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}">`);
+            }
+            if (/\b(mono|monospace)\b/i.test(style.fontFamily)) found.add(`a monospace font on <${el.tagName.toLowerCase()}>`);
+            if (/url\(/.test(style.backgroundImage) || (style.maskImage && style.maskImage !== 'none'))
+                found.add(`a background pattern on <${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}">`);
+            // A v2 tile (shadow-card) has no border.
+            if (String(el.className).includes('shadow-card') && parseFloat(style.borderTopWidth) > 0)
+                found.add(`a bordered tile: <${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}">`);
+        }
+        return [...found];
+    });
+    for (const problem of problems) fail(where, `v1 styling: ${problem}`);
+}
+
 /** With motion on: wait until no Web or CSS animation is running (springs settle within ~1.2 s). */
 async function settle(page) {
     await new Promise((done) => setTimeout(done, 1200));
@@ -289,6 +325,7 @@ async function checkWidth(page, name, path, width) {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
         await checkLayout(page, where);
+        await checkV1Styling(page, where);
 
         if (width === 1440 || width === 390) await runAxe(page, where);
 

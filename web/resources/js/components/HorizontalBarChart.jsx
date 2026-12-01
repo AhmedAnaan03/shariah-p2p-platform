@@ -1,6 +1,6 @@
 import { Bar, BarChart, LabelList, Rectangle, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { formatMoney } from '../lib/format';
-import { duration, useReducedMotion } from '../lib/motion';
+import { fillEasing, settle, useReducedMotion } from '../lib/motion';
 
 // Category labels in small ink; values in small ink, medium weight, tabular (v2 .amn-hbar).
 const TICK = { fill: 'var(--color-ink)', fontSize: 'var(--text-small)' };
@@ -35,8 +35,8 @@ export default function HorizontalBarChart({ data, format = formatMoney }) {
                     radius={999}
                     background={{ fill: 'var(--color-chart-track)', radius: 999 }}
                     isAnimationActive={!reduced}
-                    animationDuration={duration.slow * 1000}
-                    animationEasing="ease-out"
+                    animationDuration={settle.fill}
+                    animationEasing={fillEasing}
                     minPointSize={2}
                     // Each bar in its own colour, from its row.
                     shape={(props) => <Rectangle {...props} fill={props.payload.color} />}

@@ -22,7 +22,7 @@ export default function Tooltip({ content, children, side = 'top', defaultOpen, 
                     side={side}
                     sideOffset={6}
                     collisionPadding={16}
-                    className="z-(--z-tooltip) max-w-64 animate-pop rounded-xs bg-ink px-2.5 py-1.5 text-small-strong text-surface"
+                    className="z-(--z-tooltip) max-w-64 animate-tooltip rounded-xs bg-ink px-2.5 py-1.5 text-small-strong text-surface"
                 >
                     {content}
                     <RadixTooltip.Arrow className="fill-ink" />

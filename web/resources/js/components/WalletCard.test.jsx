@@ -7,7 +7,10 @@ describe('WalletCard', () => {
     it('shows the balance, the held amount and "Simulated wallet, no real money."', () => {
         const html = renderToStaticMarkup(<WalletCard available="2500.00" held="500.00" onTopUp={() => {}} onWithdraw={() => {}} />);
         expect(html).toContain('Simulated wallet, no real money.');
-        expect(html).toContain('MVR 2500.00'); // read out exactly, before the count-up starts
+        // REDESIGN-3: the first render shows the balance itself (it rolls only when it changes),
+        // and screen readers get the final amount, never the rolling frames.
+        expect(html).toContain('<span class="sr-only">MVR 2,500.00</span>');
+        expect(html).toMatch(/aria-hidden="true"[^>]*>.*>2,500\.00</);
         expect(html).toContain('Held in pledges');
         expect(html).toContain('Top up');
         expect(html).toContain('Withdraw');

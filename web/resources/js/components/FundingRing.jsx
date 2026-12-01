@@ -1,10 +1,11 @@
 import { motion } from 'motion/react';
-import { duration, ease, useReducedMotion } from '../lib/motion';
+import { useFill } from '../lib/motion';
 
 /**
  * A campaign's funding as a ring, with the percentage in the centre (component-api.d.ts,
- * FundingRing). It fills from 0 over `duration-slow` on first view and animates when a pledge
- * lands; with reduced motion it shows the final value at once.
+ * FundingRing). It fills from 0 on spring.fill the first time it scrolls into view and moves on
+ * spring.smooth when a pledge lands (2-Motion.md, pattern 6); with reduced motion it shows the
+ * final value at once.
  *
  *   <FundingRing value={0} max={120000} label="funded" />
  *   <FundingRing value={0} max={120000}>{details}</FundingRing>   details beside the ring
@@ -32,11 +33,11 @@ export default function FundingRing({ children, ...ring }) {
 }
 
 function Ring({ value, max, size = 136, stroke = 12, label = 'funded' }) {
-    const reduced = useReducedMotion();
     const radius = (size - stroke) / 2;
     const circumference = 2 * Math.PI * radius;
     const percent = max > 0 ? Math.max(0, Math.min(100, Math.floor(((Number(value) || 0) / max) * 100))) : 0;
     const offset = circumference * (1 - percent / 100);
+    const fill = useFill(percent);
 
     return (
         <div
@@ -59,9 +60,10 @@ function Ring({ value, max, size = 136, stroke = 12, label = 'funded' }) {
                     strokeLinecap={percent > 0 ? 'round' : 'butt'}
                     strokeDasharray={circumference}
                     className="stroke-accent-strong"
-                    initial={reduced ? false : { strokeDashoffset: circumference }}
-                    animate={{ strokeDashoffset: offset }}
-                    transition={reduced ? { duration: 0 } : { duration: duration.slow, ease: ease.standard }}
+                    ref={fill.ref}
+                    initial={fill.initial({ strokeDashoffset: circumference })}
+                    animate={{ strokeDashoffset: fill.shown ? offset : circumference }}
+                    transition={fill.transition}
                 />
             </svg>
             <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center text-center whitespace-nowrap">

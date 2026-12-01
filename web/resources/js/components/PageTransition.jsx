@@ -1,14 +1,19 @@
 import { usePage } from '@inertiajs/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { pageTransition, useReducedMotion } from '../lib/motion';
+import { pageVariants, useReducedMotion } from '../lib/motion';
 
 /**
- * The page change (README, "Motion"): the old page fades out over 150 ms, then the new one fades
- * in and rises 8 px over 250 ms. Only the content inside the layout animates; the layout (and
- * so the nav rail and page header) stays mounted and still.
+ * Page entry (2-Motion.md, pattern 2): on every Inertia visit the old page fades out over
+ * duration-fast, then the new page's tiles fade and rise 8 px on spring.smooth, 30 ms apart
+ * (capped at 240 ms, so a long page never drags). Only the content inside the layout animates;
+ * the layout (the nav rail and the page header) stays mounted and still.
  *
- * Keyed by the URL path, so a form that redirects back to the same page, or a background
- * reload, doesn't replay it. Not on the first load.
+ * The tiles don't need to know: this wrapper is `variants`, and Card, StatCard, CampaignCard and
+ * WalletCard carry the tile variants, so Motion hands them "hidden" then "show" through every plain
+ * element in between, in the order they render.
+ *
+ * Keyed by the URL path, so a partial reload, a poll or a form that redirects back to the same
+ * page doesn't replay it. Reduced motion: every tile fades in at once over duration-fast.
  */
 export default function PageTransition({ children }) {
     const { url } = usePage();
@@ -16,8 +21,8 @@ export default function PageTransition({ children }) {
     const path = url.split('?')[0];
 
     return (
-        <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={path} {...pageTransition(reduced)}>
+        <AnimatePresence mode="wait">
+            <motion.div key={path} variants={pageVariants(reduced)} initial="hidden" animate="show" exit="leave">
                 {children}
             </motion.div>
         </AnimatePresence>

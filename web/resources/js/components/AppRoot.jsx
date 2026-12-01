@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/react';
+import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
+import { spring } from '../lib/motion';
 import { applyTheme, onSystemThemeChange, resolveTheme, systemTheme } from '../lib/theme';
 import ModeScope from './ModeScope';
 import { ToastProvider } from './Toast';
@@ -10,6 +12,10 @@ import { TooltipProvider } from './Tooltip';
  * page and passes it the page props, so `mode` and `theme` are the shared props from
  * HandleInertiaRequests. It puts the app in that mode and theme and provides tooltips and toasts
  * to everything inside.
+ *
+ * MotionConfig (REDESIGN-3, 2-Motion.md): `reducedMotion="user"` follows the OS's Reduce motion
+ * setting everywhere, so every transform and layout animation jumps while opacity and colour
+ * still change; spring.smooth is the default for anything that doesn't name its own.
  */
 export default function AppRoot({ mode, theme, children }) {
     // The page URL: ModeScope re-applies the server's mode whenever it changes.
@@ -26,10 +32,13 @@ export default function AppRoot({ mode, theme, children }) {
     }, [choice, systemAtChoice]);
 
     return (
-        <ModeScope mode={mode} pageKey={url}>
-            <TooltipProvider delayDuration={300}>
-                <ToastProvider>{children}</ToastProvider>
-            </TooltipProvider>
-        </ModeScope>
+        <MotionConfig reducedMotion="user" transition={spring.smooth}>
+            <ModeScope mode={mode} pageKey={url}>
+                {/* v2: tooltips appear after a 250 ms hover. */}
+                <TooltipProvider delayDuration={250}>
+                    <ToastProvider>{children}</ToastProvider>
+                </TooltipProvider>
+            </ModeScope>
+        </MotionConfig>
     );
 }

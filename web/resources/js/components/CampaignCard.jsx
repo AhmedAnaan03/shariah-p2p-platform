@@ -1,13 +1,17 @@
 import { Link } from '@inertiajs/react';
+import { motion } from 'motion/react';
 import { fundingPercent, investorsText, rateLabel } from '../lib/campaigns';
 import cx from '../lib/cx';
 import { daysLeftText, formatAmount } from '../lib/format';
+import { liftProps, tileVariants, useReducedMotion } from '../lib/motion';
 import Badge from './Badge';
 import ContractBadge from './ContractBadge';
 import ProgressBar from './ProgressBar';
 import RiskGrade from './RiskGrade';
 import Skeleton from './Skeleton';
 import StatusBadge from './StatusBadge';
+
+const MotionLink = motion.create(Link);
 
 /**
  * A campaign in the marketplace grid (docs/design-system/components/CampaignCard.md): its
@@ -24,11 +28,15 @@ import StatusBadge from './StatusBadge';
  *   `rateUnit` ("a year", "in total") sits under it, so a markup is never read as a yearly rate.
  * - Terms are three aligned columns of label, figure and unit; figures never wrap.
  * - No `grade` yet: "Not yet scored" (until PB-25).
- * - A link card rises 2 px to shadow-card over 150 ms on hover (none with reduced motion).
+ * - A tile of the page entry. A link card lifts 2 px on hover and presses to 0.99 on spring.smooth,
+ *   and its shadow deepens to shadow-card-hover (2-Motion.md, pattern 3). Reduced motion: no lift,
+ *   the shadow still deepens.
  * - `state="loading"`: a skeleton of the same size.
  */
 export default function CampaignCard({ name, business, sector, purpose, contract, grade, amount, raised = 0, tenure, rate, rateUnit, investors = 0, daysLeft, status, href, state }) {
     const frame = 'flex h-full flex-col gap-4 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7';
+    const reduced = useReducedMotion();
+    const tile = tileVariants(reduced);
 
     if (state === 'loading') {
         return (
@@ -95,19 +103,22 @@ export default function CampaignCard({ name, business, sector, purpose, contract
     );
 
     if (!href) {
-        return <article className={frame}>{content}</article>;
+        return (
+            <motion.article variants={tile} className={frame}>
+                {content}
+            </motion.article>
+        );
     }
 
     return (
-        <Link
+        <MotionLink
             href={href}
-            className={cx(
-                frame,
-                'transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:hover:translate-y-0',
-            )}
+            variants={tile}
+            {...liftProps(reduced)}
+            className={cx(frame, 'transition-shadow duration-(--duration-fast) ease-out hover:shadow-card-hover')}
         >
             {content}
-        </Link>
+        </MotionLink>
     );
 }
 

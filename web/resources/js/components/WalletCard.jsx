@@ -1,4 +1,5 @@
-import { useCountUp } from '../lib/useCountUp';
+import { motion } from 'motion/react';
+import { tileVariants, useReducedMotion } from '../lib/motion';
 import { SIMULATED } from '../lib/wallet';
 import { formatDate } from '../lib/format';
 import Button from './Button';
@@ -7,9 +8,9 @@ import Money from './Money';
 
 /**
  * The simulated wallet (component-api.d.ts, WalletCard; PB-18): the available balance, the money
- * held in pledges, Top up and Withdraw, and the latest movements. The balance counts up on first
- * view and tweens when it changes (instant with reduced motion). It always says the money is
- * simulated (README, "Voice and content").
+ * held in pledges, Top up and Withdraw, and the latest movements. The balance shows its value on
+ * first view and rolls to a new one when a top-up or withdrawal lands (spring.number; set at once
+ * with reduced motion). It always says the money is simulated (README, "Voice and content").
  *
  *   <WalletCard available={12500} held={5000} transactions={[{ title: 'Top-up', date, amount: 10000 }]}
  *       onTopUp={...} onWithdraw={...} />
@@ -18,21 +19,22 @@ import Money from './Money';
  * onTopUp / onWithdraw to hide the buttons (an account that can't move money yet).
  */
 export default function WalletCard({ available, held, transactions = [], onTopUp, onWithdraw }) {
-    const shown = useCountUp(available);
+    const reduced = useReducedMotion();
 
     return (
-        <section aria-labelledby="wallet-title" className="min-w-0 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7">
+        <motion.section
+            variants={tileVariants(reduced)}
+            aria-labelledby="wallet-title"
+            className="min-w-0 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7"
+        >
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
                     <h2 id="wallet-title" className="text-caption text-ink-muted uppercase">
                         Available balance
                     </h2>
                     <p className="mt-2" aria-live="polite">
-                        <span className="sr-only">MVR {Number(available).toFixed(2)}</span>
-                        <span aria-hidden="true">
-                            {/* On a narrow card a long balance puts "MVR" above the figure instead of overflowing. */}
-                            <Money value={shown} size="figure-xl" className="flex-wrap" />
-                        </span>
+                        {/* On a narrow card a long balance puts "MVR" above the figure instead of overflowing. */}
+                        <Money value={available} size="figure-xl" className="flex-wrap" roll />
                     </p>
                     <p className="mt-2 text-small text-ink-muted">
                         Held in pledges: <Money value={held} />
@@ -72,6 +74,6 @@ export default function WalletCard({ available, held, transactions = [], onTopUp
                     ))}
                 </ul>
             )}
-        </section>
+        </motion.section>
     );
 }

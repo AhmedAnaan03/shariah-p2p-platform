@@ -2,7 +2,7 @@ import * as RadixSlider from '@radix-ui/react-slider';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import cx from '../lib/cx';
-import { duration, ease, useReducedMotion } from '../lib/motion';
+import { exit, fade, spring, useReducedMotion } from '../lib/motion';
 import { amountText, rangeText } from '../lib/rangeSlider';
 import Button from './Button';
 
@@ -15,8 +15,8 @@ const THUMB_LABELS = ['Minimum amount', 'Maximum amount'];
  *
  * - It works in positions along `steps` (a list of amounts), so the scale can be logarithmic.
  * - While a handle is dragged or moved with the keyboard, a small tooltip above that handle
- *   shows the exact amount ("MVR 250,000"), fading and rising 4 px over duration-base (a fade
- *   only with reduced motion). The current range is written next to the label.
+ *   shows the exact amount ("MVR 250,000"), fading and rising 4 px on spring.smooth and leaving
+ *   over duration-fast (a fade only with reduced motion). The current range is written next to the label.
  * - `onCommit` runs when a handle is released, not on every movement, with "pointer" or
  *   "keyboard" so the caller can wait for a pause in key presses.
  * - Keyboard: arrows move one step, Page Up / Page Down ten, Home / End to the ends. Each handle
@@ -56,8 +56,12 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
 
     const isSet = positions[0] > 0 || positions[1] < last;
     const tip = reduced
-        ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: duration.instant } }
-        : { initial: { opacity: 0, y: 4, scale: 0.97 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: 4 }, transition: { duration: duration.base, ease: ease.enter } };
+        ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: fade }, exit: { opacity: 0, transition: exit } }
+        : {
+              initial: { opacity: 0, y: 4, scale: 0.97 },
+              animate: { opacity: 1, y: 0, scale: 1, transition: spring.smooth },
+              exit: { opacity: 0, y: 4, transition: exit },
+          };
 
     return (
         <div className={cx('min-w-0', className)}>

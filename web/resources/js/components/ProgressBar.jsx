@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import cx from '../lib/cx';
-import { duration, ease, useReducedMotion } from '../lib/motion';
+import { useFill } from '../lib/motion';
 
 const HEIGHTS = { sm: 'h-1.5', md: 'h-2', lg: 'h-3' };
 
@@ -15,8 +15,9 @@ const FILLS = {
 
 /**
  * How far something has got, such as a campaign's funding (component-api.d.ts, ProgressBar).
- * It fills from 0 over `duration-slow` on first view and animates between values (README,
- * "Motion"); with reduced motion it shows the final value straight away.
+ * It fills from 0 on spring.fill the first time it scrolls into view and moves on spring.smooth
+ * to a later value (2-Motion.md, pattern 6); with reduced motion it shows the final value straight
+ * away. (Width is animated: fine on a track this thin.)
  *
  *   <ProgressBar value={12500} max={50000} label="Funded" showValue />
  *
@@ -24,9 +25,9 @@ const FILLS = {
  * unless a status `tone` is given.
  */
 export default function ProgressBar({ value, max = 100, label, size = 'md', showValue = false, tone }) {
-    const reduced = useReducedMotion();
     const safeMax = max > 0 ? max : 100;
     const percent = Math.max(0, Math.min(100, Math.floor(((Number(value) || 0) / safeMax) * 100)));
+    const fill = useFill(percent);
 
     return (
         <div className="w-full">
@@ -47,9 +48,10 @@ export default function ProgressBar({ value, max = 100, label, size = 'md', show
             >
                 <motion.div
                     className={cx('h-full rounded-pill', FILLS[tone] ?? FILLS.primary)}
-                    initial={reduced ? false : { width: '0%' }}
-                    animate={{ width: `${percent}%` }}
-                    transition={reduced ? { duration: 0 } : { duration: duration.slow, ease: ease.standard }}
+                    ref={fill.ref}
+                    initial={fill.initial({ width: '0%' })}
+                    animate={{ width: fill.shown ? `${percent}%` : '0%' }}
+                    transition={fill.transition}
                 />
             </div>
         </div>
