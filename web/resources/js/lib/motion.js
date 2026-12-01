@@ -145,6 +145,25 @@ export function nudgeProps(reduced) {
 }
 
 /**
+ * The cash flow calendar changing month (PB-63): the new month slides in 24 px from the side it
+ * comes from (`custom` is 1 for later, -1 for earlier) on spring.smooth, and the old one fades out
+ * at duration-fast. Reduced motion: the new month is simply there, with no slide and no fade.
+ */
+export const MONTH_SHIFT = 24;
+
+export function monthSlide(reduced) {
+    if (reduced) {
+        const instant = { opacity: 1, x: 0, transition: { duration: duration.instant } };
+        return { enter: instant, center: instant, leave: { opacity: 0, transition: { duration: duration.instant } } };
+    }
+    return {
+        enter: (dir) => ({ opacity: 0, x: dir * MONTH_SHIFT }),
+        center: { opacity: 1, x: 0, transition: spring.smooth },
+        leave: (dir) => ({ opacity: 0, x: -dir * MONTH_SHIFT, transition: exit }),
+    };
+}
+
+/**
  * A ring or bar filling (pattern 6): spring.fill the first time it is seen, spring.smooth for a
  * later change. Reduced motion: the final value at once.
  */

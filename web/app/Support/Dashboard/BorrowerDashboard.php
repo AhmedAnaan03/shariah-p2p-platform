@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\BusinessReportService;
 use App\Services\WalletLedger;
 use App\Support\CampaignPresenter;
+use App\Support\CashFlow\CashFlowCalendar;
 use App\Support\Money;
 use App\Support\PlatformActivity;
 use App\Support\RepaymentHistory;
@@ -74,6 +75,8 @@ final class BorrowerDashboard
             'activeCount' => $active->count(),
             'requestCount' => $campaigns->count(),
             'assessment' => $campaigns->isEmpty() ? null : self::assessment($campaigns->first()),
+            // PB-63: anything overdue, then the next 14 days.
+            'cashFlow' => CashFlowCalendar::upcoming($borrower),
         ];
     }
 

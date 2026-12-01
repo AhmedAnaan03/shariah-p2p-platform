@@ -10,10 +10,10 @@ use App\Models\WalletTransaction;
 use App\Services\WalletLedger;
 use App\Support\CampaignInvestors;
 use App\Support\CampaignPresenter;
+use App\Support\CashFlow\CashFlowCalendar;
 use App\Support\InstalmentSplit;
 use App\Support\Money;
 use App\Support\PortfolioPositions;
-use App\Support\SchedulePresenter;
 use Illuminate\Support\Collection;
 
 /**
@@ -67,7 +67,8 @@ final class InvestorDashboard
             'atWork' => Money::fromCents(array_sum(array_map(PortfolioPositions::atWorkCents(...), $positions))),
             'byContract' => self::byContract($positions),
             'byGrade' => self::byGrade($positions),
-            'upcoming' => self::upcoming($investor, $paying),
+            // PB-63: replaces the PB-37 "Upcoming distributions" list: anything overdue, then the next 14 days.
+            'cashFlow' => CashFlowCalendar::upcoming($investor),
             'investments' => array_map(PortfolioPositions::toRow(...), array_slice($positions, 0, self::LIST_LIMIT)),
             'investmentCount' => count($positions),
             'activity' => self::activity($investor),
@@ -200,46 +201,6 @@ final class InvestorDashboard
         }
 
         return false;
-    }
-
-    /**
-     * The next row of each campaign being paid back, soonest first: the investor's share of it,
-     * worded for its contract (a Mudarabah's is a planned capital return, its profit not known).
-     *
-     * @param  list<array<string, mixed>>  $paying
-     * @return list<array<string, mixed>>
-     */
-    private static function upcoming(User $investor, array $paying): array
-    {
-        $today = Campaign::today();
-        $items = [];
-        foreach ($paying as $item) {
-            $campaign = $item['campaign'];
-            $row = $item['rows']->first();
-            $mudarabah = $campaign->isMudarabah();
-            $share = InstalmentSplit::shares(Money::fromDatabase($row->capital_due), $item['weights'])[$investor->id] ?? 0;
-            if (! $mudarabah) {
-                $share += InstalmentSplit::shares(Money::fromDatabase($row->return_due), $item['weights'])[$investor->id] ?? 0;
-            }
-            [$state, $stateLabel] = SchedulePresenter::state($campaign, $row, $today);
-
-            $items[] = [
-                'id' => $row->id,
-                'date' => $row->due_date->toDateString(),
-                'campaign' => $campaign->title,
-                'contract_type' => $campaign->contract_type,
-                'label' => SchedulePresenter::labels($campaign)['row'].' '.$row->instalment_no,
-                'dateLabel' => $row->due_date->format('j M Y'),
-                'state' => $state,
-                'stateLabel' => $stateLabel,
-                'share' => Money::fromCents($share),
-                'url' => route('investor.campaigns.show', $campaign, false),
-            ];
-        }
-
-        usort($items, fn (array $a, array $b) => [$a['date'], $a['id']] <=> [$b['date'], $b['id']]);
-
-        return array_slice($items, 0, self::LIST_LIMIT);
     }
 
     /**

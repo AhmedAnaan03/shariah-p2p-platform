@@ -1,5 +1,4 @@
 import { usePage } from '@inertiajs/react';
-import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import ChartFrame from '../../components/ChartFrame';
@@ -17,11 +16,11 @@ import StatCard, { StatGrid } from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
+import UpcomingCashFlow from '../../components/UpcomingCashFlow';
 import { TEXT, contractChart, expectedNote, gradeChart } from '../../lib/dashboard';
 import { EMPTY, formatDate, formatMoney, toNumber } from '../../lib/format';
 import { setupSteps } from '../../lib/onboarding';
 import { withReturn } from '../../lib/returnUrl';
-import { SCHEDULE_STATES } from '../../lib/schedule';
 
 /**
  * Investor portal home: the steps to start investing (PB-10, PB-11; the onboarding wizard's
@@ -79,30 +78,10 @@ export default function InvestorPortal({ onboarding, dashboard }) {
 
 function InvestorDashboard({ dashboard, kyc }) {
     const { url } = usePage();
-    const { stats, upcoming, investments, activity } = dashboard;
+    const { stats, investments, activity } = dashboard;
     const contracts = contractChart(dashboard.byContract, dashboard.atWork);
     const grades = gradeChart(dashboard.byGrade);
     const atWork = toNumber(dashboard.atWork) > 0;
-
-    const upcomingColumns = [
-        { key: 'dateLabel', label: 'Date', mono: true },
-        {
-            key: 'campaign',
-            label: 'Campaign',
-            render: (row) => <TextLink href={withReturn(row.url, url)}>{row.campaign}</TextLink>,
-        },
-        { key: 'label', label: 'What' },
-        { key: 'share', label: 'Your share', align: 'right', render: (row) => <Money value={row.share} /> },
-        {
-            key: 'state',
-            label: 'State',
-            render: (row) => (
-                <Badge tone={SCHEDULE_STATES[row.state]?.tone} icon={SCHEDULE_STATES[row.state]?.icon} size="sm">
-                    {row.stateLabel}
-                </Badge>
-            ),
-        },
-    ];
 
     const investmentColumns = [
         { key: 'title', label: 'Campaign', render: (row) => <TextLink href={withReturn(row.url, url)}>{row.title}</TextLink> },
@@ -155,13 +134,7 @@ function InvestorDashboard({ dashboard, kyc }) {
                 </Card>
             </div>
 
-            <Card title="Upcoming distributions" description="Your share of the next scheduled payment on each campaign you funded.">
-                {upcoming.length === 0 ? (
-                    <EmptyState kind="notifications" compact title={TEXT.investor.noUpcoming} />
-                ) : (
-                    <Table columns={upcomingColumns} rows={upcoming} caption="Upcoming distributions" stack="wide" />
-                )}
-            </Card>
+            <UpcomingCashFlow items={dashboard.cashFlow} href="/investor/cash-flow" returnTo={url} />
 
             <div className="grid gap-6 @bp-lg/shell:grid-cols-12">
                 <Card

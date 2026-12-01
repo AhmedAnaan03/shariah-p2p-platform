@@ -97,7 +97,7 @@ class InvestorDashboardTest extends TestCase
                 ->where('dashboard.hasInvestments', false)
                 ->where('dashboard.stats.walletBalance', '0.00')
                 ->where('dashboard.investmentCount', 0)
-                ->where('dashboard.upcoming', [])
+                ->where('dashboard.cashFlow', [])
                 ->where('dashboard.byContract', []));
     }
 
@@ -233,23 +233,26 @@ class InvestorDashboardTest extends TestCase
         );
     }
 
-    public function test_tc_3738_d13_upcoming_distributions_are_the_investors_share_of_each_next_row_soonest_first(): void
+    public function test_tc_3738_d13_upcoming_cash_flow_is_the_investors_share_of_each_row_in_the_next_14_days(): void
     {
+        // PB-63: the "Upcoming cash flow" widget replaced the PB-37 "Upcoming distributions" list.
         [$murabahah, [$aisha]] = $this->paidOutCampaign('murabahah', 10_000, 3, [6_000, 4_000], ['markup_amount' => 1_000]);
         Carbon::setTestNow(now()->addDays(5));
         $mudarabah = Campaign::factory()->mudarabah()->live(now()->addDays(10))->create(['amount_requested' => 5_000, 'tenure_months' => 3]);
         app(WalletLedger::class)->topUp($aisha, 5_000_00);
         app(PledgeService::class)->pledge($aisha, $mudarabah, 5_000_00);
+        $first = RepaymentSchedule::where('campaign_id', $murabahah->id)->orderBy('instalment_no')->first();
+        Carbon::setTestNow($first->due_date->copy()->subDays(2)->setTime(10, 0));
 
-        $upcoming = InvestorDashboard::for($aisha)['upcoming'];
+        $upcoming = InvestorDashboard::for($aisha)['cashFlow'];
         $scheduleShare = SchedulePresenter::forInvestor($murabahah, $aisha)['rows'][0]['share'];
 
         $this->assertSame([$murabahah->title, $mudarabah->refresh()->title], array_column($upcoming, 'campaign'));
-        $this->assertSame('Instalment 1', $upcoming[0]['label']);
-        $this->assertSame($scheduleShare, $upcoming[0]['share'], 'The same share the campaign page shows.');
-        $this->assertSame('Planned capital return 1', $upcoming[1]['label']);
-        $this->assertSame(Money::fromCents(Money::fromDatabase(RepaymentSchedule::where('campaign_id', $mudarabah->id)->orderBy('instalment_no')->value('capital_due'))), $upcoming[1]['share'], 'A Mudarabah share is its planned capital only.');
-        foreach ([$upcoming[1]['label'], $upcoming[1]['stateLabel']] as $text) {
+        $this->assertSame('Instalment 1', $upcoming[0]['title']);
+        $this->assertSame($scheduleShare, $upcoming[0]['amount'], 'The same share the campaign page shows.');
+        $this->assertSame('Planned capital return 1', $upcoming[1]['title']);
+        $this->assertSame(Money::fromCents(Money::fromDatabase(RepaymentSchedule::where('campaign_id', $mudarabah->id)->orderBy('instalment_no')->value('capital_due'))), $upcoming[1]['amount'], 'A Mudarabah share is its planned capital only.');
+        foreach ([$upcoming[1]['title'], $upcoming[1]['stateLabel'], $upcoming[1]['note']] as $text) {
             $this->assertSame([], RiskWording::bannedWordsIn($text, RiskWording::MUDARABAH_BANNED), $text);
         }
     }
