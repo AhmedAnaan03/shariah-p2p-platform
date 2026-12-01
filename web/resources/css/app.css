@@ -1,136 +1,114 @@
 @import 'tailwindcss';
-/* The Amanah design system (docs/design-system/). Every colour, type size, radius, shadow,
-   easing and breakpoint the app may use, plus the Shariah and dark overrides and the @property
-   rules that cross-fade the palette. Copied unchanged from the design system: edit it there. */
-@import './tailwind-theme.css';
+/* Design system v2 (docs/design-system-v2/). theme-reset clears Tailwind's defaults; theme.css is
+   generated from resources/design/tokens.json by `npm run design:tokens` (never edit it by
+   hand): the @property registrations that cross-fade the palette, the four
+   data-mode × data-theme combinations, the canvas and the Tailwind utilities. */
+@import './theme-reset.css';
+@import './theme.css';
+/* REDESIGN-1 only: v1 token names on v2 values until REDESIGN-2 moves every component over. */
+@import './legacy-aliases.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/* App additions the exported theme doesn't have. Container sizes let the app shell respond to
-   its own width (README, "Layout across devices"): `@container/shell` on the shell, then
-   `@bp-lg/shell:` etc. They mirror the bp-* breakpoints. `table-stack` is where a table turns
-   into stacked cards (720 px, the design system's minimum); `table-wide` (960 px) is for tables
-   with too many columns to fit at 720. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant shariah (&:where([data-mode="shariah"], [data-mode="shariah"] *));
+
+/* App additions the tokens don't have. Container sizes let the app shell respond to its own
+   width: `@container/shell` on the shell, then `@bp-md/shell:` etc. Below bp-md (768 px, v2's
+   one layout breakpoint) the nav rail becomes the bottom bar. `table-stack` is where a table
+   turns into stacked cards (720 px); `table-wide` (960 px) is for tables with too many columns
+   to fit at 720. */
 @theme {
     --container-bp-sm: 640px;
     --container-bp-md: 768px;
     --container-bp-lg: 1024px;
-    /* PB-16: the marketplace grid goes to three cards across from here. */
     --container-bp-xl: 1280px;
     --container-table-stack: 720px;
     --container-table-wide: 960px;
-    /* The overlay behind dialogs and the drawer (README, "Shape, borders and elevation"). */
-    --blur-overlay: 2px;
 }
 
-/* Text-like controls (TextInput, Textarea, the Select trigger): a visible control border at rest;
-   on focus a focus-ring border, thickened to --border-width-focus, plus a 3 px primary-muted halo.
-   The border itself is the 3:1 focus indicator; the halo is decoration. While invalid the
-   resting border is danger, but focus still shows the focus ring. */
+/* Plain sizes Tailwind has no namespace for: use as w-(--rail), min-h-(--touch-target). */
+:root {
+    --control-sm: 32px;
+    --control-md: 40px;
+    --control-lg: 48px;
+    --touch-target: 44px;
+    --row: 52px;
+    --row-compact: 40px;
+    /* v2 AppShell: the floating 88 px nav rail, its 56 px items, and the mobile bottom bar. */
+    --rail: 88px;
+    --rail-item: 56px;
+    /* Sticky rail height: the viewport less the 24 px margins above and below, at most 860 px. */
+    --rail-height: min(calc(100dvh - 48px), 860px);
+    --bottom-bar: 72px;
+    --content-max: 1200px;
+    --icon-sm: 16px;
+    --icon-md: 20px;
+    --icon-lg: 24px;
+    --icon-nav: 22px;
+    --border-width: 1px;
+    --border-width-focus: 1px;
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 2px;
+    --opacity-disabled: 0.45;
+    --opacity-icon-muted: 0.7;
+}
+
+/* The page title below 768 px (1-Tokens.md, page-title: "32/36 below 768px"). */
+@utility text-page-title-compact {
+    font-size: 32px;
+    line-height: 36px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+}
+
+/* Text-like controls (TextInput, Textarea, the Select trigger), v2 "Shape, borders and focus":
+   a 1 px control-border (3:1 on surface and surface-sunken) on a sunken ground; on focus the
+   border becomes accent-strong with a 3 px accent halo. While invalid the resting border is
+   danger, but focus still shows the focus colour. */
 @utility control {
-    border: var(--border-width) solid var(--control-border, var(--color-border-control));
-    border-radius: var(--radius-md);
-    background-color: var(--control-bg, var(--color-surface));
-    box-shadow: var(--control-shadow, var(--shadow-xs));
+    border: var(--border-width) solid var(--control-border-color, var(--control-border));
+    border-radius: var(--radius-sm);
+    background-color: var(--control-bg, var(--surface-sunken));
     opacity: var(--control-opacity, 1);
     transition:
-        border-color var(--duration-fast) var(--ease-standard),
-        box-shadow var(--duration-fast) var(--ease-standard);
+        border-color var(--duration-fast) var(--easing-standard),
+        box-shadow var(--duration-fast) var(--easing-standard);
 
     &:focus-within {
-        border-color: var(--color-focus-ring);
-        box-shadow:
-            inset 0 0 0 calc(var(--border-width-focus) - var(--border-width)) var(--color-focus-ring),
-            0 0 0 3px var(--color-primary-muted);
+        border-color: var(--accent-strong);
+        box-shadow: 0 0 0 3px var(--accent);
     }
 }
 
 /* State modifiers only set variables, so they work whatever order the utilities come out in. */
 @utility control-invalid {
-    --control-border: var(--color-danger);
+    --control-border-color: var(--danger);
 }
 
 @utility control-disabled {
-    --control-bg: var(--color-surface-subtle);
-    --control-shadow: none;
+    --control-bg: var(--surface-sunken);
     --control-opacity: var(--opacity-disabled);
     cursor: not-allowed;
 }
 
 @layer base {
-    html {
-        background-color: var(--color-bg);
-    }
-
     body {
-        @apply bg-bg font-sans text-body text-text antialiased;
+        @apply text-body text-ink;
     }
 
-    /* The type tokens set size, line height, tracking and weight but not the family. */
     h1,
     h2,
     h3,
-    :where(.text-display, .text-h1, .text-h2, .text-h3) {
-        font-family: var(--font-display);
-        text-wrap: balance;
-    }
-
     h4 {
         text-wrap: balance;
     }
 
-    :where(.text-figure, .text-figure-lg, .text-figure-xl, .text-code) {
-        font-family: var(--font-mono);
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* Touch targets: components add `pointer-coarse:min-h-(--touch-target)` where needed. */
-}
-
-/* BackgroundPattern (README, "Background pattern"). Both tiles are always rendered; a mode
-   change cross-fades them with a 4% scale and a 6° turn, in step with the colour tokens.
-   Plain selectors rather than variants so the order of the rules is exact. */
-@layer components {
-    :root {
-        --pattern-strength: var(--opacity-pattern);
-    }
-    [data-theme='dark'] {
-        --pattern-strength: var(--opacity-pattern-dark);
-    }
-
-    .pattern-layer {
-        transition:
-            opacity var(--duration-mode) var(--ease-mode),
-            scale var(--duration-mode) var(--ease-mode),
-            rotate var(--duration-mode) var(--ease-mode);
-    }
-    .pattern-wave {
-        opacity: var(--pattern-strength);
-    }
-    .pattern-khatam {
-        opacity: 0;
-        scale: 1.04;
-        rotate: 6deg;
-    }
-    [data-mode='shariah'] .pattern-wave {
-        opacity: 0;
-        scale: 1.04;
-        rotate: -6deg;
-    }
-    [data-mode='shariah'] .pattern-khatam {
-        opacity: var(--pattern-strength);
-        scale: 1;
-        rotate: 0deg;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .pattern-layer,
-        [data-mode='shariah'] .pattern-layer {
-            scale: 1;
-            rotate: 0deg;
-            transition: opacity var(--duration-instant) linear;
-        }
+    /* Keyboard focus everywhere: a 2 px focus-ring with a 2 px gap. Never removed. */
+    :focus-visible {
+        outline: var(--focus-ring-width) solid var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
     }
 }
 
@@ -279,19 +257,22 @@
     }
 }
 
-/* PB-62 review: a figure that scales with the card it sits in (StatCard is a size container).
-   11 % of the card's width fits "MVR 10,000,000.00" in the mono font; clamp() keeps it between
-   the table figure size (15 px, the smallest a stat may get) and the 40 px figure-xl token, so
-   it never runs out of its card from a 390 px phone up and never grows past the design size. */
+/* PB-62 review, re-fitted for Geist in REDESIGN-1: a StatCard figure that scales with its card
+   (StatCard is a size container). Geist's tabular figures are narrower than the old mono, so
+   12 % of the card's width fits "10,000,000.00"; clamp() keeps it between the table figure
+   (15 px) and money-lg (28 px), the StatCard size in v2, so it never runs out of its card from
+   a 390 px phone up and never grows past the design size. */
 @utility text-figure-fit {
-    font-size: clamp(var(--text-figure), 11cqi, var(--text-figure-xl));
-    line-height: var(--text-figure-xl--line-height);
-    letter-spacing: var(--text-figure-xl--letter-spacing);
-    font-weight: var(--text-figure-xl--font-weight);
+    font-size: clamp(15px, 12cqi, 28px);
+    line-height: 32px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
-/* The currency code beside a fitted figure: smaller and muted, scaling the same way. */
+/* The currency code beside a fitted figure: half size and muted (v2 Money), scaling the same way. */
 @utility text-figure-fit-code {
-    font-size: clamp(var(--text-code), 6cqi, var(--text-figure-lg));
-    line-height: var(--text-figure-lg--line-height);
+    font-size: clamp(11px, 6cqi, 14px);
+    line-height: 32px;
+    font-weight: 500;
 }

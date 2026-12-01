@@ -7,18 +7,18 @@ import Money from './Money';
 
 // Static class names, so Tailwind can find them. The marker's tone matches Badge.
 const MARKER = {
-    success: 'border-success-border bg-success-bg text-success',
-    warning: 'border-warning-border bg-warning-bg text-warning',
-    danger: 'border-danger-border bg-danger-bg text-danger',
-    info: 'border-info-border bg-info-bg text-info',
+    success: 'border-success-border bg-success-bg text-success-ink',
+    warning: 'border-warning-border bg-warning-bg text-warning-ink',
+    danger: 'border-danger-border bg-danger-bg text-danger-ink',
+    info: 'border-info-border bg-info-bg text-info-ink',
     neutral: 'border-neutral-border bg-neutral-bg text-neutral',
 };
 
 const STATE_TEXT = {
-    danger: 'text-danger',
-    warning: 'text-warning',
-    info: 'text-info',
-    success: 'text-success',
+    danger: 'text-danger-ink',
+    warning: 'text-warning-ink',
+    info: 'text-info-ink',
+    success: 'text-success-ink',
     neutral: 'text-text-muted',
 };
 

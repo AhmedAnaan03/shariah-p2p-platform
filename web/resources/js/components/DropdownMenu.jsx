@@ -20,7 +20,7 @@ export default function DropdownMenu({ trigger, items, defaultOpen, align = 'end
                     align={align}
                     sideOffset={6}
                     collisionPadding={16}
-                    className="z-(--z-dropdown) min-w-56 animate-pop rounded-lg border border-border bg-surface-raised p-1 shadow-md"
+                    className="z-(--z-dropdown) min-w-56 animate-pop rounded-md border border-border bg-surface-raised p-1 shadow-md"
                 >
                     {items.map((item, index) => {
                         if (item === '-') {
@@ -39,14 +39,14 @@ export default function DropdownMenu({ trigger, items, defaultOpen, align = 'end
                                 disabled={item.disabled}
                                 onSelect={item.onSelect}
                                 className={cx(
-                                    'flex h-(--control-md) cursor-pointer items-center gap-3 rounded-md px-3 text-body outline-none select-none pointer-coarse:min-h-(--touch-target)',
+                                    'flex h-(--control-md) cursor-pointer items-center gap-3 rounded-sm px-3 text-body outline-none select-none pointer-coarse:min-h-(--touch-target)',
                                     'data-disabled:cursor-not-allowed data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-subtle',
-                                    item.danger ? 'text-danger' : 'text-text',
+                                    item.danger ? 'text-danger-ink' : 'text-text',
                                 )}
                             >
-                                {item.icon && <Icon name={item.icon} className={item.danger ? 'text-danger' : 'text-icon'} />}
+                                {item.icon && <Icon name={item.icon} className={item.danger ? 'text-danger-ink' : 'text-icon'} />}
                                 <span className="flex-1">{item.label}</span>
-                                {item.shortcut && <span className="font-mono text-code text-text-muted">{item.shortcut}</span>}
+                                {item.shortcut && <span className="tabular-nums text-code text-text-muted">{item.shortcut}</span>}
                             </RadixMenu.Item>
                         );
                     })}

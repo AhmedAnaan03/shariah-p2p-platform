@@ -3,16 +3,20 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { duration, ease, pageTransition, pressProps, rowExit } from './motion';
 
-const css = readFileSync(fileURLToPath(new URL('../../css/tailwind-theme.css', import.meta.url)), 'utf8');
-const token = (name) => css.match(new RegExp(`--${name}:\\s*([^;]+);`))[1].trim();
+const tokens = JSON.parse(readFileSync(fileURLToPath(new URL('../../design/tokens.json', import.meta.url)), 'utf8'));
+const token = (family, name) => tokens[family].tokens.find((t) => t.name === name).value;
 
-describe('motion tokens match tailwind-theme.css', () => {
-    it.each(Object.keys(duration))('duration-%s', (name) => {
-        expect(`${Math.round(duration[name] * 1000)}ms`).toBe(token(`duration-${name}`));
+// REDESIGN-1: each JS name and the v2 token it must equal (v1 names point at the nearest one).
+const DURATIONS = { instant: 'instant', fast: 'fast', base: 'base', moderate: 'base', slow: 'slow', mode: 'slow', count: 'spring-number' };
+const EASINGS = { standard: 'standard', enter: 'out', exit: 'in', mode: 'standard' };
+
+describe('motion tokens match tokens.json', () => {
+    it.each(Object.keys(duration))('duration.%s', (name) => {
+        expect(`${Math.round(duration[name] * 1000)}ms`).toBe(token('duration', `duration-${DURATIONS[name]}`));
     });
 
-    it.each(Object.keys(ease))('ease-%s', (name) => {
-        expect(`cubic-bezier(${ease[name].join(', ')})`).toBe(token(`ease-${name}`));
+    it.each(Object.keys(ease))('ease.%s', (name) => {
+        expect(`cubic-bezier(${ease[name].join(', ')})`).toBe(token('easing', `easing-${EASINGS[name]}`));
     });
 });
 
@@ -24,10 +28,10 @@ describe('reduced motion', () => {
         expect(t.exit.transition.duration).toBeLessThanOrEqual(0.1);
     });
 
-    it('without reduced motion the page rises 8 px over 250 ms', () => {
+    it('without reduced motion the page rises 8 px over duration-base (240 ms)', () => {
         const t = pageTransition(false);
         expect(t.initial.y).toBe(8);
-        expect(t.animate.transition.duration).toBe(0.25);
+        expect(t.animate.transition.duration).toBe(0.24);
     });
 
     it('a removed row keeps its height with reduced motion', () => {

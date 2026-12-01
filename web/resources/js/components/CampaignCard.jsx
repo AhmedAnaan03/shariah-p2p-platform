@@ -28,7 +28,7 @@ import StatusBadge from './StatusBadge';
  * - `state="loading"`: a skeleton of the same size.
  */
 export default function CampaignCard({ name, business, sector, purpose, contract, grade, amount, raised = 0, tenure, rate, rateUnit, investors = 0, daysLeft, status, href, state }) {
-    const frame = 'flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs';
+    const frame = 'flex h-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-xs';
 
     if (state === 'loading') {
         return (
@@ -80,7 +80,7 @@ export default function CampaignCard({ name, business, sector, purpose, contract
                 <ProgressBar value={percent} max={100} label={`${name}: ${percent}% funded`} size="sm" />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-text-muted">
                     <span>
-                        <span className="font-mono text-text-secondary">{percent}%</span> funded · {investorsText(investors)}
+                        <span className="tabular-nums text-text-secondary">{percent}%</span> funded · {investorsText(investors)}
                     </span>
                     {status && status !== 'live' ? (
                         <StatusBadge status={status} size="sm" />
@@ -120,7 +120,7 @@ function TermColumn({ label, unit, children }) {
     return (
         <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0.5">
             <dt className="text-overline text-text-muted">{label}</dt>
-            <dd className="font-mono text-figure whitespace-nowrap text-text">{children}</dd>
+            <dd className="tabular-nums text-figure whitespace-nowrap text-text">{children}</dd>
             {unit ? <dd className="text-body-sm text-text-muted">{unit}</dd> : <dd aria-hidden="true" />}
         </div>
     );

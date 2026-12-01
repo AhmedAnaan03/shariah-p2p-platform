@@ -33,7 +33,7 @@ export default function ProgressBar({ value, max = 100, label, size = 'md', show
             {showValue && (
                 <div className="mb-1 flex items-baseline justify-between gap-2 text-body-sm">
                     <span className="text-text-muted">{label}</span>
-                    <span className="font-mono text-text-secondary">{percent}%</span>
+                    <span className="tabular-nums text-text-secondary">{percent}%</span>
                 </div>
             )}
             <div
@@ -43,10 +43,10 @@ export default function ProgressBar({ value, max = 100, label, size = 'md', show
                 aria-valuemax={100}
                 aria-valuenow={percent}
                 aria-valuetext={`${percent}%`}
-                className={cx('w-full overflow-hidden rounded-sm bg-surface-subtle', HEIGHTS[size] ?? HEIGHTS.md)}
+                className={cx('w-full overflow-hidden rounded-pill bg-surface-subtle', HEIGHTS[size] ?? HEIGHTS.md)}
             >
                 <motion.div
-                    className={cx('h-full rounded-sm', FILLS[tone] ?? FILLS.primary)}
+                    className={cx('h-full rounded-pill', FILLS[tone] ?? FILLS.primary)}
                     initial={reduced ? false : { width: '0%' }}
                     animate={{ width: `${percent}%` }}
                     transition={reduced ? { duration: 0 } : { duration: duration.slow, ease: ease.standard }}

@@ -53,7 +53,7 @@ export default function RiskExplanation({ factors = [], considered = [], summary
         return (
             <div className="space-y-3">
                 <p className="flex items-start gap-3 text-body text-text-secondary">
-                    <Icon name="warning-circle" className="mt-0.5 text-danger" />
+                    <Icon name="warning-circle" className="mt-0.5 text-danger-ink" />
                     The risk service couldn’t score this request after several tries. Nothing about the request is lost.
                 </p>
                 {onRetry && (
@@ -88,14 +88,14 @@ export default function RiskExplanation({ factors = [], considered = [], summary
                                             {shares && (
                                                 <>
                                                     {' '}
-                                                    <span className="font-mono text-text-secondary">
+                                                    <span className="tabular-nums text-text-secondary">
                                                         {direction.sign}
                                                         {Math.abs(factor.effect).toFixed(1)}%
                                                     </span>
                                                 </>
                                             )}
                                         </p>
-                                        {factor.value && <p className="text-body-sm text-text-secondary">Answer: <span className="font-mono">{factor.value}</span></p>}
+                                        {factor.value && <p className="text-body-sm text-text-secondary">Answer: <span className="tabular-nums">{factor.value}</span></p>}
                                         {factor.phrase && <p className="max-w-prose text-body-sm text-text-secondary">{factor.phrase}</p>}
                                     </div>
                                 </li>
@@ -120,7 +120,7 @@ export default function RiskExplanation({ factors = [], considered = [], summary
 
             {(model || howHref) && (
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-text-muted">
-                    {model && <span className="font-mono text-code">Model {model}</span>}
+                    {model && <span className="tabular-nums text-code">Model {model}</span>}
                     {howHref && <TextLink href={howHref}>How is this calculated?</TextLink>}
                 </p>
             )}
@@ -151,7 +151,7 @@ function FactorChart({ factors, shares }) {
                         <div className="space-y-1 @md:contents">
                             <div className="min-w-0 text-body-sm text-text @md:self-center @md:py-1.5 @md:text-end">
                                 <p>{factor.label}</p>
-                                {factor.value && <p className="font-mono text-code text-text-muted">{factor.value}</p>}
+                                {factor.value && <p className="tabular-nums text-code text-text-muted">{factor.value}</p>}
                             </div>
                             <FactorBar effect={factor.effect} max={max} caption={caption(factor, shares)} wide={shares} reduced={reduced} delay={index * STAGGER} />
                         </div>

@@ -7,8 +7,9 @@ use App\Models\Role;
 use App\Models\User;
 
 /**
- * Which palette the whole interface uses for a user: conventional (slate and navy) or Shariah
- * (moss and muted green). See docs/design-system/README.md, "Modes".
+ * Which palette the whole interface uses for a user: conventional (cool grey canvas, calm blue
+ * accent) or Shariah (pale sage canvas, mint accent). See docs/design-system-v2/README.md, "Modes
+ * and themes".
  *
  * One place decides it, so the server-rendered <html data-mode> (first paint) and the `mode`
  * prop React reads can never disagree.

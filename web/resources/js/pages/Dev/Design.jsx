@@ -19,6 +19,7 @@ import FileDropzone from '../../components/FileDropzone';
 import Icon from '../../components/Icon';
 import Input from '../../components/Input';
 import KhatamIcon from '../../components/KhatamIcon';
+import NavRail from '../../components/NavRail';
 import ModeSwitch from '../../components/ModeSwitch';
 import Money from '../../components/Money';
 import MoneyInput from '../../components/MoneyInput';
@@ -46,7 +47,6 @@ import DocumentSlot from '../../components/DocumentSlot';
 import ListFilters from '../../components/ListFilters';
 import OnboardingStepper from '../../components/OnboardingStepper';
 import ThemeToggle from '../../components/ThemeToggle';
-import PageBand from '../../components/PageBand';
 import PageHeading from '../../components/PageHeading';
 import PercentInput from '../../components/PercentInput';
 import Popover from '../../components/Popover';
@@ -55,7 +55,6 @@ import RadioGroup from '../../components/RadioGroup';
 import RoleBadge from '../../components/RoleBadge';
 import Select from '../../components/Select';
 import ShariahBadge from '../../components/ShariahBadge';
-import Sidebar from '../../components/Sidebar';
 import SiteHeader from '../../components/SiteHeader';
 import Skeleton from '../../components/Skeleton';
 import Spinner from '../../components/Spinner';
@@ -87,14 +86,12 @@ export default function Design() {
             <Head title="Design preview" />
             <div className="@container/shell min-h-dvh">
                 <SiteHeader actions={<ModeSwitch mode={mode} onChange={setMode} label="Shariah mode" compactLabel={false} />} />
-                <main className="mx-auto max-w-(--content-max) space-y-8 px-4 py-8 @bp-sm/shell:px-8">
-                    <PageBand>
-                        <PageHeading
-                            eyebrow="PB-51 · Local only"
-                            title="Design preview"
-                            lead="Every shared component in every state. Switch the mode to see the whole palette cross-fade."
-                        />
-                    </PageBand>
+                <main className="mx-auto max-w-(--content-max) space-y-6 px-4 py-8 @bp-sm/shell:px-10">
+                    <PageHeading
+                        eyebrow="Design system v2 · Local only"
+                        title="Design preview"
+                        lead="Every shared component in every state. Switch the mode to see the whole palette cross-fade."
+                    />
                     <Typography />
                     <Buttons />
                     <Forms />
@@ -372,9 +369,9 @@ function Dashboards() {
 
 function Typography() {
     return (
-        <Section id="type" title="Type and figures" description="Bricolage for headings, Figtree for interface text, Plex Mono for every figure.">
+        <Section id="type" title="Type and figures" description="Geist for everything; every figure in its tabular numerals.">
             <PageHeading eyebrow="Overline eyebrow" title="Heading 1, one per page" lead="Body large: running text holds 60–75 characters a line, in plain, specific words." />
-            <BulletList items={['Body text in Figtree at 15 px.', { title: 'Lead-in.', text: 'An item with a bold lead-in, as on the risk acknowledgement.' }]} />
+            <BulletList items={['Body text in Geist at 15 px.', { title: 'Lead-in.', text: 'An item with a bold lead-in, as on the risk acknowledgement.' }]} />
             <Row>
                 <Money value={12500} />
                 <Money value={5000} decimals={0} size="figure-lg" />
@@ -557,7 +554,7 @@ function Feedback() {
                 <EmptyState kind="queue" title="No accounts are waiting for verification" action={<Button variant="secondary">Refresh</Button>}>
                     Accounts appear here once their profile and documents are complete.
                 </EmptyState>
-                <EmptyState kind="campaigns" title="No campaigns yet" banded>
+                <EmptyState kind="campaigns" title="No campaigns yet">
                     The marketplace opens in the next sprint.
                 </EmptyState>
                 <EmptyState kind="search" title="No results" compact>
@@ -770,21 +767,18 @@ function Shell({ mode, setMode }) {
     const groups = [
         {
             items: [
-                { href: '/dev/design', label: 'Overview', icon: 'house', active: true },
+                { href: '/dev/design', label: 'Overview', icon: 'squares-four', active: true },
                 { href: '/dev/design#p', label: 'Profile', icon: 'user' },
-                { href: '/dev/design#d', label: 'Documents', icon: 'file-text', count: 2 },
+                { href: '/dev/design#d', label: 'Documents', icon: 'file-text' },
             ],
         },
     ];
 
     return (
-        <Section id="shell" title="App shell and patterns" description="Sidebar expanded and collapsed, list search, breadcrumbs, the theme toggle, the mode switch, and both background textures.">
-            <div className="grid gap-6 @bp-md/shell:grid-cols-[auto_auto_1fr]">
-                <div className="h-96 w-(--sidebar) overflow-hidden rounded-lg border border-border">
-                    <Sidebar portal="Investor" groups={groups} collapsible={false} />
-                </div>
-                <div className="h-96 w-(--sidebar-collapsed) overflow-hidden rounded-lg border border-border">
-                    <Sidebar portal="Investor" groups={groups} collapsed />
+        <Section id="shell" title="App shell" description="The nav rail and the phone bottom bar, list search, breadcrumbs, the theme toggle and the mode switch.">
+            <div className="grid gap-6 @bp-md/shell:grid-cols-[auto_1fr]">
+                <div className="h-96">
+                    <NavRail portal="Investor" groups={groups} layout="rail" footer={<ThemeToggle save={false} vertical />} />
                 </div>
                 <div className="space-y-4">
                     {/* PB-54 and PB-55: the list search bar, breadcrumbs and the theme toggle. */}
@@ -807,13 +801,12 @@ function Shell({ mode, setMode }) {
                     </Row>
                     <Row>
                         <KhatamIcon />
-                        <KhatamIcon size={24} className="text-primary" />
+                        <KhatamIcon size={24} className="text-accent-strong" />
                         <Icon name="bell" />
-                        <Icon name="bell" weight="bold" className="text-primary" />
                     </Row>
-                    <PageBand>
-                        <p>The page band: color-band behind the current mode's pattern.</p>
-                    </PageBand>
+                    <div className="max-w-md">
+                        <NavRail portal="Investor (phone)" groups={groups} layout="bar" />
+                    </div>
                 </div>
             </div>
         </Section>

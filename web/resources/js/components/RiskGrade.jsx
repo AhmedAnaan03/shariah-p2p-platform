@@ -34,7 +34,7 @@ const SIZES = {
 };
 
 /**
- * A risk grade chip, A to E (component-api.d.ts, RiskGrade): the letter in Bricolage Grotesque
+ * A risk grade chip, A to E (component-api.d.ts, RiskGrade): the letter in Geist
  * on its grade colour, tinted by default. The letter is always shown and the meaning is read
  * out ("Risk grade B, low risk"); `tooltip` also shows it on hover and focus.
  *
@@ -51,7 +51,7 @@ export default function RiskGrade({ grade, variant = 'tinted', size = 'md', tool
             role="img"
             aria-label={label}
             tabIndex={tooltip ? 0 : undefined}
-            className={cx('inline-grid shrink-0 place-items-center rounded-full font-display font-semibold', (variant === 'solid' ? SOLID : TINTED)[grade], SIZES[size] ?? SIZES.md)}
+            className={cx('inline-grid shrink-0 place-items-center rounded-full font-semibold', (variant === 'solid' ? SOLID : TINTED)[grade], SIZES[size] ?? SIZES.md)}
         >
             <span aria-hidden="true">{grade}</span>
         </span>

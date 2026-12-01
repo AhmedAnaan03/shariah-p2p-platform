@@ -20,8 +20,8 @@ export default function Pagination({ page, only = [], noun = ['result', 'results
     return (
         <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-body-sm text-text-muted">
-                Showing <span className="font-mono">{page.from}</span> to <span className="font-mono">{page.to}</span> of{' '}
-                <span className="font-mono">{page.total}</span> {page.total === 1 ? noun[0] : noun[1]}
+                Showing <span className="tabular-nums">{page.from}</span> to <span className="tabular-nums">{page.to}</span> of{' '}
+                <span className="tabular-nums">{page.total}</span> {page.total === 1 ? noun[0] : noun[1]}
             </p>
             <ul className="flex flex-wrap items-center gap-1">
                 <li>
@@ -50,7 +50,7 @@ export default function Pagination({ page, only = [], noun = ['result', 'results
                                 aria-label={`Page ${link.label}`}
                                 {...visit}
                             >
-                                <span className="font-mono">{link.label}</span>
+                                <span className="tabular-nums">{link.label}</span>
                             </Button>
                         </li>
                     ),

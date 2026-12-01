@@ -67,7 +67,7 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
                 <span id={labelId} className="text-label text-text">
                     {label}
                 </span>
-                <span className="min-w-0 truncate font-mono text-label text-text-secondary" aria-hidden="true">
+                <span className="min-w-0 truncate tabular-nums text-label text-text-secondary" aria-hidden="true">
                     {rangeText(positions, steps)}
                 </span>
                 {isSet && (
@@ -124,7 +124,7 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
                                 <motion.span
                                     {...tip}
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-2 -translate-x-1/2 rounded-xs bg-text px-2 py-1 font-mono text-code whitespace-nowrap text-surface shadow-md"
+                                    className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-2 -translate-x-1/2 rounded-sm bg-text px-2 py-1 tabular-nums text-code whitespace-nowrap text-surface shadow-md"
                                 >
                                     {amountText(steps[position])}
                                 </motion.span>

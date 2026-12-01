@@ -19,7 +19,7 @@ export default function LegendLinks({ items, label = 'Legend' }) {
                     <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                         <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
                         <TextLink href={item.href}>{item.label}</TextLink>
-                        <span className="font-mono text-body-sm text-text-muted">{formatPercent(item.percent)}</span>
+                        <span className="tabular-nums text-body-sm text-text-muted">{formatPercent(item.percent)}</span>
                     </span>
                     <Money value={item.value} />
                 </li>

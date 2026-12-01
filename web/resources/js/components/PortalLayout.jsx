@@ -1,146 +1,86 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import cx from '../lib/cx';
+import { Head, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import Alert from './Alert';
 import Breadcrumbs from './Breadcrumbs';
 import KycReviewNotice from './KycReviewNotice';
-import MobileNav from './MobileNav';
-import ModeSwitch, { useShariahSwitch } from './ModeSwitch';
+import { useShariahSwitch } from './ModeSwitch';
+import NavRail from './NavRail';
 import { navigationFor } from './navigation';
+import PageHeader from './PageHeader';
 import PageTransition from './PageTransition';
-import Sidebar from './Sidebar';
 import { useToasts } from './Toast';
 import ThemeToggle from './ThemeToggle';
-import TopBar from './TopBar';
-
-const COLLAPSED_KEY = 'amanah.sidebar.collapsed';
 
 /**
- * The app shell for every portal page, one per role through the role's navigation: sidebar,
- * top bar, and the page content (README, "Layout across devices").
+ * The app shell for every portal page (design system v2, AppShell; README, "Layout"): the
+ * floating NavRail on the left, then the content column with the PageHeader on the canvas and
+ * the page's tiles below it. One per role, through the role's navigation.
  *
- * Set for portal pages in app.jsx, so Inertia keeps it mounted between pages: the sidebar and
- * top bar never re-render from scratch or animate, only the content inside PageTransition does.
- * A page gives it its title (and an optional `description` under the top bar) through
- * `Page.layout = { title: '...' }`, or a function of the page props for a dynamic title.
- * A detail page also passes `breadcrumbs` (PB-54), built from its `back` prop.
+ * Set for portal pages in app.jsx, so Inertia keeps it mounted between pages: the rail and the
+ * header never re-render from scratch, only the content inside PageTransition changes. A page
+ * gives it its title (and an optional `description`, shown under the title) through
+ * `Page.layout = { title: '...' }`, or a function of the page props for a dynamic title. A detail
+ * page also passes `breadcrumbs` (PB-54), built from its `back` prop.
  *
- * The shell is a container (`@container/shell`): it responds to its own width, so it works in
- * a phone browser, a tablet, a desktop window or a split view.
- *   - 1024 px and up: 264 px sidebar (collapsible to 72), 32 px page padding, content up to 1200 px.
- *   - Below 1024 px: the sidebar becomes the MobileNav drawer behind the menu button.
- *   - Below 640 px: 16 px padding.
+ * The shell is a container (`@container/shell`): it responds to its own width, so it works in a
+ * phone browser, a tablet, a desktop window or a split view.
+ *   - 768 px and up: the 88 px rail, sticky, 32 px from the content; page padding 24 / 40 px.
+ *   - Below 768 px: the rail becomes a bottom bar over the content, page padding 16 px, and
+ *     112 px of room at the bottom so the bar never covers the last tile.
  */
 export default function PortalLayout({ title, description, breadcrumbs, children }) {
     const page = usePage();
     const user = page.props.auth?.user;
     const navigation = navigationFor(user?.role, page.url, { demoTools: page.props.demoTools, verified: user?.status === 'verified' });
     const shariahSwitch = useShariahSwitch();
-    const [menuOpen, setMenuOpen] = useState(false);
-    const [collapsed, setCollapsed] = useCollapsedSidebar();
+    // Links the bottom bar has no room for (all groups after the first) go in the account menu.
+    const extraItems = navigation.groups.slice(1).flatMap((group) => group.items);
 
     useFlashToasts();
-
-    // Close the drawer whenever a visit starts (a nav link, a form redirect, the back button).
-    useEffect(() => router.on('start', () => setMenuOpen(false)), []);
 
     return (
         <>
             <Head title={title} />
             <a
                 href="#main"
-                className="sr-only rounded-md bg-surface px-4 py-2 text-label text-text shadow-md focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-(--z-tooltip)"
+                className="sr-only rounded-pill bg-surface px-4 py-2 text-small-strong text-ink shadow-float focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-(--z-tooltip)"
             >
                 Skip to content
             </a>
 
-            <div className="@container/shell min-h-dvh bg-bg">
-                <div className="flex min-h-dvh">
-                    {/* The column is page-height with the band colour; the panel inside sticks to the viewport. */}
-                    <aside
-                        className={cx(
-                            'hidden shrink-0 border-r border-border bg-band transition-[width] duration-(--duration-moderate) ease-standard motion-reduce:transition-none @bp-lg/shell:block',
-                            collapsed ? 'w-(--sidebar-collapsed)' : 'w-(--sidebar)',
-                        )}
-                    >
-                        <div className="sticky top-0 h-dvh">
-                            <Sidebar
-                                portal={navigation.portal}
-                                groups={navigation.groups}
-                                collapsed={collapsed}
-                                onToggleCollapse={() => setCollapsed(!collapsed)}
-                                footer={<ThemeToggle />}
+            <div className="@container/shell min-h-dvh">
+                <div className="grid min-h-dvh grid-cols-1 px-4 pt-4 pb-28 @bp-md/shell:grid-cols-[var(--rail)_minmax(0,1fr)] @bp-md/shell:gap-8 @bp-md/shell:pt-6 @bp-md/shell:pr-10 @bp-md/shell:pb-10 @bp-md/shell:pl-6">
+                    <div className="z-(--z-nav) @bp-md/shell:sticky @bp-md/shell:top-6 @bp-md/shell:h-(--rail-height) @bp-md/shell:self-start">
+                        <NavRail portal={navigation.portal} groups={navigation.groups} footer={<ThemeToggle vertical />} />
+                    </div>
+
+                    <div className="min-w-0">
+                        <div className="mx-auto w-full max-w-(--content-max)">
+                            <PageHeader
+                                title={title}
+                                subtitle={description}
+                                breadcrumb={breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+                                modeSwitch={shariahSwitch}
+                                user={user}
+                                extraItems={extraItems}
                             />
+
+                            <main id="main" tabIndex={-1} className="outline-none">
+                                <PageTransition>
+                                    <div className="space-y-6">
+                                        <AccountStatusNotice user={user} />
+                                        {/* PB-62: the periodic KYC review, due soon or overdue. */}
+                                        <KycReviewNotice kyc={user?.kyc} url={page.url} />
+                                        {children}
+                                    </div>
+                                </PageTransition>
+                            </main>
                         </div>
-                    </aside>
-
-                    <div className="flex min-w-0 flex-1 flex-col">
-                        <TopBar
-                            title={title}
-                            breadcrumb={breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-                            modeSwitch={shariahSwitch}
-                            user={user}
-                            onMenu={() => setMenuOpen(true)}
-                        />
-
-                        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) flex-1 px-4 py-6 outline-none @bp-sm/shell:px-6 @bp-lg/shell:px-8 @bp-lg/shell:py-8">
-                            <PageTransition>
-                                <div className="space-y-6">
-                                    {description && <p className="max-w-prose text-body-lg text-text-secondary">{description}</p>}
-                                    <AccountStatusNotice user={user} />
-                                    {/* PB-62: the periodic KYC review, due soon or overdue. */}
-                                    <KycReviewNotice kyc={user?.kyc} url={page.url} />
-                                    {children}
-                                </div>
-                            </PageTransition>
-                        </main>
                     </div>
                 </div>
             </div>
-
-            <MobileNav
-                open={menuOpen}
-                onClose={() => setMenuOpen(false)}
-                portal={navigation.portal}
-                groups={navigation.groups}
-                footer={
-                    <>
-                        {shariahSwitch && (
-                            <ModeSwitch
-                                mode={shariahSwitch.mode}
-                                onChange={shariahSwitch.change}
-                                disabledReason={shariahSwitch.disabledReason}
-                                compactLabel={false}
-                            />
-                        )}
-                        <ThemeToggle />
-                    </>
-                }
-            />
         </>
     );
-}
-
-/** The sidebar's collapsed state, remembered in this browser (a per-viewer convenience). */
-function useCollapsedSidebar() {
-    const [collapsed, setCollapsed] = useState(() => {
-        try {
-            return window.localStorage.getItem(COLLAPSED_KEY) === '1';
-        } catch {
-            return false;
-        }
-    });
-
-    function update(next) {
-        setCollapsed(next);
-        try {
-            window.localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
-        } catch {
-            // Private mode or blocked storage: it just won't be remembered.
-        }
-    }
-
-    return [collapsed, update];
 }
 
 /**

@@ -20,6 +20,13 @@
 //                     (default: conventional with --axe-only, all four otherwise)
 //   --out=<dir>       where screenshots go (default docs/report-notes/screenshots/design-system/,
 //                     git-ignored); Sprint 5 report screenshots are saved outside the repo
+//   --all             with --axe-only: every page instead of named ones (REDESIGN-1)
+//   --widths=<list>   comma-separated viewport widths (default 1440,820,390); axe runs at 1440
+//                     and 390 when they are in the list
+//   --motion=full     run with motion on, waiting for animations to settle before each check
+//                     (REDESIGN-3). Without it every page is loaded with prefers-reduced-motion:
+//                     reduce, so charts, rings and counters render at their final values and
+//                     axe never sees a half-drawn chart.
 //
 // For every page and width it fails on a console error, an uncaught exception, a horizontal
 // scrollbar, text squeezed to one letter per line or the funding ring overlapping its figures
@@ -35,7 +42,7 @@ const require = createRequire(import.meta.url);
 const BASE = process.env.SCREENSHOT_URL ?? 'http://127.0.0.1:8010';
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PASSWORD = 'Demo#2026';
-const WIDTHS = [1440, 820, 390];
+const DEFAULT_WIDTHS = [1440, 820, 390];
 
 // Every palette the design system defines: name → [data-mode, data-theme].
 const ALL_THEMES = {
@@ -48,7 +55,17 @@ const ALL_THEMES = {
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
 const AXE_ONLY = args.includes('--axe-only');
+const ALL = args.includes('--all');
 const ONLY = args.filter((arg) => !arg.startsWith('--')); // page names to limit the run
+const WIDTHS = option('widths') ? option('widths').split(',').map(Number) : DEFAULT_WIDTHS;
+const FULL_MOTION = option('motion') === 'full';
+// Every page is emulated with this preference (and the colour scheme the check needs).
+const motion = { name: 'prefers-reduced-motion', value: FULL_MOTION ? 'no-preference' : 'reduce' };
+const colourScheme = (value) => [motion, { name: 'prefers-color-scheme', value }];
+if (WIDTHS.some((width) => !Number.isInteger(width) || width < 320)) {
+    console.error('--widths takes whole pixel widths of 320 or more, e.g. --widths=1440,390.');
+    process.exit(2);
+}
 const OUT = option('out') ? `${resolve(option('out'))}/` : fileURLToPath(new URL('../../docs/report-notes/screenshots/design-system/', import.meta.url));
 
 const themeNames = (option('theme') ?? (AXE_ONLY ? 'conventional' : Object.keys(ALL_THEMES).join(','))).split(',').map((name) => name.trim());
@@ -217,37 +234,33 @@ async function checkLayout(page, where) {
     for (const problem of problems) fail(where, problem);
 }
 
+/** With motion on: wait until no Web or CSS animation is running (springs settle within ~1.2 s). */
+async function settle(page) {
+    await new Promise((done) => setTimeout(done, 1200));
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+}
+
 async function capture(context, name, path) {
     const page = await context.newPage();
+    await page.emulateMediaFeatures([motion]);
     const errors = [];
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     page.on('pageerror', (error) => errors.push(error.message));
 
     for (const width of WIDTHS) {
-        await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
-        await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
-        await page.evaluate(() => document.fonts.ready);
-
-        for (const [mode, theme, label] of THEMES) {
-            const where = `${name} ${width} ${label}`;
-            await page.evaluate(
-                (m, t) => {
-                    document.documentElement.dataset.mode = m;
-                    document.documentElement.dataset.theme = t;
-                },
-                mode,
-                theme,
-            );
-            await new Promise((done) => setTimeout(done, 650)); // let the 500 ms cross-fade finish
-
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-            if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
-            await checkLayout(page, where);
-
-            if (width === 1440 || width === 390) await runAxe(page, where);
-
-            if (!AXE_ONLY) await page.screenshot({ path: `${OUT}${name}-${width}-${label}.png`, fullPage: true });
-            console.log(`  ok   ${where}`);
+        // A navigation in the middle of a check (seen once in a long run, not reproducible) would
+        // otherwise end the whole run; the width is retried once and only a second failure counts.
+        for (let attempt = 1; ; attempt++) {
+            try {
+                await checkWidth(page, name, path, width);
+                break;
+            } catch (error) {
+                if (attempt === 2 || !/Execution context was destroyed|detached/i.test(error.message)) {
+                    fail(`${name} ${width}`, `the page navigated during the check: ${error.message}`);
+                    break;
+                }
+                console.log(`  retry ${name} ${width}: ${error.message}`);
+            }
         }
     }
 
@@ -255,9 +268,39 @@ async function capture(context, name, path) {
     await page.close();
 }
 
-/** Flip the investor's real top-bar switch: palette changes at once, the PATCH saves it. */
+async function checkWidth(page, name, path, width) {
+    await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+    await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const [mode, theme, label] of THEMES) {
+        const where = `${name} ${width} ${label}`;
+        await page.evaluate(
+            (m, t) => {
+                document.documentElement.dataset.mode = m;
+                document.documentElement.dataset.theme = t;
+            },
+            mode,
+            theme,
+        );
+        await new Promise((done) => setTimeout(done, 450)); // let the 320 ms colour cross-fade finish (it runs with reduced motion too)
+        if (FULL_MOTION) await settle(page);
+
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
+        await checkLayout(page, where);
+
+        if (width === 1440 || width === 390) await runAxe(page, where);
+
+        if (!AXE_ONLY) await page.screenshot({ path: `${OUT}${name}-${width}-${label}.png`, fullPage: true });
+        console.log(`  ok   ${where}`);
+    }
+}
+
+/** Flip the investor's real switch in the page header: palette changes at once, the PATCH saves it. */
 async function checkModeSwitch(context) {
     const page = await context.newPage();
+    await page.emulateMediaFeatures([motion]);
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(`${BASE}/investor`, { waitUntil: 'networkidle0' });
     const before = await page.evaluate(() => document.documentElement.dataset.mode);
@@ -282,7 +325,7 @@ async function checkModeSwitch(context) {
 }
 
 /**
- * The sidebar's theme switch (PB-55, PB-57). The most recent change wins:
+ * The nav rail's theme switch (PB-55, PB-57; in the rail since REDESIGN-1). The most recent change wins:
  *   1. device light, switch to dark → dark at once, saved, and still dark after a reload
  *      (the choice holds while the device keeps the setting it had);
  *   2. switch back to light (saved with the device on light), then the device turns dark →
@@ -292,10 +335,10 @@ async function checkThemeToggle(context) {
     const page = await context.newPage();
     await page.setViewport({ width: 1440, height: 900 });
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
-    const toggle = 'aside [role="switch"][aria-label="Dark theme"]';
+    const toggle = 'nav [role="switch"][aria-label="Dark theme"]';
     const saved = () => page.waitForResponse((r) => r.url().endsWith('/account/theme') && r.request().method() === 'PATCH');
 
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+    await page.emulateMediaFeatures(colourScheme('light'));
     await page.goto(`${BASE}/investor`, { waitUntil: 'networkidle0' });
     const start = await theme();
 
@@ -314,19 +357,20 @@ async function checkThemeToggle(context) {
     patch = saved();
     await page.click(toggle);
     await patch;
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+    await page.emulateMediaFeatures(colourScheme('dark'));
     await page.goto(`${BASE}/investor`, { waitUntil: 'domcontentloaded' });
     const followed = await theme();
     console.log(`  ${followed === 'dark' ? 'ok  ' : 'FAIL'} device changed to dark after the light choice: ${followed} at DOMContentLoaded`);
     if (followed !== 'dark') fail('theme switch', 'a later device change did not win on first paint');
 
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+    await page.emulateMediaFeatures(colourScheme('light'));
     await page.close();
 }
 
 /** One extra shot of the keyboard focus ring on a field and a button. */
 async function captureFocus(context) {
     const page = await context.newPage();
+    await page.emulateMediaFeatures([motion]);
     await page.setViewport({ width: 820, height: 900 });
     await page.goto(`${BASE}/login`, { waitUntil: 'networkidle0' });
     await page.keyboard.press('Tab'); // skip to the first control
@@ -342,14 +386,16 @@ async function captureFocus(context) {
 // Page names must be real (a typo would otherwise check nothing and "pass").
 const NAMES = [...PAGES.map(([, name]) => name), 'mode-switch', 'theme-toggle', 'focus'];
 const unknown = ONLY.filter((name) => !NAMES.includes(name));
-if (unknown.length || (AXE_ONLY && ONLY.length === 0)) {
-    console.error(unknown.length ? `Unknown page name(s): ${unknown.join(', ')}.` : 'Name the pages to check: npm run check:a11y -- <page names>.');
+if (unknown.length || (AXE_ONLY && ONLY.length === 0 && !ALL)) {
+    console.error(unknown.length ? `Unknown page name(s): ${unknown.join(', ')}.` : 'Name the pages to check (npm run check:a11y -- <page names>), or pass --all.');
     console.error(`Pages: ${NAMES.join(', ')}`);
     process.exit(2);
 }
 
 if (!AXE_ONLY) mkdirSync(OUT, { recursive: true });
-console.log(AXE_ONLY ? `Axe-only check, ${themeNames.join(', ')}, no screenshots saved.` : `Full run, ${themeNames.join(', ')}, screenshots in ${OUT}`);
+console.log(
+    `${AXE_ONLY ? 'Axe-only check' : 'Full run'}, ${themeNames.join(', ')}, widths ${WIDTHS.join(', ')}, ${FULL_MOTION ? 'motion on' : 'reduced motion'}, ${AXE_ONLY ? 'no screenshots saved' : `screenshots in ${OUT}`}.`,
+);
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--hide-scrollbars'] });
 const contexts = {};
 

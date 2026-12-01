@@ -65,7 +65,7 @@ function Ring({ value, max, size = 136, stroke = 12, label = 'funded' }) {
                 />
             </svg>
             <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center text-center whitespace-nowrap">
-                <span className="font-mono text-figure-lg text-text">{percent}%</span>
+                <span className="tabular-nums text-figure-lg text-text">{percent}%</span>
                 <span className="text-body-sm text-text-muted">{label}</span>
             </div>
         </div>

@@ -1,0 +1,85 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import NavRail from './NavRail';
+import { navigationFor } from './navigation';
+import { TooltipProvider } from './Tooltip';
+
+const render = (role, url, options = {}, props = {}) => {
+    const navigation = navigationFor(role, url, options);
+    return renderToStaticMarkup(
+        <TooltipProvider>
+            <NavRail portal={navigation.portal} groups={navigation.groups} {...props} />
+        </TooltipProvider>,
+    );
+};
+const hrefs = (html) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).filter((href) => href !== '/');
+
+/** REDESIGN-1: the v2 nav rail and phone bottom bar. */
+describe('NavRail', () => {
+    // Role-based access: each portal's rail links only to that portal's pages.
+    it.each([
+        ['borrower', '/borrower', ['/borrower', '/borrower/campaigns', '/borrower/wallet', '/borrower/onboarding']],
+        ['investor', '/investor', ['/investor', '/investor/campaigns', '/investor/investments', '/investor/wallet', '/investor/onboarding']],
+        ['admin', '/admin', ['/admin', '/admin/verifications', '/admin/kyc-updates', '/admin/campaigns', '/admin/reports']],
+    ])('TC-R1-N01 gives a %s only their own portal links', (role, url, expected) => {
+        const links = [...new Set(hrefs(render(role, url)))];
+
+        expect(links.sort()).toEqual([...expected].sort());
+        expect(links.every((href) => href.startsWith(`/${role}`))).toBe(true);
+    });
+
+    it('TC-R1-N02 marks only the current page aria-current, in the rail and in the bar', () => {
+        const html = render('investor', '/investor/wallet');
+
+        expect(html.match(/aria-current="page"/g)).toHaveLength(2);
+        const wallet = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]).filter((tag) => tag.includes('href="/investor/wallet"'));
+        expect(wallet).toHaveLength(2);
+        expect(wallet.every((tag) => tag.includes('aria-current="page"') && tag.includes('aria-label="Wallet"'))).toBe(true);
+    });
+
+    it('TC-R1-N03 renders the rail from 768 px and the bar below it (auto layout)', () => {
+        const html = render('borrower', '/borrower');
+
+        expect(html).toContain('w-(--rail)');
+        expect(html).toContain('hidden @bp-md/shell:flex');
+        expect(html).toContain('fixed inset-x-3 bottom-3');
+        expect(html).toContain('@bp-md/shell:hidden');
+    });
+
+    it('TC-R1-N04 gives each link the full label as its name, and a short visible label in the bar', () => {
+        const html = render('borrower', '/borrower');
+
+        expect(html).toContain('aria-label="Financing requests"');
+        expect(html).toContain('>Financing</span>');
+        expect(html).not.toContain('>Financing requests</span>');
+    });
+
+    it('TC-R1-N05 keeps the admin Demo link in the rail but out of the five-item bar', () => {
+        const rail = render('admin', '/admin', { demoTools: true }, { layout: 'rail' });
+        const bar = render('admin', '/admin', { demoTools: true }, { layout: 'bar' });
+
+        expect(rail).toContain('href="/admin/demo"');
+        expect(bar).not.toContain('href="/admin/demo"');
+        expect(bar.match(/<a /g)).toHaveLength(5);
+    });
+
+    it('TC-R1-N06 shows the placeholder "a" mark linking home, and no drawn logo', () => {
+        const html = render('investor', '/investor', {}, { layout: 'rail' });
+
+        expect(html).toContain('aria-label="Amanah P2P, home"');
+        expect(html).toMatch(/aria-hidden="true"[^>]*>a<\/span>/);
+        expect(html).not.toContain('<svg viewBox="0 0 48 48"');
+    });
+
+    it('TC-R1-N07 shows Update KYC (short "KYC") to a verified borrower instead of Account setup', () => {
+        const html = render('borrower', '/borrower/kyc', { verified: true });
+
+        expect(html).toContain('aria-label="Update KYC"');
+        expect(html).toContain('>KYC</span>');
+        expect(html).not.toContain('Account setup');
+    });
+
+    it('TC-R1-N08 renders nothing but the mark for a missing role', () => {
+        expect(hrefs(render(undefined, '/'))).toEqual([]);
+    });
+});

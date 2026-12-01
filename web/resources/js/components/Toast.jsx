@@ -6,10 +6,10 @@ import Button from './Button';
 import Icon from './Icon';
 
 const TONES = {
-    success: ['check-circle', 'text-success'],
-    warning: ['warning', 'text-warning'],
-    danger: ['warning-circle', 'text-danger'],
-    info: ['info', 'text-info'],
+    success: ['check-circle', 'text-success-ink'],
+    warning: ['warning', 'text-warning-ink'],
+    danger: ['warning-circle', 'text-danger-ink'],
+    info: ['info', 'text-info-ink'],
     neutral: ['info', 'text-icon'],
 };
 
@@ -28,7 +28,7 @@ export function Toast({ tone = 'success', title, children, action, onClose, dura
             duration={ms}
             type={tone === 'danger' ? 'foreground' : 'background'}
             onOpenChange={(next) => !next && onClose?.()}
-            className="flex w-full animate-toast items-start gap-3 rounded-lg border border-border bg-surface-raised p-4 shadow-md"
+            className="flex w-full animate-toast items-start gap-3 rounded-md border border-border bg-surface-raised p-4 shadow-md"
         >
             <Icon name={icon} className={cx('mt-0.5', ink)} />
             <div className="min-w-0 flex-1">

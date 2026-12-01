@@ -3,10 +3,10 @@ import Icon from './Icon';
 
 const TONES = {
     neutral: 'border-neutral-border bg-neutral-bg text-neutral',
-    success: 'border-success-border bg-success-bg text-success',
-    warning: 'border-warning-border bg-warning-bg text-warning',
-    danger: 'border-danger-border bg-danger-bg text-danger',
-    info: 'border-info-border bg-info-bg text-info',
+    success: 'border-success-border bg-success-bg text-success-ink',
+    warning: 'border-warning-border bg-warning-bg text-warning-ink',
+    danger: 'border-danger-border bg-danger-bg text-danger-ink',
+    info: 'border-info-border bg-info-bg text-info-ink',
     // Tinted with the mode's primary: the Shariah and role badges.
     primary: 'border-primary-muted bg-primary-subtle text-primary-ink',
 };
@@ -24,7 +24,7 @@ const SIZES = {
  */
 export default function Badge({ tone = 'neutral', icon, size = 'md', className = '', children }) {
     return (
-        <span className={cx('inline-flex shrink-0 items-center rounded-sm border font-medium whitespace-nowrap', TONES[tone] ?? TONES.neutral, SIZES[size], className)}>
+        <span className={cx('inline-flex shrink-0 items-center rounded-pill border font-medium whitespace-nowrap', TONES[tone] ?? TONES.neutral, SIZES[size], className)}>
             {icon && <Icon name={icon} size={size === 'sm' ? 12 : 16} />}
             {children}
         </span>

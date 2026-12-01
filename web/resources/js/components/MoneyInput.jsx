@@ -6,7 +6,7 @@ import TextInput from './TextInput';
 
 /**
  * An amount of money in MVR (component-api.d.ts, MoneyInput): the "MVR" prefix and the figure in
- * Plex Mono with tabular digits. Thousands separators appear as you type ("120,000"), and the
+ * Geist with tabular digits. Thousands separators appear as you type ("120,000"), and the
  * cursor stays after the digit it was after (lib/moneyInput.js, PB-57); once the box loses focus
  * it shows two decimals ("120,000.00"). Only digits and one decimal point are kept.
  *

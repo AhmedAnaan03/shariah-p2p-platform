@@ -42,11 +42,11 @@ export default function RiskGradeCard({ grade, probability, sentence, model, sta
                     {shown === 'ready' && heading && <p className="mt-1 text-body text-text-secondary">{meaning ?? GRADE_MEANINGS[grade]}</p>}
                     {shown === 'ready' && probability !== undefined && probability !== null && (
                         <p className="mt-1 text-body text-text-secondary">
-                            {probabilityLabel}: <span className="font-mono">{formatPercent(probability)}</span>
+                            {probabilityLabel}: <span className="tabular-nums">{formatPercent(probability)}</span>
                         </p>
                     )}
                     {sentence && <p className="mt-1 max-w-prose text-body text-text-muted">{sentence}</p>}
-                    {shown === 'ready' && model && <p className="mt-1 font-mono text-code text-text-muted">Model {model}</p>}
+                    {shown === 'ready' && model && <p className="mt-1 tabular-nums text-code text-text-muted">Model {model}</p>}
                 </div>
             </div>
             {children}

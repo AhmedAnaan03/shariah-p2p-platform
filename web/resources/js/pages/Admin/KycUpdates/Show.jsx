@@ -42,7 +42,7 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
         }
     }
 
-    const mono = (value, isMono) => <span className={isMono ? 'font-mono' : undefined}>{value}</span>;
+    const mono = (value, isMono) => <span className={isMono ? 'tabular-nums' : undefined}>{value}</span>;
 
     return (
         <>

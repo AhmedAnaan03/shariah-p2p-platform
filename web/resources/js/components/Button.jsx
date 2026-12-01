@@ -70,7 +70,7 @@ export default function Button({
     const iconSize = size === 'sm' ? 16 : 20;
 
     const classes = cx(
-        'inline-flex items-center justify-center gap-2 rounded-md select-none',
+        'inline-flex items-center justify-center gap-2 rounded-pill select-none',
         wrap ? 'text-center whitespace-normal' : 'whitespace-nowrap',
         'transition-[background-color,color,filter,box-shadow] duration-(--duration-fast) ease-standard',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled)',

@@ -13,7 +13,7 @@ import { useState } from 'react';
 export default function Tooltip({ content, children, side = 'top', defaultOpen, disabled = false }) {
     const [open, setOpen] = useState(defaultOpen ?? false);
     // `disabled` keeps the same elements (so the trigger isn't re-created, which would restart its
-    // transitions) but never opens: the expanded sidebar's items, whose label is already shown.
+    // transitions) but never opens: a trigger whose label is already shown.
     return (
         <RadixTooltip.Root open={open && !disabled} onOpenChange={setOpen}>
             <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
@@ -22,7 +22,7 @@ export default function Tooltip({ content, children, side = 'top', defaultOpen, 
                     side={side}
                     sideOffset={6}
                     collisionPadding={16}
-                    className="z-(--z-tooltip) max-w-64 animate-pop rounded-xs bg-text px-2 py-1 text-body-sm text-surface shadow-md"
+                    className="z-(--z-tooltip) max-w-64 animate-pop rounded-sm bg-text px-2 py-1 text-body-sm text-surface shadow-md"
                 >
                     {content}
                     <RadixTooltip.Arrow className="fill-text" />

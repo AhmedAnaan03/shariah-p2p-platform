@@ -7,7 +7,7 @@ import { ICONS } from './icons';
  *   <Icon name="bell" />                         decorative: hidden from screen readers
  *   <Icon name="warning" label="Warning" />      meaningful on its own: read out
  *
- * Bold weight is only for the active sidebar item.
+ * Regular weight everywhere (the active nav item is shown by the accent pill, not a bolder icon).
  */
 export default function Icon({ name, size = 20, weight = 'regular', label, className = '' }) {
     const Component = ICONS[name];

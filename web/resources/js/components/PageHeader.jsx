@@ -1,0 +1,118 @@
+import { Link, router } from '@inertiajs/react';
+import { PLATFORM_NAME } from '../lib/brand';
+import cx from '../lib/cx';
+import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
+import Avatar from './Avatar';
+import DropdownMenu from './DropdownMenu';
+import EmptyState from './EmptyState';
+import Icon from './Icon';
+import ModeSwitch from './ModeSwitch';
+import Popover from './Popover';
+import Wordmark from './Wordmark';
+
+/**
+ * The top of every portal page in design system v2 (index.d.ts, PageHeader; README, "Layout"):
+ * the page title large on the canvas, the breadcrumbs above it, and on the right the header
+ * chips: the investor's Shariah-only switch, the notifications bell (a 56 px round tile) and the
+ * profile chip (avatar, name, uppercase role) that opens the account menu.
+ *
+ *   <PageHeader title="Marketplace" subtitle="..." breadcrumb={<Breadcrumbs .../>} modeSwitch={...} user={user} />
+ *
+ * The title is the page's h1. Below 768 px the chips move to a row above the title, beside the
+ * "a" placeholder mark (the rail with its mark is a bottom bar there), the title drops to 32 px,
+ * and the profile chip shows only the avatar (the name stays its accessible name). The account
+ * menu also holds what the rail has on a desktop but the bottom bar has no room for: the theme
+ * and, for an administrator on a developer's machine, Demo controls (`extraItems`).
+ */
+export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, user, unread = 0, extraItems = [] }) {
+    return (
+        // One set of chips, reordered rather than rendered twice: on a phone the mark and the chips
+        // share the first row and the title takes the next; from 768 px the title is on the left and
+        // the chips on the right. The DOM order (title, then chips) is the reading order at any width.
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-3 pb-6 @bp-md/shell:flex-nowrap @bp-md/shell:pb-8">
+            <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className="order-1 grid size-12 place-items-center rounded-lg @bp-md/shell:hidden">
+                <Wordmark mark />
+            </Link>
+
+            <div className="order-3 min-w-0 basis-full @bp-md/shell:order-1 @bp-md/shell:basis-auto">
+                {breadcrumb && <div className="mb-2 min-w-0">{breadcrumb}</div>}
+                <h1 className="text-page-title-compact text-ink @bp-md/shell:text-page-title">{title}</h1>
+                {subtitle && <p className="mt-1.5 max-w-prose text-body text-ink-muted">{subtitle}</p>}
+            </div>
+
+            <div className="order-2 flex shrink-0 items-center gap-3">
+                {modeSwitch && <ModeSwitch mode={modeSwitch.mode} onChange={modeSwitch.change} disabledReason={modeSwitch.disabledReason} />}
+                <NotificationsBell unread={unread} />
+                {user && <ProfileChip user={user} extraItems={extraItems} />}
+            </div>
+        </header>
+    );
+}
+
+/** The bell: a round tile. Notifications arrive with PB-39; until then it opens an empty state. */
+function NotificationsBell({ unread }) {
+    const label = unread === 0 ? 'Notifications, none unread' : `Notifications, ${unread} unread`;
+
+    return (
+        <Popover
+            label="Notifications"
+            trigger={
+                <button
+                    type="button"
+                    aria-label={label}
+                    className="relative grid size-14 place-items-center rounded-full bg-surface text-ink shadow-card transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover"
+                >
+                    <Icon name="bell" />
+                    {unread > 0 && <span aria-hidden="true" className="absolute top-3.5 right-4 size-2.5 rounded-full bg-danger ring-2 ring-surface" />}
+                </button>
+            }
+        >
+            <p className="border-b border-line px-4 py-3 text-caption text-ink-muted uppercase">Notifications</p>
+            <EmptyState kind="notifications" title="No notifications yet" compact>
+                We'll tell you here when something needs your attention.
+            </EmptyState>
+        </Popover>
+    );
+}
+
+function ProfileChip({ user, extraItems }) {
+    const dark = useDocumentTheme() === 'dark';
+
+    function toggleTheme() {
+        const next = dark ? 'light' : 'dark';
+        applyTheme(next);
+        router.patch('/account/theme', { theme: next, system: systemTheme() }, { preserveState: true, preserveScroll: true, only: ['theme'] });
+    }
+
+    return (
+        <DropdownMenu
+            trigger={
+                // The accessible name is the visible name and role plus "account menu", so what a
+                // voice-control user sees is what they can say (WCAG 2.5.3).
+                <button
+                    type="button"
+                    className={cx(
+                        'flex h-14 items-center gap-3 rounded-pill bg-surface px-2 text-left text-ink shadow-card transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover',
+                        '@bp-md/shell:pr-5',
+                    )}
+                >
+                    <Avatar name={user.name} size={40} />
+                    <span className="sr-only min-w-0 @bp-md/shell:not-sr-only @bp-md/shell:grid">
+                        <span className="block max-w-40 truncate text-body-strong font-semibold">{user.name}</span>
+                        <span className="block text-caption text-ink-muted uppercase">{user.role_label}</span>
+                    </span>
+                    <span className="sr-only">, account menu</span>
+                </button>
+            }
+            items={[
+                { heading: `Signed in as ${user.email}` },
+                { icon: 'key', label: 'Change password', onSelect: () => router.visit('/account/password') },
+                { icon: dark ? 'sun' : 'moon', label: dark ? 'Use light theme' : 'Use dark theme', onSelect: toggleTheme },
+                ...extraItems.map((item) => ({ icon: item.icon, label: item.label, onSelect: () => router.visit(item.href) })),
+                '-',
+                // Sign-out is a POST (with the CSRF token), never a plain link.
+                { icon: 'sign-out', label: 'Sign out', onSelect: () => router.post('/logout') },
+            ]}
+        />
+    );
+}

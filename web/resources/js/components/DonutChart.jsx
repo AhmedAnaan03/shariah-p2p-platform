@@ -42,7 +42,7 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
             </PieChart>
             {centerLabel && (
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="font-mono text-body-sm font-semibold text-text">{centerLabel}</span>
+                    <span className="tabular-nums text-body-sm font-semibold text-text">{centerLabel}</span>
                     {centerCaption && <span className="text-body-sm text-text-muted">{centerCaption}</span>}
                 </div>
             )}
@@ -50,7 +50,7 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
     );
 }
 
-/** README, "Data visualisation": surface-raised, radius-md, shadow-md, figures in Plex Mono. */
+/** README, "Data visualisation": surface-raised, radius-md, shadow-md, figures in tabular digits. */
 function DonutTooltip({ active, payload }) {
     if (!active || !payload?.length) {
         return null;

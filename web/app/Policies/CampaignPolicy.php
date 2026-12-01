@@ -26,7 +26,7 @@ class CampaignPolicy
     /** The response code browse() uses for a campaign hidden by Shariah-only mode (PB-31). */
     public const HIDDEN_BY_SHARIAH_ONLY = 'hidden_by_shariah_only';
 
-    public const SHARIAH_ONLY_HIDDEN = 'That campaign uses a conventional contract, so it is hidden while Shariah-only mode is on. Turn Shariah-only off in the top bar to see it.';
+    public const SHARIAH_ONLY_HIDDEN = 'That campaign uses a conventional contract, so it is hidden while Shariah-only mode is on. Turn Shariah-only off at the top of the page to see it.';
 
     public const SHARIAH_ONLY_PLEDGED = 'This campaign uses a conventional contract. You can still see it because you pledged to it, but it stays hidden from the marketplace while Shariah-only mode is on, and you can’t pledge to it again.';
 

@@ -39,7 +39,7 @@ export default function Table({ columns, rows, caption, stack = 'default', rowKe
         <div className="@container">
             {/* Wide: a real table. `relative` keeps the sr-only header text inside the clip; if a
                 table is still too wide for its space it scrolls inside its own border, never the page. */}
-            <div className={cx('relative hidden overflow-x-auto rounded-lg border border-border', breakpoint.table)}>
+            <div className={cx('relative hidden overflow-x-auto rounded-xl border border-border', breakpoint.table)}>
                 <table className="w-full border-collapse text-left">
                     {caption && <caption className="sr-only">{caption}</caption>}
                     <thead className="bg-surface-subtle">
@@ -66,7 +66,7 @@ export default function Table({ columns, rows, caption, stack = 'default', rowKe
                                                 className={cx(
                                                     'flex min-h-(--row) items-center overflow-hidden px-4 py-3 text-body break-words text-text-secondary',
                                                     column.align === 'right' && 'justify-end text-right',
-                                                    column.mono && 'font-mono text-figure',
+                                                    column.mono && 'tabular-nums text-figure',
                                                 )}
                                             >
                                                 {column.render ? column.render(row) : row[column.key]}
@@ -91,7 +91,7 @@ export default function Table({ columns, rows, caption, stack = 'default', rowKe
                                     .map((column) => (
                                         <div key={column.key} className="flex justify-between gap-4">
                                             <dt className="text-label text-text-muted">{column.label}</dt>
-                                            <dd className={cx('text-right text-body text-text', column.mono && 'font-mono text-figure')}>
+                                            <dd className={cx('text-right text-body text-text', column.mono && 'tabular-nums text-figure')}>
                                                 {column.render ? column.render(row) : row[column.key]}
                                             </dd>
                                         </div>

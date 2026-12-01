@@ -101,7 +101,7 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
             </div>
 
             {file && (
-                <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-3 py-2">
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
                     <Icon name="file-text" className="text-icon" />
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-body text-text">{file.name}</p>
@@ -112,18 +112,18 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
                                 aria-valuemin={0}
                                 aria-valuemax={100}
                                 aria-valuenow={Math.round(progress)}
-                                className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-surface-subtle"
+                                className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface-subtle"
                             >
                                 <div
-                                    className="h-full rounded-sm bg-primary transition-[width] duration-(--duration-slow) ease-standard"
+                                    className="h-full rounded-pill bg-primary transition-[width] duration-(--duration-slow) ease-standard"
                                     style={{ width: `${progress}%` }}
                                 />
                             </div>
                         ) : (
-                            <p className="font-mono text-code text-text-muted">{formatBytes(file.size)}</p>
+                            <p className="tabular-nums text-code text-text-muted">{formatBytes(file.size)}</p>
                         )}
                     </div>
-                    {sending && <span className="font-mono text-code text-text-muted">{Math.round(progress)}%</span>}
+                    {sending && <span className="tabular-nums text-code text-text-muted">{Math.round(progress)}%</span>}
                 </div>
             )}
 

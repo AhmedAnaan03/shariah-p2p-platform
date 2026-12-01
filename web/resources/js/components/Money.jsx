@@ -17,7 +17,7 @@ const CODE = {
 };
 
 /**
- * An amount of money in IBM Plex Mono with tabular figures: `MVR 12,500.00`
+ * An amount of money in Geist with tabular figures: `MVR 12,500.00`
  * (README, "Numbers are the interface"). Right-align it in tables.
  *
  *   <Money value={12500} />                       MVR 12,500.00
@@ -31,13 +31,13 @@ export default function Money({ value, size = 'figure', code = 'MVR', decimals =
     const amount = formatAmount(value, { decimals, sign });
 
     if (amount === EMPTY) {
-        return <span className={`font-mono ${FIGURE[size]} text-text-muted ${className}`}>{EMPTY}</span>;
+        return <span className={`tabular-nums ${FIGURE[size]} text-text-muted ${className}`}>{EMPTY}</span>;
     }
 
     const fit = size === 'fit';
 
     return (
-        <span className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline font-mono ${className}`}>
+        <span className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline tabular-nums ${className}`}>
             <span className={`${CODE[size]} text-text-muted`}>{code}</span>
             <span className={`${FIGURE[size]} whitespace-nowrap`}>{amount}</span>
         </span>
