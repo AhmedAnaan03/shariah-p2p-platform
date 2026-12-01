@@ -29,7 +29,7 @@ import Wordmark from './Wordmark';
  * (the admin's local-only Demo controls) are in the profile menu on phones.
  */
 export default function NavRail({ portal, groups = [], footer, layout = 'auto' }) {
-    const primary = groups[0]?.items ?? [];
+    const primary = (groups[0]?.items ?? []).filter((item) => item.bar !== false);
     const auto = layout === 'auto';
 
     return (

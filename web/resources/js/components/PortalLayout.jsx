@@ -33,8 +33,9 @@ export default function PortalLayout({ title, description, breadcrumbs, children
     const user = page.props.auth?.user;
     const navigation = navigationFor(user?.role, page.url, { demoTools: page.props.demoTools, verified: user?.status === 'verified' });
     const shariahSwitch = useShariahSwitch();
-    // Links the bottom bar has no room for (all groups after the first) go in the account menu.
-    const extraItems = navigation.groups.slice(1).flatMap((group) => group.items);
+    // Links the bottom bar has no room for (all groups after the first, and any item marked
+    // `bar: false`) go in the account menu.
+    const extraItems = navigation.groups.flatMap((group, index) => group.items.filter((item) => index > 0 || item.bar === false));
 
     useFlashToasts();
 

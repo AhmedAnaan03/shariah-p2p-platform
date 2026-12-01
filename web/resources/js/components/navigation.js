@@ -7,7 +7,8 @@
  * REDESIGN-1: icons follow design system v2 where it has the same item (Overview, Investments,
  * Financing, Campaigns), mapped onto Phosphor. `short` is the label under the icon in the phone
  * bottom bar where the full one doesn't fit 390 px; it is always a word of the full label, which
- * stays the link's accessible name.
+ * stays the link's accessible name. `bar: false` keeps an item out of the bottom bar (it goes in the
+ * phone account menu instead) where the bar has no room for it.
  */
 export const NAVIGATION = {
     borrower: {
@@ -18,6 +19,8 @@ export const NAVIGATION = {
                     { href: '/borrower', label: 'Overview', icon: 'squares-four' },
                     { href: '/borrower/campaigns', label: 'Financing requests', short: 'Financing', icon: 'bank' },
                     { href: '/borrower/wallet', label: 'Wallet', icon: 'wallet' },
+                    // PB-63: money in and out by day.
+                    { href: '/borrower/cash-flow', label: 'Cash flow', icon: 'calendar-blank' },
                     { href: '/borrower/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
                 ],
             },
@@ -33,6 +36,9 @@ export const NAVIGATION = {
                     // PB-37: every campaign the investor has pledged to.
                     { href: '/investor/investments', label: 'Investments', icon: 'list' },
                     { href: '/investor/wallet', label: 'Wallet', icon: 'wallet' },
+                    // PB-63. `bar: false`: a sixth item doesn't fit the 390 px bottom bar (measured: "Marketplace"
+                    // and "Investments" overflow 57 px slots), so on phones it is in the account menu instead.
+                    { href: '/investor/cash-flow', label: 'Cash flow', icon: 'calendar-blank', bar: false },
                     { href: '/investor/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
                 ],
             },

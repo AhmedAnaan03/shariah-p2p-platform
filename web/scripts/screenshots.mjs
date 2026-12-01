@@ -114,6 +114,10 @@ const PAGES = [
     ['investor', 'investor-investments', '/investor/investments'],
     ['verifiedBorrower', 'borrower-dashboard', '/borrower'],
     ['mudarabahBorrower', 'borrower-dashboard-mudarabah', '/borrower'],
+    // PB-63: the cash flow calendar (an investor with distributions, a repaying borrower, a Mudarabah business).
+    ['investor', 'investor-cash-flow', '/investor/cash-flow'],
+    ['verifiedBorrower', 'borrower-cash-flow', '/borrower/cash-flow'],
+    ['mudarabahBorrower', 'borrower-cash-flow-mudarabah', '/borrower/cash-flow'],
     ['investor', 'onboarding-investor-risk-accepted', '/investor/onboarding/risk'],
     ['investor', 'onboarding-investor-review-verified', '/investor/onboarding/review'],
     ['newInvestor', 'investor-portal-no-profile', '/investor'],

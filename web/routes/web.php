@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Borrower\BusinessReportController as BorrowerBusinessReportController;
+use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\Borrower\CampaignController as BorrowerCampaignController;
 use App\Http\Controllers\Borrower\RepaymentController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
@@ -146,6 +147,9 @@ Route::middleware(['auth', 'role:'.Role::BORROWER])->prefix('borrower')->name('b
     // PB-29: a Mudarabah business reports a period.
     Route::get('/campaigns/{campaign}/reports/create', [BorrowerBusinessReportController::class, 'create'])->name('campaigns.reports.create');
     Route::post('/campaigns/{campaign}/reports', [BorrowerBusinessReportController::class, 'store'])->name('campaigns.reports.store');
+
+    // PB-63: money in and out by day, actual from the ledger and expected from the schedules.
+    Route::get('/cash-flow', [CashFlowController::class, 'show'])->name('cash-flow');
 });
 
 Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('investor.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
@@ -175,6 +179,9 @@ Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('i
 
     // PB-37: the investor's own investments, one row per campaign they pledged to.
     Route::get('/investments', [InvestmentController::class, 'index'])->name('investments.index');
+
+    // PB-63: the same calendar for the investor's distributions and pledges.
+    Route::get('/cash-flow', [CashFlowController::class, 'show'])->name('cash-flow');
 });
 
 Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin')->name('admin.')->group(function () {

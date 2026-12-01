@@ -34,7 +34,6 @@ export const TEXT = {
         emptyAction: 'Browse the marketplace',
         topUpHint: 'Top up your simulated wallet before you pledge.',
         heldNote: 'held in escrow until funding closes',
-        noUpcoming: 'Nothing is scheduled yet. Distributions start a month after a campaign you funded is paid out.',
         noActivity: 'No wallet activity yet.',
         contractTitle: 'Portfolio by contract type',
         gradeTitle: 'Portfolio by risk grade',

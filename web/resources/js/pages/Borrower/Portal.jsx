@@ -13,6 +13,7 @@ import StatCard, { StatGrid } from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
+import UpcomingCashFlow from '../../components/UpcomingCashFlow';
 import { TEXT } from '../../lib/dashboard';
 import { formatPercent } from '../../lib/format';
 import { setupSteps } from '../../lib/onboarding';
@@ -62,7 +63,7 @@ export default function BorrowerPortal({ onboarding, dashboard }) {
 
 function BorrowerDashboard({ dashboard, kyc }) {
     const { url } = usePage();
-    const { stats, requests, assessment } = dashboard;
+    const { stats, requests, assessment, cashFlow } = dashboard;
     const next = stats.next;
 
     const columns = [
@@ -133,6 +134,7 @@ function BorrowerDashboard({ dashboard, kyc }) {
                 </Card>
 
                 <div className="space-y-6 @bp-lg/shell:col-span-5">
+                    <UpcomingCashFlow items={cashFlow} href="/borrower/cash-flow" returnTo={url} />
                     {assessment && (
                         <Card
                             title="Latest request’s assessment"
