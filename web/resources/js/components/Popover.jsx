@@ -16,7 +16,7 @@ export default function Popover({ trigger, children, defaultOpen, align = 'end',
                     sideOffset={8}
                     collisionPadding={16}
                     aria-label={label}
-                    className="z-(--z-dropdown) max-w-(--radix-popover-content-available-width) animate-pop rounded-md border border-border bg-surface-raised shadow-md"
+                    className="z-(--z-overlay) max-w-(--radix-popover-content-available-width) animate-pop rounded-md bg-surface-raised shadow-float"
                     style={{ width }}
                 >
                     {children}

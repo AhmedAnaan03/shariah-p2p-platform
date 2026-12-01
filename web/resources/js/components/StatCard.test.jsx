@@ -10,7 +10,7 @@ describe('StatCard', () => {
         expect(html).toContain('@container');
         expect(html).toContain('text-figure-fit');
         expect(html).toContain('text-figure-fit-code');
-        expect(html).not.toContain('text-figure-xl');
+        expect(html).not.toContain('text-money-hero');
     });
 
     it('TC-62-Y02 keeps tabular figures (REDESIGN-1: Geist, not mono) and the comma formatting', () => {

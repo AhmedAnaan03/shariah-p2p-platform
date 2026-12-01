@@ -31,12 +31,12 @@ export default function AuthLayout({ title, intro, footer, children }) {
                             <div className="space-y-6">
                                 <StatusMessage />
                                 {children}
-                                {footer && <p className="text-center text-body text-text-muted">{footer}</p>}
+                                {footer && <p className="text-center text-body text-ink-muted">{footer}</p>}
                             </div>
                         </Card>
                     </PageTransition>
 
-                    <p className="mt-6 text-center text-body-sm text-text-muted">Academic prototype. All money on this platform is simulated.</p>
+                    <p className="mt-6 text-center text-small text-ink-muted">Academic prototype. All money on this platform is simulated.</p>
                 </div>
             </div>
         </>

@@ -147,7 +147,7 @@ export default function ListFilters({ filters = {}, fields = [], only = [], sear
                 )}
             </div>
             {resultCount !== undefined && (
-                <p className="text-body-sm text-text-muted" aria-live="polite">
+                <p className="text-small text-ink-muted" aria-live="polite">
                     {active ? `${resultCount} ${resultCount === 1 ? resultNoun[0] : resultNoun[1]} match these filters.` : `${resultCount} ${resultCount === 1 ? resultNoun[0] : resultNoun[1]}.`}
                 </p>
             )}

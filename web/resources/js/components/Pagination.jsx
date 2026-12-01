@@ -19,7 +19,7 @@ export default function Pagination({ page, only = [], noun = ['result', 'results
 
     return (
         <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-body-sm text-text-muted">
+            <p className="text-small text-ink-muted">
                 Showing <span className="tabular-nums">{page.from}</span> to <span className="tabular-nums">{page.to}</span> of{' '}
                 <span className="tabular-nums">{page.total}</span> {page.total === 1 ? noun[0] : noun[1]}
             </p>
@@ -37,7 +37,7 @@ export default function Pagination({ page, only = [], noun = ['result', 'results
                 </li>
                 {page.pages.map((link, index) =>
                     link.url === null ? (
-                        <li key={`gap-${index}`} aria-hidden="true" className="px-1 text-text-muted">
+                        <li key={`gap-${index}`} aria-hidden="true" className="px-1 text-ink-muted">
                             …
                         </li>
                     ) : (

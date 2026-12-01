@@ -259,7 +259,6 @@ elsewhere). Without `--out`, screenshots go to the git-ignored
 | `resources/css/app.css` | Tailwind entry point: imports the theme, base layer, control and animation utilities |
 | `resources/design/tokens.json` | The design-system v2 tokens (copied from `docs/design-system-v2/`), the source of the theme |
 | `resources/css/theme.css` | Generated from `tokens.json` by `npm run design:tokens`; never edit it by hand |
-| `resources/css/legacy-aliases.css` | REDESIGN-1 only: v1 token names on v2 values, deleted in REDESIGN-2 |
 | `resources/js/lib/` | Plain JS helpers: formatting (`format.js`), platform mode (`mode.js`), motion tokens (`motion.js`), contract types and their wording (`contracts.js`) |
 | `tests/Feature/` | HTTP-level tests run by `php artisan test` |
 | `storage/app/private/kyc/` | Uploaded KYC documents and MMA credit reports, encrypted, never served directly (PB-09, PB-14) |
@@ -287,10 +286,10 @@ Layouts are persistent (set per page name in `app.jsx`): a page passes its title
 | `ContractTypePicker` | Conventional / Murabahah / Mudarabah as cards; the Shariah ones carry the `ShariahBadge` (PB-13) |
 | `Checkbox`, `RadioGroup`, `RadioCards`, `Switch` | Tick box; plain radio list; options drawn as cards; on/off switch |
 | `Button`, `TextLink` | Buttons (also as Inertia links, e.g. sign-out with `method="post"`); in-text links |
-| `Alert`, `Toast` / `useToasts`, `StatusMessage`, `Spinner`, `Skeleton`, `EmptyState` | Feedback, loading and empty lists |
+| `Alert` / `Banner`, `Toast` / `useToasts`, `StatusMessage`, `Spinner`, `Skeleton`, `EmptyState` | Feedback, loading and empty lists; `Banner` is the page-wide account notice |
 | `Badge`, `StatusBadge`, `RoleBadge`, `ShariahBadge`, `ContractBadge` | Small labels, always with an icon and words |
 | `Card`, `StatCard` / `StatGrid`, `PageHeading`, `DescriptionList`, `BulletList`, `Table`, `OnboardingStepper`, `DocumentList` / `DocumentRow`, `Money`, `Avatar` | Panels and read-only content |
-| `Dialog`, `ConfirmDialog`, `Tooltip`, `Term`, `Popover`, `DropdownMenu`, `Tabs` | Overlays and navigation (Radix primitives) |
+| `Dialog`, `ConfirmDialog`, `Sheet`, `Tooltip`, `Term`, `Popover`, `DropdownMenu`, `Tabs` | Overlays and navigation (Radix primitives); `Sheet` is v2's side and phone bottom sheet, `Tabs` has underline and segmented variants |
 | `Icon`, `KhatamIcon`, `Wordmark` | Phosphor icons by name (`icons.js`, v2 Lucide names mapped), the khatam on the Shariah-only switch, the placeholder wordmark |
 | `AppRoot`, `ModeScope`, `ModeSwitch`, `ModePanel` | The platform mode (conventional / Shariah) and the investor's Shariah-only switch |
 | `AuthLayout`, `PortalLayout`, `NavRail`, `PageHeader`, `SiteHeader`, `PageTransition` | Page frames and the v2 app shell (rail, phone bottom bar, page header) |

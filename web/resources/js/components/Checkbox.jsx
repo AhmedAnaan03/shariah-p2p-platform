@@ -41,21 +41,21 @@ export default function Checkbox({
                     aria-invalid={isInvalid ? 'true' : undefined}
                     aria-describedby={describedBy}
                     className={cx(
-                        'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-xs border bg-surface text-primary-fg transition-colors duration-(--duration-fast)',
-                        'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary',
+                        'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-xs border bg-surface text-surface transition-colors duration-(--duration-fast)',
+                        'data-[state=checked]:border-accent-strong data-[state=checked]:bg-accent-strong data-[state=indeterminate]:border-accent-strong data-[state=indeterminate]:bg-accent-strong',
                         'disabled:cursor-not-allowed pointer-coarse:mt-0',
-                        isInvalid ? 'border-danger' : 'border-border-control',
+                        isInvalid ? 'border-danger' : 'border-control-border',
                     )}
                 >
                     <RadixCheckbox.Indicator>
-                        <Icon name={indeterminate ? 'minus' : 'check'} size={12} weight="bold" />
+                        <Icon name={indeterminate ? 'minus' : 'check'} size={14} weight="bold" />
                     </RadixCheckbox.Indicator>
                 </RadixCheckbox.Root>
                 {(label || description) && (
                     <label htmlFor={id} className={cx('text-body', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>
-                        {label && <span className="font-medium text-text">{label}</span>}
+                        {label && <span className="font-medium text-ink">{label}</span>}
                         {description && (
-                            <span id={`${id}-description`} className="mt-0.5 block text-body-sm text-text-muted">
+                            <span id={`${id}-description`} className="mt-0.5 block text-small text-ink-muted">
                                 {description}
                             </span>
                         )}

@@ -7,11 +7,11 @@ import Money from './Money';
 
 // Static class names, so Tailwind can find them. The marker's tone matches Badge.
 const MARKER = {
-    success: 'border-success-border bg-success-bg text-success-ink',
-    warning: 'border-warning-border bg-warning-bg text-warning-ink',
-    danger: 'border-danger-border bg-danger-bg text-danger-ink',
-    info: 'border-info-border bg-info-bg text-info-ink',
-    neutral: 'border-neutral-border bg-neutral-bg text-neutral',
+    success: 'bg-success-soft text-success-ink',
+    warning: 'bg-warning-soft text-warning-ink',
+    danger: 'bg-danger-soft text-danger-ink',
+    info: 'bg-info-soft text-info-ink',
+    neutral: 'bg-neutral-soft text-neutral-ink',
 };
 
 const STATE_TEXT = {
@@ -19,7 +19,7 @@ const STATE_TEXT = {
     warning: 'text-warning-ink',
     info: 'text-info-ink',
     success: 'text-success-ink',
-    neutral: 'text-text-muted',
+    neutral: 'text-ink-muted',
 };
 
 /**
@@ -48,15 +48,15 @@ export default function RepaymentTimeline({ items, limit = 6, label = 'Schedule'
                     return (
                         <li key={item.id ?? item.label} className="flex gap-4">
                             <div className="flex flex-col items-center">
-                                <span className={cx('flex size-8 shrink-0 items-center justify-center rounded-full border', MARKER[tone])}>
+                                <span className={cx('flex size-8 shrink-0 items-center justify-center rounded-full', MARKER[tone])}>
                                     <Icon name={icon} size={16} />
                                 </span>
-                                {!last && <span aria-hidden="true" className="w-px flex-1 bg-border" />}
+                                {!last && <span aria-hidden="true" className="w-px flex-1 bg-line" />}
                             </div>
                             <div className={cx('flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-1', !last && 'pb-5')}>
                                 <div className="min-w-0">
-                                    <p className="text-label text-text">{item.label}</p>
-                                    <p className={cx('text-body-sm', STATE_TEXT[tone])}>{item.stateLabel}</p>
+                                    <p className="text-small-strong text-ink">{item.label}</p>
+                                    <p className={cx('text-small', STATE_TEXT[tone])}>{item.stateLabel}</p>
                                 </div>
                                 <Money value={item.amount} />
                             </div>

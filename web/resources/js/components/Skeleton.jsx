@@ -20,7 +20,7 @@ export default function Skeleton({ width = '100%', height = 16, radius = 'xs', c
     return (
         <span
             aria-hidden="true"
-            className={cx('block bg-surface-subtle', circle ? 'rounded-full' : RADII[radius], visible ? 'animate-shimmer' : 'invisible')}
+            className={cx('block bg-skeleton', circle ? 'rounded-full' : RADII[radius], visible ? 'animate-shimmer' : 'invisible')}
             style={{ width: circle ? height : width, height }}
         />
     );

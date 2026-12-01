@@ -42,7 +42,7 @@ export default function RiskExplanation({ factors = [], considered = [], summary
 
     if (state === 'pending') {
         return (
-            <p className="flex items-center gap-3 text-body text-text-secondary">
+            <p className="flex items-center gap-3 text-body text-ink-muted">
                 <Spinner size={20} />
                 Score pending, we’ll update this automatically.
             </p>
@@ -52,7 +52,7 @@ export default function RiskExplanation({ factors = [], considered = [], summary
     if (state === 'failed') {
         return (
             <div className="space-y-3">
-                <p className="flex items-start gap-3 text-body text-text-secondary">
+                <p className="flex items-start gap-3 text-body text-ink-muted">
                     <Icon name="warning-circle" className="mt-0.5 text-danger-ink" />
                     The risk service couldn’t score this request after several tries. Nothing about the request is lost.
                 </p>
@@ -69,34 +69,44 @@ export default function RiskExplanation({ factors = [], considered = [], summary
 
     return (
         <div className="space-y-4">
-            {summary && <p className="max-w-prose text-body text-text-secondary">{summary}</p>}
+            {summary && <p className="max-w-prose text-body text-ink-muted">{summary}</p>}
 
             {shown.length > 0 && (
                 <>
                     <FactorChart factors={shown} shares={shares} />
-                    {shares && <p className="text-body-sm text-text-muted">{scaleLabel}</p>}
+                    {shares && <p className="text-small text-ink-muted">{scaleLabel}</p>}
 
-                    <ul className="space-y-3">
+                    {/* v2 RiskExplanation factors: hairline-separated rows, each with its direction in a
+                        32 px round icon (lowers risk: success; raises: warning) and in words. */}
+                    <ul className="divide-y divide-line">
                         {shown.map((factor) => {
                             const direction = DIRECTION[factor.direction] ?? DIRECTION.raises;
                             return (
-                                <li key={factor.label} className="flex items-start gap-3">
-                                    <Icon name={direction.icon} className={factor.direction === 'lowers' ? 'mt-0.5 text-primary' : 'mt-0.5 text-text-secondary'} />
-                                    <div className="min-w-0">
-                                        <p className="text-body text-text">
+                                <li key={factor.label} className="flex items-start gap-3 py-3">
+                                    <span
+                                        aria-hidden="true"
+                                        className={cx(
+                                            'grid size-8 shrink-0 place-items-center rounded-full',
+                                            factor.direction === 'lowers' ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink',
+                                        )}
+                                    >
+                                        <Icon name={direction.icon} size={18} />
+                                    </span>
+                                    <div className="min-w-0 pt-1">
+                                        <p className="text-body text-ink">
                                             <span className="font-medium">{factor.label}</span> {direction.text}
                                             {shares && (
                                                 <>
                                                     {' '}
-                                                    <span className="tabular-nums text-text-secondary">
+                                                    <span className="tabular-nums text-ink-muted">
                                                         {direction.sign}
                                                         {Math.abs(factor.effect).toFixed(1)}%
                                                     </span>
                                                 </>
                                             )}
                                         </p>
-                                        {factor.value && <p className="text-body-sm text-text-secondary">Answer: <span className="tabular-nums">{factor.value}</span></p>}
-                                        {factor.phrase && <p className="max-w-prose text-body-sm text-text-secondary">{factor.phrase}</p>}
+                                        {factor.value && <p className="text-small text-ink-muted">Answer: <span className="tabular-nums">{factor.value}</span></p>}
+                                        {factor.phrase && <p className="max-w-prose text-small text-ink-muted">{factor.phrase}</p>}
                                     </div>
                                 </li>
                             );
@@ -107,11 +117,11 @@ export default function RiskExplanation({ factors = [], considered = [], summary
 
             {considered.length > 0 && (
                 <div className="space-y-2">
-                    <p className="text-label text-text">Also considered</p>
+                    <p className="text-small-strong text-ink">Also considered</p>
                     <ul className="space-y-2">
                         {considered.map((factor) => (
-                            <li key={factor.label} className="text-body-sm text-text-secondary">
-                                <span className="font-medium text-text">{factor.label}:</span> {factor.phrase}
+                            <li key={factor.label} className="text-small text-ink-muted">
+                                <span className="font-medium text-ink">{factor.label}:</span> {factor.phrase}
                             </li>
                         ))}
                     </ul>
@@ -119,8 +129,8 @@ export default function RiskExplanation({ factors = [], considered = [], summary
             )}
 
             {(model || howHref) && (
-                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-text-muted">
-                    {model && <span className="tabular-nums text-code">Model {model}</span>}
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-muted">
+                    {model && <span className="tabular-nums">Model {model}</span>}
                     {howHref && <TextLink href={howHref}>How is this calculated?</TextLink>}
                 </p>
             )}
@@ -149,9 +159,9 @@ function FactorChart({ factors, shares }) {
                 {factors.map((factor, index) => (
                     <Fragment key={factor.label}>
                         <div className="space-y-1 @md:contents">
-                            <div className="min-w-0 text-body-sm text-text @md:self-center @md:py-1.5 @md:text-end">
+                            <div className="min-w-0 text-small text-ink @md:self-center @md:py-1.5 @md:text-end">
                                 <p>{factor.label}</p>
-                                {factor.value && <p className="tabular-nums text-code text-text-muted">{factor.value}</p>}
+                                {factor.value && <p className="tabular-nums text-small text-ink-muted">{factor.value}</p>}
                             </div>
                             <FactorBar effect={factor.effect} max={max} caption={caption(factor, shares)} wide={shares} reduced={reduced} delay={index * STAGGER} />
                         </div>
@@ -193,7 +203,7 @@ export function FactorBar({ effect, max, caption: text, wide = true, reduced = f
     const width = `${Math.min(1, Math.abs(effect) / max) * 100}%`;
     const bar = (
         <motion.span
-            className={cx('block h-5 shrink-0', raises ? 'rounded-e-sm bg-chart-raise' : 'rounded-s-sm bg-chart-lower')}
+            className={cx('block h-5 shrink-0', raises ? 'rounded-e-sm bg-chart-2' : 'rounded-s-sm bg-chart-1')}
             data-shape={raises ? 'rounded-end' : 'rounded-start'}
             initial={reduced ? false : { width: 0 }}
             animate={{ width }}
@@ -201,11 +211,11 @@ export function FactorBar({ effect, max, caption: text, wide = true, reduced = f
             transition={{ duration: duration.slow, ease: ease.enter, delay }}
         />
     );
-    const label = <span className="shrink-0 whitespace-nowrap text-body-sm tabular-nums text-text-secondary">{text}</span>;
+    const label = <span className="shrink-0 whitespace-nowrap text-small tabular-nums text-ink-muted">{text}</span>;
 
     return (
         <div className="relative grid min-h-9 grid-cols-2">
-            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border-strong" />
+            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-control-border" />
             <div className={cx('flex items-center justify-end gap-1.5', wide ? 'ps-22' : 'ps-14')}>
                 {!raises && (
                     <>
@@ -233,7 +243,7 @@ export function FactorBar({ effect, max, caption: text, wide = true, reduced = f
 function ScoringRows() {
     return (
         <div aria-busy="true" className="max-w-2xl space-y-3">
-            <p className="text-body text-text-secondary">Scoring…</p>
+            <p className="text-body text-ink-muted">Scoring…</p>
             {['60%', '45%', '30%'].map((width) => (
                 <div key={width} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3">
                     <Skeleton height={14} />

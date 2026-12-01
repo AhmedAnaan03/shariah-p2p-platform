@@ -7,33 +7,38 @@ import Spinner from './Spinner';
 
 const MotionLink = motion.create(Link);
 
+// Design system v2 Button (bundle.css .amn-btn): pills with no border or shadow. `primary` is the
+// one soft accent per view (on-accent text, never white); `secondary` is v2's default sunken pill;
+// `outline` adds the 1 px control-border (3:1) on surface.
 const VARIANTS = {
-    primary: 'bg-primary text-primary-fg shadow-xs hover:bg-primary-hover active:bg-primary-pressed',
-    secondary: 'border border-border-strong bg-surface text-text shadow-xs hover:bg-surface-subtle',
-    ghost: 'text-text-secondary hover:bg-surface-subtle hover:text-text',
-    danger: 'bg-danger text-primary-fg shadow-xs hover:brightness-90 active:brightness-80',
-    link: 'text-link underline-offset-4 hover:underline',
+    primary: 'bg-accent text-on-accent hover:bg-accent-hover',
+    secondary: 'bg-surface-sunken text-ink hover:bg-line',
+    outline: 'border border-control-border bg-surface text-ink hover:bg-surface-hover',
+    ghost: 'text-ink hover:bg-surface-sunken',
+    danger: 'bg-danger text-on-danger hover:bg-danger-ink',
+    link: 'text-accent-ink underline-offset-4 hover:underline',
 };
 
-// sm 32 / md 40 / lg 48 px tall; icon-only buttons are square. 44 px on touch screens.
+// sm 36 / md 44 / lg 52 px tall (v2); icon-only buttons are round. 44 px on touch screens.
 const SIZES = {
-    sm: 'h-(--control-sm) px-3 text-label font-semibold pointer-coarse:min-h-(--touch-target)',
-    md: 'h-(--control-md) px-4 text-body font-semibold pointer-coarse:min-h-(--touch-target)',
-    lg: 'h-(--control-lg) px-5 text-body-lg font-semibold',
+    sm: 'h-9 px-3.5 text-small-strong pointer-coarse:min-h-(--touch-target)',
+    md: 'h-11 px-5 text-body-strong',
+    lg: 'h-13 px-6.5 text-body-lg font-medium',
 };
 
 const ICON_ONLY = {
-    sm: 'w-(--control-sm) pointer-coarse:min-w-(--touch-target)',
-    md: 'w-(--control-md) pointer-coarse:min-w-(--touch-target)',
-    lg: 'w-(--control-lg)',
+    sm: 'w-9 pointer-coarse:min-w-(--touch-target)',
+    md: 'w-11',
+    lg: 'w-13',
 };
 
 /**
- * Starts an action (docs/design-system/components/Button.md). The label names the action
+ * Starts an action (design system v2, Button). The label names the action
  * and, where there is one, the amount: "Pledge MVR 5,000", "Approve borrower".
  *
  *   <Button type="submit" loading={form.processing}>Save profile</Button>
  *   <Button href="/borrower/profile" variant="secondary" iconRight="arrow-right">Complete profile</Button>
+ *   <Button variant="outline">Choose files</Button>                  surface with a control-border
  *   <Button icon="x" aria-label="Close" variant="ghost" />          icon-only: always pass aria-label
  *   <Button href="/logout" method="post" variant="secondary">Sign out</Button>
  *
@@ -72,12 +77,12 @@ export default function Button({
     const classes = cx(
         'inline-flex items-center justify-center gap-2 rounded-pill select-none',
         wrap ? 'text-center whitespace-normal' : 'whitespace-nowrap',
-        'transition-[background-color,color,filter,box-shadow] duration-(--duration-fast) ease-standard',
+        'transition-[background-color,color] duration-(--duration-fast) ease-out',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled)',
         VARIANTS[variant],
-        variant === 'link' ? 'h-auto p-0 text-body font-medium' : SIZES[size],
+        variant === 'link' ? 'h-auto p-0 text-body-strong' : SIZES[size],
         // Grows with a second line: the normal height becomes the minimum.
-        wrap && variant !== 'link' && 'h-auto min-h-(--control-md) py-2',
+        wrap && variant !== 'link' && 'h-auto min-h-11 py-2',
         icon && variant !== 'link' && cx(ICON_ONLY[size], 'px-0'),
         fullWidth && 'w-full',
         className,

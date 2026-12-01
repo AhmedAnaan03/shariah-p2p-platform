@@ -20,12 +20,12 @@ export default function Switch({ id, label, description, checked, defaultChecked
         <div className={cx('flex items-start justify-between gap-4', disabled && 'opacity-(--opacity-disabled)', className)}>
             {(label || description) && (
                 <label htmlFor={switchId} className={cx('text-body', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>
-                    <span className="flex items-center gap-2 font-medium text-text">
-                        {shariah && <KhatamIcon className="text-primary" />}
+                    <span className="flex items-center gap-2 font-medium text-ink">
+                        {shariah && <KhatamIcon className="text-accent-strong" />}
                         {label}
                     </span>
                     {description && (
-                        <span id={`${switchId}-description`} className="mt-0.5 block text-body-sm text-text-muted">
+                        <span id={`${switchId}-description`} className="mt-0.5 block text-small text-ink-muted">
                             {description}
                         </span>
                     )}
@@ -49,13 +49,13 @@ export function SwitchControl({ onChange, className = '', ...props }) {
         <RadixSwitch.Root
             onCheckedChange={onChange}
             className={cx(
-                'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-border-control transition-colors duration-(--duration-fast) ease-standard',
-                'data-[state=checked]:bg-primary disabled:cursor-not-allowed',
+                'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-control-border transition-colors duration-(--duration-fast) ease-standard',
+                'data-[state=checked]:bg-accent-strong disabled:cursor-not-allowed',
                 className,
             )}
             {...props}
         >
-            <RadixSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full bg-surface shadow-xs transition-transform duration-(--duration-fast) ease-standard data-[state=checked]:translate-x-4.5 motion-reduce:transition-none" />
+            <RadixSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full bg-surface shadow-pill transition-transform duration-(--duration-fast) ease-standard data-[state=checked]:translate-x-4.5 motion-reduce:transition-none" />
         </RadixSwitch.Root>
     );
 }

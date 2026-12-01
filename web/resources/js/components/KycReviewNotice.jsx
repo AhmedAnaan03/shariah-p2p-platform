@@ -1,5 +1,5 @@
 import { kycNotice } from '../lib/kyc';
-import Alert from './Alert';
+import { Banner } from './Alert';
 import Button from './Button';
 
 /**
@@ -14,7 +14,7 @@ export default function KycReviewNotice({ kyc, url = '' }) {
     }
 
     return (
-        <Alert
+        <Banner
             tone={notice.tone}
             role="note"
             title={notice.title}
@@ -25,6 +25,6 @@ export default function KycReviewNotice({ kyc, url = '' }) {
             }
         >
             {notice.body}
-        </Alert>
+        </Banner>
     );
 }

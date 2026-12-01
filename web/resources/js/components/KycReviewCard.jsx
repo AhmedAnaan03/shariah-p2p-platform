@@ -30,7 +30,7 @@ export default function KycReviewCard({ kyc, className = '' }) {
                     <Badge tone={status.tone} icon={ICONS[status.tone]}>
                         {status.badge}
                     </Badge>
-                    <p className="text-body text-text-secondary">{kycCardLine(kyc)}</p>
+                    <p className="text-body text-ink-muted">{kycCardLine(kyc)}</p>
                 </div>
                 <Button href={kyc.url} variant="secondary" size="sm" iconLeft="identification-card">
                     {TEXT.kyc.action}

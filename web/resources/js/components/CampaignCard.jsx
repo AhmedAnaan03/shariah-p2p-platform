@@ -24,11 +24,11 @@ import StatusBadge from './StatusBadge';
  *   `rateUnit` ("a year", "in total") sits under it, so a markup is never read as a yearly rate.
  * - Terms are three aligned columns of label, figure and unit; figures never wrap.
  * - No `grade` yet: "Not yet scored" (until PB-25).
- * - A link card rises 2 px to shadow-sm over 150 ms on hover (none with reduced motion).
+ * - A link card rises 2 px to shadow-card over 150 ms on hover (none with reduced motion).
  * - `state="loading"`: a skeleton of the same size.
  */
 export default function CampaignCard({ name, business, sector, purpose, contract, grade, amount, raised = 0, tenure, rate, rateUnit, investors = 0, daysLeft, status, href, state }) {
-    const frame = 'flex h-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-xs';
+    const frame = 'flex h-full flex-col gap-4 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7';
 
     if (state === 'loading') {
         return (
@@ -57,14 +57,14 @@ export default function CampaignCard({ name, business, sector, purpose, contract
             </div>
 
             <div className="min-w-0">
-                <h3 className="text-h3 text-text">{name}</h3>
-                <p className="mt-1 text-body-sm text-text-muted">{[business, sector, purpose].filter(Boolean).join(' · ')}</p>
+                <h3 className="text-title text-ink">{name}</h3>
+                <p className="mt-1 text-small text-ink-muted">{[business, sector, purpose].filter(Boolean).join(' · ')}</p>
             </div>
 
             {/* Three columns on a subgrid with three shared rows: the labels, the figures and the
                 units. Every figure stays on one line and every unit sits under its figure, so the
                 columns line up on any card width and nothing breaks mid-value. */}
-            <dl className="grid grid-cols-3 gap-x-3 border-y border-border py-3">
+            <dl className="grid grid-cols-3 gap-x-3 border-y border-line py-3">
                 <TermColumn label="Target" unit="MVR">
                     {formatAmount(amount, { decimals: 0 })}
                 </TermColumn>
@@ -78,9 +78,9 @@ export default function CampaignCard({ name, business, sector, purpose, contract
 
             <div className="mt-auto space-y-2">
                 <ProgressBar value={percent} max={100} label={`${name}: ${percent}% funded`} size="sm" />
-                <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-text-muted">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-small text-ink-muted">
                     <span>
-                        <span className="tabular-nums text-text-secondary">{percent}%</span> funded · {investorsText(investors)}
+                        <span className="tabular-nums text-ink-muted">{percent}%</span> funded · {investorsText(investors)}
                     </span>
                     {status && status !== 'live' ? (
                         <StatusBadge status={status} size="sm" />
@@ -103,7 +103,7 @@ export default function CampaignCard({ name, business, sector, purpose, contract
             href={href}
             className={cx(
                 frame,
-                'transition-[translate,box-shadow] duration-(--duration-fast) ease-standard hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0',
+                'transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:hover:translate-y-0',
             )}
         >
             {content}
@@ -119,9 +119,9 @@ export default function CampaignCard({ name, business, sector, purpose, contract
 function TermColumn({ label, unit, children }) {
     return (
         <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0.5">
-            <dt className="text-overline text-text-muted">{label}</dt>
-            <dd className="tabular-nums text-figure whitespace-nowrap text-text">{children}</dd>
-            {unit ? <dd className="text-body-sm text-text-muted">{unit}</dd> : <dd aria-hidden="true" />}
+            <dt className="text-small text-ink-muted">{label}</dt>
+            <dd className="tabular-nums text-money whitespace-nowrap text-ink">{children}</dd>
+            {unit ? <dd className="text-small text-ink-muted">{unit}</dd> : <dd aria-hidden="true" />}
         </div>
     );
 }

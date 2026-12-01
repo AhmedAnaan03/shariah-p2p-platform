@@ -12,7 +12,7 @@ import Icon from './Icon';
  */
 export default function TextLink({ href, external = false, icon, className = '', children, ...props }) {
     const classes = cx(
-        'inline-flex items-center gap-1 font-medium text-link underline decoration-1 underline-offset-2 hover:decoration-2',
+        'inline-flex items-center gap-1 font-medium text-accent-ink underline decoration-1 underline-offset-2 hover:decoration-2',
         className,
     );
     const content = (

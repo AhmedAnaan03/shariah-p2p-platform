@@ -42,15 +42,15 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
             </PieChart>
             {centerLabel && (
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="tabular-nums text-body-sm font-semibold text-text">{centerLabel}</span>
-                    {centerCaption && <span className="text-body-sm text-text-muted">{centerCaption}</span>}
+                    <span className="tabular-nums text-heading text-ink">{centerLabel}</span>
+                    {centerCaption && <span className="text-small text-ink-muted">{centerCaption}</span>}
                 </div>
             )}
         </div>
     );
 }
 
-/** README, "Data visualisation": surface-raised, radius-md, shadow-md, figures in tabular digits. */
+/** v2 chart tooltip card: surface-raised, radius-md, shadow-float, no border; figures in tabular digits. */
 function DonutTooltip({ active, payload }) {
     if (!active || !payload?.length) {
         return null;
@@ -58,12 +58,12 @@ function DonutTooltip({ active, payload }) {
     const slice = payload[0].payload;
 
     return (
-        <div className="rounded-md border border-border bg-surface-raised p-3 shadow-md">
-            <p className="flex items-center gap-2 text-overline text-text-muted">
+        <div className="min-w-44 rounded-md bg-surface-raised px-3 py-2.5 shadow-float">
+            <p className="flex items-center gap-2 text-small text-ink-muted">
                 <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: slice.color }} />
                 {slice.label}
             </p>
-            <Money value={slice.value} className="mt-1 block" />
+            <Money value={slice.value} className="mt-0.5 block font-semibold text-ink" />
         </div>
     );
 }

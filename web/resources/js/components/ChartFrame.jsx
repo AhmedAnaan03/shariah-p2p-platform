@@ -25,10 +25,10 @@ export default function ChartFrame({ title, takeaway, legend = [], table, action
         <figure aria-labelledby={titleId} className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 max-w-prose">
-                    <h3 id={titleId} className="text-h4 text-text">
+                    <h3 id={titleId} className="text-heading text-ink">
                         {title}
                     </h3>
-                    <p className="mt-1 text-body-sm text-text-secondary">{takeaway}</p>
+                    <p className="mt-1 text-small text-ink-muted">{takeaway}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {actions}
@@ -43,7 +43,7 @@ export default function ChartFrame({ title, takeaway, legend = [], table, action
             {legend.length > 0 && !showTable && (
                 <ul aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-2">
                     {legend.map((item) => (
-                        <li key={item.label} className="flex items-center gap-2 text-body-sm text-text-secondary">
+                        <li key={item.label} className="flex items-center gap-2 text-small text-ink-muted">
                             <span
                                 aria-hidden="true"
                                 className={cx('shrink-0', item.line ? 'h-0.5 w-3' : 'size-2 rounded-full', item.dashed && 'border border-dashed bg-transparent')}

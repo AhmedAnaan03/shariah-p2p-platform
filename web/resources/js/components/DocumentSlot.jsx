@@ -47,20 +47,20 @@ export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessag
     }
 
     return (
-        <li className="rounded-lg border border-border bg-surface p-5 @bp-sm/shell:p-6">
+        <li className="rounded-lg bg-surface-sunken p-5 @bp-sm/shell:p-6">
             <div className="flex items-start gap-3">
                 <span
                     className={
                         document && !rejected
-                            ? 'flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg'
-                            : 'flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-border-control text-icon'
+                            ? 'flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-strong text-surface'
+                            : 'flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-control-border text-ink-muted'
                     }
                 >
                     <Icon name={document && !rejected ? 'check' : 'file-text'} size={16} weight={document && !rejected ? 'bold' : 'regular'} />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <h3 className="text-h4 text-text">{slot.label}</h3>
-                    <p className="mt-1 text-body-sm text-text-muted">{slot.description}</p>
+                    <h3 className="text-heading text-ink">{slot.label}</h3>
+                    <p className="mt-1 text-small text-ink-muted">{slot.description}</p>
                     <p className="sr-only">{document && !rejected ? 'Uploaded.' : rejected ? 'Rejected, upload a replacement.' : 'Not uploaded yet.'}</p>
                 </div>
             </div>

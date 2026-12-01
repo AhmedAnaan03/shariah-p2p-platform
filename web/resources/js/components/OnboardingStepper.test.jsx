@@ -33,10 +33,10 @@ describe('OnboardingStepper', () => {
         expect(segments[0]).toContain('invisible'); // before the first step
         expect(segments.at(-1)).toContain('invisible'); // after the last
         // Done steps colour the line to the next step on both sides of the join.
-        expect(segments[1]).toContain('bg-primary'); // step 1 → 2 (right of 1)
-        expect(segments[2]).toContain('bg-primary'); // step 1 → 2 (left of 2)
-        expect(segments[5]).toContain('bg-border'); // step 3 → 4 (right of 3): not done yet
-        expect(segments[6]).toContain('bg-border'); // step 3 → 4 (left of 4)
+        expect(segments[1]).toContain('bg-accent-strong'); // step 1 → 2 (right of 1)
+        expect(segments[2]).toContain('bg-accent-strong'); // step 1 → 2 (left of 2)
+        expect(segments[5]).toContain('bg-line'); // step 3 → 4 (right of 3): not done yet
+        expect(segments[6]).toContain('bg-line'); // step 3 → 4 (left of 4)
     });
 
     it('centres each marker over its label when horizontal', () => {

@@ -1,10 +1,11 @@
 import cx from '../lib/cx';
 import Icon from './Icon';
 
+// v2 control heights: 40 / 48 / 56 px.
 const SIZES = {
-    sm: 'h-(--control-sm) text-body-sm',
-    md: 'h-(--control-md) text-body',
-    lg: 'h-(--control-lg) text-body-lg',
+    sm: 'h-10 text-body',
+    md: 'h-12 text-body',
+    lg: 'h-14 text-body-lg',
 };
 
 /**
@@ -36,29 +37,29 @@ export default function TextInput({
     return (
         <div
             className={cx(
-                'control flex w-full items-center gap-2 px-3',
+                'control flex w-full items-center gap-2 px-4',
                 SIZES[size],
                 invalid && 'control-invalid',
                 disabled && 'control-disabled',
                 className,
             )}
         >
-            {icon && <Icon name={icon} size={size === 'sm' ? 16 : 20} className="text-icon" />}
-            {prefix && <span className="shrink-0 tabular-nums text-code text-text-muted">{prefix}</span>}
+            {icon && <Icon name={icon} size={size === 'sm' ? 16 : 20} className="text-ink-muted" />}
+            {prefix && <span className="shrink-0 tabular-nums text-ink-muted">{prefix}</span>}
             <input
                 type={type}
                 disabled={disabled}
                 aria-invalid={invalid ? 'true' : undefined}
                 className={cx(
-                    'h-full min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-text-placeholder disabled:cursor-not-allowed',
-                    // Numbers (money, percentages, counts) in the figure font with tabular digits,
-                    // so amounts line up and don't shift as they change (PB-57).
-                    figures && 'text-code tabular-nums',
+                    'h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-subtle disabled:cursor-not-allowed',
+                    // Numbers (money, percentages, counts) in tabular digits, so amounts line up
+                    // and don't shift as they change (PB-57).
+                    figures && 'tabular-nums',
                     inputClassName,
                 )}
                 {...inputProps}
             />
-            {suffix && <span className="shrink-0 text-body-sm text-text-muted">{suffix}</span>}
+            {suffix && <span className="shrink-0 text-ink-muted">{suffix}</span>}
         </div>
     );
 }

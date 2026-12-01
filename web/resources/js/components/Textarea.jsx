@@ -23,13 +23,13 @@ export default function Textarea({ id, label, hint, error, invalid, optional, ro
                 value={value}
                 disabled={disabled}
                 maxLength={maxLength}
-                className="min-h-20 w-full resize-y bg-transparent px-3 py-2 text-body text-text outline-none placeholder:text-text-placeholder disabled:cursor-not-allowed"
+                className="min-h-20 w-full resize-y bg-transparent px-4 py-3 text-body text-ink outline-none placeholder:text-ink-subtle disabled:cursor-not-allowed"
                 {...describedBy(id, { hint, error })}
                 aria-invalid={isInvalid ? 'true' : undefined}
                 {...textareaProps}
             />
             {maxLength && (
-                <p className="self-end px-3 pb-1.5 tabular-nums text-code text-text-muted" aria-live="polite">
+                <p className="self-end px-4 pb-2 tabular-nums text-small text-ink-muted" aria-live="polite">
                     {length} / {maxLength}
                 </p>
             )}

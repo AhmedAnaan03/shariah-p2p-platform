@@ -49,7 +49,7 @@ function Ring({ value, max, size = 136, stroke = 12, label = 'funded' }) {
             style={{ width: size, height: size }}
         >
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90">
-                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-border" />
+                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-chart-track" />
                 <motion.circle
                     cx={size / 2}
                     cy={size / 2}
@@ -58,15 +58,15 @@ function Ring({ value, max, size = 136, stroke = 12, label = 'funded' }) {
                     strokeWidth={stroke}
                     strokeLinecap={percent > 0 ? 'round' : 'butt'}
                     strokeDasharray={circumference}
-                    className="stroke-primary"
+                    className="stroke-accent-strong"
                     initial={reduced ? false : { strokeDashoffset: circumference }}
                     animate={{ strokeDashoffset: offset }}
                     transition={reduced ? { duration: 0 } : { duration: duration.slow, ease: ease.standard }}
                 />
             </svg>
             <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center text-center whitespace-nowrap">
-                <span className="tabular-nums text-figure-lg text-text">{percent}%</span>
-                <span className="text-body-sm text-text-muted">{label}</span>
+                <span className="tabular-nums text-money-lg text-ink">{percent}%</span>
+                <span className="text-small text-ink-muted">{label}</span>
             </div>
         </div>
     );

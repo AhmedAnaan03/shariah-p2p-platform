@@ -40,7 +40,7 @@ export default function RadioCards({
     return (
         <fieldset className={cx('@container', className)}>
             {legend && (
-                <legend id={legendId} className="mb-2 text-label text-text">
+                <legend id={legendId} className="mb-2 text-small-strong text-ink">
                     {legend}
                 </legend>
             )}
@@ -62,27 +62,29 @@ export default function RadioCards({
                             value={option.value}
                             disabled={option.disabled}
                             className={cx(
-                                'group flex w-full items-start gap-3 rounded-lg border bg-surface p-4 text-left shadow-xs transition-colors duration-(--duration-fast) ease-standard',
-                                'hover:border-border-control data-[state=checked]:border-primary data-[state=checked]:bg-primary-subtle',
+                                // v2 inset panel: sunken, no border; chosen is the accent with an
+                                // accent-strong ring (the radio dot also shows it, not colour alone).
+                                'group flex w-full items-start gap-3 rounded-lg bg-surface-sunken p-4 text-left transition-colors duration-(--duration-fast) ease-out',
+                                'hover:bg-surface-hover data-[state=checked]:bg-accent data-[state=checked]:ring-2 data-[state=checked]:ring-accent-strong data-[state=checked]:ring-inset',
                                 'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-                                error ? 'border-danger' : 'border-border',
+                                error && 'ring-1 ring-danger ring-inset',
                             )}
                         >
                             {/* The visible radio dot, so the choice is not shown by colour alone. */}
                             <span
                                 aria-hidden="true"
-                                className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-control bg-surface group-data-[state=checked]:border-primary"
+                                className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-control-border bg-surface group-data-[state=checked]:border-accent-strong"
                             >
-                                <span className="size-2 scale-0 rounded-full bg-primary transition-transform duration-(--duration-instant) group-data-[state=checked]:scale-100" />
+                                <span className="size-2.5 scale-0 rounded-full bg-accent-strong transition-transform duration-(--duration-instant) group-data-[state=checked]:scale-100" />
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-2 text-body font-semibold text-text">
-                                    {option.icon && <Icon name={option.icon} className="text-icon group-data-[state=checked]:text-primary" />}
+                                <span className="flex items-center gap-2 text-body-strong text-ink group-data-[state=checked]:text-on-accent">
+                                    {option.icon && <Icon name={option.icon} className="text-ink-muted group-data-[state=checked]:text-accent-strong" />}
                                     {option.label}
                                     {option.badge}
                                 </span>
                                 {option.description && (
-                                    <span className="mt-1 block text-body-sm text-text-muted group-data-[state=checked]:text-text-secondary">
+                                    <span className="mt-1 block text-small text-ink-muted group-data-[state=checked]:text-on-accent">
                                         {option.description}
                                     </span>
                                 )}

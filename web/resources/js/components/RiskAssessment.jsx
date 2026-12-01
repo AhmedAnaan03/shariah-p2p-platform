@@ -110,7 +110,7 @@ export default function RiskAssessment({ risk, health, onRetry, retrying = false
                                 retrying={retrying}
                             />
                         )}
-                        {risk.error && <p className="tabular-nums text-code text-text-muted">{risk.error}</p>}
+                        {risk.error && <p className="tabular-nums text-money-sm text-ink-muted">{risk.error}</p>}
                         {ready && risk.outOfRange && risk.outOfRange.length > 0 && (
                             <Alert tone="info" role="note" title="Outside what the model was trained on">
                                 <DescriptionList columns={1} items={risk.outOfRange.map((flag) => [`${flag.label}: ${flag.value}`, flag.reason])} />

@@ -30,8 +30,8 @@ export default function OnboardingStepper({ steps, current, orientation = 'horiz
 
     return (
         <Wrapper className="@container" aria-label={nav ? 'Setup steps' : undefined}>
-            <p className="mb-4 text-label text-text-muted">
-                <span className="tabular-nums text-code text-text">{doneCount}</span> of <span className="tabular-nums text-code text-text">{steps.length}</span> steps done
+            <p className="mb-4 text-small-strong text-ink-muted">
+                <span className="tabular-nums text-ink">{doneCount}</span> of <span className="tabular-nums text-ink">{steps.length}</span> steps done
             </p>
             <ol className={cx('grid', horizontal && GRID[steps.length])}>
                 {steps.map((step, index) => {
@@ -59,7 +59,7 @@ export default function OnboardingStepper({ steps, current, orientation = 'horiz
                             </div>
                             {/* pt-0.5 centres the title's first line on the 28 px marker beside it. */}
                             <div className={cx('min-w-0 flex-1 pt-0.5', !last && 'pb-6', horizontal && '@bp-sm:px-2 @bp-sm:pt-0 @bp-sm:pb-0')}>
-                                <p className={cx('font-semibold', state === 'upcoming' ? 'text-text-secondary' : 'text-text')}>
+                                <p className={cx('font-semibold', state === 'upcoming' ? 'text-ink-muted' : 'text-ink')}>
                                     {nav && step.href && state !== 'current' ? (
                                         <TextLink href={step.href}>{step.title}</TextLink>
                                     ) : (
@@ -67,7 +67,7 @@ export default function OnboardingStepper({ steps, current, orientation = 'horiz
                                     )}
                                 </p>
                                 <p className="sr-only">{nav && state === 'current' && step.done ? 'Current step, done.' : STATE_LABEL[state]}</p>
-                                {step.description && <p className="mt-1 text-body-sm text-text-muted">{step.description}</p>}
+                                {step.description && <p className="mt-1 text-small text-ink-muted">{step.description}</p>}
                                 {!nav && state === 'current' && step.href && (
                                     <div className="mt-3">
                                         <Button href={step.href} size="sm" iconRight="arrow-right">
@@ -113,7 +113,7 @@ function Line({ done, hidden = false, down = false, horizontal = false }) {
                 'flex-1',
                 down ? 'w-0.5' : 'hidden h-0.5 @bp-sm:block',
                 down && horizontal && '@bp-sm:h-0.5',
-                hidden ? 'invisible' : done ? 'bg-primary' : 'bg-border',
+                hidden ? 'invisible' : done ? 'bg-accent-strong' : 'bg-line',
             )}
         />
     );
@@ -125,8 +125,9 @@ function Marker({ state, number, done }) {
             <span
                 aria-hidden="true"
                 className={cx(
-                    'relative flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg',
-                    state === 'current' && 'ring-3 ring-primary-muted',
+                    // v2 Stepper: a done step is the accent dot with a tick.
+                    'relative flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent',
+                    state === 'current' && 'ring-2 ring-accent-strong',
                 )}
             >
                 <Icon name="check" size={16} weight="bold" />
@@ -138,8 +139,10 @@ function Marker({ state, number, done }) {
         <span
             aria-hidden="true"
             className={cx(
-                'relative flex size-7 shrink-0 items-center justify-center rounded-full border-2 bg-surface tabular-nums text-code',
-                state === 'current' ? 'border-primary text-primary-ink ring-3 ring-primary-muted' : 'border-border-control text-text-muted',
+                // v2 Stepper: the current step is a surface dot ringed in accent-strong; an upcoming
+                // one is a sunken dot with its number in ink-muted.
+                'relative flex size-7 shrink-0 items-center justify-center rounded-full tabular-nums text-small font-semibold',
+                state === 'current' ? 'bg-surface text-ink ring-2 ring-accent-strong ring-inset' : 'bg-surface-sunken text-ink-muted',
             )}
         >
             {number}
