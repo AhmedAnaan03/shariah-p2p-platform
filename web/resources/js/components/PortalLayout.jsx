@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
-import Alert from './Alert';
+import { Banner } from './Alert';
 import Breadcrumbs from './Breadcrumbs';
 import KycReviewNotice from './KycReviewNotice';
 import { useShariahSwitch } from './ModeSwitch';
@@ -111,18 +111,18 @@ function useFlashToasts() {
 function AccountStatusNotice({ user }) {
     if (user?.status === 'rejected') {
         return (
-            <Alert tone="danger" role="note" title="Your verification was not approved">
+            <Banner tone="danger" role="note" title="Your verification was not approved">
                 <p>Reason: {user.status_reason}</p>
                 <p>Fix what the administrator asked for in account setup, then submit your account again from its last step.</p>
-            </Alert>
+            </Banner>
         );
     }
 
     if (user?.status === 'suspended') {
         return (
-            <Alert tone="danger" role="note" title="Your account is suspended">
+            <Banner tone="danger" role="note" title="Your account is suspended">
                 {user.status_reason}
-            </Alert>
+            </Banner>
         );
     }
 

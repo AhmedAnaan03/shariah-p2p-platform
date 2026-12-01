@@ -24,7 +24,7 @@ export const GRADE_COLORS = {
     C: 'var(--color-risk-c)',
     D: 'var(--color-risk-d)',
     E: 'var(--color-risk-e)',
-    none: 'var(--color-chart-6)',
+    none: 'var(--color-chart-5)',
 };
 
 export const TEXT = {

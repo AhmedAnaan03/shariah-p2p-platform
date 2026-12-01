@@ -15,15 +15,15 @@ export default function Field({ label, htmlFor, required = false, optional = fal
     return (
         <div className={`flex flex-col gap-2 ${className}`}>
             {label && (
-                <label htmlFor={htmlFor} className="text-label text-text">
+                <label htmlFor={htmlFor} className="text-small-strong text-ink">
                     {label}
-                    {optional && <span className="font-normal text-text-muted"> (optional)</span>}
+                    {optional && <span className="font-normal text-ink-muted"> (optional)</span>}
                     {required && <span className="sr-only"> (required)</span>}
                 </label>
             )}
             {children}
             {helper && (
-                <p id={`${htmlFor}-hint`} className="text-body-sm text-text-muted">
+                <p id={`${htmlFor}-hint`} className="text-small text-ink-muted">
                     {helper}
                 </p>
             )}
@@ -41,7 +41,7 @@ export function FieldError({ id, error }) {
     }
 
     return (
-        <p id={`${id}-error`} className="flex animate-error items-start gap-1.5 text-body-sm text-danger-ink">
+        <p id={`${id}-error`} className="flex animate-error items-start gap-1.5 text-small text-danger-ink">
             <Icon name="warning-circle" size={16} className="mt-0.5" />
             <span>{error}</span>
         </p>

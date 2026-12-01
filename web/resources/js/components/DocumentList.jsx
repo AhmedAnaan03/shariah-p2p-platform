@@ -19,7 +19,7 @@ export default function DocumentList({ documents, emptyTitle = 'No documents upl
     }
 
     return (
-        <ul className="divide-y divide-border-subtle">
+        <ul className="divide-y divide-line">
             {documents.map((document) => (
                 <li key={document.id}>
                     <DocumentRow

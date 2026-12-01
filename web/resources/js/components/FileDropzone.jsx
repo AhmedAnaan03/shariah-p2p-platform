@@ -59,7 +59,7 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
 
     return (
         <div className={cx('flex flex-col gap-2', className)}>
-            <label htmlFor={id} className="text-label text-text">
+            <label htmlFor={id} className="text-small-strong text-ink">
                 {label}
             </label>
             <div
@@ -70,20 +70,20 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
                 onDragLeave={() => setDragging(false)}
                 onDrop={drop}
                 className={cx(
-                    'relative flex flex-col items-center gap-2 rounded-lg border-(length:--border-width-focus) border-dashed px-6 py-8 text-center transition-colors duration-(--duration-fast)',
+                    'relative flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center transition-colors duration-(--duration-fast)',
                     'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring',
-                    dragging ? 'border-primary bg-primary-subtle' : shownError ? 'border-danger bg-surface' : 'border-border-control bg-surface hover:bg-surface-subtle',
+                    dragging ? 'border-accent-strong bg-accent' : shownError ? 'border-danger bg-surface' : 'border-control-border bg-surface hover:bg-surface-sunken',
                     disabled && 'pointer-events-none opacity-(--opacity-disabled)',
                 )}
             >
-                <span className="flex size-10 items-center justify-center rounded-full bg-primary-subtle text-primary-ink">
+                <span className="flex size-12 items-center justify-center rounded-full bg-surface-sunken text-ink-muted">
                     <Icon name="upload-simple" size={24} />
                 </span>
-                <p className="text-body text-text">
-                    <span className="font-semibold text-link underline underline-offset-2">Choose a file</span> or drag it here
+                <p className="text-body text-ink">
+                    <span className="font-semibold text-accent-ink underline underline-offset-2">Choose a file</span> or drag it here
                 </p>
                 {hint && (
-                    <p id={`${id}-hint`} className="text-body-sm text-text-muted">
+                    <p id={`${id}-hint`} className="text-small text-ink-muted">
                         {hint}
                     </p>
                 )}
@@ -101,10 +101,10 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
             </div>
 
             {file && (
-                <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
-                    <Icon name="file-text" className="text-icon" />
+                <div className="flex items-center gap-3 rounded-lg bg-surface-sunken px-4 py-3">
+                    <Icon name="file-text" className="text-ink-muted" />
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-body text-text">{file.name}</p>
+                        <p className="truncate text-body text-ink">{file.name}</p>
                         {sending ? (
                             <div
                                 role="progressbar"
@@ -112,18 +112,18 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
                                 aria-valuemin={0}
                                 aria-valuemax={100}
                                 aria-valuenow={Math.round(progress)}
-                                className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface-subtle"
+                                className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-chart-track"
                             >
                                 <div
-                                    className="h-full rounded-pill bg-primary transition-[width] duration-(--duration-slow) ease-standard"
+                                    className="h-full rounded-pill bg-accent-strong transition-[width] duration-(--duration-slow) ease-standard"
                                     style={{ width: `${progress}%` }}
                                 />
                             </div>
                         ) : (
-                            <p className="tabular-nums text-code text-text-muted">{formatBytes(file.size)}</p>
+                            <p className="tabular-nums text-small text-ink-muted">{formatBytes(file.size)}</p>
                         )}
                     </div>
-                    {sending && <span className="tabular-nums text-code text-text-muted">{Math.round(progress)}%</span>}
+                    {sending && <span className="tabular-nums text-small text-ink-muted">{Math.round(progress)}%</span>}
                 </div>
             )}
 

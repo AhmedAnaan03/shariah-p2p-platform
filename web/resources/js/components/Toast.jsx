@@ -5,12 +5,13 @@ import { duration } from '../lib/motion';
 import Button from './Button';
 import Icon from './Icon';
 
+// v2 Toast: the icon in the tone's 3:1 mark colour on surface-raised.
 const TONES = {
-    success: ['check-circle', 'text-success-ink'],
-    warning: ['warning', 'text-warning-ink'],
-    danger: ['warning-circle', 'text-danger-ink'],
-    info: ['info', 'text-info-ink'],
-    neutral: ['info', 'text-icon'],
+    success: ['check-circle', 'text-success'],
+    warning: ['warning', 'text-warning'],
+    danger: ['warning-circle', 'text-danger'],
+    info: ['info', 'text-info'],
+    neutral: ['info', 'text-ink-muted'],
 };
 
 /**
@@ -28,12 +29,12 @@ export function Toast({ tone = 'success', title, children, action, onClose, dura
             duration={ms}
             type={tone === 'danger' ? 'foreground' : 'background'}
             onOpenChange={(next) => !next && onClose?.()}
-            className="flex w-full animate-toast items-start gap-3 rounded-md border border-border bg-surface-raised p-4 shadow-md"
+            className="flex w-full animate-toast items-start gap-3 rounded-md bg-surface-raised py-3.5 pr-3 pl-4 shadow-float"
         >
             <Icon name={icon} className={cx('mt-0.5', ink)} />
             <div className="min-w-0 flex-1">
-                <RadixToast.Title className="text-body font-semibold text-text">{title}</RadixToast.Title>
-                {children && <RadixToast.Description className="mt-0.5 text-body-sm text-text-muted">{children}</RadixToast.Description>}
+                <RadixToast.Title className="text-body font-semibold text-ink">{title}</RadixToast.Title>
+                {children && <RadixToast.Description className="mt-0.5 text-small text-ink-muted">{children}</RadixToast.Description>}
                 {action && <div className="mt-2">{action}</div>}
             </div>
             <RadixToast.Close asChild>
@@ -57,7 +58,8 @@ export function Toaster({ toasts, onDismiss, inline = false }) {
                 label="Notifications ({hotkey})"
                 className={cx(
                     'flex flex-col gap-3 outline-none',
-                    inline ? 'relative w-full max-w-sm' : 'fixed right-0 bottom-0 z-(--z-toast) w-full max-w-sm p-4 sm:p-6',
+                    // Bottom right; on a phone bottom centre, above the 72 px nav bar (v2 Toast).
+                    inline ? 'relative w-full max-w-sm' : 'fixed right-0 bottom-0 z-(--z-toast) w-full max-w-sm p-4 pb-24 md:p-6',
                 )}
             />
         </>

@@ -3,10 +3,11 @@ import cx from '../lib/cx';
 import Field, { describedBy } from './Field';
 import Icon from './Icon';
 
+// v2 control heights: 40 / 48 / 56 px.
 const SIZES = {
-    sm: 'h-(--control-sm) text-body-sm',
-    md: 'h-(--control-md) text-body',
-    lg: 'h-(--control-lg) text-body-lg',
+    sm: 'h-10 text-body',
+    md: 'h-12 text-body',
+    lg: 'h-14 text-body-lg',
 };
 
 /**
@@ -43,10 +44,10 @@ export default function Select({
                 {...describedBy(id, { hint, error })}
                 aria-invalid={isInvalid ? 'true' : undefined}
                 className={cx(
-                    'control flex w-full items-center justify-between gap-2 px-3 text-left text-text',
-                    // The empty state is an instruction ("Choose a sector"), so it gets readable
-                    // text-muted (5.2:1), not the 3.6:1 placeholder colour meant for examples.
-                    'data-placeholder:text-text-muted',
+                    'control flex w-full items-center justify-between gap-2 px-4 text-left text-ink',
+                    // The empty state is an instruction ("Choose a sector"), so it gets ink-muted
+                    // (secondary text), not the placeholder colour meant for examples.
+                    'data-placeholder:text-ink-muted',
                     SIZES[size],
                     isInvalid && 'control-invalid',
                     disabled && 'control-disabled',
@@ -57,7 +58,7 @@ export default function Select({
                     <RadixSelect.Value placeholder={placeholder} />
                 </span>
                 <RadixSelect.Icon>
-                    <Icon name="caret-down" size={16} className="text-icon" />
+                    <Icon name="caret-down" size={16} className="text-ink-muted" />
                 </RadixSelect.Icon>
             </RadixSelect.Trigger>
 
@@ -65,16 +66,16 @@ export default function Select({
                 <RadixSelect.Content
                     position="popper"
                     sideOffset={4}
-                    className="z-(--z-dropdown) max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) animate-pop overflow-hidden rounded-md border border-border bg-surface-raised p-1 shadow-md"
+                    className="z-(--z-overlay) max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) animate-pop overflow-hidden rounded-md bg-surface-raised p-1 shadow-float"
                 >
                     <RadixSelect.Viewport>
                         {options.map((option) => (
                             <RadixSelect.Item
                                 key={option.value}
                                 value={String(option.value)}
-                                className="relative flex h-(--control-md) cursor-pointer items-center rounded-sm pr-3 pl-8 text-body text-text outline-none select-none data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-subtle pointer-coarse:min-h-(--touch-target)"
+                                className="relative flex h-10 cursor-pointer items-center rounded-sm pr-3 pl-8 text-body text-ink outline-none select-none data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-sunken pointer-coarse:min-h-(--touch-target)"
                             >
-                                <RadixSelect.ItemIndicator className="absolute left-2 text-primary">
+                                <RadixSelect.ItemIndicator className="absolute left-2 text-accent-strong">
                                     <Icon name="check" size={16} />
                                 </RadixSelect.ItemIndicator>
                                 <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>

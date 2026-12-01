@@ -231,7 +231,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                     <DescriptionList items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
                     {/* PB-17, PB-26: what investors see, and that they never see the credit history answers. */}
                     <DisclosureNotice notice={investorDisclosure} />
-                    <p className="max-w-prose text-body-sm text-text-muted">
+                    <p className="max-w-prose text-small text-ink-muted">
                         A change is checked by an administrator first. Until then these verified figures are the ones used. Your commitments on this platform are worked out from your schedules and added for the risk assessment.
                     </p>
                 </div>

@@ -23,8 +23,8 @@ export default function DescriptionList({ items, columns = 2 }) {
             <dl className={cx('grid grid-cols-2 gap-x-6 gap-y-4', columns === 1 && 'grid-cols-1', COLUMNS[columns] ?? COLUMNS[2])}>
                 {items.map(([label, value, mono], index) => (
                     <div key={index} className="min-w-0">
-                        <dt className="text-label text-text-muted">{label}</dt>
-                        <dd className={cx('mt-1 break-words whitespace-pre-line text-text', mono ? 'tabular-nums text-figure' : 'text-body')}>
+                        <dt className="text-small text-ink-muted">{label}</dt>
+                        <dd className={cx('mt-1 break-words whitespace-pre-line text-ink', mono ? 'tabular-nums text-money' : 'text-body-strong')}>
                             {value === null || value === undefined || value === '' ? EMPTY : value}
                         </dd>
                     </div>

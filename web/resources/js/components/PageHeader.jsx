@@ -1,13 +1,16 @@
 import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { PLATFORM_NAME } from '../lib/brand';
 import cx from '../lib/cx';
 import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
+import useMediaQuery, { PHONE } from '../lib/useMediaQuery';
 import Avatar from './Avatar';
 import DropdownMenu from './DropdownMenu';
 import EmptyState from './EmptyState';
 import Icon from './Icon';
 import ModeSwitch from './ModeSwitch';
 import Popover from './Popover';
+import Sheet from './Sheet';
 import Wordmark from './Wordmark';
 
 /**
@@ -75,8 +78,14 @@ function NotificationsBell({ unread }) {
     );
 }
 
+/**
+ * The profile chip and its account menu: a dropdown from 768 px, and on a phone a bottom sheet
+ * (v2 Sheet) with the same actions as full-width rows, easier to hit with a thumb.
+ */
 function ProfileChip({ user, extraItems }) {
     const dark = useDocumentTheme() === 'dark';
+    const phone = useMediaQuery(PHONE);
+    const [sheetOpen, setSheetOpen] = useState(false);
 
     function toggleTheme() {
         const next = dark ? 'light' : 'dark';
@@ -84,35 +93,60 @@ function ProfileChip({ user, extraItems }) {
         router.patch('/account/theme', { theme: next, system: systemTheme() }, { preserveState: true, preserveScroll: true, only: ['theme'] });
     }
 
-    return (
-        <DropdownMenu
-            trigger={
-                // The accessible name is the visible name and role plus "account menu", so what a
-                // voice-control user sees is what they can say (WCAG 2.5.3).
-                <button
-                    type="button"
-                    className={cx(
-                        'flex h-14 items-center gap-3 rounded-pill bg-surface px-2 text-left text-ink shadow-card transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover',
-                        '@bp-md/shell:pr-5',
-                    )}
-                >
-                    <Avatar name={user.name} size={40} />
-                    <span className="sr-only min-w-0 @bp-md/shell:not-sr-only @bp-md/shell:grid">
-                        <span className="block max-w-40 truncate text-body-strong font-semibold">{user.name}</span>
-                        <span className="block text-caption text-ink-muted uppercase">{user.role_label}</span>
-                    </span>
-                    <span className="sr-only">, account menu</span>
-                </button>
-            }
-            items={[
-                { heading: `Signed in as ${user.email}` },
-                { icon: 'key', label: 'Change password', onSelect: () => router.visit('/account/password') },
-                { icon: dark ? 'sun' : 'moon', label: dark ? 'Use light theme' : 'Use dark theme', onSelect: toggleTheme },
-                ...extraItems.map((item) => ({ icon: item.icon, label: item.label, onSelect: () => router.visit(item.href) })),
-                '-',
-                // Sign-out is a POST (with the CSRF token), never a plain link.
-                { icon: 'sign-out', label: 'Sign out', onSelect: () => router.post('/logout') },
-            ]}
-        />
+    const actions = [
+        { icon: 'key', label: 'Change password', onSelect: () => router.visit('/account/password') },
+        { icon: dark ? 'sun' : 'moon', label: dark ? 'Use light theme' : 'Use dark theme', onSelect: toggleTheme },
+        ...extraItems.map((item) => ({ icon: item.icon, label: item.label, onSelect: () => router.visit(item.href) })),
+    ];
+    // Sign-out is a POST (with the CSRF token), never a plain link.
+    const signOut = { icon: 'sign-out', label: 'Sign out', onSelect: () => router.post('/logout') };
+
+    const trigger = (
+        // The accessible name is the visible name and role plus "account menu", so what a
+        // voice-control user sees is what they can say (WCAG 2.5.3).
+        <button
+            type="button"
+            onClick={phone ? () => setSheetOpen(true) : undefined}
+            className={cx(
+                'flex h-14 items-center gap-3 rounded-pill bg-surface px-2 text-left text-ink shadow-card transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover',
+                '@bp-md/shell:pr-5',
+            )}
+        >
+            <Avatar name={user.name} size={40} />
+            <span className="sr-only min-w-0 @bp-md/shell:not-sr-only @bp-md/shell:grid">
+                <span className="block max-w-40 truncate text-body-strong font-semibold">{user.name}</span>
+                <span className="block text-caption text-ink-muted uppercase">{user.role_label}</span>
+            </span>
+            <span className="sr-only">, account menu</span>
+        </button>
     );
+
+    if (phone) {
+        return (
+            <>
+                {trigger}
+                <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} side="bottom" title="Account" description={`Signed in as ${user.email}`}>
+                    <ul className="-mx-3 space-y-1">
+                        {[...actions, signOut].map((item) => (
+                            <li key={item.label}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSheetOpen(false);
+                                        item.onSelect();
+                                    }}
+                                    className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-body text-ink hover:bg-surface-sunken"
+                                >
+                                    <Icon name={item.icon} className="text-ink-muted" />
+                                    {item.label}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </Sheet>
+            </>
+        );
+    }
+
+    return <DropdownMenu trigger={trigger} items={[{ heading: `Signed in as ${user.email}` }, ...actions, '-', signOut]} />;
 }

@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import Alert from '../../components/Alert';
+import Alert, { Banner } from '../../components/Alert';
 import Avatar from '../../components/Avatar';
 import Badge from '../../components/Badge';
 import BulletList from '../../components/BulletList';
@@ -54,6 +54,7 @@ import RadioCards from '../../components/RadioCards';
 import RadioGroup from '../../components/RadioGroup';
 import RoleBadge from '../../components/RoleBadge';
 import Select from '../../components/Select';
+import Sheet from '../../components/Sheet';
 import ShariahBadge from '../../components/ShariahBadge';
 import SiteHeader from '../../components/SiteHeader';
 import Skeleton from '../../components/Skeleton';
@@ -394,7 +395,7 @@ function Typography() {
 }
 
 function Buttons() {
-    const variants = ['primary', 'secondary', 'ghost', 'danger', 'link'];
+    const variants = ['primary', 'secondary', 'outline', 'ghost', 'danger', 'link'];
 
     return (
         <Section id="buttons" title="Buttons" description="Hover, focus (Tab to see the ring), press, loading and disabled.">
@@ -533,6 +534,9 @@ function Feedback() {
             <Alert tone="danger" title="Your verification was not approved" onDismiss={() => {}}>
                 Reason: The ID card photo is too blurred to read.
             </Alert>
+            <Banner tone="warning" title="Your KYC review is due in 6 days">
+                Confirm or update your details before 15 Jan 2027.
+            </Banner>
             <Row>
                 {['success', 'info', 'warning', 'danger'].map((tone) => (
                     <Button key={tone} variant="secondary" size="sm" onClick={() => push({ tone, title: `A ${tone} toast`, children: 'It leaves after 5 seconds, paused on hover.' })}>
@@ -631,7 +635,7 @@ function DataDisplay() {
                     ['Website', null],
                 ]}
             />
-            <div className="divide-y divide-border-subtle">
+            <div className="divide-y divide-line">
                 <DocumentRow title="National ID card" name="id-front.jpg" size="820 KB" uploaded="12 Nov 2026" status="pending" href="#" />
                 <DocumentRow title="Business registration" name="registration.pdf" size="1.4 MB" uploaded="12 Nov 2026" status="approved" href="#" />
                 <DocumentRow title="Bank statement" name="statement.png" size="2.1 MB" uploaded="11 Nov 2026" status="rejected" reason="The statement must show the last three months." href="#" />
@@ -702,6 +706,7 @@ function Overlays() {
     const [dialog, setDialog] = useState(false);
     const [confirm, setConfirm] = useState(false);
     const [pledge, setPledge] = useState(false);
+    const [sheet, setSheet] = useState(null);
 
     return (
         <Section id="overlays" title="Overlays and navigation" description="Dialogs, menus, popovers, tooltips and tabs, all on Radix primitives.">
@@ -713,6 +718,12 @@ function Overlays() {
                     Reject account
                 </Button>
                 <Button onClick={() => setPledge(true)}>Pledge MVR 5,000</Button>
+                <Button variant="outline" onClick={() => setSheet('right')}>
+                    Open side sheet
+                </Button>
+                <Button variant="outline" onClick={() => setSheet('bottom')}>
+                    Open bottom sheet
+                </Button>
                 <DropdownMenu
                     trigger={<Button variant="secondary" iconRight="caret-down">Menu</Button>}
                     items={[
@@ -733,8 +744,15 @@ function Overlays() {
             <Tabs tabs={[{ value: 'pending', label: 'Pending', count: 3 }, { value: 'verified', label: 'Verified', count: 12 }, { value: 'rejected', label: 'Rejected' }]} aria-label="Sample tabs">
                 {(active) => <p>Showing the {active} tab.</p>}
             </Tabs>
+            <Tabs variant="segmented" tabs={[{ value: 'chart', label: 'Chart' }, { value: 'table', label: 'Table' }]} aria-label="Sample segmented control">
+                {(active) => <p>Showing the {active} view.</p>}
+            </Tabs>
 
-            <Dialog open={dialog} onClose={() => setDialog(false)} title="A dialog title" description="Modal titles use the h4 style." footer={<Button onClick={() => setDialog(false)}>Done</Button>}>
+            <Sheet open={sheet !== null} onClose={() => setSheet(null)} side={sheet ?? 'right'} title="A sheet title" description="Side sheet on a desktop, bottom sheet on a phone.">
+                <p>Focus is trapped here; Escape closes it and focus returns to the button.</p>
+            </Sheet>
+
+            <Dialog open={dialog} onClose={() => setDialog(false)} title="A dialog title" description="Modal titles use the v2 title style." footer={<Button onClick={() => setDialog(false)}>Done</Button>}>
                 <p>Focus is trapped here; Escape closes it and focus returns to the button.</p>
             </Dialog>
             <ConfirmDialog

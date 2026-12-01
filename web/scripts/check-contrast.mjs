@@ -5,9 +5,9 @@
 //
 // Reads resources/design/tokens.json (the source theme.css is generated from), resolves each
 // combination's colours (following {alias} references) and checks every foreground/background
-// pair a v2 usage note promises (1-Tokens.md, "Contrast"), plus the pairs our own components add
-// while REDESIGN-1's legacy aliases are in place. Text needs 4.5:1; marks, control borders and the
-// focus ring 3:1. Exits with code 1 if a pair fails, so it runs in CI.
+// pair a v2 usage note promises (1-Tokens.md, "Contrast"), plus the pairs our own components add.
+// Text needs 4.5:1; marks, control borders and the focus ring 3:1. Exits with code 1 if a pair
+// fails, so it runs in CI.
 //
 // REDESIGN-1 replaced the v1 version, which read tailwind-theme.css and checked text on the
 // patterned bands; the bands are gone in v2.
@@ -92,13 +92,17 @@ export const PAIRS = [
         ['ink', [`risk-${g}-soft`], TEXT, `grade ${g.toUpperCase()} letter on its chip`],
     ]),
 
-    // Our components, REDESIGN-1 (legacy-aliases.css): v1 "primary" fills are accent-strong with
-    // surface-coloured text, hover accent-ink; v1 status text moved to the -ink tokens, also on
-    // sunken rows.
-    ['surface', ['accent-strong', 'accent-ink'], TEXT, 'v1 primary button label (until REDESIGN-2)'],
-    ['accent-strong', ['surface'], TEXT, 'v1 text-primary (until REDESIGN-2)'],
-    ['on-accent', SURFACES, TEXT, 'v1 primary-ink text (until REDESIGN-2)'],
-    ...['success', 'warning', 'danger', 'info'].map((tone) => [`${tone}-ink`, ['surface', 'surface-sunken'], TEXT, `${tone} text on a tile or a sunken row`]),
+    // Pairings our components add (REDESIGN-2).
+    ['on-accent', ['accent'], TEXT, 'chosen radio card, segmented thumb text, accent alert'],
+    ['accent-strong', ['accent'], NON_TEXT, 'chosen radio card ring and radio dot'],
+    ['accent-ink', ['surface', 'surface-sunken', 'surface-raised'], TEXT, 'links, received amounts'],
+    ...['success', 'warning', 'danger', 'info'].map((tone) => [`${tone}-ink`, ['surface'], TEXT, `banner icon on its round surface ground, ${tone}`]),
+    ...['success', 'warning', 'danger', 'info'].map((tone) => [tone, ['surface-raised'], NON_TEXT, `toast icon, ${tone}`]),
+    ['surface', ['ink'], TEXT, 'tooltip (inverted)'],
+    ['ink', ['surface-sunken', 'line'], TEXT, 'secondary button label, at rest and hovered'],
+    ['ink', ['surface-raised'], TEXT, 'segmented thumb, menus, sheets'],
+    ['ink-muted', ['surface-sunken'], TEXT, 'table header pill, upcoming step number'],
+    ['neutral-ink', ['neutral-soft'], TEXT, 'tab count'],
     ['ink-muted', ['accent'], TEXT, 'inactive label beside the nav pill'],
     ['danger', ['canvas'], NON_TEXT, 'unread dot on the bell'],
 ];

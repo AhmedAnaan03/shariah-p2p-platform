@@ -5,8 +5,6 @@
    data-mode × data-theme combinations, the canvas and the Tailwind utilities. */
 @import './theme-reset.css';
 @import './theme.css';
-/* REDESIGN-1 only: v1 token names on v2 values until REDESIGN-2 moves every component over. */
-@import './legacy-aliases.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -63,33 +61,42 @@
     letter-spacing: -0.035em;
 }
 
-/* Text-like controls (TextInput, Textarea, the Select trigger), v2 "Shape, borders and focus":
-   a 1 px control-border (3:1 on surface and surface-sunken) on a sunken ground; on focus the
-   border becomes accent-strong with a 3 px accent halo. While invalid the resting border is
-   danger, but focus still shows the focus colour. */
+/* Text-like controls (TextInput, Textarea, the Select trigger), v2 Field/Input (bundle.css
+   .amn-control): a 1 px control-border (3:1 on surface and surface-sunken) on surface, radius-sm;
+   the border darkens to ink-muted on hover; on focus it becomes accent-strong with a 3 px accent
+   halo. While invalid the border is danger and the focus halo danger-soft. Disabled is sunken and
+   faded. */
 @utility control {
     border: var(--border-width) solid var(--control-border-color, var(--control-border));
     border-radius: var(--radius-sm);
-    background-color: var(--control-bg, var(--surface-sunken));
+    background-color: var(--control-bg, var(--surface));
     opacity: var(--control-opacity, 1);
     transition:
-        border-color var(--duration-fast) var(--easing-standard),
-        box-shadow var(--duration-fast) var(--easing-standard);
+        border-color var(--duration-fast) var(--easing-out),
+        box-shadow var(--duration-fast) var(--easing-out),
+        background-color var(--duration-fast) var(--easing-out);
+
+    &:hover {
+        border-color: var(--control-border-hover, var(--ink-muted));
+    }
 
     &:focus-within {
-        border-color: var(--accent-strong);
-        box-shadow: 0 0 0 3px var(--accent);
+        border-color: var(--control-border-focus, var(--accent-strong));
+        box-shadow: 0 0 0 3px var(--control-halo, var(--accent));
     }
 }
 
 /* State modifiers only set variables, so they work whatever order the utilities come out in. */
 @utility control-invalid {
     --control-border-color: var(--danger);
+    --control-border-hover: var(--danger);
+    --control-halo: var(--danger-soft);
 }
 
 @utility control-disabled {
     --control-bg: var(--surface-sunken);
-    --control-opacity: var(--opacity-disabled);
+    --control-border-hover: var(--control-border);
+    --control-opacity: 0.6;
     cursor: not-allowed;
 }
 
@@ -146,16 +153,6 @@
         scale: var(--pop-from, 0.97);
     }
 }
-@keyframes slide-in-left {
-    from {
-        translate: -100% 0;
-    }
-}
-@keyframes slide-out-left {
-    to {
-        translate: -100% 0;
-    }
-}
 @keyframes toast-in {
     from {
         opacity: 0;
@@ -177,10 +174,10 @@
 
 @utility animate-overlay {
     &[data-state='open'] {
-        animation: overlay-in var(--duration-moderate) var(--ease-enter);
+        animation: overlay-in var(--duration-base) var(--easing-out);
     }
     &[data-state='closed'] {
-        animation: overlay-out var(--duration-fast) var(--ease-exit);
+        animation: overlay-out var(--duration-fast) var(--easing-in);
     }
 }
 
@@ -188,45 +185,28 @@
     &[data-state='open'],
     &[data-state='delayed-open'],
     &[data-state='instant-open'] {
-        animation: pop-in var(--duration-base) var(--ease-enter);
+        animation: pop-in var(--duration-base) var(--easing-out);
     }
     &[data-state='closed'] {
-        animation: pop-out var(--duration-fast) var(--ease-exit);
+        animation: pop-out var(--duration-fast) var(--easing-in);
     }
     @media (prefers-reduced-motion: reduce) {
         --pop-from: 1;
     }
 }
 
-@utility animate-drawer {
-    &[data-state='open'] {
-        animation: slide-in-left var(--duration-moderate) var(--ease-enter);
-    }
-    &[data-state='closed'] {
-        animation: slide-out-left var(--duration-fast) var(--ease-exit);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        &[data-state='open'] {
-            animation: overlay-in var(--duration-instant) linear;
-        }
-        &[data-state='closed'] {
-            animation: overlay-out var(--duration-instant) linear;
-        }
-    }
-}
-
 @utility animate-toast {
     &[data-state='open'] {
-        animation: toast-in var(--duration-base) var(--ease-enter);
+        animation: toast-in var(--duration-base) var(--easing-out);
     }
     &[data-state='closed'] {
-        animation: toast-out var(--duration-fast) var(--ease-exit);
+        animation: toast-out var(--duration-fast) var(--easing-in);
     }
     &[data-swipe='move'] {
         translate: var(--radix-toast-swipe-move-x) 0;
     }
     &[data-swipe='end'] {
-        animation: toast-out var(--duration-fast) var(--ease-exit);
+        animation: toast-out var(--duration-fast) var(--easing-in);
     }
     @media (prefers-reduced-motion: reduce) {
         &[data-state='open'] {
@@ -240,7 +220,7 @@
 }
 
 @utility animate-error {
-    animation: error-in var(--duration-fast) var(--ease-enter);
+    animation: error-in var(--duration-fast) var(--easing-out);
     @media (prefers-reduced-motion: reduce) {
         animation: overlay-in var(--duration-instant) linear;
     }

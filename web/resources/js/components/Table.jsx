@@ -14,7 +14,9 @@ import { rowExit, useReducedMotion } from '../lib/motion';
  *   />
  *
  * A column shows row[key] unless it has render(row). `align: 'right'` and `mono` are for
- * figures. Header row in overline style on surface-subtle; cells 12 × 16 px, rows 52 px.
+ * figures (tabular, medium weight). Design system v2 Table (bundle.css .amn-table): it sits in a
+ * tile, so it has no panel of its own; the header is a sunken pill with rounded ends, there are
+ * no grid lines, cells are 18 × 16 px, and a hovered row gets surface-hover with rounded ends.
  * `stack="wide"` stacks below 960 px instead, for tables with many columns that would not fit
  * at 720 (the design system's rule is a minimum: every table narrower than 720 px stacks).
  *
@@ -39,16 +41,19 @@ export default function Table({ columns, rows, caption, stack = 'default', rowKe
         <div className="@container">
             {/* Wide: a real table. `relative` keeps the sr-only header text inside the clip; if a
                 table is still too wide for its space it scrolls inside its own border, never the page. */}
-            <div className={cx('relative hidden overflow-x-auto rounded-xl border border-border', breakpoint.table)}>
-                <table className="w-full border-collapse text-left">
+            <div className={cx('relative hidden overflow-x-auto', breakpoint.table)}>
+                <table className="w-full border-separate border-spacing-0 text-left">
                     {caption && <caption className="sr-only">{caption}</caption>}
-                    <thead className="bg-surface-subtle">
+                    <thead>
                         <tr>
                             {columns.map((column) => (
                                 <th
                                     key={column.key}
                                     scope="col"
-                                    className={cx('px-4 py-3 align-bottom text-overline text-text-muted', column.align === 'right' && 'text-right')}
+                                    className={cx(
+                                        'h-12 bg-surface-sunken px-4 align-middle text-small font-normal text-ink-muted first:rounded-l-lg first:pl-5 last:rounded-r-lg last:pr-5',
+                                        column.align === 'right' && 'text-right',
+                                    )}
                                 >
                                     {column.label}
                                 </th>
@@ -58,15 +63,20 @@ export default function Table({ columns, rows, caption, stack = 'default', rowKe
                     <tbody>
                         <AnimatePresence initial={false}>
                             {rows.map((row) => (
-                                <motion.tr key={rowKey(row)} exit="exit" className="border-t border-border-subtle bg-surface hover:bg-surface-subtle">
+                                <motion.tr key={rowKey(row)} exit="exit" className="group">
                                     {columns.map((column) => (
-                                        <td key={column.key} className="p-0 align-middle">
+                                        <td
+                                            key={column.key}
+                                            className="p-0 align-middle transition-colors duration-(--duration-fast) ease-out group-first:pt-1 group-hover:bg-surface-hover first:rounded-l-lg last:rounded-r-lg"
+                                        >
                                             <motion.div
                                                 variants={cell}
                                                 className={cx(
-                                                    'flex min-h-(--row) items-center overflow-hidden px-4 py-3 text-body break-words text-text-secondary',
+                                                    'flex min-h-(--row) items-center overflow-hidden px-4 py-4.5 text-body break-words text-ink',
+                                                    column === columns[0] && 'pl-5',
+                                                    column === columns.at(-1) && 'pr-5',
                                                     column.align === 'right' && 'justify-end text-right',
-                                                    column.mono && 'tabular-nums text-figure',
+                                                    column.mono && 'tabular-nums text-money',
                                                 )}
                                             >
                                                 {column.render ? column.render(row) : row[column.key]}
@@ -84,14 +94,14 @@ export default function Table({ columns, rows, caption, stack = 'default', rowKe
             <ul aria-label={caption} className={cx('space-y-3', breakpoint.list)}>
                 <AnimatePresence initial={false}>
                     {rows.map((row) => (
-                        <motion.li key={rowKey(row)} exit={exit} className="overflow-hidden rounded-lg border border-border bg-surface p-4">
+                        <motion.li key={rowKey(row)} exit={exit} className="overflow-hidden rounded-lg bg-surface-sunken p-4">
                             <dl className="space-y-2">
                                 {columns
                                     .filter((column) => column !== actionColumn)
                                     .map((column) => (
                                         <div key={column.key} className="flex justify-between gap-4">
-                                            <dt className="text-label text-text-muted">{column.label}</dt>
-                                            <dd className={cx('text-right text-body text-text', column.mono && 'tabular-nums text-figure')}>
+                                            <dt className="text-small text-ink-muted">{column.label}</dt>
+                                            <dd className={cx('text-right text-body text-ink', column.mono && 'tabular-nums text-money')}>
                                                 {column.render ? column.render(row) : row[column.key]}
                                             </dd>
                                         </div>

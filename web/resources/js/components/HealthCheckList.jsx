@@ -18,12 +18,12 @@ export default function HealthCheckList({ label, summary, description, checks = 
     return (
         <section className="space-y-4" aria-label={`${label}: ${summary}`}>
             <div className="space-y-1">
-                <h3 className="text-h4 text-text">
+                <h3 className="text-heading text-ink">
                     {label}: {summary}
                 </h3>
-                {description && <p className="max-w-prose text-body-sm text-text-muted">{description}</p>}
+                {description && <p className="max-w-prose text-small text-ink-muted">{description}</p>}
             </div>
-            <ul className="divide-y divide-border-subtle">
+            <ul className="divide-y divide-line">
                 {checks.map((check) => {
                     const result = RESULTS[check.result] ?? RESULTS.warning;
                     return (
@@ -32,8 +32,8 @@ export default function HealthCheckList({ label, summary, description, checks = 
                                 {result.label}
                             </Badge>
                             <div className="min-w-0">
-                                <p className="text-label text-text">{check.label}</p>
-                                <p className="max-w-prose text-body-sm text-text-secondary">{check.sentence}</p>
+                                <p className="text-small-strong text-ink">{check.label}</p>
+                                <p className="max-w-prose text-small text-ink-muted">{check.sentence}</p>
                             </div>
                         </li>
                     );

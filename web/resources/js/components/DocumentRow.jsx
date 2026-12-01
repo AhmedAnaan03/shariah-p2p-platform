@@ -20,19 +20,19 @@ export default function DocumentRow({ title, name, type, size, uploaded, status,
 
     return (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-primary-subtle text-primary-ink">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-surface-sunken text-ink-muted">
                 <Icon name={FILE_ICONS[extension] ?? 'file-text'} size={24} />
             </span>
             <div className="min-w-0 flex-1 basis-48">
-                <p className="font-medium text-text">{title ?? name}</p>
+                <p className="font-medium text-ink">{title ?? name}</p>
                 {/* A sentence, so body font: mono inside running text leaves uneven gaps. */}
-                <p className="mt-0.5 text-body-sm break-words text-text-muted">
-                    {title && <span className="text-text-secondary">{name}</span>}
+                <p className="mt-0.5 text-small break-words text-ink-muted">
+                    {title && <span className="text-ink-muted">{name}</span>}
                     {title && ' · '}
                     {size} · uploaded {uploaded}
                 </p>
                 {reason && (
-                    <p className="mt-1 flex items-start gap-1.5 text-body-sm text-danger-ink">
+                    <p className="mt-1 flex items-start gap-1.5 text-small text-danger-ink">
                         <Icon name="warning-circle" size={16} className="mt-0.5" />
                         <span>Rejected: {reason}</span>
                     </p>
@@ -46,7 +46,7 @@ export default function DocumentRow({ title, name, type, size, uploaded, status,
                         href={href}
                         target="_blank"
                         rel="noopener"
-                        className="inline-flex h-(--control-sm) items-center gap-2 rounded-pill px-3 text-label font-semibold text-text-secondary hover:bg-surface-subtle hover:text-text pointer-coarse:min-h-(--touch-target)"
+                        className="inline-flex h-(--control-sm) items-center gap-2 rounded-pill px-3 text-small-strong font-semibold text-ink-muted hover:bg-surface-sunken hover:text-ink pointer-coarse:min-h-(--touch-target)"
                     >
                         <Icon name="eye" size={16} />
                         View<span className="sr-only"> {title ?? name} (opens in a new tab)</span>

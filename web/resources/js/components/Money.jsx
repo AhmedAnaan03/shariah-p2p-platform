@@ -1,18 +1,19 @@
 import { EMPTY, formatAmount } from '../lib/format';
 
 const FIGURE = {
-    figure: 'text-figure',
-    'figure-lg': 'text-figure-lg',
-    'figure-xl': 'text-figure-xl',
+    figure: 'text-money',
+    'figure-lg': 'text-money-lg',
+    'figure-xl': 'text-money-hero',
     // PB-62 review: scales with its container (StatCard).
     fit: 'text-figure-fit',
 };
 
-// The currency code is smaller and muted, before the figure.
+// The currency code is smaller and muted, before the figure; at money-lg and larger it is a
+// half-size prefix (v2 Money).
 const CODE = {
-    figure: 'text-code',
-    'figure-lg': 'text-figure',
-    'figure-xl': 'text-figure-lg',
+    figure: 'text-money-sm',
+    'figure-lg': 'text-small-strong',
+    'figure-xl': 'text-title font-medium',
     fit: 'text-figure-fit-code',
 };
 
@@ -31,14 +32,14 @@ export default function Money({ value, size = 'figure', code = 'MVR', decimals =
     const amount = formatAmount(value, { decimals, sign });
 
     if (amount === EMPTY) {
-        return <span className={`tabular-nums ${FIGURE[size]} text-text-muted ${className}`}>{EMPTY}</span>;
+        return <span className={`tabular-nums ${FIGURE[size]} text-ink-muted ${className}`}>{EMPTY}</span>;
     }
 
     const fit = size === 'fit';
 
     return (
         <span className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline tabular-nums ${className}`}>
-            <span className={`${CODE[size]} text-text-muted`}>{code}</span>
+            <span className={`${CODE[size]} text-ink-muted`}>{code}</span>
             <span className={`${FIGURE[size]} whitespace-nowrap`}>{amount}</span>
         </span>
     );

@@ -5,12 +5,12 @@ import { duration, ease, useReducedMotion } from '../lib/motion';
 const HEIGHTS = { sm: 'h-1.5', md: 'h-2', lg: 'h-3' };
 
 const FILLS = {
-    primary: 'bg-primary',
+    primary: 'bg-accent-strong',
     success: 'bg-success',
     warning: 'bg-warning',
     danger: 'bg-danger',
     info: 'bg-info',
-    neutral: 'bg-neutral',
+    neutral: 'bg-neutral-ink',
 };
 
 /**
@@ -31,9 +31,9 @@ export default function ProgressBar({ value, max = 100, label, size = 'md', show
     return (
         <div className="w-full">
             {showValue && (
-                <div className="mb-1 flex items-baseline justify-between gap-2 text-body-sm">
-                    <span className="text-text-muted">{label}</span>
-                    <span className="tabular-nums text-text-secondary">{percent}%</span>
+                <div className="mb-2 flex items-baseline justify-between gap-2 text-small">
+                    <span className="text-ink-muted">{label}</span>
+                    <span className="tabular-nums font-medium text-ink">{percent}%</span>
                 </div>
             )}
             <div
@@ -43,7 +43,7 @@ export default function ProgressBar({ value, max = 100, label, size = 'md', show
                 aria-valuemax={100}
                 aria-valuenow={percent}
                 aria-valuetext={`${percent}%`}
-                className={cx('w-full overflow-hidden rounded-pill bg-surface-subtle', HEIGHTS[size] ?? HEIGHTS.md)}
+                className={cx('w-full overflow-hidden rounded-pill bg-chart-track', HEIGHTS[size] ?? HEIGHTS.md)}
             >
                 <motion.div
                     className={cx('h-full rounded-pill', FILLS[tone] ?? FILLS.primary)}

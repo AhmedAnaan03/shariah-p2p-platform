@@ -95,7 +95,7 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
                             ]}
                         />
                     ) : (
-                        <p className="text-body-sm text-text-secondary">{TEXT.previewEmpty}</p>
+                        <p className="text-small text-ink-muted">{TEXT.previewEmpty}</p>
                     )}
                     {preview.isLoss && (
                         <Alert tone="info" role="note">

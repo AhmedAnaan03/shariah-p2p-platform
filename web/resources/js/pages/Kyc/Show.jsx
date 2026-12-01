@@ -86,7 +86,7 @@ function ReviewCard({ review, status, pending, isSme, confirmUrl, maxBytes, tooL
             actions={<Badge tone={status.tone}>{status.badge}</Badge>}
         >
             <div className="space-y-5">
-                <p className="max-w-prose text-body text-text">{status.text}</p>
+                <p className="max-w-prose text-body text-ink">{status.text}</p>
                 {review.reviewedAt && (
                     <DescriptionList
                         items={[

@@ -29,7 +29,7 @@ export default function RadioGroup({
     return (
         <fieldset className={className}>
             {legend && (
-                <legend id={legendId} className="mb-2 text-label text-text">
+                <legend id={legendId} className="mb-2 text-small-strong text-ink">
                     {legend}
                 </legend>
             )}
@@ -54,16 +54,16 @@ export default function RadioGroup({
                                 value={option.value}
                                 disabled={option.disabled}
                                 className={cx(
-                                    'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border bg-surface',
-                                    'data-[state=checked]:border-primary disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-                                    error ? 'border-danger' : 'border-border-control',
+                                    'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border bg-surface',
+                                    'data-[state=checked]:border-accent-strong disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+                                    error ? 'border-danger' : 'border-control-border',
                                 )}
                             >
-                                <RadixRadio.Indicator className="size-2 rounded-full bg-primary" />
+                                <RadixRadio.Indicator className="size-2.5 rounded-full bg-accent-strong" />
                             </RadixRadio.Item>
                             <label htmlFor={id} className="cursor-pointer text-body">
-                                <span className="font-medium text-text">{option.label}</span>
-                                {option.description && <span className="block text-body-sm text-text-muted">{option.description}</span>}
+                                <span className="font-medium text-ink">{option.label}</span>
+                                {option.description && <span className="block text-small text-ink-muted">{option.description}</span>}
                             </label>
                         </div>
                     );

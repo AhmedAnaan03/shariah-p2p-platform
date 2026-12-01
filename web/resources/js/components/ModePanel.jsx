@@ -32,13 +32,13 @@ export default function ModePanel() {
                         <Term definition="Profit sharing: returns depend on the business's actual profit.">Mudarabah</Term> contracts, with
                         expected returns shown as a markup or a profit share.
                     </p>
-                    <p className="mt-2 text-body-sm text-ink-muted">
+                    <p className="mt-2 text-small text-ink-muted">
                         The check is rule-based and is not a formal Shariah certification.
                     </p>
                 </div>
                 <div className="shrink-0 @bp-md/shell:pt-1">
                     {shariahSwitch.disabledReason ? (
-                        <p className="text-body-sm text-ink-muted">{shariahSwitch.disabledReason}</p>
+                        <p className="text-small text-ink-muted">{shariahSwitch.disabledReason}</p>
                     ) : (
                         <Switch
                             label="Shariah-only"

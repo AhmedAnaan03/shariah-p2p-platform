@@ -57,8 +57,8 @@ export default function ConfirmDialog({
             <div className="space-y-4">
                 {amount !== undefined && <Money value={amount} size="figure-xl" />}
                 {rows && <DescriptionList items={rows} columns={1} />}
-                {consequence && <p className="text-body text-text-secondary">{consequence}</p>}
-                {simulated && <p className="text-body-sm text-text-muted">Simulated wallet, no real money.</p>}
+                {consequence && <p className="text-body text-ink-muted">{consequence}</p>}
+                {simulated && <p className="text-small text-ink-muted">Simulated wallet, no real money.</p>}
                 {ack && <Checkbox id="confirm-ack" label={ack} checked={acknowledged} onChange={setAcknowledged} />}
             </div>
         </Dialog>

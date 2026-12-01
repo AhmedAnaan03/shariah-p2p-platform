@@ -25,8 +25,8 @@ export default function AssessmentSummary({ risk, health }) {
                 sentence={risk.state === 'failed' ? TEXT.borrower.scoreFailed : undefined}
             />
             {health && (
-                <p className="text-body text-text-secondary">
-                    {health.label}: <span className="font-semibold text-text">{health.summary}</span>
+                <p className="text-body text-ink-muted">
+                    {health.label}: <span className="font-semibold text-ink">{health.summary}</span>
                 </p>
             )}
         </div>

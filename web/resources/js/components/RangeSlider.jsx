@@ -64,10 +64,10 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
             {/* One label line, exactly like a dropdown's label: the summary uses the label size and
                 Reset is laid over the right end, so neither makes the row taller. */}
             <div className={cx('relative flex items-baseline gap-x-3', isSet && 'pr-14')}>
-                <span id={labelId} className="text-label text-text">
+                <span id={labelId} className="text-small-strong text-ink">
                     {label}
                 </span>
-                <span className="min-w-0 truncate tabular-nums text-label text-text-secondary" aria-hidden="true">
+                <span className="min-w-0 truncate tabular-nums text-small-strong text-ink-muted" aria-hidden="true">
                     {rangeText(positions, steps)}
                 </span>
                 {isSet && (
@@ -106,8 +106,8 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
                 // beside it; the tooltip may cover the label briefly while a handle moves.
                 className="relative mt-2 flex h-(--control-md) w-full touch-none items-center select-none"
             >
-                <RadixSlider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-surface-subtle ring-1 ring-border ring-inset">
-                    <RadixSlider.Range className="absolute h-full rounded-full bg-primary" />
+                <RadixSlider.Track className="relative h-2 grow overflow-hidden rounded-full bg-chart-track">
+                    <RadixSlider.Range className="absolute h-full rounded-full bg-accent-strong" />
                 </RadixSlider.Track>
                 {positions.map((position, index) => (
                     <RadixSlider.Thumb
@@ -116,7 +116,7 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
                         aria-valuetext={amountText(steps[position])}
                         onFocus={() => setFocused(index)}
                         onBlur={() => setFocused(null)}
-                        className="relative block size-5 rounded-full border-2 border-primary bg-surface shadow-xs transition-[box-shadow] duration-(--duration-fast) ease-standard hover:shadow-sm pointer-coarse:size-7"
+                        className="relative block size-5 rounded-full border-2 border-accent-strong bg-surface shadow-pill transition-[box-shadow] duration-(--duration-fast) ease-standard hover:shadow-float pointer-coarse:size-7"
                     >
                         <AnimatePresence>
                             {/* Only the handle in use: the one being dragged (Radix focuses it) or moved with keys. */}
@@ -124,7 +124,7 @@ export default function RangeSlider({ id, label, steps, value, onCommit, classNa
                                 <motion.span
                                     {...tip}
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-2 -translate-x-1/2 rounded-sm bg-text px-2 py-1 tabular-nums text-code whitespace-nowrap text-surface shadow-md"
+                                    className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-2 -translate-x-1/2 rounded-sm bg-surface-raised px-2.5 py-1.5 tabular-nums text-small-strong whitespace-nowrap text-ink shadow-float"
                                 >
                                     {amountText(steps[position])}
                                 </motion.span>

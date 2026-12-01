@@ -265,7 +265,7 @@ function BusinessReportsCard({ mudarabah }) {
                             <Button href={next.createUrl} iconLeft="clipboard-text">
                                 Report {next.label.toLowerCase()}
                             </Button>
-                            <p className="text-body-sm text-text-secondary">Planned date: {next.dateLabel}. Your wallet: {formatMoney(mudarabah.balance)}.</p>
+                            <p className="text-small text-ink-muted">Planned date: {next.dateLabel}. Your wallet: {formatMoney(mudarabah.balance)}.</p>
                         </div>
                     ) : (
                         <Alert tone="info" role="note" title={`Next: ${next.label}, ${next.dateLabel}`}>

@@ -4,13 +4,13 @@
  */
 export default function BulletList({ items }) {
     return (
-        <ul className="max-w-prose list-disc space-y-2 pl-5 text-body text-text-secondary marker:text-icon">
+        <ul className="max-w-prose list-disc space-y-2 pl-5 text-body text-ink-muted marker:text-ink-muted">
             {items.map((item) =>
                 typeof item === 'string' ? (
                     <li key={item}>{item}</li>
                 ) : (
                     <li key={item.title}>
-                        <strong className="font-semibold text-text">{item.title}</strong> {item.text}
+                        <strong className="font-semibold text-ink">{item.title}</strong> {item.text}
                     </li>
                 ),
             )}

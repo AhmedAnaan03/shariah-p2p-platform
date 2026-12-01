@@ -20,15 +20,15 @@ export default function DropdownMenu({ trigger, items, defaultOpen, align = 'end
                     align={align}
                     sideOffset={6}
                     collisionPadding={16}
-                    className="z-(--z-dropdown) min-w-56 animate-pop rounded-md border border-border bg-surface-raised p-1 shadow-md"
+                    className="z-(--z-overlay) min-w-56 animate-pop rounded-md bg-surface-raised p-1 shadow-float"
                 >
                     {items.map((item, index) => {
                         if (item === '-') {
-                            return <RadixMenu.Separator key={index} className="my-1 h-px bg-border" />;
+                            return <RadixMenu.Separator key={index} className="my-1 h-px bg-line" />;
                         }
                         if (item.heading) {
                             return (
-                                <RadixMenu.Label key={index} className="px-3 py-2 text-body-sm text-text-muted">
+                                <RadixMenu.Label key={index} className="px-3 py-2 text-small text-ink-muted">
                                     {item.heading}
                                 </RadixMenu.Label>
                             );
@@ -40,13 +40,13 @@ export default function DropdownMenu({ trigger, items, defaultOpen, align = 'end
                                 onSelect={item.onSelect}
                                 className={cx(
                                     'flex h-(--control-md) cursor-pointer items-center gap-3 rounded-sm px-3 text-body outline-none select-none pointer-coarse:min-h-(--touch-target)',
-                                    'data-disabled:cursor-not-allowed data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-subtle',
-                                    item.danger ? 'text-danger-ink' : 'text-text',
+                                    'data-disabled:cursor-not-allowed data-disabled:opacity-(--opacity-disabled) data-highlighted:bg-surface-sunken',
+                                    item.danger ? 'text-danger-ink' : 'text-ink',
                                 )}
                             >
-                                {item.icon && <Icon name={item.icon} className={item.danger ? 'text-danger-ink' : 'text-icon'} />}
+                                {item.icon && <Icon name={item.icon} className={item.danger ? 'text-danger-ink' : 'text-ink-muted'} />}
                                 <span className="flex-1">{item.label}</span>
-                                {item.shortcut && <span className="tabular-nums text-code text-text-muted">{item.shortcut}</span>}
+                                {item.shortcut && <span className="tabular-nums text-money-sm text-ink-muted">{item.shortcut}</span>}
                             </RadixMenu.Item>
                         );
                     })}

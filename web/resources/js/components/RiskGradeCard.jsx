@@ -27,26 +27,26 @@ export default function RiskGradeCard({ grade, probability, sentence, model, sta
                 {shown === 'ready' && <RiskGrade grade={grade} size="lg" />}
                 {shown === 'scoring' && (
                     <span className="shrink-0">
-                        <Skeleton circle height={64} delay={0} />
+                        <Skeleton height={44} width={44} radius="sm" delay={0} />
                     </span>
                 )}
                 {shown === 'pending' && (
-                    <span aria-hidden="true" className="inline-grid size-16 shrink-0 place-items-center rounded-full border border-dashed border-border-control bg-surface-subtle text-icon">
+                    <span aria-hidden="true" className="inline-grid size-11 shrink-0 place-items-center rounded-sm border border-dashed border-control-border bg-surface-sunken text-ink-muted">
                         <Icon name="hourglass" size={24} />
                     </span>
                 )}
                 <div className="min-w-0">
-                    <p className="text-h4 text-text">
+                    <p className="text-heading text-ink">
                         {shown === 'ready' ? (heading ?? `Grade ${grade}: ${meaning ?? GRADE_MEANINGS[grade]}`) : shown === 'scoring' ? (heading ?? 'Scoring…') : title}
                     </p>
-                    {shown === 'ready' && heading && <p className="mt-1 text-body text-text-secondary">{meaning ?? GRADE_MEANINGS[grade]}</p>}
+                    {shown === 'ready' && heading && <p className="mt-1 text-body text-ink-muted">{meaning ?? GRADE_MEANINGS[grade]}</p>}
                     {shown === 'ready' && probability !== undefined && probability !== null && (
-                        <p className="mt-1 text-body text-text-secondary">
+                        <p className="mt-1 text-body text-ink-muted">
                             {probabilityLabel}: <span className="tabular-nums">{formatPercent(probability)}</span>
                         </p>
                     )}
-                    {sentence && <p className="mt-1 max-w-prose text-body text-text-muted">{sentence}</p>}
-                    {shown === 'ready' && model && <p className="mt-1 tabular-nums text-code text-text-muted">Model {model}</p>}
+                    {sentence && <p className="mt-1 max-w-prose text-body text-ink-muted">{sentence}</p>}
+                    {shown === 'ready' && model && <p className="mt-1 tabular-nums text-small text-ink-muted">Model {model}</p>}
                 </div>
             </div>
             {children}
