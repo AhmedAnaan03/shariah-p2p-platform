@@ -1,6 +1,6 @@
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react';
 import { useRef, useState } from 'react';
-import { spring } from '../../lib/motion';
+import { fade, spring } from '../../lib/motion';
 import useMediaQuery from '../../lib/useMediaQuery';
 import { fanPose, openContract } from '../../landing/scroll';
 import Button from '../Button';
@@ -22,14 +22,19 @@ const PHONE = '(max-width: 760px)';
  * or pills) and, under them, the open contract's detail: the flow diagram, the explanation and
  * the points that matter. One contract is always open, the first by default; there is no Close.
  *
- * On wide screens the deck pins (cards and detail together) and scrolling advances it
+ * On wide screens, when the cards and the detail fit the screen together, the deck pins and
+ * scrolling advances it
  * Conventional → Murabahah → Mudarabah (openContract). Clicking a card hands control to the
  * visitor for the rest of the visit: the auto-cycling stops, the pin is released without the
  * page jumping (usePinnedSequence's hold), and the cards switch the detail from then on. The cards
  * also fan in from behind the middle one as the deck arrives.
  *
- * Reduced motion and phones: no pin, no auto-cycle and no fan, just the cards and the open
- * detail, switched by clicking. In the Shariah view the conventional loan is shown muted, and its
+ * Switching, by scroll or by click alike: the open card lifts on a spring, the detail cross-fades
+ * with a short slide in the direction of travel (detailPose), and its diagram redraws
+ * (FlowDiagram).
+ *
+ * Reduced motion and phones, or a screen too short for the pinned deck: no pin, no auto-cycle and
+ * no fan, just the cards and the open detail, switched by clicking. Reduced motion: fades only. In the Shariah view the conventional loan is shown muted, and its
  * detail offers to switch to the Conventional view instead of explaining interest.
  */
 export default function ContractDeck({ onModeChange }) {
@@ -39,7 +44,7 @@ export default function ContractDeck({ onModeChange }) {
     const [manual, setManual] = useState(false);
     const [chosen, setChosen] = useState(CONTRACTS[0]);
     const [cycled, setCycled] = useState(CONTRACTS[0]);
-    const pin = usePinnedSequence({ enabled: !reduced && !phone && !manual, steps: CONTRACTS.length, stepVh: CONTRACT_VH });
+    const pin = usePinnedSequence({ enabled: !reduced && !phone && !manual, steps: CONTRACTS.length, stepVh: CONTRACT_VH, requireFit: true });
     const deck = useRef(null);
     const { scrollYProgress } = useScroll({ target: deck, offset: ['start end', 'start 0.35'] });
     const still = reduced || phone;
@@ -83,27 +88,43 @@ export default function ContractDeck({ onModeChange }) {
                     </div>
 
                     <div id="lp-detail" className="lp-details mt-6 grid">
-                        {CONTRACTS.map((contract) => (
-                            <div
+                        {CONTRACTS.map((contract, index) => (
+                            <motion.div
                                 key={contract}
                                 className="lp-detail-slot"
                                 data-open={open === contract || undefined}
-                                inert={open !== contract || undefined}
                                 data-contract={contract}
+                                inert={open !== contract || undefined}
+                                initial={false}
+                                animate={detailPose(index, CONTRACTS.indexOf(open), reduced)}
+                                transition={{ opacity: fade, x: spring.smooth }}
                             >
-                                <div
-                                    data-flood
-                                    className="lp-tile lp-detail grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-10 max-lg:grid-cols-1 max-lg:gap-6"
-                                >
+                                <div data-flood className="lp-tile lp-detail">
                                     <Detail contract={contract} words={contracts[contract]} active={open === contract} onModeChange={onModeChange} />
                                 </div>
-                            </div>
+                            </motion.div>
                         ))}
                     </div>
                 </div>
             </div>
         </section>
     );
+}
+
+/** How far a detail slides when the open contract changes, in the direction of travel. */
+export const DETAIL_SLIDE = 32;
+
+/**
+ * Where contract `index`'s detail sits when contract `open` is open (PB-64): the open one in
+ * place; one to the left of it slid out to the left, one to the right out to the right. So moving
+ * on to the next contract, the new detail comes in from the right and the old one leaves to the
+ * left; going back, the reverse. A closed detail ends hidden (visibility), so it is neither seen
+ * nor reached. Reduced motion: a fade only, no slide.
+ */
+export function detailPose(index, open, reduced = false) {
+    if (index === open) return { opacity: 1, x: 0, visibility: 'visible' };
+    const x = reduced ? 0 : index < open ? -DETAIL_SLIDE : DETAIL_SLIDE;
+    return { opacity: 0, x, transitionEnd: { visibility: 'hidden' } };
 }
 
 function DeckCard({ index, words, muted, expanded, progress, still, onToggle }) {
@@ -143,7 +164,9 @@ function DeckCard({ index, words, muted, expanded, progress, still, onToggle }) 
                 onPointerMove={tilt}
                 onPointerLeave={untilt}
                 style={still ? undefined : { rotateX, rotateY, transformPerspective: 900 }}
-                whileHover={still ? undefined : { y: -2 }}
+                initial={false}
+                animate={{ y: !still && expanded ? -8 : 0 }}
+                whileHover={still || expanded ? undefined : { y: -2 }}
                 transition={spring.smooth}
             >
                 <span className="block text-title-lg">{words.title}</span>
@@ -154,18 +177,34 @@ function DeckCard({ index, words, muted, expanded, progress, still, onToggle }) 
     );
 }
 
+/**
+ * One contract's detail: the diagram full width on top (larger than before; on phones it stays
+ * top to bottom), then the explanation below it, the intro beside the checklist on wide screens
+ * and above it on phones.
+ */
 function Detail({ contract, words, active, onModeChange }) {
     const { mode } = useLanding();
     const switchView = contract === 'conventional' && mode === 'shariah' ? words.switchView : null;
 
     return (
         <>
-            {words.diagram && <FlowDiagram contract={contract} copy={words.diagram} active={active} />}
-            <div className={words.diagram ? undefined : 'col-span-full max-w-205'}>
-                <h3 className="text-title">{words.title}</h3>
-                <p className="mt-3 text-body text-ink-muted">{words.body}</p>
+            {words.diagram && (
+                <div className="lp-detail__diagram mb-5">
+                    <FlowDiagram contract={contract} copy={words.diagram} active={active} />
+                </div>
+            )}
+            <div className="grid grid-cols-2 gap-x-12 gap-y-5 max-md:grid-cols-1">
+                <div>
+                    <h3 className="text-title">{words.title}</h3>
+                    <p className="mt-3 text-body-lg text-ink-muted">{words.body}</p>
+                    {switchView && (
+                        <div className="mt-6">
+                            <Button onClick={() => onModeChange?.('conventional', null)}>{switchView}</Button>
+                        </div>
+                    )}
+                </div>
                 {words.points && (
-                    <ul role="list" className="mt-5 grid gap-2.5">
+                    <ul role="list" className="grid content-start gap-2.5">
                         {words.points.map((point) => (
                             <li key={point} className="flex items-start gap-3 text-body">
                                 <span className="lp-detail__point-icon mt-0.5 flex">
@@ -175,11 +214,6 @@ function Detail({ contract, words, active, onModeChange }) {
                             </li>
                         ))}
                     </ul>
-                )}
-                {switchView && (
-                    <div className="mt-6">
-                        <Button onClick={() => onModeChange?.('conventional', null)}>{switchView}</Button>
-                    </div>
                 )}
             </div>
         </>

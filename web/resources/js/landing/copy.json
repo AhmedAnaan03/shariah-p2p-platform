@@ -132,7 +132,7 @@
     "how": {
         "eyebrow": "How it works",
         "title": "From application to payout, in four steps.",
-        "illustrationLabel": "Example product tiles for each step: an application form, a grade B risk assessment, a campaign in escrow, and payments arriving.",
+        "illustrationLabel": "An example product tile for each step: an application form, a grade B risk assessment, a campaign in escrow, and payments arriving.",
         "steps": [
             {
                 "title": "A business applies.",
@@ -205,7 +205,8 @@
                     "shariah": "Payment"
                 }
             }
-        }
+        },
+        "counter": "Step {n} of {total}"
     },
     "contracts": {
         "eyebrow": "Contract types",

@@ -25,9 +25,25 @@ const { useModeFlood } = await import('../components/landing/LandingBackground')
 const { allStrings, copyFor, isModePair, resolveMode, REGISTER_BORROWER, REGISTER_INVESTOR } = await import('./copy');
 const { rememberLandingMode, switchLandingMode } = await import('./mode');
 const { floodDelay, floodRadius, nearestPoint } = await import('./flood');
-const { fanPose, fitZoom, openContract, pinnedProgress, PLANE_FLAT, sequenceIndex, stepBuild, stepInFocus, stickyTop } = await import('./scroll');
-const { captionLayout, captionWidth, CAPTION_LINE, lengthOf, pathKeyframes, pathThrough, travelTime, wrapWords } = await import('./paths');
-const { default: ContractDeck, CONTRACTS } = await import('../components/landing/ContractDeck');
+const { centredTop, fanPose, fitZoom, linkFill, PLANE, openContract, pinnedProgress, PLANE_FLAT, sequenceIndex, stickyTop } =
+    await import('./scroll');
+const {
+    captionLayout,
+    captionWidth,
+    CAPTION_LINE,
+    lengthOf,
+    piecesLength,
+    pointAlong,
+    roundedPath,
+    roundedPieces,
+    pathKeyframes,
+    pathThrough,
+    travelTime,
+    wrapWords,
+} = await import('./paths');
+const { default: ContractDeck, CONTRACTS, detailPose, DETAIL_SLIDE } = await import('../components/landing/ContractDeck');
+const { BEND_TOKEN, tokenPx } = await import('../components/landing/FlowDiagram');
+const { tilePose, TILE_SLIDE } = await import('../components/landing/HowItWorks');
 const { default: RiskSection, formatRate, meterBars, sampleFactors } = await import('../components/landing/RiskSection');
 const { default: Audiences } = await import('../components/landing/Audiences');
 const { DIAGRAMS } = await import('./diagrams');
@@ -201,15 +217,11 @@ describe('figures never depend on scrolling', () => {
     });
 
     it('TC-64-JS17 the scroll helpers only move graphics: a build or a pose, never a number shown', () => {
-        expect(stepBuild(0, 0, 4)).toBe(1); // the first tile is in place when the list arrives
-        expect(stepBuild(0, 1, 4)).toBe(0);
-        expect(stepBuild(0.25, 1, 4)).toBe(1);
-        expect(stepBuild(0.1875, 1, 4)).toBeCloseTo(0.5);
-        expect(stepBuild(-1, 3, 4)).toBe(0);
-        expect(stepBuild(2, 3, 4)).toBe(1);
-        expect(stepInFocus(0, 0, 4)).toBe(true);
-        expect(stepInFocus(0.6, 2, 4)).toBe(true);
-        expect(stepInFocus(1, 3, 4)).toBe(true);
+        expect(sequenceIndex(0, 4)).toBe(0); // the first step is open when the list arrives
+        expect(sequenceIndex(0.3, 4)).toBe(1);
+        expect(sequenceIndex(1, 4)).toBe(3);
+        expect(linkFill(-1, 0, 4)).toBe(0);
+        expect(linkFill(2, 3, 4)).toBe(1);
         expect(fanPose(1, 0)).toEqual({ x: '0%', y: 0, rotate: 0 });
         expect(fanPose(0, 2)).toEqual({ x: '-108%', y: 30, rotate: 9 });
     });
@@ -238,12 +250,22 @@ describe('figures never depend on scrolling', () => {
 });
 
 describe('reduced motion collapses every sequence to its final layout', () => {
-    it('TC-64-JS19 the hero plane rests flat at its end pose', () => {
+    it('TC-64-JS19 the hero plane rests straight on and flat: no tilt, no turn, no isometric angle', () => {
+        expect(PLANE_FLAT).toEqual({ rotateX: 0, scale: 1, y: 0 });
         const markup = render(<HeroPlane />, { reduced: true });
         expect(markup).toContain('data-pose="flat"');
-        expect(markup).toContain(`rotateX(${PLANE_FLAT.rotateX}deg)`);
-        // No tile waits to land.
+        // Flat and full size: no transform at all, and no tile waiting to land.
+        expect(markup).toMatch(/class="lp-plane" data-pose="flat" inert="" style="transform:none"/);
         expect(markup).not.toMatch(/style="[^"]*opacity:\s*0/);
+        expect(markup).not.toContain('rotateZ');
+    });
+
+    it('TC-64-JS53 with motion the plane starts tilted back, lower and smaller, and is never turned', () => {
+        const markup = render(<HeroPlane />);
+        expect(markup).toContain('data-pose="scroll"');
+        expect(markup).toMatch(/class="lp-plane"[^>]*style="transform:translateY\(48px\) scale\(0\.92\) rotateX\(28deg\)"/);
+        expect(markup).not.toContain('rotateZ');
+        expect(PLANE).toMatchObject({ from: 0, to: 0.4, tilt: [28, 0], scale: [0.92, 1] });
     });
 
     it('TC-64-JS20 "How it works" is not pinned and shows all four tiles in place', () => {
@@ -262,7 +284,7 @@ describe('reduced motion collapses every sequence to its final layout', () => {
 
     it('TC-64-JS36 with motion, one step is open on screen, and screen readers get every step in full', () => {
         const moving = render(<HowItWorks />);
-        expect(moving.match(/data-open="true"/g)).toHaveLength(1);
+        expect(moving.match(/<li class="lp-step[^"]*" data-open="true"/g)).toHaveLength(1);
         const readerList = moving.match(/<ol class="sr-only">([\s\S]*?)<\/ol>/)[1];
         for (const [index, step] of copyFor('conventional').how.steps.entries()) {
             expect(readerList).toContain(`<h3 class="sr-only">Step ${index + 1}: ${step.title}</h3>`);
@@ -412,7 +434,8 @@ describe('the contract deck', () => {
 
     it('TC-64-JS38 the closed details are inert, so only the open one is reachable', () => {
         const markup = render(<ContractDeck />);
-        expect(markup.match(/class="lp-detail-slot" inert=""/g)).toHaveLength(2);
+        expect(markup.match(/<div class="lp-detail-slot"[^>]*inert=""/g)).toHaveLength(2);
+        expect(markup.match(/<div class="lp-detail-slot"[^>]*data-open="true"[^>]*>/g)).toHaveLength(1);
     });
 
     it('TC-64-JS39 scrolling advances Conventional → Murabahah → Mudarabah while the visitor hasn’t chosen', () => {
@@ -471,6 +494,160 @@ describe('pinned sequences', () => {
         expect(zoom(720, 200)).toBeCloseTo((720 - 88 - 16 - 200) / 640);
         expect(zoom(844, 380)).toBeCloseTo((844 - 88 - 16 - 380) / 640);
         expect(zoom(400, 380)).toBe(0.35); // never below the smallest
+    });
+});
+
+describe('step and contract transitions', () => {
+    it('TC-64-JS54 the pinned block is centred under the header, with equal room above and below', () => {
+        const top = centredTop(900, 98, 588);
+        expect(top).toBe(98 + (900 - 98 - 588) / 2);
+        expect(top - 98).toBe(900 - (top + 588)); // room above (under the header) = room below
+        expect(centredTop(720, 98, 700)).toBe(4); // too tall to centre: raised so its bottom shows
+    });
+
+    it('TC-64-JS55 the line between steps fills from halfway through a step to the moment the next opens', () => {
+        expect(linkFill(0, 0, 4)).toBe(0);
+        expect(linkFill(0.125, 0, 4)).toBe(0);
+        expect(linkFill(0.1875, 0, 4)).toBeCloseTo(0.5);
+        expect(linkFill(0.25, 0, 4)).toBe(1);
+        expect(linkFill(0.25, 1, 4)).toBe(0);
+        expect(linkFill(2, 2, 4)).toBe(1);
+    });
+
+    it('TC-64-JS56 a step tile slides by direction: forward up, backward down, and settles with a small scale', () => {
+        expect(tilePose(1, 1)).toEqual({ opacity: 1, y: 0, scale: 1 });
+        // Moving forward to step 2: step 1 leaves upwards, step 3 waits below (it will slide up).
+        expect(tilePose(0, 1)).toEqual({ opacity: 0, y: -TILE_SLIDE, scale: 0.96 });
+        expect(tilePose(2, 1)).toEqual({ opacity: 0, y: TILE_SLIDE, scale: 0.96 });
+    });
+
+    it('TC-64-JS57 with motion the card shows one tile at a time with a rolling counter; reduced: all four, no counter', () => {
+        const moving = render(<HowItWorks />);
+        expect(moving.match(/class="lp-how-tile" data-open="true"/g)).toHaveLength(1);
+        expect(moving).toMatch(
+            /class="lp-how-counter[^"]*"[^>]*>Step <span class="lp-how-counter__digit"><span class="inline-block"[^>]*>1<\/span><\/span> of 4/,
+        );
+        const reduced = render(<HowItWorks />, { reduced: true });
+        expect(reduced).not.toContain('lp-how-counter');
+        expect(reduced).toContain('data-static');
+        expect(reduced.match(/class="lp-how-tile"/g)).toHaveLength(4);
+        expect(reduced).not.toMatch(/translateY|scale\(0\.96\)/);
+    });
+
+    it('TC-64-JS58 a contract detail slides in the direction of travel; reduced motion fades only', () => {
+        expect(detailPose(1, 1)).toEqual({ opacity: 1, x: 0, visibility: 'visible' });
+        expect(detailPose(0, 1)).toEqual({ opacity: 0, x: -DETAIL_SLIDE, transitionEnd: { visibility: 'hidden' } });
+        expect(detailPose(2, 1)).toEqual({ opacity: 0, x: DETAIL_SLIDE, transitionEnd: { visibility: 'hidden' } });
+        expect(detailPose(0, 1, true).x).toBe(0);
+        expect(detailPose(2, 1, true).x).toBe(0);
+    });
+
+    it('TC-64-JS59 the open card lifts; the others rest', () => {
+        const markup = render(<ContractDeck />);
+        const cards = [...markup.matchAll(/<button type="button" class="lp-card"[^>]*>/g)].map((match) => match[0]);
+        expect(cards).toHaveLength(3);
+        expect(cards[0]).toContain('translateY(-8px)');
+        expect(cards[1]).not.toContain('translateY(-8px)');
+        expect(render(<ContractDeck />, { reduced: true })).not.toContain('translateY(-8px)');
+    });
+
+    it('TC-64-JS60 reduced motion: the diagram is drawn complete from the start, with no draw-in and no dots', () => {
+        const copy = copyFor('conventional').contracts.conventional.diagram;
+        const reduced = render(<FlowDiagram contract="conventional" copy={copy} />, { reduced: true });
+        expect(reduced).not.toContain('stroke-dashoffset');
+        expect(reduced).not.toContain('lp-flow__dot');
+        expect(reduced).not.toMatch(/[^-]opacity:\s*0[;"]/); // nothing hidden (the glow's stop-opacity aside)
+        // With motion it waits, undrawn, to play when it comes into view.
+        const moving = render(<FlowDiagram contract="conventional" copy={copy} />);
+        expect(moving).toContain('stroke-dashoffset');
+    });
+});
+
+describe('rounded connectors', () => {
+    const tokens = JSON.parse(readFileSync(fileURLToPath(new URL('../../design/tokens.json', import.meta.url)), 'utf8'));
+    const radius = parseFloat(tokens.radius.tokens.find((token) => token.name === BEND_TOKEN.slice(2)).value);
+
+    it('TC-64-JS61 the bend radius is the --radius-md token (16), read from the theme, not written in', () => {
+        expect(BEND_TOKEN).toBe('--radius-md');
+        expect(radius).toBe(16);
+        expect(tokenPx(BEND_TOKEN, undefined)).toBe(0); // off the page (blank): straight corners, no guess
+    });
+
+    it('TC-64-JS62 each bend is an arc of that radius, and the path still starts and ends where it did', () => {
+        const pieces = roundedPieces(
+            [
+                [895, 134],
+                [895, 282],
+                [115, 282],
+                [115, 134],
+            ],
+            radius,
+        );
+        expect(roundedPath(pieces)).toBe('M895 134 L895 266 A16 16 0 0 1 879 282 L131 282 A16 16 0 0 1 115 266 L115 134');
+        expect(piecesLength(pieces)).toBeCloseTo(132 + 748 + 132 + Math.PI * 16);
+    });
+
+    it('TC-64-JS63 a short run shared by two bends gets tighter arcs, each at most half of it', () => {
+        const pieces = roundedPieces(
+            [
+                [0, 0],
+                [0, 40],
+                [20, 40],
+                [20, 80],
+            ],
+            radius,
+        );
+        expect(pieces.filter((piece) => piece.type === 'arc').map((arc) => arc.r)).toEqual([10, 10]);
+        // An end run can give its whole length.
+        const end = roundedPieces(
+            [
+                [0, 0],
+                [12, 0],
+                [12, 80],
+            ],
+            radius,
+        );
+        expect(end.filter((piece) => piece.type === 'arc').map((arc) => arc.r)).toEqual([12]);
+    });
+
+    it('TC-64-JS64 a dot following the path stays exactly on it, including round the arcs', () => {
+        const pieces = roundedPieces(
+            [
+                [895, 134],
+                [895, 282],
+                [115, 282],
+                [115, 134],
+            ],
+            radius,
+        );
+        const total = piecesLength(pieces);
+        expect(pointAlong(pieces, 0)).toEqual({ x: 895, y: 134 });
+        expect(pointAlong(pieces, total)).toEqual({ x: 115, y: 134 });
+        for (const arc of pieces.filter((piece) => piece.type === 'arc')) {
+            let before = 0;
+            for (const piece of pieces) {
+                if (piece === arc) break;
+                before += piece.length;
+            }
+            for (const t of [0.25, 0.5, 0.75]) {
+                const point = pointAlong(pieces, before + arc.length * t);
+                expect(Math.hypot(point.x - arc.centre[0], point.y - arc.centre[1])).toBeCloseTo(arc.r);
+            }
+        }
+        const point = pointAlong(pieces, 500);
+        expect(point.y).toBe(282); // on the straight bottom run
+    });
+
+    it('TC-64-JS65 every connector in every diagram rounds its bends without leaving its corner', () => {
+        for (const spec of Object.values(DIAGRAMS)) {
+            for (const layout of Object.values(spec)) {
+                for (const link of layout.links) {
+                    const pieces = roundedPieces(link.points, radius);
+                    expect(pieces.filter((piece) => piece.type === 'arc')).toHaveLength(link.points.length - 2);
+                    for (const piece of pieces) expect(piece.length).toBeGreaterThanOrEqual(0);
+                }
+            }
+        }
     });
 });
 

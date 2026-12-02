@@ -8,27 +8,14 @@
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
 /**
- * "How it works": how built step `index`'s tile is (0 hidden, 1 in place) when the list of `count`
- * steps has scrolled `progress` (0 when its top reaches the middle of the screen, 1 when its
- * bottom does). Each tile builds over the half step before its own, so the first tile is already
- * in place when the list arrives.
+ * Hero plane (PB-64): it starts tilted back (rotateX 28°), a little lower and smaller, and lifts
+ * up to face the viewer, flat and full size, over the first 40% of the hero's scroll. The
+ * easing (easing-out) makes it slow into place, like the tiles coming towards you.
  */
-export function stepBuild(progress, index, count) {
-    const position = progress * count;
-    return clamp01((position - (index - 0.5)) / 0.5);
-}
+export const PLANE = { from: 0, to: 0.4, tilt: [28, 0], scale: [0.92, 1], drop: [48, 0] };
 
-/** True while step `index` is the one in the middle of the screen (its title is ink, not muted). */
-export function stepInFocus(progress, index, count) {
-    const position = Math.min(progress * count, count - 0.0001);
-    return Math.floor(Math.max(0, position)) === index;
-}
-
-/** Hero plane: from tilted (0) to nearly flat (1) as the stage scrolls through the screen. */
-export const PLANE = { from: 0.18, to: 0.62, tilt: [50, 20], scale: [1, 1.06], turn: -30 };
-
-/** The plane's resting pose: what reduced motion shows, and where the scroll ends. */
-export const PLANE_FLAT = { rotateX: PLANE.tilt[1], rotateZ: PLANE.turn, scale: PLANE.scale[1] };
+/** The plane at rest: straight on and flat. Reduced motion shows only this. */
+export const PLANE_FLAT = { rotateX: 0, scale: 1, y: 0 };
 
 /**
  * The contract deck fanning in: card `index` of three slides in from behind the middle one.
@@ -70,6 +57,24 @@ export function sequenceIndex(progress, count) {
  */
 export function stickyTop(viewportHeight, headerBottom, blockHeight, margin = 16) {
     return Math.min(headerBottom, viewportHeight - blockHeight - margin);
+}
+
+/**
+ * The sticky offset that centres a pinned block in the space under the floating header, with
+ * equal room above and below; when it is taller than that space, stickyTop's rule instead.
+ */
+export function centredTop(viewportHeight, headerBottom, blockHeight, margin = 16) {
+    const room = viewportHeight - headerBottom - blockHeight;
+    return room >= 0 ? headerBottom + room / 2 : stickyTop(viewportHeight, headerBottom, blockHeight, margin);
+}
+
+/**
+ * How far the line from step `index` to the next has filled (0..1) when a sequence of `count`
+ * steps has scrolled `progress`: it starts halfway through step `index` and is full the moment
+ * the next step opens.
+ */
+export function linkFill(progress, index, count) {
+    return clamp01((clamp01(progress) * count - index - 0.5) * 2);
 }
 
 /**

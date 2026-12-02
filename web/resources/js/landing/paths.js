@@ -110,3 +110,75 @@ export function captionLayout(caption, links, offset, text) {
 
     return { dot, anchor, dotLine, lines: words.map((line, i) => ({ text: line, x: textX, y: baseline(i) })) };
 }
+
+/**
+ * A connector with rounded bends (PB-64): straight runs joined by quarter-circle arcs of radius
+ * `radius` (the platform's --radius-md, read from the token by the caller). A bend never takes
+ * more than half of a run it shares with another bend, or all of an end run, so short runs get
+ * a tighter arc. Returns the pieces in order, each a line or an arc, with its length.
+ */
+export function roundedPieces(points, radius) {
+    const unit = (a, b) => {
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        return [(b[0] - a[0]) / length, (b[1] - a[1]) / length, length];
+    };
+    const pieces = [];
+    let from = points[0];
+    const last = points.length - 1;
+
+    for (let i = 1; i < last; i++) {
+        const [ix, iy, inLength] = unit(points[i - 1], points[i]);
+        const [ox, oy, outLength] = unit(points[i], points[i + 1]);
+        const r = Math.max(0, Math.min(radius, inLength * (i === 1 ? 1 : 0.5), outLength * (i + 1 === last ? 1 : 0.5)));
+        const start = [points[i][0] - ix * r, points[i][1] - iy * r];
+        const end = [points[i][0] + ox * r, points[i][1] + oy * r];
+        pieces.push({ type: 'line', from, to: start, length: Math.hypot(start[0] - from[0], start[1] - from[1]) });
+        if (r > 0) {
+            // In screen coordinates (y down) a positive cross product is a clockwise turn: sweep 1.
+            const sweep = ix * oy - iy * ox > 0 ? 1 : 0;
+            const centre = [start[0] + ox * r, start[1] + oy * r];
+            pieces.push({ type: 'arc', from: start, to: end, centre, r, sweep, length: (Math.PI / 2) * r });
+        }
+        from = end;
+    }
+    pieces.push({ type: 'line', from, to: points[last], length: Math.hypot(points[last][0] - from[0], points[last][1] - from[1]) });
+    return pieces;
+}
+
+/** The SVG path of rounded pieces: "M … L … A r r 0 0 sweep x y …". */
+export function roundedPath(pieces) {
+    const round = (n) => Math.round(n * 100) / 100;
+    const start = pieces[0].from;
+    return [
+        `M${round(start[0])} ${round(start[1])}`,
+        ...pieces.map((piece) =>
+            piece.type === 'arc'
+                ? `A${round(piece.r)} ${round(piece.r)} 0 0 ${piece.sweep} ${round(piece.to[0])} ${round(piece.to[1])}`
+                : `L${round(piece.to[0])} ${round(piece.to[1])}`,
+        ),
+    ].join(' ');
+}
+
+/** The total length of rounded pieces. */
+export const piecesLength = (pieces) => pieces.reduce((total, piece) => total + piece.length, 0);
+
+/**
+ * The point `distance` along rounded pieces, exactly on the drawn path (on an arc too), so a dot
+ * travelling by distance follows the rounded corners. Clamped to the ends.
+ */
+export function pointAlong(pieces, distance) {
+    let left = Math.max(0, distance);
+    for (const piece of pieces) {
+        if (left <= piece.length || piece === pieces[pieces.length - 1]) {
+            const t = piece.length ? Math.min(1, left / piece.length) : 0;
+            if (piece.type === 'line') {
+                return { x: piece.from[0] + (piece.to[0] - piece.from[0]) * t, y: piece.from[1] + (piece.to[1] - piece.from[1]) * t };
+            }
+            const a0 = Math.atan2(piece.from[1] - piece.centre[1], piece.from[0] - piece.centre[0]);
+            const angle = a0 + (piece.sweep ? 1 : -1) * t * (Math.PI / 2);
+            return { x: piece.centre[0] + piece.r * Math.cos(angle), y: piece.centre[1] + piece.r * Math.sin(angle) };
+        }
+        left -= piece.length;
+    }
+    return { x: pieces[0].from[0], y: pieces[0].from[1] };
+}

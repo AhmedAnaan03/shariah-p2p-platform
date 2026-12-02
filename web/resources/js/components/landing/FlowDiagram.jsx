@@ -1,22 +1,39 @@
-import { motion, useInView } from 'motion/react';
-import { useId, useRef } from 'react';
+import { animate, motion, useInView, useMotionValue, useTransform } from 'motion/react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { settle, spring } from '../../lib/motion';
 import { DIAGRAMS } from '../../landing/diagrams';
-import { captionLayout, pathKeyframes, pathThrough, travelTime, wrapWords } from '../../landing/paths';
+import { captionLayout, piecesLength, pointAlong, roundedPath, roundedPieces, travelTime, wrapWords } from '../../landing/paths';
 import { ICONS } from '../icons';
 import { useLanding } from './LandingContext';
 
+/** A length token as a number of px (e.g. --radius-md → 16), read from the theme; 0 off the page. */
+export function tokenPx(name, doc = globalThis.document) {
+    if (!doc?.documentElement || typeof getComputedStyle !== 'function') return 0;
+    return parseFloat(getComputedStyle(doc.documentElement).getPropertyValue(name)) || 0;
+}
+
+/** The bend radius of every connector: the platform's --radius-md (16 px at the diagrams' scale). */
+export const BEND_TOKEN = '--radius-md';
+
+/** How long the redraw takes before the dots start: the paths' spring.fill, staggered. */
+const DRAW_MS = settle.fill + 200;
+
 /**
  * How the money moves in one contract (PB-64): a flat, front-facing diagram, drawn left to right
- * on wide screens and top to bottom on phones (two inline SVGs; CSS shows one). Straight paths
- * carry small dots that travel along them, with static captions beside them.
+ * on wide screens and top to bottom on phones (two inline SVGs; CSS shows one). Connectors are
+ * 2.25-unit lines with rounded caps, joins and bends (arcs of --radius-md), small dots travel along
+ * them, and captions sit beside them with their dots lined up.
  *
- *   <FlowDiagram contract="murabahah" copy={copy.contracts.murabahah.diagram} />
+ *   <FlowDiagram contract="murabahah" copy={copy.contracts.murabahah.diagram} active />
+ *
+ * Each time it becomes the open contract (`active`, by scroll or by click alike) and is on
+ * screen, it redraws: the connectors draw in (pathLength 0 → 1, spring.fill), the boxes and
+ * captions fade and rise in turn (spring.smooth), and then the dots start to flow, exactly along
+ * the rounded path (pointAlong). Reduced motion: drawn complete from the start, no dots; the
+ * detail around it only fades.
  *
  * `copy` holds the diagram's label (its text alternative), node words and captions. The SVG is
  * one image to assistive technology (role="img" with that label); everything inside is hidden.
- *
- * The dots only run while the diagram is on screen and its contract is the open one (`active`). Reduced motion: no dots at all, so nothing
- * moves; the paths, captions and boxes stay as they are.
  */
 export default function FlowDiagram({ contract, copy, active = true }) {
     const spec = DIAGRAMS[contract];
@@ -33,9 +50,26 @@ export default function FlowDiagram({ contract, copy, active = true }) {
 function Diagram({ layout, copy, active, className }) {
     const { reduced } = useLanding();
     const ref = useRef(null);
-    const inView = useInView(ref, { amount: 0.2 });
+    const seen = useInView(ref, { once: true, amount: 0.2 });
     const id = `lp-flow-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const keyNode = layout.nodes.find((node) => node.key);
+    const radius = tokenPx(BEND_TOKEN);
+    const paths = useMemo(() => layout.links.map((link) => roundedPieces(link.points, radius)), [layout, radius]);
+    const play = !reduced && active && seen;
+    const [flowing, setFlowing] = useState(false);
+
+    useEffect(() => {
+        if (!play) {
+            setFlowing(false);
+            return undefined;
+        }
+        const timer = window.setTimeout(() => setFlowing(true), DRAW_MS);
+        return () => window.clearTimeout(timer);
+    }, [play]);
+
+    // Reduced motion: everything drawn and still. Otherwise hidden until it plays, and reset
+    // (instantly, while the detail is faded out) whenever it stops being the open contract.
+    const state = reduced ? undefined : play ? 'shown' : 'hidden';
 
     return (
         <svg ref={ref} className={className} viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={copy.label}>
@@ -46,56 +80,100 @@ function Diagram({ layout, copy, active, className }) {
                     <stop offset="1" style={{ stopColor: 'var(--accent)', stopOpacity: 0 }} />
                 </radialGradient>
             </defs>
-            <g aria-hidden="true">
+            <motion.g aria-hidden="true" initial={false} animate={state}>
                 {keyNode && (
                     <circle className="lp-flow__glow" cx={keyNode.x + keyNode.w / 2} cy={keyNode.y + keyNode.h / 2} r={150} fill={`url(#${id}-glow)`} />
                 )}
 
-                {layout.links.map((link, i) => (
+                {paths.map((pieces, i) => (
                     <g key={i}>
-                        <path className="lp-flow__base" d={pathThrough(link.points)} />
-                        <path className="lp-flow__line" data-tone={link.tone} d={pathThrough(link.points)} />
+                        <path className="lp-flow__base" d={roundedPath(pieces)} />
+                        <motion.path
+                            className="lp-flow__line"
+                            data-tone={layout.links[i].tone}
+                            d={roundedPath(pieces)}
+                            variants={reduced ? undefined : drawIn(i)}
+                        />
                     </g>
                 ))}
 
-                {layout.nodes.map((node) => (
-                    <Node key={node.id} node={node} words={copy.nodes[node.id]} />
+                {layout.nodes.map((node, i) => (
+                    <motion.g key={node.id} variants={reduced ? undefined : riseIn(i)}>
+                        <Node node={node} words={copy.nodes[node.id]} />
+                    </motion.g>
                 ))}
 
-                {layout.parts && <Parts parts={layout.parts} captions={copy.captions} />}
+                {layout.parts && (
+                    <motion.g variants={reduced ? undefined : riseIn(layout.nodes.length)}>
+                        <Parts parts={layout.parts} captions={copy.captions} />
+                    </motion.g>
+                )}
 
-                {layout.captions.map((caption) => (
-                    <Caption key={caption.text} caption={caption} layout={layout} text={copy.captions[caption.text]} />
+                {layout.captions.map((caption, i) => (
+                    <motion.g key={caption.text} variants={reduced ? undefined : riseIn(layout.nodes.length + 1 + i)}>
+                        <Caption caption={caption} layout={layout} text={copy.captions[caption.text]} />
+                    </motion.g>
                 ))}
 
-                {!reduced && active && inView && layout.links.flatMap((link, i) => travellingDots(link, i))}
-            </g>
+                {flowing && paths.flatMap((pieces, i) => travellingDots(layout.links[i], pieces, i))}
+            </motion.g>
         </svg>
     );
 }
 
-/** `link.dots` dots on one path, spaced evenly along its loop. */
-function travellingDots(link, index) {
-    const count = link.dots ?? 0;
-    if (count === 0) return [];
-    const frames = pathKeyframes(link.points);
-    const seconds = travelTime(link.points);
+/** A connector drawing in, a little after the one before. Hidden again at once. */
+const drawIn = (i) => ({
+    hidden: { pathLength: 0, transition: { duration: 0 } },
+    shown: { pathLength: 1, transition: { ...spring.fill, delay: i * 0.05 } },
+});
 
+/** A box, the price bar or a caption fading and rising into place in turn. Hidden again at once. */
+const riseIn = (i) => ({
+    hidden: { opacity: 0, y: 8, transition: { duration: 0 } },
+    shown: { opacity: 1, y: 0, transition: { ...spring.smooth, delay: 0.1 + i * 0.05 } },
+});
+
+/** `link.dots` dots on one connector, spaced evenly along it, following its rounded bends. */
+function travellingDots(link, pieces, index) {
+    const count = link.dots ?? 0;
     return Array.from({ length: count }, (_, n) => (
-        <motion.circle
-            key={`${index}-${n}`}
-            className="lp-flow__dot"
-            data-tone={link.tone}
-            r={3.5}
-            initial={{ cx: frames.cx[0], cy: frames.cy[0], opacity: 0 }}
-            animate={{ cx: frames.cx, cy: frames.cy, opacity: 1 }}
-            transition={{
-                cx: { duration: seconds, times: frames.times, ease: 'linear', repeat: Infinity, delay: (n * seconds) / count },
-                cy: { duration: seconds, times: frames.times, ease: 'linear', repeat: Infinity, delay: (n * seconds) / count },
-                opacity: { duration: 0.16, delay: (n * seconds) / count },
-            }}
-        />
+        <Dot key={`${index}-${n}`} tone={link.tone} pieces={pieces} seconds={travelTime(link.points)} offset={n / count} />
     ));
+}
+
+/** One dot travelling along rounded pieces by distance, so it stays exactly on the drawn path. */
+function Dot({ tone, pieces, seconds, offset }) {
+    const total = piecesLength(pieces);
+    const distance = useMotionValue(offset * total);
+    const cx = useTransform(distance, (d) => pointAlong(pieces, d).x);
+    const cy = useTransform(distance, (d) => pointAlong(pieces, d).y);
+
+    useEffect(() => {
+        // From its spaced start to the end, then round again from the start, at one steady speed.
+        const first = animate(distance, total, { duration: seconds * (1 - offset), ease: 'linear' });
+        let loop;
+        first.then(() => {
+            distance.set(0);
+            loop = animate(distance, total, { duration: seconds, ease: 'linear', repeat: Infinity });
+        });
+        return () => {
+            first.stop();
+            loop?.stop();
+        };
+    }, [distance, total, seconds, offset]);
+
+    return (
+        <motion.circle
+            className="lp-flow__dot"
+            data-tone={tone}
+            r={3.5}
+            cx={cx}
+            cy={cy}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.16 }}
+        />
+    );
 }
 
 function Node({ node, words }) {

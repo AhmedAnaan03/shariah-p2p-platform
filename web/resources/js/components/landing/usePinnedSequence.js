@@ -1,6 +1,6 @@
 import { useMotionValue } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { pinnedProgress, stickyTop } from '../../landing/scroll';
+import { centredTop, pinnedProgress, stickyTop } from '../../landing/scroll';
 
 /** Space under the floating header (the nav pill is sticky at the top). */
 const HEADER_GAP = 8;
@@ -14,18 +14,22 @@ const HEADER_GAP = 8;
  *       <div ref={pin.blockRef} style={pin.blockStyle}>…</div>
  *   </div>
  *
- * The block is `position: sticky`, just under the floating header (or higher if it is taller
- * than the room left, so its bottom stays visible). The track around it is the block's height
+ * The block is `position: sticky`, just under the floating header, or with `centred` in the
+ * middle of the space under it (equal room above and below); if it is taller than the room
+ * left, higher, so its bottom stays visible. The track around it is the block's height
  * plus `stepVh` of the viewport for each step after the first, and that is the scroll the
  * sequence takes. `progress` is a Motion value from 0 to 1 across it (pinnedProgress), updated on
  * scroll and resize without re-rendering React.
+ *
+ * With `requireFit` it only pins when the block fits the space under the header (the contract
+ * deck: a screen too short shows it unpinned rather than cut off).
  *
  * Disabled (reduced motion, phones for the deck, or after the visitor takes over), nothing is
  * pinned and the track is the block's own height. `hold()` called just before disabling it keeps
  * the block where it is on screen: once the extra scroll room is gone, the page is scrolled by
  * the difference, so nothing jumps.
  */
-export default function usePinnedSequence({ enabled, steps, stepVh }) {
+export default function usePinnedSequence({ enabled: wanted, steps, stepVh, centred = false, requireFit = false }) {
     const trackRef = useRef(null);
     const blockRef = useRef(null);
     const held = useRef(null);
@@ -42,7 +46,11 @@ export default function usePinnedSequence({ enabled, steps, stepVh }) {
         );
     }, []);
 
-    const top = stickyTop(size.viewport, size.header, size.block);
+    // With `requireFit`, a block that can't fit under the header isn't pinned at all.
+    const fits = !requireFit || !size.viewport || size.block <= size.viewport - size.header - 16;
+    const enabled = wanted && fits;
+    // Centred in the space under the floating header itself; otherwise just under it, with a gap.
+    const top = centred ? centredTop(size.viewport, size.header - HEADER_GAP, size.block) : stickyTop(size.viewport, size.header, size.block);
 
     const update = useCallback(() => {
         const track = trackRef.current;

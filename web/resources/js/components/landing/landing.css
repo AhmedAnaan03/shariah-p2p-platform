@@ -154,17 +154,18 @@
 /* The product as illustration: one tilted plane carrying a bento of real tiles. */
 .lp-stage {
     position: relative;
-    height: 820px;
+    height: 760px;
     max-width: 1120px;
     margin: 0 auto;
-    perspective: 2200px;
-    perspective-origin: 50% 35%;
+    perspective: 1600px;
+    perspective-origin: 50% 20%;
     display: grid;
     place-items: center;
 }
 .lp-plane {
     position: relative;
     transform-style: preserve-3d;
+    transform-origin: 50% 0;
 }
 .lp-plane__floor {
     position: absolute;
@@ -237,8 +238,8 @@
 }
 @media (max-width: 760px) {
     .lp-stage {
-        height: 1000px;
-        zoom: 0.38;
+        height: 760px;
+        zoom: 0.5;
     }
 }
 
@@ -248,59 +249,61 @@
 }
 
 /* ---------- how it works ---------- */
+/* With motion the four step tiles share one cell, as tall as the tallest, and only the open
+   one shows; under reduced motion (data-static) all four sit in a grid. */
 .lp-how-stage {
-    position: relative;
-    height: 640px;
+    display: grid;
+    place-items: center;
 }
-.lp-how-tile {
-    position: absolute;
+.lp-how-stage > * {
+    grid-area: 1 / 1;
+    width: 340px;
+}
+.lp-how-stage[data-static] {
+    grid-template-columns: repeat(2, minmax(0, 340px));
+    gap: var(--space-4);
+}
+.lp-how-stage[data-static] > * {
+    grid-area: auto;
+    width: auto;
+}
+@media (max-width: 760px) {
+    .lp-how-stage[data-static] {
+        grid-template-columns: minmax(0, 340px);
+    }
 }
 .lp-how-tile > * {
     box-shadow: var(--shadow-overlay);
 }
-.lp-how-tile:nth-child(1) {
-    left: 0;
-    top: 0;
-    width: 340px;
-    z-index: 1;
-}
-.lp-how-tile:nth-child(2) {
-    left: 160px;
-    top: 120px;
-    width: 320px;
-    z-index: 2;
-}
-.lp-how-tile:nth-child(3) {
-    left: 10px;
-    top: 300px;
-    width: 290px;
-    z-index: 3;
-}
-.lp-how-tile:nth-child(4) {
-    left: 170px;
-    top: 360px;
-    width: 330px;
-    z-index: 4;
-}
-.lp-how-dots {
-    display: flex;
+.lp-how-counter__digit {
+    display: inline-flex;
     justify-content: center;
-    gap: var(--space-2);
-    margin-top: var(--space-6);
-}
-.lp-how-dot {
-    position: relative;
-    width: 40px;
-    height: 4px;
+    min-width: 1ch;
+    height: 1lh;
     overflow: hidden;
-    border-radius: 2px;
-    background: var(--chart-track);
+    vertical-align: bottom;
 }
-.lp-how-dot > span {
+/* The thin line from one step's number down to the next, filling as the visitor moves on. */
+.lp-step__link {
+    position: absolute;
+    left: 15px;
+    top: 42px;
+    bottom: -10px;
+    width: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    overflow: hidden;
+}
+.lp-step__link > span {
     position: absolute;
     inset: 0;
     background: var(--accent-strong);
-    transform-origin: left;
+    transform-origin: top;
+}
+@media (max-width: 760px) {
+    .lp-step__link {
+        display: none;
+    }
 }
 .lp-step__number {
     display: inline-grid;
@@ -323,11 +326,18 @@
 .lp-step:not([data-open]) .lp-step__title {
     color: var(--ink-muted);
 }
+/* On wide screens the open step's text always takes three lines' room, so the pinned block keeps
+   one height (and one centred position) from step to step. */
+@media (min-width: 761px) {
+    .lp-step[data-open] .lp-step__body {
+        min-height: 3lh;
+    }
+}
 @media (max-width: 760px) {
-    .lp-how-steps > * {
+    .lp-how-steps:not([data-static]) > * {
         grid-area: 1 / 1;
     }
-    .lp-how-steps > :not([data-open]) {
+    .lp-how-steps:not([data-static]) > :not([data-open]) {
         visibility: hidden;
     }
 }
@@ -404,7 +414,7 @@
 }
 .lp-detail {
     height: 100%;
-    padding: 28px;
+    padding: 24px;
 }
 /* All three details share one grid cell, so the deck is always as tall as the tallest and the
    pinned scroll never shifts when the open contract changes. Only the open one is shown; the
@@ -412,17 +422,15 @@
 .lp-details > * {
     grid-area: 1 / 1;
 }
-.lp-detail-slot {
-    visibility: hidden;
-    opacity: 0;
-    transition:
-        opacity var(--duration-fast) var(--easing-out),
-        visibility 0s linear var(--duration-fast);
+
+/* The diagram full width on top, up to 340 px tall (it scales down to fit, centred). While the
+   deck is pinned it gives up height on shorter screens (never below 240 px), so the cards and the
+   detail fit the screen together. */
+.lp-detail__diagram .lp-flow--h {
+    max-height: 340px;
 }
-.lp-detail-slot[data-open] {
-    visibility: visible;
-    opacity: 1;
-    transition: opacity var(--duration-slow) var(--easing-out);
+[data-pinned] .lp-detail__diagram .lp-flow--h {
+    max-height: clamp(240px, calc(100svh - 680px), 340px);
 }
 .lp-detail__point-icon {
     color: var(--accent-strong);
@@ -494,17 +502,16 @@
 .lp-flow__base {
     fill: none;
     stroke: var(--control-border);
-    stroke-width: 1.5;
-    opacity: 0.45;
-    stroke-linejoin: round;
+    stroke-width: 2.25;
     stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.3;
 }
 .lp-flow__line {
     fill: none;
-    stroke-width: 1.5;
+    stroke-width: 2.25;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 4 7;
 }
 .lp-flow__glow {
     opacity: 0.5;

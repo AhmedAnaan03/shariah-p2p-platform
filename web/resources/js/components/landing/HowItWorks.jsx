@@ -1,8 +1,8 @@
-import { motion, useMotionValueEvent, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { fade } from '../../lib/motion';
+import { duration, ease, fade, spring } from '../../lib/motion';
 import useMediaQuery from '../../lib/useMediaQuery';
-import { fitZoom, sequenceIndex, stepBuild } from '../../landing/scroll';
+import { fitZoom, linkFill, sequenceIndex } from '../../landing/scroll';
 import Card from '../Card';
 import FundingRing from '../FundingRing';
 import Input from '../Input';
@@ -25,35 +25,49 @@ export const HOW_SAMPLE = {
 
 const STEPS = 4;
 
-/** The tile stack's natural height in px (.lp-how-stage); it is zoomed to fit. */
-export const STAGE_HEIGHT = 640;
-
 /** Scroll per step, as a share of the viewport height. */
 export const STEP_VH = 32;
 
 const PHONE = '(max-width: 760px)';
 
+/** How far a tile slides when the step changes: forward it leaves upwards, backward downwards. */
+export const TILE_SLIDE = 24;
+
 /**
- * "How it works" (PB-64): the section pins (its header, the step list and the tile stack
- * together, just under the floating header) while scrolling advances it through four steps.
- * As each step arrives its tile builds into the stack (stepBuild), its dot fills, and the step's
- * text opens in the list. The stack is zoomed so the whole pinned block fits the viewport
- * (fitZoom), checked at 1440 × 900, 1280 × 720 and 390 px. Each step takes STEP_VH of the
- * viewport's height to scroll.
+ * Where step `index`'s tile sits when step `active` is open (PB-64): the open one in place; one
+ * already passed slid up and out; one still to come below. So going forward the new tile slides
+ * up into place and the old one up and away, and going back the reverse, downwards.
+ */
+export function tilePose(index, active) {
+    if (index === active) return { opacity: 1, y: 0, scale: 1 };
+    return { opacity: 0, y: index < active ? -TILE_SLIDE : TILE_SLIDE, scale: 0.96 };
+}
+
+/**
+ * "How it works" (PB-64): the section pins (its header, the step list and the card together,
+ * centred in the space under the floating header) while scrolling advances it through four
+ * steps. Each step change is animated with the lib/motion.js springs:
  *
- * Only graphics move with the scroll: every step's text is always in the page (a step that isn't
- * open is visually hidden, not removed), and no figure changes.
+ *  - the card's counter rolls to the next number (the old digit slides up and out, the new one
+ *    up and in; spring.snappy);
+ *  - a thin line between the step numbers fills as the visitor moves on (scroll-linked);
+ *  - the card's tile cross-fades with a short slide by direction (tilePose; spring.smooth), and
+ *    settles with a small spring scale (spring.snappy).
  *
- * Reduced motion: the final static layout. Nothing is pinned, all four tiles sit in the stack,
- * every dot is full and every step is open.
+ * The card is zoomed so the pinned block fits the viewport (fitZoom), checked at 1440 × 900,
+ * 1280 × 720 and 390 px. Only graphics move: every step's text is always available (a complete
+ * list for screen readers), and no figure changes.
+ *
+ * Reduced motion: the final static layout. Nothing is pinned, every step is open, the card shows
+ * all four tiles, and there is nothing to swap.
  */
 export default function HowItWorks() {
     const { copy, reduced } = useLanding();
     const how = copy.how;
     const phone = useMediaQuery(PHONE);
-    const pin = usePinnedSequence({ enabled: !reduced, steps: STEPS, stepVh: STEP_VH });
+    const pin = usePinnedSequence({ enabled: !reduced, steps: STEPS, stepVh: STEP_VH, centred: true });
     const [active, setActive] = useState(0);
-    const zoom = useStackZoom(pin, phone, reduced);
+    const zoom = useStageZoom(pin, phone, reduced);
 
     useMotionValueEvent(pin.progress, 'change', (p) => setActive(sequenceIndex(p, STEPS)));
 
@@ -68,7 +82,7 @@ export default function HowItWorks() {
 
                         <div className="col-start-1 row-start-2 mt-6 max-md:order-3 max-md:row-auto max-md:mt-0">
                             {reduced ? (
-                                <ol role="list" className="grid gap-2">
+                                <ol role="list" className="lp-how-steps grid gap-1.5" data-static>
                                     {how.steps.map((step, index) => (
                                         <Step key={step.title} index={index} step={step} open />
                                     ))}
@@ -91,7 +105,7 @@ export default function HowItWorks() {
                                         cell (as tall as the longest), so the pinned column never changes height. */}
                                     <ol role="list" aria-hidden="true" className="lp-how-steps grid gap-1.5">
                                         {how.steps.map((step, index) => (
-                                            <Step key={step.title} index={index} step={step} open={index === active} />
+                                            <Step key={step.title} index={index} step={step} open={index === active} progress={pin.progress} />
                                         ))}
                                     </ol>
                                 </>
@@ -101,18 +115,14 @@ export default function HowItWorks() {
                         <div
                             data-flood
                             data-stack
-                            className="lp-glass col-start-2 row-span-2 row-start-1 self-start p-6 max-md:order-2 max-md:col-start-1 max-md:row-auto max-md:p-3.5"
+                            className="lp-glass col-start-2 row-span-2 row-start-1 self-center p-6 max-md:order-2 max-md:col-start-1 max-md:row-auto max-md:p-3.5"
                         >
-                            <div role="img" aria-label={how.illustrationLabel} className="lp-how-stage" style={{ zoom }}>
+                            {!reduced && <Counter active={active} words={how.counter} />}
+                            <div role="img" aria-label={how.illustrationLabel} className="lp-how-stage" data-static={reduced || undefined} style={{ zoom }}>
                                 {[ApplicationTile, GradeTile, EscrowTile, PaymentsTile].map((Tile, index) => (
-                                    <StepTile key={index} index={index} progress={pin.progress}>
+                                    <StepTile key={index} index={index} active={active}>
                                         <Tile />
                                     </StepTile>
-                                ))}
-                            </div>
-                            <div className="lp-how-dots" aria-hidden="true">
-                                {how.steps.map((step, index) => (
-                                    <StepDot key={step.title} index={index} progress={pin.progress} />
                                 ))}
                             </div>
                         </div>
@@ -124,76 +134,106 @@ export default function HowItWorks() {
 }
 
 /**
- * The stack's zoom: with motion, as large as fits the pinned block in the viewport; under reduced
- * motion (nothing pinned) a fixed size. On wide screens only the stack's own card has to fit (it
- * spans both rows); on phones the whole column does.
+ * The stage's zoom: with motion, as large as fits the pinned block in the viewport (with room
+ * above and below, since it is centred); under reduced motion a fixed size for the four tiles.
+ * On wide screens only the card has to fit (it spans both rows); on phones the whole column.
  */
-function useStackZoom(pin, phone, reduced) {
-    const [zoom, setZoom] = useState(phone ? 0.56 : 0.75);
+function useStageZoom(pin, phone, reduced) {
+    const fixedZoom = phone ? 0.8 : 0.7;
+    const [zoom, setZoom] = useState(1);
     const last = useRef(zoom);
 
     useEffect(() => {
-        if (reduced) {
-            setZoom(phone ? 0.56 : 0.75);
-            return;
-        }
+        if (reduced) return;
         const block = pin.blockRef.current;
         const card = block?.querySelector('[data-stack]');
         const stage = block?.querySelector('.lp-how-stage');
         if (!block || !card || !stage || !pin.viewportHeight) return;
-        const stageHeight = STAGE_HEIGHT * last.current;
+        const stageHeight = stage.offsetHeight * last.current;
+        const base = stageHeight / last.current;
         const fixed = (phone ? block.offsetHeight : card.offsetHeight) - stageHeight;
-        // Measured against the space under the header, not the sticky offset (which is itself
-        // pushed up while the block is too tall), so it settles in one or two passes.
-        const next = fitZoom({ viewportHeight: pin.viewportHeight, top: pin.headerTop, fixed, base: STAGE_HEIGHT });
+        // Measured against the space under the header (the sticky offset itself moves while the
+        // block is too tall), with room above and below, so it settles in one or two passes.
+        const next = fitZoom({ viewportHeight: pin.viewportHeight, top: pin.headerTop, fixed, base, margin: 48, max: 1 });
         if (Math.abs(next - last.current) > 0.005) {
             last.current = next;
             setZoom(next);
         }
     });
 
-    return zoom;
+    return reduced ? fixedZoom : zoom;
 }
 
-const TILT = [-3, 2.5, -2, 3];
-
-/** One tile of the stack, built in by the scroll (or simply in place under reduced motion). */
-function StepTile({ index, progress, children }) {
-    const { reduced } = useLanding();
-    const build = useTransform(progress, (p) => stepBuild(p, index, STEPS));
-    const y = useTransform(build, (b) => (1 - b) * 80);
-    const scale = useTransform(build, (b) => 0.9 + b * 0.1);
-    const rotate = useTransform(build, (b) => TILT[index] + (1 - b) * 6);
+/** "Step 2 of 4", the number rolling to the next value (old up and out, new up and in). */
+function Counter({ active, words }) {
+    const [before, after] = words.split('{n}');
 
     return (
-        <motion.div className="lp-how-tile" data-flood inert style={reduced ? { rotate: TILT[index] } : { opacity: build, y, scale, rotate }}>
+        <p className="lp-how-counter mb-3 text-small-strong text-ink-muted tabular-nums" aria-hidden="true">
+            {before}
+            <span className="lp-how-counter__digit">
+                <AnimatePresence initial={false} mode="popLayout">
+                    <motion.span
+                        key={active}
+                        className="inline-block"
+                        initial={{ y: '100%', opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: '-100%', opacity: 0, transition: { duration: duration.fast, ease: ease.in } }}
+                        transition={spring.snappy}
+                    >
+                        {active + 1}
+                    </motion.span>
+                </AnimatePresence>
+            </span>
+            {after.replace('{total}', String(STEPS))}
+        </p>
+    );
+}
+
+/**
+ * One step's tile in the card. With motion the four share one cell (as tall as the tallest) and
+ * only the open step's is shown (tilePose); under reduced motion all four are simply there.
+ */
+function StepTile({ index, active, children }) {
+    const { reduced } = useLanding();
+
+    if (reduced) {
+        return (
+            <div className="lp-how-tile" inert>
+                {children}
+            </div>
+        );
+    }
+
+    return (
+        <motion.div
+            className="lp-how-tile"
+            data-open={index === active || undefined}
+            inert
+            initial={false}
+            animate={tilePose(index, active)}
+            transition={{ opacity: fade, y: spring.smooth, scale: spring.snappy }}
+        >
             {children}
         </motion.div>
     );
 }
 
-function StepDot({ index, progress }) {
-    const { reduced } = useLanding();
-    const scaleX = useTransform(progress, (p) => stepBuild(p, index, STEPS));
-    return (
-        <span className="lp-how-dot">
-            <motion.span style={{ scaleX: reduced ? 1 : scaleX }} />
-        </span>
-    );
-}
-
 /**
- * One step on screen: its number and title, and its text when it is the open step. Under reduced
- * motion every step is open and this is the list screen readers use; with motion the screen list
- * is hidden from them (it follows the scroll) and a complete list is read instead.
+ * One step on screen: its number and title, and its text when it is the open step, with the line
+ * to the next step filling as the visitor moves on. Under reduced motion every step is open, the
+ * lines are full, and this is the list screen readers use; with motion the screen list is hidden
+ * from them (it follows the scroll) and a complete list is read instead.
  */
-function Step({ index, step, open }) {
+function Step({ index, step, open, progress }) {
     const { reduced } = useLanding();
     const Title = reduced ? 'h3' : 'p';
+    const last = index === STEPS - 1;
 
     return (
-        <li className="lp-step flex gap-3.5 py-1.5" data-open={open || undefined}>
-            <span className="lp-step__number shrink-0 tabular-nums" aria-hidden="true">
+        <li className="lp-step relative flex gap-3.5 py-1.5" data-open={open || undefined}>
+            {!last && <Link index={index} progress={progress} />}
+            <span className="lp-step__number relative shrink-0 tabular-nums" aria-hidden="true">
                 {index + 1}
             </span>
             <div className="min-w-0 pt-1">
@@ -204,7 +244,11 @@ function Step({ index, step, open }) {
                 {/* Always rendered: a closed step's text is hidden on wide screens, and on phones the
                     closed steps are invisible but keep their size, so the shared cell never changes. */}
                 <motion.p
-                    className={open ? 'mt-1.5 max-w-120 text-body text-ink-muted' : 'mt-1.5 hidden max-w-120 text-body text-ink-muted max-md:block'}
+                    className={
+                        open
+                            ? 'lp-step__body mt-1.5 max-w-120 text-body text-ink-muted'
+                            : 'lp-step__body mt-1.5 hidden max-w-120 text-body text-ink-muted max-md:block'
+                    }
                     initial={false}
                     animate={{ opacity: open ? 1 : 0 }}
                     transition={reduced ? { duration: 0 } : fade}
@@ -213,6 +257,19 @@ function Step({ index, step, open }) {
                 </motion.p>
             </div>
         </li>
+    );
+}
+
+/** The thin line from one step's number to the next, filling with the scroll (full when static). */
+function Link({ index, progress }) {
+    const { reduced } = useLanding();
+    const still = useMotionValue(1);
+    const fill = useTransform(progress ?? still, (p) => (progress ? linkFill(p, index, STEPS) : 1));
+
+    return (
+        <span className="lp-step__link" aria-hidden="true">
+            <motion.span style={{ scaleY: reduced || !progress ? 1 : fill }} />
+        </span>
     );
 }
 

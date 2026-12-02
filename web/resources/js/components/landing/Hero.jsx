@@ -1,7 +1,7 @@
-import { motion, useScroll, useTransform } from 'motion/react';
+import { cubicBezier, motion, useScroll, useTransform } from 'motion/react';
 import { useRef } from 'react';
 import { formatMoney } from '../../lib/format';
-import { spring } from '../../lib/motion';
+import { ease, spring } from '../../lib/motion';
 import { REGISTER_BORROWER, REGISTER_INVESTOR } from '../../landing/copy';
 import { PLANE, PLANE_FLAT } from '../../landing/scroll';
 import Button from '../Button';
@@ -57,6 +57,7 @@ export default function Hero({ onModeChange }) {
     const { copy, mode, dashboardUrl } = useLanding();
     const hero = copy.hero;
     const toggleRef = useRef(null);
+    const section = useRef(null);
     const press = useRef(null);
 
     const enter = (order) => ({
@@ -73,7 +74,7 @@ export default function Hero({ onModeChange }) {
     }
 
     return (
-        <section id="top" aria-labelledby="lp-title" className="relative pt-28 pb-14 text-center max-md:pt-16 max-md:pb-8">
+        <section ref={section} id="top" aria-labelledby="lp-title" className="relative pt-28 pb-14 text-center max-md:pt-16 max-md:pb-8">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <motion.p className="lp-eyebrow" {...enter(0)}>
                     {hero.eyebrow}
@@ -121,7 +122,7 @@ export default function Hero({ onModeChange }) {
                     />
                 </motion.div>
 
-                <HeroPlane />
+                <HeroPlane heroRef={section} />
 
                 <StatsRow />
             </div>
@@ -129,31 +130,38 @@ export default function Hero({ onModeChange }) {
     );
 }
 
+/** easing-out as a function, for the plane's scroll-linked lift. */
+const liftEase = cubicBezier(...ease.out);
+
 /**
  * The product as illustration: four real tiles (a campaign, a risk assessment, a payment chart,
- * this week's calendar) laid on one tilted plane, with their status pills inside the tiles. As
- * the stage scrolls through the screen the plane flattens (useScroll + useTransform: rotateX 50°
- * to 20° and a slight zoom). The tiles settle onto the plane one by one on load.
+ * this week's calendar) on one plane, with their status pills inside the tiles. It starts
+ * tilted back (rotateX 28°, a little lower and smaller, in perspective) and, as the visitor
+ * scrolls the first 40% of the hero, lifts up to face them, straight on and flat (useScroll +
+ * useTransform with easing-out). The tiles settle onto the plane one by one on load.
  *
- * Reduced motion: the plane rests flat at its end pose and the tiles are simply there.
+ * Reduced motion: straight on and static from the start.
  * The whole plane is one image to assistive technology (role="img" with a text alternative);
  * its tiles are inert, so nothing inside can take focus.
  */
-export function HeroPlane() {
+export function HeroPlane({ heroRef }) {
     const { copy, reduced } = useLanding();
     const stage = useRef(null);
-    const { scrollYProgress } = useScroll({ target: stage, offset: ['start end', 'end start'] });
-    const rotateX = useTransform(scrollYProgress, [PLANE.from, PLANE.to], PLANE.tilt);
-    const scale = useTransform(scrollYProgress, [PLANE.from, PLANE.to], PLANE.scale);
+    // The hero's own scroll: 0 at the top of the page, 1 once the hero has scrolled away.
+    const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+    const lift = useTransform(scrollYProgress, [PLANE.from, PLANE.to], [0, 1], { clamp: true });
+    const rotateX = useTransform(lift, [0, 1], PLANE.tilt, { ease: liftEase });
+    const scale = useTransform(lift, [0, 1], PLANE.scale, { ease: liftEase });
+    const y = useTransform(lift, [0, 1], PLANE.drop, { ease: liftEase });
     const tiles = copy.hero.tiles;
 
-    const pose = reduced ? PLANE_FLAT : { rotateX, rotateZ: PLANE.turn, scale };
+    const pose = reduced ? PLANE_FLAT : { rotateX, scale, y };
     const land = (order) =>
         reduced
             ? {}
             : {
-                  initial: { opacity: 0, y: 36, z: 140 },
-                  animate: { opacity: 1, y: 0, z: 0 },
+                  initial: { opacity: 0, y: 36 },
+                  animate: { opacity: 1, y: 0 },
                   transition: { ...spring.smooth, delay: 0.35 + order * 0.14 },
               };
 
