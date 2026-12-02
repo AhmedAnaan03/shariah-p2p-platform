@@ -20,7 +20,9 @@ use Illuminate\Support\Carbon;
  * accounts) and ScreenshotSeeder: a spread of sectors, purposes, amounts, tenures and all three
  * contracts, more than one page of them (nine to a page), seven of them Shariah so Shariah-only
  * mode has something to show. One SME has an earlier campaign it is repaying, so its new
- * campaign's page has a repayment history.
+ * campaign's page has a repayment history. PB-32: one SME is in a sector the Shariah rules
+ * prohibit (conventional banking and insurance), with a conventional request, which the rules
+ * allow.
  *
  * No risk scores: grades say "Not yet scored" until PB-25. Every name and business is invented.
  *
@@ -55,6 +57,8 @@ final class MarketplaceCampaigns
         ['Hussain Zahir', 'Thinadhoo Marine Works', 'manufacturing', 'mudarabah', ['investor_profit_share_percent' => 50], 'growth', 'Boatyard welding equipment', 600_000, 60, 17],
         ['Ali Shareef', 'Atoll Mart', 'retail', 'conventional', ['interest_rate_percent' => 8.5], 'growth', 'Point-of-sale system for three shops', 25_000, 6, 7],
         ['Fathimath Rishfa', 'Care Plus Clinic', 'health', 'murabahah', ['asset_description' => 'Portable ultrasound machine', 'markup_amount' => 12_000], 'growth', 'Clinic ultrasound machine', 160_000, 36, 11],
+        // PB-32: a sector the Shariah rules prohibit can still raise conventional financing.
+        ['Ibrahim Waheed', 'Atoll Cover Brokers', 'conventional_finance', 'conventional', ['interest_rate_percent' => 9.0], 'growth', 'Office fit-out for the insurance brokerage', 60_000, 24, 21],
     ];
 
     private const DESCRIPTIONS = [

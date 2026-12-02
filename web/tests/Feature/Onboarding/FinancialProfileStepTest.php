@@ -168,13 +168,16 @@ class FinancialProfileStepTest extends TestCase
         // PB-62 replaces PB-58's rule (a change sent the whole account back to pending): the
         // finance step locks like the others, and changes go to Update KYC as a reviewed update.
         $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()]);
+        // Compared with the value before, not with 55000: the factory's random income is
+        // sometimes exactly 55,000, which made this test fail about once in 106 runs.
+        $before = $borrower->borrowerProfile->monthly_income;
 
         $this->actingAs($borrower)->get('/borrower/onboarding/finances')->assertRedirect('/borrower/kyc');
-        $this->save($borrower, $this->input(['monthly_income' => '55000']))->assertForbidden();
+        $this->save($borrower, $this->input(['monthly_income' => (string) ((int) $before + 1000)]))->assertForbidden();
 
         $borrower->refresh();
         $this->assertSame('verified', $borrower->status);
-        $this->assertNotSame('55000.00', $borrower->borrowerProfile->monthly_income);
+        $this->assertSame($before, $borrower->borrowerProfile->monthly_income);
         $this->assertSame(0, AuditLog::count());
     }
 

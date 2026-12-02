@@ -14,9 +14,10 @@ const appName = PLATFORM_NAME;
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
 
-    // Laravel sends a page name such as 'Welcome'; load resources/js/pages/Welcome.jsx.
+    // Laravel sends a page name such as 'Welcome'; load resources/js/pages/Welcome.jsx. Page
+    // tests (*.test.jsx, PB-32) sit beside their pages and must never be bundled: they import Vitest.
     resolve: (name) => {
-        const pages = import.meta.glob('./pages/**/*.jsx', { eager: true });
+        const pages = import.meta.glob(['./pages/**/*.jsx', '!./pages/**/*.test.jsx'], { eager: true });
         return pages[`./pages/${name}.jsx`];
     },
 

@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Campaign;
 use App\Models\CampaignFinancials;
+use App\Models\ShariahRuleVersion;
 use App\Models\User;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -78,6 +79,8 @@ class CampaignFactory extends Factory
             'markup_amount' => 4_000,
             'asset_description' => 'Refrigerated delivery van',
             'investor_profit_share_percent' => null,
+            // PB-32: checked against the Shariah rules in force, as a submitted request is.
+            'shariah_rule_version_id' => fn () => ShariahRuleVersion::current()->id,
         ]);
     }
 
@@ -89,6 +92,8 @@ class CampaignFactory extends Factory
             'markup_amount' => null,
             'asset_description' => null,
             'investor_profit_share_percent' => 60,
+            // PB-32: checked against the Shariah rules in force, as a submitted request is.
+            'shariah_rule_version_id' => fn () => ShariahRuleVersion::current()->id,
         ]);
     }
 }

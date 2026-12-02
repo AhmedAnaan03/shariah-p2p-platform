@@ -83,6 +83,8 @@ erDiagram
     campaigns ||--o{ risk_scores : "scored by"
     users ||--o{ notifications : "receives (polymorphic)"
     users |o--o{ audit_logs : "performs"
+    users |o--o{ shariah_rule_versions : "saves (PB-32)"
+    shariah_rule_versions |o--o{ campaigns : "checked against (PB-32)"
 
     roles {
         bigint id PK
@@ -214,6 +216,7 @@ erDiagram
         timestamp approved_at "nullable"
         timestamp funded_at "nullable"
         timestamp disbursed_at "nullable, paid out to the borrower (PB-34); schedule starts a month later"
+        bigint shariah_rule_version_id FK "nullable, the Shariah rules a murabahah or mudarabah request was checked against (PB-32); NULL for conventional"
     }
 
     campaign_financials {
@@ -362,6 +365,16 @@ erDiagram
         timestamp read_at "nullable"
     }
 
+    shariah_rule_versions {
+        bigint id PK
+        int version UK "1, 2, 3, ... the highest is in force (PB-32)"
+        json prohibited_sectors "BorrowerProfile::SECTORS keys that can't use a Shariah contract"
+        json allowed_contracts "non-empty subset of murabahah, mudarabah"
+        text reason "why the rules changed"
+        bigint created_by FK "nullable, the admin; NULL for version 1 (inserted by the migration)"
+        timestamp created_at
+    }
+
     audit_logs {
         bigint id PK
         bigint actor_id FK "nullable, null = system job"
@@ -408,6 +421,7 @@ erDiagram
 | repayment_schedules | CHECK `capital_due >= 0` and `return_due` NULL or ≥ 0 | No negative amounts owed |
 | risk_scores | CHECK `probability_of_default` between 0 and 1 | It's a probability |
 | notifications | INDEX (`notifiable_type`, `notifiable_id`) | Laravel's standard notifications table |
+| shariah_rule_versions | CHECK `version >= 1`; CHECK `JSON_LENGTH(allowed_contracts) >= 1`; UNIQUE `version` | Versions count from 1 and never repeat; at least one Shariah contract always stays allowed, so Shariah mode can't be switched off by accident (PB-32) |
 
 ## Rules enforced in the model, not the database
 
@@ -417,6 +431,7 @@ rules that depend on a related row live in the Eloquent model and are covered by
 | Model | Rule | Why |
 |---|---|---|
 | `Campaign` | Once `funded_at` is stored, the agreed terms (`amount_requested`, `tenure_months`, `contract_type`, `interest_rate_percent`, `markup_amount`, `asset_description`, `investor_profit_share_percent`) can't change; a save that changes one throws `ContractRuleViolation` (PB-28). | A Murabahah's markup is disclosed and fixed when the contract is agreed, so the sale price repaid is always the one investors and the borrower saw. The rule compares with the stored row, which a CHECK can't do. |
+| `ShariahRuleVersion` | Append-only: updating or deleting a row through Eloquent throws `ContractRuleViolation`; new rules are always a new row with the next `version` (PB-32). | A request's `shariah_rule_version_id` must keep pointing at the rules it was really checked against, and the history must show every version that was in force. |
 | `RepaymentSchedule` | Two-way `return_due` rule, checked on every save (insert and update) through Eloquent; a violation throws `ContractRuleViolation`. **Mudarabah:** `return_due` must be NULL; any value, including 0, is rejected. **Conventional and Murabahah:** `return_due` is required (NULL rejected) and must be zero or more (negative rejected). | A Mudarabah return depends on reported profit (PB-29), so a predetermined figure, even zero, would be a guaranteed return. Conventional and Murabahah instalments always carry an interest or markup share, which can be 0 but never negative. |
 
 Model rules only run when rows are saved through Eloquent. A raw `DB::table()->insert()`, a
@@ -436,7 +451,8 @@ values listed in the models. They are not ENUMs because the lists may grow witho
 
 | Column | Allowed values | Where |
 |---|---|---|
-| `borrower_profiles.sector` | `agriculture`, `construction`, `education`, `fisheries`, `food_and_beverage`, `health`, `manufacturing`, `retail`, `technology`, `tourism`, `transport`, `other_services` (NULL for individuals) | `BorrowerProfile::SECTORS` |
+| `borrower_profiles.sector` | `agriculture`, `alcohol_tobacco`, `construction`, `conventional_finance`, `education`, `fisheries`, `food_and_beverage`, `gambling_adult_entertainment`, `health`, `manufacturing`, `retail`, `technology`, `tourism`, `transport`, `other_services` (NULL for individuals). PB-32 added the three non-compliant sectors, prohibited for Shariah contracts from rules version 1 | `BorrowerProfile::SECTORS` |
+| `shariah_rule_versions.prohibited_sectors`, `allowed_contracts` | Keys of `BorrowerProfile::SECTORS`; `murabahah` and `mudarabah` (PB-32) | `ShariahRulesRequest` |
 | `borrower_profiles.phone`, `investor_profiles.phone` | Stored as `+960 NNNNNNN` | `ValidatesPersonalDetails` |
 | `kyc_documents.document_type` | Fixed slots, every one required (PB-53). Individual borrower: `national_id`, `proof_of_address`. SME borrower: `national_id`, `business_registration`, `proof_of_address`, `financial_statement`. Investor: `national_id`, `proof_of_address`. (`other` is never offered.) One current document per slot: `UNIQUE (user_id, current_slot)`. | `DocumentSlots` |
 | `borrower_profiles.postcode`, `investor_profiles.postcode` | Exactly 5 digits (`CHECK ... REGEXP '^[0-9]{5}$'`) | `AddressRequest` |
@@ -449,6 +465,7 @@ values listed in the models. They are not ENUMs because the lists may grow witho
 |---|---|
 | Limits: amount MVR 10,000 – 2,000,000; tenure 3, 6, 12, 18, 24, 36, 48 or 60 months; interest rate 0–30% (conventional only); markup 0 up to the asset cost; investors' profit share 1–99% | `Campaign` constants, `StoreCampaignRequest` |
 | Status flow: `submitted` (borrower) → `live` (approve) or `rejected` (reject, with reason); `live` → `suspended` (suspend, with reason). `draft` is not used yet | `CampaignReviewService` |
+| A Murabahah or Mudarabah request must be allowed by the Shariah rules in force: its contract switched on, and (for an SME) its sector not prohibited. Checked when the form is validated and again inside the submission transaction, which records `shariah_rule_version_id` (PB-32) | `ShariahRuleVersion::refusalFor()`, `StoreCampaignRequest`, `CampaignSubmissionService` |
 | `funding_deadline` = the end of the 30th day after approval, Maldives time (stored in UTC, e.g. 18:59:59) | `Campaign::FUNDING_DAYS`, `Campaign::fundingDeadlineFrom()` |
 | The marketplace lists `live` campaigns whose deadline has not passed | `Campaign::scopeListed()` |
 | `User::kycDocuments()` returns identity documents only (`campaign_id` NULL), so account verification never sees or decides a credit report; `Campaign::creditReport()` returns the report | `User`, `Campaign` |

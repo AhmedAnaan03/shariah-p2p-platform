@@ -80,6 +80,13 @@ class SchemaMatchesErdTest extends TestCase
             'investor_profit_share_percent' => true, 'status' => false, 'status_reason' => true,
             'funding_deadline' => true, 'submitted_at' => true, 'approved_at' => true,
             'funded_at' => true, 'disbursed_at' => true, 'completed_at' => true, 'created_at' => true, 'updated_at' => true,
+            // PB-32: the Shariah rules a Shariah request was checked against.
+            'shariah_rule_version_id' => true,
+        ],
+        // PB-32: append-only versions of the Shariah rules.
+        'shariah_rule_versions' => [
+            'id' => false, 'version' => false, 'prohibited_sectors' => false, 'allowed_contracts' => false,
+            'reason' => false, 'created_by' => true, 'created_at' => false,
         ],
         'campaign_financials' => [
             'id' => false, 'campaign_id' => false, 'monthly_income' => false,
@@ -208,6 +215,7 @@ class SchemaMatchesErdTest extends TestCase
             'campaign_business_details.campaign_id' => 'campaigns.id',
             'campaign_financials.campaign_id' => 'campaigns.id',
             'campaigns.borrower_id' => 'users.id',
+            'campaigns.shariah_rule_version_id' => 'shariah_rule_versions.id',
             'investor_payouts.business_report_id' => 'business_reports.id',
             'investor_payouts.campaign_id' => 'campaigns.id',
             'investor_payouts.investor_id' => 'users.id',
@@ -227,6 +235,7 @@ class SchemaMatchesErdTest extends TestCase
             'repayment_schedules.campaign_id' => 'campaigns.id',
             'repayments.repayment_schedule_id' => 'repayment_schedules.id',
             'risk_scores.campaign_id' => 'campaigns.id',
+            'shariah_rule_versions.created_by' => 'users.id',
             'users.role_id' => 'roles.id',
             'wallet_accounts.campaign_id' => 'campaigns.id',
             'wallet_accounts.user_id' => 'users.id',
@@ -283,6 +292,8 @@ class SchemaMatchesErdTest extends TestCase
             'repayments_amount_check',
             'repayments_breakdown_check',
             'risk_scores_probability_check',
+            'shariah_rule_versions_contracts_check',
+            'shariah_rule_versions_version_check',
             'wallet_accounts_owner_check',
             'wallet_transactions_amount_check',
             'wallet_transactions_balance_after_check',

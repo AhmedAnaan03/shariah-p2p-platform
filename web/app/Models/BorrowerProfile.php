@@ -34,13 +34,21 @@ class BorrowerProfile extends Model
     /**
      * The sectors an SME can choose (stored as the key). A fixed list rather than free text,
      * so the risk model (Sprint 3) gets clean categories instead of spelling variants.
+     *
+     * PB-32: alcohol_tobacco, conventional_finance and gambling_adult_entertainment are listed
+     * so such a business can register and raise conventional financing; the Shariah rules
+     * (ShariahRuleVersion) prohibit them from Murabahah and Mudarabah from version 1. An
+     * administrator can prohibit or allow any sector here without a code change.
      */
     public const SECTORS = [
         'agriculture' => 'Agriculture',
+        'alcohol_tobacco' => 'Alcohol and tobacco',
         'construction' => 'Construction',
+        'conventional_finance' => 'Conventional banking and insurance',
         'education' => 'Education',
         'fisheries' => 'Fisheries',
         'food_and_beverage' => 'Food and beverage',
+        'gambling_adult_entertainment' => 'Gambling and adult entertainment',
         'health' => 'Health',
         'manufacturing' => 'Manufacturing',
         'retail' => 'Retail and trade',

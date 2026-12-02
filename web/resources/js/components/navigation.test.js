@@ -38,6 +38,13 @@ describe('navigationFor and Update KYC', () => {
         expect(navigation.groups[0].items.find((item) => item.label === 'Update KYC')).toMatchObject({ href: `/${role}/kyc`, active: true });
     });
 
+    it('TC-32-N01 gives only administrators the Shariah rules page, kept out of the phone bottom bar', () => {
+        const item = navigationFor('admin', '/admin/shariah-rules').groups[0].items.find((link) => link.href === '/admin/shariah-rules');
+        expect(item).toMatchObject({ label: 'Shariah rules', active: true, bar: false });
+        expect(hrefs(navigationFor('borrower', '/borrower'))).not.toContain('/admin/shariah-rules');
+        expect(hrefs(navigationFor('investor', '/investor'))).not.toContain('/admin/shariah-rules');
+    });
+
     it('TC-62-N03 gives administrators the KYC updates queue', () => {
         expect(hrefs(navigationFor('admin', '/admin/kyc-updates/3'))).toContain('/admin/kyc-updates');
         expect(navigationFor('admin', '/admin/kyc-updates/3').groups[0].items.find((item) => item.active)).toMatchObject({ label: 'KYC updates' });

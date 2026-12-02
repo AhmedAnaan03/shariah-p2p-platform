@@ -20,7 +20,7 @@ describe('NavRail', () => {
     it.each([
         ['borrower', '/borrower', ['/borrower', '/borrower/campaigns', '/borrower/wallet', '/borrower/cash-flow', '/borrower/onboarding']],
         ['investor', '/investor', ['/investor', '/investor/campaigns', '/investor/investments', '/investor/wallet', '/investor/cash-flow', '/investor/onboarding']],
-        ['admin', '/admin', ['/admin', '/admin/verifications', '/admin/kyc-updates', '/admin/campaigns', '/admin/reports']],
+        ['admin', '/admin', ['/admin', '/admin/verifications', '/admin/kyc-updates', '/admin/campaigns', '/admin/reports', '/admin/shariah-rules']],
     ])('TC-R1-N01 gives a %s only their own portal links', (role, url, expected) => {
         const links = [...new Set(hrefs(render(role, url)))];
 

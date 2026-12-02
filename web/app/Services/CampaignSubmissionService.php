@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\KycDocument;
+use App\Models\ShariahRuleVersion;
 use App\Models\User;
 use App\Support\BusinessHealthInput;
 use App\Support\Money;
 use App\Support\PlatformActivity;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -22,6 +24,9 @@ use Throwable;
  * with its inputs and result, so the assessment never changes afterwards. And every request
  * gets a pending risk score whose call to Flask is queued for after the commit (PB-25), so
  * the borrower never waits for, or depends on, the risk service.
+ *
+ * PB-32: a Murabahah or Mudarabah request is checked against the Shariah rules in force and
+ * keeps the version it was checked against (campaigns.shariah_rule_version_id).
  */
 class CampaignSubmissionService
 {
@@ -42,6 +47,20 @@ class CampaignSubmissionService
         try {
             return DB::transaction(function () use ($borrower, $data, $creditReport, &$stored) {
                 $campaign = new Campaign($data);
+
+                // PB-32: the Shariah rules again, inside the transaction and locked until it
+                // commits, so rules saved since the form was validated still apply and can't
+                // change half-way. A Shariah request records the version it was checked against.
+                $rules = null;
+                if ($campaign->isShariah()) {
+                    $rules = ShariahRuleVersion::current('shared');
+                    $refusal = $rules->refusalFor($campaign->contract_type, $borrower->borrowerProfile);
+                    if ($refusal !== null) {
+                        throw ValidationException::withMessages(['contract_type' => $refusal]);
+                    }
+                    $campaign->shariahRuleVersion()->associate($rules);
+                }
+
                 // Workflow fields are not mass-assignable: set them one by one.
                 $campaign->borrower()->associate($borrower);
                 $campaign->status = Campaign::STATUS_SUBMITTED;
@@ -72,6 +91,7 @@ class CampaignSubmissionService
 
                 AuditLog::record('campaign.submitted', $campaign, [
                     'contract_type' => $campaign->contract_type,
+                    'shariah_rule_version' => $rules?->version,
                     'amount_requested' => $campaign->amount_requested,
                     'tenure_months' => $campaign->tenure_months,
                     'credit_report_id' => ($stored['credit_report'] ?? null)?->id,

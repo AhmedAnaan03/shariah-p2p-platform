@@ -6,8 +6,10 @@ use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\KycUpdate;
 use App\Models\RiskScore;
+use App\Models\ShariahRuleVersion;
 use App\Models\User;
 use App\Services\PledgeService;
+use App\Services\ShariahRules;
 use App\Services\WalletLedger;
 use App\Support\KycReview;
 use App\Support\LedgerReconciler;
@@ -29,13 +31,21 @@ class MarketplaceDemoDataTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(14, Campaign::listed()->count());
+        $this->assertSame(15, Campaign::listed()->count());
 
         $this->actingAs(User::where('email', 'investor@example.com')->first())->get('/investor/campaigns')
-            ->assertInertia(fn (Assert $page) => $page->where('campaigns.total', 14)->where('campaigns.last_page', 2)->where('shariahOnly', false));
+            ->assertInertia(fn (Assert $page) => $page->where('campaigns.total', 15)->where('campaigns.last_page', 2)->where('shariahOnly', false));
 
         $this->actingAs(User::where('email', 'shariah-investor@example.com')->first())->get('/investor/campaigns')
             ->assertInertia(fn (Assert $page) => $page->where('campaigns.total', 9)->where('shariahOnly', true));
+
+        // PB-32: the demo data follows Shariah rules version 1. No Shariah request is from a
+        // prohibited sector, and one prohibited-sector SME has a conventional request.
+        $rules = ShariahRuleVersion::current();
+        $this->assertSame(1, $rules->version);
+        $this->assertCount(0, ShariahRules::affectedRequests($rules->prohibited_sectors));
+        $broker = Campaign::listed()->where('title', 'Office fit-out for the insurance brokerage')->firstOrFail();
+        $this->assertSame([Campaign::CONTRACT_CONVENTIONAL, 'conventional_finance'], [$broker->contract_type, $broker->borrower->borrowerProfile->sector]);
 
         $bakery = Campaign::listed()->where('title', 'Bakery deck oven and mixer')->firstOrFail();
         $this->actingAs(User::where('email', 'investor@example.com')->first())->get("/investor/campaigns/{$bakery->id}")
@@ -153,5 +163,15 @@ class MarketplaceDemoDataTest extends TestCase
         $faiz = User::where('email', 'verified-borrower@example.com')->sole();
         $this->assertSame(KycReview::CURRENT, KycReview::state($faiz));
         $this->assertTrue($faiz->borrowerProfile->hasBusinessFigures());
+    }
+
+    public function test_the_screenshot_data_has_an_sme_in_a_prohibited_sector(): void
+    {
+        // PB-32: the request form with both Shariah contracts switched off, for the a11y check.
+        $this->seed(ScreenshotSeeder::class);
+
+        $cellar = User::where('email', 'prohibited-sector-borrower@example.com')->sole();
+        $this->assertTrue($cellar->can('create', Campaign::class));
+        $this->assertSame(['murabahah', 'mudarabah'], array_keys(ShariahRuleVersion::current()->unavailableContractsFor($cellar->borrowerProfile)));
     }
 }

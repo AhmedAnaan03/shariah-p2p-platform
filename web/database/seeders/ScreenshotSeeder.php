@@ -142,6 +142,16 @@ class ScreenshotSeeder extends Seeder
         ]);
         DemoData::documents($faiz, 'approved');
 
+        // PB-32: a verified SME in a sector the Shariah rules prohibit, for the request form with
+        // its Murabahah and Mudarabah cards switched off.
+        $cellar = User::factory()->borrower()->verified()->create(['name' => 'Ali Rasheed', 'email' => 'prohibited-sector-borrower@example.com', 'password' => $password]);
+        BorrowerProfile::factory()->for($cellar)->create([
+            'business_name' => 'Resort Cellar Supplies', 'sector' => 'alcohol_tobacco',
+            ...DemoData::address('male'),
+            ...DemoData::finances(monthlyIncome: 35_000, repayments: 3_000, years: 6, housing: 'own'),
+        ]);
+        DemoData::documents($cellar, 'approved');
+
         // Waiting for review, first in the admin queue: a Murabahah with its credit report.
         $van = Campaign::factory()->murabahah()->submitted()->for($faiz, 'borrower')->create([
             'title' => 'Refrigerated van for hotel deliveries',

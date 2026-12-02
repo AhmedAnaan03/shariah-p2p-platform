@@ -418,6 +418,15 @@ class Campaign extends Model
     }
 
     /**
+     * PB-32: the Shariah rules version a Murabahah or Mudarabah request was checked against when
+     * it was submitted. NULL for conventional requests and for requests made before PB-32.
+     */
+    public function shariahRuleVersion(): BelongsTo
+    {
+        return $this->belongsTo(ShariahRuleVersion::class);
+    }
+
+    /**
      * An SME request's business figures for the health check (PB-61); none for an individual.
      */
     public function businessDetails(): HasOne
