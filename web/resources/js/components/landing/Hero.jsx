@@ -15,9 +15,9 @@ import StatusBadge from '../StatusBadge';
 import { useLanding } from './LandingContext';
 
 /**
- * The sample figures in the hero's tiles (PB-64). They are an illustration, captioned "Sample
- * data, for illustration", and fixed: nothing here is a platform statistic, and nothing changes
- * with scrolling. The rings and bars fill once on first view (useFill), but every number and
+ * The example figures in the hero's tiles (PB-64). They are fixed: nothing here is a platform
+ * statistic (the plane's text alternative calls them example tiles), and nothing changes with
+ * scrolling. The rings and bars fill once on first view (useFill), but every number and
  * label is final from the first render.
  */
 export const HERO_SAMPLE = {
@@ -73,7 +73,7 @@ export default function Hero({ onModeChange }) {
     }
 
     return (
-        <section id="top" aria-labelledby="lp-title" className="relative pt-28 pb-24 text-center max-md:pt-16">
+        <section id="top" aria-labelledby="lp-title" className="relative pt-28 pb-14 text-center max-md:pt-16 max-md:pb-8">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <motion.p className="lp-eyebrow" {...enter(0)}>
                     {hero.eyebrow}
@@ -122,7 +122,6 @@ export default function Hero({ onModeChange }) {
                 </motion.div>
 
                 <HeroPlane />
-                <p className="lp-caption mt-4">{hero.caption}</p>
 
                 <StatsRow />
             </div>

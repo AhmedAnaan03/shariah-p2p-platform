@@ -54,3 +54,59 @@ export function wrapWords(text, max) {
     if (line) lines.push(line);
     return lines;
 }
+
+/** Space between the lines of a wrapped caption, in SVG units. */
+export const CAPTION_LINE = 16;
+
+/** Roughly how wide a caption line is (12 px Geist, weight 600), for the layout tests. */
+export const captionWidth = (text) => String(text).length * 6.6;
+
+/**
+ * Where a caption goes, from the connector it describes (PB-64). Its dot sits `offset` away from
+ * the segment: above or below a horizontal one (12 units in from its left end), left or right
+ * of a vertical one (at its middle). A wrapped caption grows away from the connector, so the dot
+ * always stays on the line nearest the connector: the last line above, the first line below or
+ * beside. The same `offset` for every caption in a diagram keeps all their dots in line.
+ *
+ * Returns { dot: {x, y}, anchor, lines: [{ text, x, y }], dotLine } (y is the text baseline;
+ * dotLine is the index of the line the dot sits on).
+ */
+export function captionLayout(caption, links, offset, text) {
+    const points = links[caption.link].points;
+    const seg = caption.seg ?? 0;
+    const [a, b] = [points[seg], points[seg + 1]];
+    const words = caption.wrap ? wrapWords(text, caption.wrap) : [String(text)];
+    const horizontal = a[1] === b[1];
+
+    let dot;
+    let anchor = 'start';
+    let textX;
+    let dotLine = 0;
+    let baseline;
+
+    if (horizontal) {
+        const x = Math.min(a[0], b[0]) + 12;
+        textX = x + 9;
+        if (caption.side === 'below') {
+            dot = { x, y: a[1] + offset };
+            baseline = (i) => dot.y + 4 + i * CAPTION_LINE;
+        } else {
+            dot = { x, y: a[1] - offset };
+            dotLine = words.length - 1;
+            baseline = (i) => dot.y + 4 - (words.length - 1 - i) * CAPTION_LINE;
+        }
+    } else {
+        const y = (a[1] + b[1]) / 2;
+        if (caption.side === 'left') {
+            dot = { x: a[0] - offset, y };
+            anchor = 'end';
+            textX = dot.x - 9;
+        } else {
+            dot = { x: a[0] + offset, y };
+            textX = dot.x + 9;
+        }
+        baseline = (i) => dot.y + 4 + i * CAPTION_LINE;
+    }
+
+    return { dot, anchor, dotLine, lines: words.map((line, i) => ({ text: line, x: textX, y: baseline(i) })) };
+}

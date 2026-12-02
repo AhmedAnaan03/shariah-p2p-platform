@@ -11,7 +11,7 @@ export function Faq() {
     const faq = copy.faq;
 
     return (
-        <section id="faq" aria-labelledby="lp-faq-title" className="relative py-38 max-md:py-26">
+        <section id="faq" aria-labelledby="lp-faq-title" className="lp-section relative">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <SectionHeading id="lp-faq-title" eyebrow={faq.eyebrow} title={faq.title} />
                 <Reveal className="mt-16 max-w-220">
@@ -31,7 +31,7 @@ export function Closing() {
     const closing = copy.closing;
 
     return (
-        <section aria-labelledby="lp-closing-title" className="relative pt-38 max-md:pt-26">
+        <section aria-labelledby="lp-closing-title" className="lp-section relative">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <Reveal data-flood className="lp-final px-12 py-24 text-center max-md:rounded-(--radius-2xl) max-md:px-6 max-md:py-18">
                     <h2 id="lp-closing-title" className="text-landing-section text-balance">
@@ -75,7 +75,7 @@ export function LandingFooter({ onSection }) {
     }
 
     return (
-        <footer className="relative mx-auto w-full max-w-310 px-8 pt-18 pb-14 text-small text-ink-muted max-md:px-5">
+        <footer className="relative mx-auto w-full max-w-310 px-8 pt-14 pb-14 text-small text-ink-muted max-md:px-5 max-md:pt-8">
             <div className="grid grid-cols-[1.4fr_1fr] gap-12 max-md:grid-cols-1">
                 <div>
                     <a href="#top" className="lp-logo text-title-lg" onClick={(event) => follow(event, '#top')}>

@@ -47,3 +47,46 @@ export function fanPose(progress, index) {
     // `+ 0` turns -0 into 0, so a card at rest has no turn at all.
     return { x: `${from.x * rest * 100 + 0}%`, y: from.y * rest + 0, rotate: from.rotate * rest + 0 };
 }
+
+/**
+ * A pinned sequence's progress (PB-64): 0 when the pinned block reaches its sticky position,
+ * 1 when the track it scrolls through ends. `trackTop` is the track's top relative to the
+ * viewport, `trackHeight` its height, `blockHeight` the pinned block's, `top` the sticky offset.
+ */
+export function pinnedProgress(trackTop, trackHeight, blockHeight, top) {
+    const distance = trackHeight - blockHeight;
+    if (distance <= 0) return 0;
+    return clamp01((top - trackTop) / distance);
+}
+
+/** Which of `count` steps a sequence is on at `progress`: equal shares of the scroll. */
+export function sequenceIndex(progress, count) {
+    return Math.min(count - 1, Math.max(0, Math.floor(clamp01(progress) * count)));
+}
+
+/**
+ * The sticky offset: just under the floating header, or higher when the block is taller than
+ * the room left, so its bottom stays on screen.
+ */
+export function stickyTop(viewportHeight, headerBottom, blockHeight, margin = 16) {
+    return Math.min(headerBottom, viewportHeight - blockHeight - margin);
+}
+
+/**
+ * The zoom that makes the "How it works" tile stack fit: the room left in the viewport once
+ * the sticky offset, a margin and everything else in the pinned block (`fixed`) are taken,
+ * divided by the stack's natural height, within [min, max].
+ */
+export function fitZoom({ viewportHeight, top, fixed, base, margin = 16, min = 0.35, max = 0.8 }) {
+    const room = viewportHeight - top - margin - fixed;
+    return Math.min(max, Math.max(min, room / base));
+}
+
+/**
+ * The contract open in the deck (PB-64): while the visitor hasn't chosen one, the one the
+ * scroll has reached; once they click a card, theirs, for the rest of the visit.
+ */
+export function openContract({ manual, chosen, progress, contracts }) {
+    if (manual) return chosen;
+    return contracts[sequenceIndex(progress, contracts.length)];
+}

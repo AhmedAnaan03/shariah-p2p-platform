@@ -94,6 +94,34 @@ class LandingWordingTest extends TestCase
         $this->assertStringNotContainsString('payout request', mb_strtolower(implode(' ', self::strings($copy))));
     }
 
+    public function test_tc_64_w09_the_sample_factors_are_the_models_own_with_its_wording(): void
+    {
+        $phrases = file_get_contents(base_path('../risk-service/ml/phrases.py'));
+        $factors = LandingController::copy()['risk']['factors'];
+
+        $this->assertSame(['dti', 'delinq_2yrs', 'loan_to_income', 'term_months'], array_column($factors, 'feature'));
+        $this->assertSame(['lowers', 'lowers', 'raises', 'raises'], array_column($factors, 'direction'));
+        foreach ($factors as $factor) {
+            // The feature, its label and the sentence for this direction, exactly as the model words them.
+            $this->assertMatchesRegularExpression(
+                '/"'.$factor['feature'].'": Phrase\(\s*label="'.preg_quote($factor['label'], '/').'",.*?'.$factor['direction'].'="'.preg_quote($factor['phrase'], '/').'"/s',
+                $phrases,
+                $factor['label'],
+            );
+        }
+        $text = implode(' ', array_column($factors, 'label'));
+        foreach (['Trading history', 'Owner commitment', 'Customer concentration', 'Seasonality'] as $invented) {
+            $this->assertStringNotContainsString($invented, $text);
+        }
+    }
+
+    public function test_tc_64_w10_no_sample_data_caption_is_left_in_the_copy(): void
+    {
+        foreach (['conventional', 'shariah'] as $mode) {
+            $this->assertStringNotContainsString('Sample data', implode(' ', self::strings(self::resolve(LandingController::copy(), $mode))));
+        }
+    }
+
     public function test_tc_64_w08_the_footer_keeps_the_risk_warning_and_the_prototype_notice(): void
     {
         $footer = LandingController::copy()['footer'];

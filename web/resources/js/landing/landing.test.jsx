@@ -25,8 +25,11 @@ const { useModeFlood } = await import('../components/landing/LandingBackground')
 const { allStrings, copyFor, isModePair, resolveMode, REGISTER_BORROWER, REGISTER_INVESTOR } = await import('./copy');
 const { rememberLandingMode, switchLandingMode } = await import('./mode');
 const { floodDelay, floodRadius, nearestPoint } = await import('./flood');
-const { fanPose, PLANE_FLAT, stepBuild, stepInFocus } = await import('./scroll');
-const { lengthOf, pathKeyframes, pathThrough, travelTime, wrapWords } = await import('./paths');
+const { fanPose, fitZoom, openContract, pinnedProgress, PLANE_FLAT, sequenceIndex, stepBuild, stepInFocus, stickyTop } = await import('./scroll');
+const { captionLayout, captionWidth, CAPTION_LINE, lengthOf, pathKeyframes, pathThrough, travelTime, wrapWords } = await import('./paths');
+const { default: ContractDeck, CONTRACTS } = await import('../components/landing/ContractDeck');
+const { default: RiskSection, formatRate, meterBars, sampleFactors } = await import('../components/landing/RiskSection');
+const { default: Audiences } = await import('../components/landing/Audiences');
 const { DIAGRAMS } = await import('./diagrams');
 
 /** Runs a hook once, in a component rendered on the server. */
@@ -38,8 +41,22 @@ const renderHook = (hook) => {
     renderToStaticMarkup(<Probe />);
 };
 
-const render = (element, { mode = 'conventional', reduced = false, dashboardUrl = null } = {}) =>
-    renderToStaticMarkup(<LandingContext.Provider value={landingValue({ mode, reduced, dashboardUrl })}>{element}</LandingContext.Provider>);
+/** The committed holdout grade bands (risk-service/reports/grade-bands-holdout.csv), as ModelReports sends them. */
+const GRADE_BANDS = {
+    loans: 155480,
+    grades: [
+        { grade: 'A', rate: 8.7, loans: 33376 },
+        { grade: 'B', rate: 11.9, loans: 37751 },
+        { grade: 'C', rate: 15.0, loans: 34631 },
+        { grade: 'D', rate: 19.4, loans: 34780 },
+        { grade: 'E', rate: 28.6, loans: 14942 },
+    ],
+};
+
+const render = (element, { mode = 'conventional', reduced = false, dashboardUrl = null, gradeBands = GRADE_BANDS, factorWeights = null } = {}) =>
+    renderToStaticMarkup(
+        <LandingContext.Provider value={landingValue({ mode, reduced, dashboardUrl, gradeBands, factorWeights })}>{element}</LandingContext.Provider>,
+    );
 
 const wholePage = (options) =>
     render(
@@ -197,9 +214,26 @@ describe('figures never depend on scrolling', () => {
         expect(fanPose(0, 2)).toEqual({ x: '-108%', y: 30, rotate: 9 });
     });
 
-    it('TC-64-JS18 the hero sample is labelled as an illustration', () => {
-        expect(render(<Hero />)).toContain('Sample data, for illustration');
-        expect(render(<HeroPlane />)).toContain('Sample data, for illustration.');
+    it('TC-64-JS18 no "Sample data, for illustration" caption anywhere; the plane is described as example tiles', () => {
+        for (const mode of ['conventional', 'shariah']) expect(wholePage({ mode })).not.toContain('Sample data');
+        expect(render(<HeroPlane />)).toContain('aria-label="Example product tiles on a tilted plane');
+    });
+
+    it('TC-64-JS35 the investor tile is named by mode, and the vignettes carry no pill or grade badge', () => {
+        const conventional = render(<Audiences />);
+        const shariah = render(<Audiences />, { mode: 'shariah' });
+        expect(conventional).toContain('Interest earned');
+        expect(conventional).not.toContain('Profit earned');
+        expect(shariah).toContain('Profit earned');
+        expect(shariah).not.toContain('Interest earned');
+        for (const markup of [conventional, shariah]) {
+            const vignettes = [...markup.matchAll(/<div role="img"[^>]*class="lp-vignette">([\s\S]*?)<\/div><h3/g)].map((match) => match[1]);
+            expect(vignettes).toHaveLength(2);
+            for (const vignette of vignettes) {
+                expect(vignette).not.toContain('items-center rounded-pill whitespace-nowrap'); // a status pill (StatusBadge)
+                expect(vignette).not.toContain('Risk grade'); // the RiskGrade badge's label
+            }
+        }
     });
 });
 
@@ -216,13 +250,30 @@ describe('reduced motion collapses every sequence to its final layout', () => {
         const reduced = render(<HowItWorks />, { reduced: true });
         expect(reduced).not.toContain('data-pinned');
         expect(reduced).not.toContain('sticky');
-        expect(reduced).not.toMatch(/style="[^"]*opacity/);
+        expect(reduced).not.toMatch(/opacity:\s*0[;"]/);
         expect(reduced.match(/class="lp-how-tile"/g)).toHaveLength(4);
-        // Every progress dot is full (no scaleX below 1 on any dot).
+        // Every step is open and every progress dot is full (no scaleX below 1 on any dot).
+        expect(reduced.match(/data-open="true"/g)).toHaveLength(4);
         expect(reduced).not.toMatch(/scaleX\(0/);
         const moving = render(<HowItWorks />);
         expect(moving).toContain('data-pinned');
-        expect(moving).toContain('sticky');
+        expect(moving).toContain('position:sticky');
+    });
+
+    it('TC-64-JS36 with motion, one step is open on screen, and screen readers get every step in full', () => {
+        const moving = render(<HowItWorks />);
+        expect(moving.match(/data-open="true"/g)).toHaveLength(1);
+        const readerList = moving.match(/<ol class="sr-only">([\s\S]*?)<\/ol>/)[1];
+        for (const [index, step] of copyFor('conventional').how.steps.entries()) {
+            expect(readerList).toContain(`<h3 class="sr-only">Step ${index + 1}: ${step.title}</h3>`);
+            expect(readerList).toContain(step.body);
+        }
+        // The on-screen list follows the scroll, so it is hidden from screen readers.
+        expect(moving).toMatch(/<ol role="list" aria-hidden="true" class="lp-how-steps/);
+        // Under reduced motion there is one list, every step open, with real headings.
+        const reduced = render(<HowItWorks />, { reduced: true });
+        expect(reduced).not.toContain('class="sr-only"><li');
+        expect(reduced.match(/<h3/g)).toHaveLength(4);
     });
 
     it('TC-64-JS21 headings and tiles are not hidden waiting to scroll into view', () => {
@@ -348,11 +399,184 @@ describe('calls to action', () => {
     });
 });
 
+describe('the contract deck', () => {
+    it('TC-64-JS37 the first contract is open by default, one at a time, with no Close button', () => {
+        for (const options of [{}, { reduced: true }, { mode: 'shariah' }]) {
+            const markup = render(<ContractDeck />, options);
+            expect(markup.match(/class="lp-detail-slot" data-open="true"/g)).toHaveLength(1);
+            expect(markup).toMatch(/data-open="true"[^>]*data-contract="conventional"/);
+            expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1);
+            expect(markup).not.toContain('>Close<');
+        }
+    });
+
+    it('TC-64-JS38 the closed details are inert, so only the open one is reachable', () => {
+        const markup = render(<ContractDeck />);
+        expect(markup.match(/class="lp-detail-slot" inert=""/g)).toHaveLength(2);
+    });
+
+    it('TC-64-JS39 scrolling advances Conventional → Murabahah → Mudarabah while the visitor hasn’t chosen', () => {
+        const at = (progress) => openContract({ manual: false, chosen: 'conventional', progress, contracts: CONTRACTS });
+        expect([0, 0.2, 0.34, 0.5, 0.67, 0.9, 1].map(at)).toEqual([
+            'conventional',
+            'conventional',
+            'murabahah',
+            'murabahah',
+            'mudarabah',
+            'mudarabah',
+            'mudarabah',
+        ]);
+    });
+
+    it('TC-64-JS40 once a card is clicked the auto-cycle stops: the chosen contract stays whatever the scroll', () => {
+        for (const progress of [0, 0.5, 1]) {
+            expect(openContract({ manual: true, chosen: 'murabahah', progress, contracts: CONTRACTS })).toBe('murabahah');
+        }
+    });
+
+    it('TC-64-JS41 reduced motion: no pin and no auto-cycle; with motion the deck pins and cycles', () => {
+        const reduced = render(<ContractDeck />, { reduced: true });
+        expect(reduced).not.toContain('data-pinned');
+        expect(reduced).not.toContain('data-cycling');
+        expect(reduced).not.toContain('position:sticky');
+        const moving = render(<ContractDeck />);
+        expect(moving).toContain('data-pinned');
+        expect(moving).toContain('data-cycling');
+    });
+
+    it('TC-64-JS42 only the open contract’s diagram runs dots', () => {
+        const copy = copyFor('conventional').contracts.murabahah.diagram;
+        expect(render(<FlowDiagram contract="murabahah" copy={copy} active={false} />)).not.toContain('lp-flow__dot');
+    });
+});
+
+describe('pinned sequences', () => {
+    it('TC-64-JS43 progress runs 0 → 1 over the track’s extra scroll (blank: no extra scroll gives 0)', () => {
+        expect(pinnedProgress(100, 1600, 600, 100)).toBe(0); // track top at the sticky offset
+        expect(pinnedProgress(-400, 1600, 600, 100)).toBe(0.5);
+        expect(pinnedProgress(-2000, 1600, 600, 100)).toBe(1);
+        expect(pinnedProgress(0, 600, 600, 100)).toBe(0);
+        expect(sequenceIndex(0.99, 4)).toBe(3);
+        expect(sequenceIndex(-1, 4)).toBe(0);
+    });
+
+    it('TC-64-JS44 the block pins under the header, or higher when it is taller than the room left', () => {
+        expect(stickyTop(900, 88, 600)).toBe(88);
+        expect(stickyTop(720, 88, 700)).toBe(4);
+    });
+
+    it('TC-64-JS45 the tile stack zooms to fit 1440 × 900, 1280 × 720 and a phone, within its limits', () => {
+        const zoom = (viewportHeight, fixed) => fitZoom({ viewportHeight, top: 88, fixed, base: 640 });
+        expect(zoom(900, 90)).toBeCloseTo(0.8); // capped at the largest
+        expect(zoom(720, 200)).toBeCloseTo((720 - 88 - 16 - 200) / 640);
+        expect(zoom(844, 380)).toBeCloseTo((844 - 88 - 16 - 380) / 640);
+        expect(zoom(400, 380)).toBe(0.35); // never below the smallest
+    });
+});
+
+describe('diagram captions', () => {
+    const layouts = Object.entries(DIAGRAMS).flatMap(([contract, spec]) =>
+        Object.entries(spec).map(([name, layout]) => ({ name: `${contract} ${name}`, layout, copy: copyFor('conventional').contracts[contract].diagram })),
+    );
+    const placed = (layout, copy) =>
+        layout.captions.map((caption) => ({ caption, ...captionLayout(caption, layout.links, layout.offset, copy.captions[caption.text]) }));
+
+    it.each(layouts.map((entry) => [entry.name, entry]))('TC-64-JS46 %s: every caption dot is the same distance from its connector', (_, { layout, copy }) => {
+        for (const { caption, dot } of placed(layout, copy)) {
+            const points = layout.links[caption.link].points;
+            const seg = caption.seg ?? 0;
+            const [a, b] = [points[seg], points[seg + 1]];
+            const distance = a[1] === b[1] ? Math.abs(dot.y - a[1]) : Math.abs(dot.x - a[0]);
+            expect(distance).toBe(layout.offset);
+        }
+    });
+
+    it.each(layouts.map((entry) => [entry.name, entry]))(
+        'TC-64-JS47 %s: a wrapped caption keeps its dot on the line nearest the connector',
+        (_, { layout, copy }) => {
+            for (const { caption, dot, lines, dotLine } of placed(layout, copy)) {
+                expect(lines[dotLine].y - 4).toBe(dot.y);
+                if (caption.side === 'above') expect(dotLine).toBe(lines.length - 1);
+                else expect(dotLine).toBe(0);
+            }
+        },
+    );
+
+    it.each(layouts.map((entry) => [entry.name, entry]))(
+        'TC-64-JS48 %s: captions stay inside the drawing and clear of the boxes and of each other',
+        (_, { layout, copy }) => {
+            const boxes = placed(layout, copy).flatMap(({ lines, anchor }) =>
+                lines.map((line) => {
+                    const width = captionWidth(line.text);
+                    const left = anchor === 'end' ? line.x - width : line.x;
+                    return { left, right: left + width, top: line.y - 10, bottom: line.y + 3, text: line.text };
+                }),
+            );
+            const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+            for (const box of boxes) {
+                expect(box.left, box.text).toBeGreaterThanOrEqual(0);
+                expect(box.right, box.text).toBeLessThanOrEqual(layout.width);
+                expect(box.top, box.text).toBeGreaterThanOrEqual(0);
+                expect(box.bottom, box.text).toBeLessThanOrEqual(layout.height);
+                for (const node of layout.nodes) {
+                    expect(overlaps(box, { left: node.x, right: node.x + node.w, top: node.y, bottom: node.y + node.h }), `${box.text} / ${node.id}`).toBe(
+                        false,
+                    );
+                }
+            }
+            boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(overlaps(a, b), `${a.text} / ${b.text}`).toBe(false)));
+        },
+    );
+
+    it('TC-64-JS49 in each wide diagram the captions above the main row share one dot height', () => {
+        for (const contract of ['conventional', 'murabahah']) {
+            const layout = DIAGRAMS[contract].h;
+            const ys = placed(layout, copyFor('conventional').contracts[contract].diagram)
+                .filter(({ caption }) => caption.side === 'above')
+                .map(({ dot }) => dot.y);
+            expect(new Set(ys).size).toBe(1);
+        }
+        expect(CAPTION_LINE).toBe(16);
+    });
+});
+
+describe('risk section', () => {
+    it('TC-64-JS50 the grade bars are proportional to the measured default rates, each labelled with its rate', () => {
+        const bars = meterBars(GRADE_BANDS);
+        expect(bars.map((bar) => bar.grade)).toEqual(['A', 'B', 'C', 'D', 'E']);
+        expect(bars[4].height).toBe(100);
+        expect(bars[0].height).toBeCloseTo((8.7 / 28.6) * 100);
+        const markup = render(<RiskSection />);
+        for (const rate of ['8.7%', '11.9%', '15.0%', '19.4%', '28.6%']) expect(markup).toContain(`>${rate}</span>`);
+        expect(markup).toContain('Default rate by grade on historical test data (LendingClub, 155,480 loans)');
+        expect(markup).not.toContain('This campaign');
+        expect(formatRate(15)).toBe('15.0%');
+    });
+
+    it('TC-64-JS51 without the report data (blank) the meter is left out rather than invented', () => {
+        expect(meterBars(null)).toEqual([]);
+        expect(render(<RiskSection />, { gradeBands: null })).not.toContain('data-meter');
+    });
+
+    it('TC-64-JS52 the sample factors are the model’s own: two lowering, two raising, with its wording', () => {
+        const factors = sampleFactors(copyFor('conventional').risk.factors, { dti: 0.2, delinq_2yrs: 0.06, loan_to_income: 0.17, term_months: 0.13 });
+        expect(factors.map((f) => f.label)).toEqual(['Existing repayments', 'Late payments, past 2 years', 'Amount against yearly income', 'Repayment period']);
+        expect(factors.map((f) => f.direction)).toEqual(['lowers', 'lowers', 'raises', 'raises']);
+        expect(factors.map((f) => f.effect)).toEqual([-0.2, -0.06, 0.17, 0.13]);
+        const markup = render(<RiskSection />);
+        for (const old of ['Trading history', 'Owner commitment', 'Customer concentration', 'Seasonality']) expect(markup).not.toContain(old);
+    });
+});
+
 describe('landing.css', () => {
     const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
     it('TC-64-JS34 the per-tile cross-fade lists every colour token theme.css cross-fades', () => {
-        const tokens = (css, rule) => css.match(rule)[1].split(',').map((name) => name.trim());
+        const tokens = (css, rule) =>
+            css
+                .match(rule)[1]
+                .split(',')
+                .map((name) => name.trim());
         const theme = tokens(read('../../css/theme.css'), /:root \{[^}]*transition-property: ([^;]+);/);
         const landing = tokens(read('../components/landing/landing.css'), /\.lp\[data-flooding\] \[data-flood\] \{\s*transition-property:([^;]+);/);
         expect(landing).toEqual(theme);

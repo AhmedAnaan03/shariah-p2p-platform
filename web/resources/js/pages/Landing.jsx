@@ -20,8 +20,9 @@ const LandingFooter = lazy(() => loadBelowFold().then((module) => ({ default: mo
  * bundle the portals load.
  *
  * Props from LandingController: `mode` (the first paint's mode: the visitor's choice this visit,
- * else the signed-in user's own, else Conventional) and `dashboardUrl` (the signed-in user's
- * portal, or null for a guest).
+ * else the signed-in user's own, else Conventional), `dashboardUrl` (the signed-in user's
+ * portal, or null for a guest), and `gradeBands` / `factorWeights` (the risk model's measured
+ * figures from the committed reports).
  *
  * The mode lives in <html data-mode>, like everywhere else: the "View the platform as" control
  * runs the flood, writes the attribute and remembers the choice in a session cookie, and the
@@ -29,7 +30,7 @@ const LandingFooter = lazy(() => loadBelowFold().then((module) => ({ default: mo
  * page. Reduced motion is read once here and handed to every section through LandingContext:
  * each scroll-linked or pinned sequence then renders its final static layout.
  */
-export default function Landing({ mode: firstMode, dashboardUrl = null }) {
+export default function Landing({ mode: firstMode, dashboardUrl = null, gradeBands = null, factorWeights = null }) {
     const [documentMode] = usePlatformMode(firstMode);
     // The mode just chosen, while the flood carries it across the page (null otherwise): the
     // control and the wording switch at once, before <html> does.
@@ -38,7 +39,10 @@ export default function Landing({ mode: firstMode, dashboardUrl = null }) {
     const reduced = Boolean(useReducedMotion());
     const root = useRef(null);
     const flood = useModeFlood(root, reduced, setPending);
-    const value = useMemo(() => landingValue({ mode, reduced, dashboardUrl }), [mode, reduced, dashboardUrl]);
+    const value = useMemo(
+        () => landingValue({ mode, reduced, dashboardUrl, gradeBands, factorWeights }),
+        [mode, reduced, dashboardUrl, gradeBands, factorWeights],
+    );
 
     const changeMode = useCallback((next, point) => flood.switchMode(mode, next, point), [flood, mode]);
 

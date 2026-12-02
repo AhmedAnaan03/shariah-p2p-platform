@@ -1,82 +1,105 @@
-import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react';
 import { useRef, useState } from 'react';
-import { fade, spring } from '../../lib/motion';
+import { spring } from '../../lib/motion';
 import useMediaQuery from '../../lib/useMediaQuery';
-import { fanPose } from '../../landing/scroll';
+import { fanPose, openContract } from '../../landing/scroll';
 import Button from '../Button';
 import Icon from '../Icon';
 import FlowDiagram from './FlowDiagram';
 import { useLanding } from './LandingContext';
 import { SectionHeading } from './Reveal';
+import usePinnedSequence from './usePinnedSequence';
 
-const CONTRACTS = ['conventional', 'murabahah', 'mudarabah'];
+export const CONTRACTS = ['conventional', 'murabahah', 'mudarabah'];
 
-/** Where each card sits across the deck: the detail panel grows from under it. */
-const ORIGIN = { conventional: '16%', murabahah: '50%', mudarabah: '84%' };
+/** Scroll per contract while the deck is pinned, as a share of the viewport height. */
+export const CONTRACT_VH = 45;
 
 const PHONE = '(max-width: 760px)';
 
 /**
  * The contract deck (PB-64): three text-only cards (title, one line, a short summary; no icons
- * or pills). On wide screens they fan in from behind the middle card as the deck scrolls into
- * view (useScroll); on phones they sit in a row you swipe. A card is a button with aria-expanded
- * that opens its detail panel below: the flow diagram, the explanation and the points that
- * matter. In the Shariah view the conventional loan is shown muted, and its panel offers to
- * switch to the Conventional view instead of explaining interest.
+ * or pills) and, under them, the open contract's detail: the flow diagram, the explanation and
+ * the points that matter. One contract is always open, the first by default; there is no Close.
  *
- * Reduced motion: the cards rest in place (no fan, no pointer tilt) and the panel fades in.
+ * On wide screens the deck pins (cards and detail together) and scrolling advances it
+ * Conventional → Murabahah → Mudarabah (openContract). Clicking a card hands control to the
+ * visitor for the rest of the visit: the auto-cycling stops, the pin is released without the
+ * page jumping (usePinnedSequence's hold), and the cards switch the detail from then on. The cards
+ * also fan in from behind the middle one as the deck arrives.
+ *
+ * Reduced motion and phones: no pin, no auto-cycle and no fan, just the cards and the open
+ * detail, switched by clicking. In the Shariah view the conventional loan is shown muted, and its
+ * detail offers to switch to the Conventional view instead of explaining interest.
  */
 export default function ContractDeck({ onModeChange }) {
     const { copy, mode, reduced } = useLanding();
     const contracts = copy.contracts;
-    const [open, setOpen] = useState(mode === 'shariah' ? 'murabahah' : 'conventional');
-    const deck = useRef(null);
     const phone = useMediaQuery(PHONE);
+    const [manual, setManual] = useState(false);
+    const [chosen, setChosen] = useState(CONTRACTS[0]);
+    const [cycled, setCycled] = useState(CONTRACTS[0]);
+    const pin = usePinnedSequence({ enabled: !reduced && !phone && !manual, steps: CONTRACTS.length, stepVh: CONTRACT_VH });
+    const deck = useRef(null);
     const { scrollYProgress } = useScroll({ target: deck, offset: ['start end', 'start 0.35'] });
     const still = reduced || phone;
 
+    useMotionValueEvent(pin.progress, 'change', (p) => setCycled(openContract({ manual: false, progress: p, contracts: CONTRACTS })));
+    const open = manual ? chosen : pin.pinned ? cycled : chosen;
+
+    function choose(contract) {
+        if (pin.pinned) pin.hold();
+        setManual(true);
+        setChosen(contract);
+    }
+
     return (
-        <section id="contracts" aria-labelledby="lp-contracts-title" className="relative py-38 max-md:py-26">
+        <section id="contracts" aria-labelledby="lp-contracts-title" className="lp-section relative">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <SectionHeading id="lp-contracts-title" eyebrow={contracts.eyebrow} title={contracts.title} lead={contracts.lead} />
+            </div>
 
-                <div ref={deck} className="lp-deck mt-20 grid grid-cols-3 gap-7 max-md:-mx-5 max-md:mt-12 max-md:gap-4 max-md:px-5 max-md:pt-2 max-md:pb-6">
-                    {CONTRACTS.map((contract, index) => (
-                        <DeckCard
-                            key={contract}
-                            index={index}
-                            words={contracts[contract]}
-                            muted={contract === 'conventional' && mode === 'shariah'}
-                            expanded={open === contract}
-                            progress={scrollYProgress}
-                            still={still}
-                            onToggle={() => setOpen(open === contract ? null : contract)}
-                        />
-                    ))}
-                </div>
+            <div ref={pin.trackRef} style={pin.trackStyle} className="mt-16 max-md:mt-10">
+                <div
+                    ref={pin.blockRef}
+                    style={pin.blockStyle}
+                    data-pinned={pin.pinned || undefined}
+                    data-cycling={(pin.pinned && !manual) || undefined}
+                    className="mx-auto w-full max-w-310 px-8 max-md:px-5"
+                >
+                    <div ref={deck} className="lp-deck grid grid-cols-3 gap-6 max-md:-mx-5 max-md:gap-4 max-md:px-5 max-md:pt-2 max-md:pb-6">
+                        {CONTRACTS.map((contract, index) => (
+                            <DeckCard
+                                key={contract}
+                                index={index}
+                                words={contracts[contract]}
+                                muted={contract === 'conventional' && mode === 'shariah'}
+                                expanded={open === contract}
+                                progress={scrollYProgress}
+                                still={still}
+                                onToggle={() => choose(contract)}
+                            />
+                        ))}
+                    </div>
 
-                <div id="lp-detail" aria-live="polite">
-                    <AnimatePresence mode="wait" initial={false}>
-                        {open && (
-                            <motion.div
-                                key={open}
-                                data-flood
-                                className="lp-tile lp-detail mt-8 grid gap-10"
-                                style={{ transformOrigin: `${ORIGIN[open]} 0` }}
-                                initial={reduced ? { opacity: 0 } : { opacity: 0, y: -32, scale: 0.92 }}
-                                animate={reduced ? { opacity: 1, transition: fade } : { opacity: 1, y: 0, scale: 1, transition: spring.smooth }}
-                                exit={{ opacity: 0, transition: fade }}
+                    <div id="lp-detail" className="lp-details mt-6 grid">
+                        {CONTRACTS.map((contract) => (
+                            <div
+                                key={contract}
+                                className="lp-detail-slot"
+                                data-open={open === contract || undefined}
+                                inert={open !== contract || undefined}
+                                data-contract={contract}
                             >
-                                <Detail
-                                    contract={open}
-                                    words={contracts[open]}
-                                    close={contracts.close}
-                                    onClose={() => setOpen(null)}
-                                    onModeChange={onModeChange}
-                                />
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                                <div
+                                    data-flood
+                                    className="lp-tile lp-detail grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-10 max-lg:grid-cols-1 max-lg:gap-6"
+                                >
+                                    <Detail contract={contract} words={contracts[contract]} active={open === contract} onModeChange={onModeChange} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>
@@ -123,7 +146,7 @@ function DeckCard({ index, words, muted, expanded, progress, still, onToggle }) 
                 whileHover={still ? undefined : { y: -2 }}
                 transition={spring.smooth}
             >
-                <span className="block text-landing-feature">{words.title}</span>
+                <span className="block text-title-lg">{words.title}</span>
                 <span className="lp-card__line block">{words.line}</span>
                 <span className="lp-card__summary block">{words.summary}</span>
             </motion.button>
@@ -131,21 +154,21 @@ function DeckCard({ index, words, muted, expanded, progress, still, onToggle }) 
     );
 }
 
-function Detail({ contract, words, close, onClose, onModeChange }) {
+function Detail({ contract, words, active, onModeChange }) {
     const { mode } = useLanding();
-    const switchView = contract === 'conventional' ? words.switchView : null;
+    const switchView = contract === 'conventional' && mode === 'shariah' ? words.switchView : null;
 
     return (
         <>
-            {words.diagram && <FlowDiagram contract={contract} copy={words.diagram} />}
-            <div className="max-w-205">
-                <h3 className="text-landing-feature">{words.title}</h3>
-                <p className="mt-4 text-landing-lead text-ink-muted">{words.body}</p>
+            {words.diagram && <FlowDiagram contract={contract} copy={words.diagram} active={active} />}
+            <div className={words.diagram ? undefined : 'col-span-full max-w-205'}>
+                <h3 className="text-title">{words.title}</h3>
+                <p className="mt-3 text-body text-ink-muted">{words.body}</p>
                 {words.points && (
-                    <ul role="list" className="mt-7 grid gap-3.5">
+                    <ul role="list" className="mt-5 grid gap-2.5">
                         {words.points.map((point) => (
-                            <li key={point} className="flex items-start gap-3 text-body-lg">
-                                <span className="lp-detail__point-icon mt-1 flex">
+                            <li key={point} className="flex items-start gap-3 text-body">
+                                <span className="lp-detail__point-icon mt-0.5 flex">
                                     <Icon name={contract === 'murabahah' && point.includes('fixed') ? 'lock' : 'check'} size={18} />
                                 </span>
                                 <span>{point}</span>
@@ -153,12 +176,11 @@ function Detail({ contract, words, close, onClose, onModeChange }) {
                         ))}
                     </ul>
                 )}
-                <div className={switchView ? 'mt-7 flex flex-wrap gap-3' : 'mt-7 flex justify-end'}>
-                    {switchView && mode === 'shariah' && <Button onClick={() => onModeChange?.('conventional', null)}>{switchView}</Button>}
-                    <Button variant="ghost" iconLeft="x" onClick={onClose}>
-                        {close}
-                    </Button>
-                </div>
+                {switchView && (
+                    <div className="mt-6">
+                        <Button onClick={() => onModeChange?.('conventional', null)}>{switchView}</Button>
+                    </div>
+                )}
             </div>
         </>
     );

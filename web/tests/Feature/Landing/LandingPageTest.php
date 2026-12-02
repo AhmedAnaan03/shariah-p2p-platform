@@ -132,6 +132,32 @@ class LandingPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('theme.choice', 'light'));
     }
 
+    public function test_tc_64_f12_the_grade_bars_come_from_the_committed_holdout_report(): void
+    {
+        $csv = array_map('str_getcsv', file(base_path('../risk-service/reports/grade-bands-holdout.csv'), FILE_IGNORE_NEW_LINES));
+        $rows = array_slice($csv, 1);
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('gradeBands.loans', 155480)
+            ->where('gradeBands.loans', array_sum(array_map(fn ($row) => (int) $row[2], $rows)))
+            ->where('gradeBands.grades.0', ['grade' => 'A', 'rate' => 8.7, 'loans' => 33376])
+            ->where('gradeBands.grades.1.rate', 11.9)
+            ->where('gradeBands.grades.2.rate', fn ($rate) => (float) $rate === 15.0)
+            ->where('gradeBands.grades.3.rate', 19.4)
+            ->where('gradeBands.grades.4', ['grade' => 'E', 'rate' => 28.6, 'loans' => 14942])
+            ->where('gradeBands.grades.2.rate', fn ($rate) => (float) $rate === round((float) $rows[2][5] * 100, 1))
+        );
+    }
+
+    public function test_tc_64_f13_the_sample_factor_bars_use_the_models_measured_importance(): void
+    {
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->has('factorWeights', 4)
+            ->where('factorWeights', fn ($weights) => collect($weights)->keys()->sort()->values()->all() === ['delinq_2yrs', 'dti', 'loan_to_income', 'term_months']
+                && collect($weights)->every(fn ($share) => $share > 0 && $share < 1))
+        );
+    }
+
     public function test_tc_64_f11_an_unknown_url_is_still_not_found(): void
     {
         $this->get('/does-not-exist')->assertNotFound();

@@ -5,9 +5,14 @@
  *
  * A node is { id, x, y, w, h, icon, key? } (key: the highlighted box). A link is
  * { tone, points, dots? }: `points` is a straight polyline, and `dots` is how many dots travel
- * along it (0 for a link that carries no money, such as the asset's pricing). A caption is
- * { x, y, text, tone?, anchor?, wrap? }: `text` names a key in the diagram's `captions` copy.
- * `parts` draws the price bar (capital and return, or cost and markup).
+ * along it (0 for a link that carries no money, such as the asset's pricing).
+ *
+ * A caption is attached to a connector: { text, tone, link, seg?, side, wrap? }. `link` and
+ * `seg` pick the segment, `side` says where the caption sits (above or below a horizontal
+ * segment, left or right of a vertical one), and `text` names a key in the diagram's `captions`
+ * copy. Its dot always sits `offset` (one value per layout) away from the connector, so every
+ * caption dot in a diagram lines up the same way, and a caption that wraps keeps its dot on the
+ * line nearest the connector (paths.js, captionLayout). `parts` draws the price bar.
  *
  * They follow the app (issue #97): the conventional loan is held in escrow, released once
  * funded, and repaid monthly with interest; the Murabahah prices a named asset at cost plus a
@@ -20,7 +25,8 @@ export const DIAGRAMS = {
     conventional: {
         h: {
             width: 1000,
-            height: 330,
+            height: 350,
+            offset: 44,
             nodes: [
                 { id: 'investors', x: 20, y: 70, w: 190, h: 64, icon: 'users' },
                 { id: 'platform', x: 410, y: 70, w: 190, h: 64, icon: 'lock' },
@@ -55,15 +61,16 @@ export const DIAGRAMS = {
                 },
             ],
             captions: [
-                { x: 222, y: 58, text: 'capital', tone: 'capital' },
-                { x: 612, y: 58, text: 'released', tone: 'capital' },
-                { x: 500, y: 316, text: 'returns', tone: 'return', anchor: 'middle' },
+                { text: 'capital', tone: 'capital', link: 0, side: 'above' },
+                { text: 'released', tone: 'capital', link: 1, side: 'above' },
+                { text: 'returns', tone: 'return', link: 2, seg: 1, side: 'below' },
             ],
             parts: { x: 330, y: 168, w: 340, h: 40, split: 0.66, labels: ['capitalPart', 'returnPart'] },
         },
         v: {
             width: 360,
-            height: 560,
+            height: 540,
+            offset: 14,
             nodes: [
                 { id: 'investors', x: 90, y: 20, w: 180, h: 64, icon: 'users' },
                 { id: 'platform', x: 90, y: 156, w: 180, h: 64, icon: 'lock' },
@@ -89,8 +96,9 @@ export const DIAGRAMS = {
                 {
                     tone: 'return',
                     points: [
-                        [270, 324],
-                        [338, 324],
+                        [180, 356],
+                        [180, 396],
+                        [338, 396],
                         [338, 52],
                         [270, 52],
                     ],
@@ -98,17 +106,18 @@ export const DIAGRAMS = {
                 },
             ],
             captions: [
-                { x: 196, y: 124, text: 'capital', tone: 'capital' },
-                { x: 196, y: 260, text: 'released', tone: 'capital', wrap: 12 },
-                { x: 180, y: 470, text: 'returns', tone: 'return', anchor: 'middle', wrap: 40 },
+                { text: 'capital', tone: 'capital', link: 0, side: 'right' },
+                { text: 'released', tone: 'capital', link: 1, side: 'right' },
+                { text: 'returns', tone: 'return', link: 2, seg: 1, side: 'below', wrap: 22 },
             ],
-            parts: { x: 60, y: 388, w: 240, h: 40, split: 0.66, labels: ['capitalPart', 'returnPart'] },
+            parts: { x: 60, y: 474, w: 240, h: 40, split: 0.66, labels: ['capitalPart', 'returnPart'] },
         },
     },
     murabahah: {
         h: {
             width: 1000,
             height: 300,
+            offset: 44,
             nodes: [
                 { id: 'asset', x: 20, y: 64, w: 200, h: 76, icon: 'package', key: true },
                 { id: 'investors', x: 270, y: 70, w: 190, h: 64, icon: 'users' },
@@ -152,16 +161,17 @@ export const DIAGRAMS = {
                 },
             ],
             captions: [
-                { x: 120, y: 40, text: 'priced', anchor: 'middle' },
-                { x: 472, y: 58, text: 'capital', tone: 'capital' },
-                { x: 732, y: 40, text: 'released', tone: 'capital', wrap: 12 },
-                { x: 625, y: 262, text: 'returns', tone: 'return', anchor: 'middle' },
+                { text: 'priced', tone: 'link', link: 0, side: 'above' },
+                { text: 'capital', tone: 'capital', link: 1, side: 'above' },
+                { text: 'released', tone: 'capital', link: 2, side: 'above' },
+                { text: 'returns', tone: 'return', link: 3, seg: 1, side: 'below' },
             ],
             parts: { x: 30, y: 164, w: 180, h: 36, split: 0.68, labels: ['costPart', null], lock: true, caption: 'fixed' },
         },
         v: {
             width: 360,
             height: 680,
+            offset: 14,
             nodes: [
                 { id: 'asset', x: 80, y: 20, w: 200, h: 76, icon: 'package', key: true },
                 { id: 'investors', x: 90, y: 168, w: 180, h: 64, icon: 'users' },
@@ -196,8 +206,9 @@ export const DIAGRAMS = {
                 {
                     tone: 'return',
                     points: [
-                        [270, 472],
-                        [338, 472],
+                        [180, 504],
+                        [180, 544],
+                        [338, 544],
                         [338, 200],
                         [270, 200],
                     ],
@@ -205,23 +216,24 @@ export const DIAGRAMS = {
                 },
             ],
             captions: [
-                { x: 196, y: 132, text: 'priced', wrap: 14 },
-                { x: 196, y: 272, text: 'capital', tone: 'capital' },
-                { x: 196, y: 408, text: 'released', tone: 'capital', wrap: 12 },
-                { x: 180, y: 640, text: 'returns', tone: 'return', anchor: 'middle', wrap: 44 },
+                { text: 'priced', tone: 'link', link: 0, side: 'right' },
+                { text: 'capital', tone: 'capital', link: 1, side: 'right' },
+                { text: 'released', tone: 'capital', link: 2, side: 'right' },
+                { text: 'returns', tone: 'return', link: 3, seg: 1, side: 'below', wrap: 22 },
             ],
-            parts: { x: 90, y: 532, w: 180, h: 36, split: 0.68, labels: ['costPart', null], lock: true, caption: 'fixed' },
+            parts: { x: 90, y: 606, w: 180, h: 36, split: 0.68, labels: ['costPart', null], lock: true, caption: 'fixed' },
         },
     },
     mudarabah: {
         h: {
             width: 1000,
-            height: 400,
+            height: 380,
+            offset: 14,
             nodes: [
                 { id: 'investors', x: 20, y: 40, w: 190, h: 64, icon: 'users' },
                 { id: 'business', x: 20, y: 200, w: 190, h: 64, icon: 'storefront' },
                 { id: 'venture', x: 360, y: 120, w: 190, h: 64, icon: 'handshake', key: true },
-                { id: 'split', x: 640, y: 120, w: 160, h: 64, icon: 'chart-pie-slice' },
+                { id: 'split', x: 660, y: 120, w: 140, h: 64, icon: 'chart-pie-slice' },
                 { id: 'investorsShare', x: 850, y: 40, w: 140, h: 64, icon: 'users' },
                 { id: 'businessShare', x: 850, y: 200, w: 140, h: 64, icon: 'storefront' },
                 { id: 'capital', x: 360, y: 290, w: 190, h: 64, icon: 'coins' },
@@ -251,7 +263,7 @@ export const DIAGRAMS = {
                     tone: 'return',
                     points: [
                         [550, 152],
-                        [640, 152],
+                        [660, 152],
                     ],
                     dots: 1,
                 },
@@ -285,24 +297,25 @@ export const DIAGRAMS = {
                 },
             ],
             captions: [
-                { x: 222, y: 58, text: 'capital', tone: 'capital' },
-                { x: 222, y: 258, text: 'work', tone: 'work' },
-                { x: 562, y: 108, text: 'profit', tone: 'return', wrap: 12 },
-                { x: 850, y: 28, text: 'investorsShare', tone: 'capital' },
-                { x: 850, y: 290, text: 'businessShare', tone: 'return' },
-                { x: 572, y: 316, text: 'loss', tone: 'loss', wrap: 34 },
+                { text: 'capital', tone: 'capital', link: 0, side: 'above' },
+                { text: 'work', tone: 'work', link: 1, side: 'below' },
+                { text: 'profit', tone: 'return', link: 2, side: 'above', wrap: 13 },
+                { text: 'investorsShare', tone: 'capital', link: 3, seg: 1, side: 'left' },
+                { text: 'businessShare', tone: 'return', link: 4, seg: 1, side: 'left' },
+                { text: 'loss', tone: 'loss', link: 5, side: 'right', wrap: 27 },
             ],
         },
         v: {
             width: 360,
-            height: 740,
+            height: 670,
+            offset: 14,
             nodes: [
                 { id: 'investors', x: 10, y: 20, w: 160, h: 64, icon: 'users' },
                 { id: 'business', x: 190, y: 20, w: 160, h: 64, icon: 'storefront' },
                 { id: 'venture', x: 90, y: 160, w: 180, h: 64, icon: 'handshake', key: true },
                 { id: 'split', x: 90, y: 300, w: 180, h: 64, icon: 'chart-pie-slice' },
-                { id: 'investorsShare', x: 10, y: 450, w: 160, h: 64, icon: 'users' },
-                { id: 'businessShare', x: 190, y: 450, w: 160, h: 64, icon: 'storefront' },
+                { id: 'investorsShare', x: 10, y: 430, w: 150, h: 64, icon: 'users' },
+                { id: 'businessShare', x: 190, y: 430, w: 140, h: 64, icon: 'storefront' },
                 { id: 'capital', x: 90, y: 590, w: 180, h: 64, icon: 'coins' },
             ],
             links: [
@@ -338,9 +351,9 @@ export const DIAGRAMS = {
                     tone: 'capital',
                     points: [
                         [150, 364],
-                        [150, 407],
-                        [90, 407],
-                        [90, 450],
+                        [150, 397],
+                        [85, 397],
+                        [85, 430],
                     ],
                     dots: 1,
                 },
@@ -348,9 +361,9 @@ export const DIAGRAMS = {
                     tone: 'return',
                     points: [
                         [210, 364],
-                        [210, 407],
-                        [270, 407],
-                        [270, 450],
+                        [210, 397],
+                        [260, 397],
+                        [260, 430],
                     ],
                     dots: 1,
                 },
@@ -358,20 +371,21 @@ export const DIAGRAMS = {
                     tone: 'loss',
                     points: [
                         [270, 192],
-                        [354, 192],
-                        [354, 622],
-                        [270, 622],
+                        [340, 192],
+                        [340, 560],
+                        [180, 560],
+                        [180, 590],
                     ],
                     dots: 1,
                 },
             ],
             captions: [
-                { x: 10, y: 114, text: 'capital', tone: 'capital' },
-                { x: 290, y: 114, text: 'work', tone: 'work' },
-                { x: 196, y: 260, text: 'profit', tone: 'return', wrap: 12 },
-                { x: 10, y: 440, text: 'investorsShare', tone: 'capital' },
-                { x: 190, y: 440, text: 'businessShare', tone: 'return' },
-                { x: 180, y: 690, text: 'loss', tone: 'loss', anchor: 'middle', wrap: 40 },
+                { text: 'capital', tone: 'capital', link: 0, seg: 1, side: 'above' },
+                { text: 'work', tone: 'work', link: 1, seg: 1, side: 'above' },
+                { text: 'profit', tone: 'return', link: 2, side: 'right' },
+                { text: 'investorsShare', tone: 'capital', link: 3, seg: 1, side: 'below' },
+                { text: 'businessShare', tone: 'return', link: 4, seg: 1, side: 'above' },
+                { text: 'loss', tone: 'loss', link: 5, seg: 2, side: 'above', wrap: 20 },
             ],
         },
     },

@@ -1,7 +1,7 @@
 import { motion, useInView } from 'motion/react';
 import { useId, useRef } from 'react';
 import { DIAGRAMS } from '../../landing/diagrams';
-import { pathKeyframes, pathThrough, travelTime, wrapWords } from '../../landing/paths';
+import { captionLayout, pathKeyframes, pathThrough, travelTime, wrapWords } from '../../landing/paths';
 import { ICONS } from '../icons';
 import { useLanding } from './LandingContext';
 
@@ -15,22 +15,22 @@ import { useLanding } from './LandingContext';
  * `copy` holds the diagram's label (its text alternative), node words and captions. The SVG is
  * one image to assistive technology (role="img" with that label); everything inside is hidden.
  *
- * The dots only run while the diagram is on screen. Reduced motion: no dots at all, so nothing
+ * The dots only run while the diagram is on screen and its contract is the open one (`active`). Reduced motion: no dots at all, so nothing
  * moves; the paths, captions and boxes stay as they are.
  */
-export default function FlowDiagram({ contract, copy }) {
+export default function FlowDiagram({ contract, copy, active = true }) {
     const spec = DIAGRAMS[contract];
     if (!spec || !copy) return null;
 
     return (
         <div className="w-full">
-            <Diagram layout={spec.h} copy={copy} className="lp-flow lp-flow--h" />
-            <Diagram layout={spec.v} copy={copy} className="lp-flow lp-flow--v" />
+            <Diagram layout={spec.h} copy={copy} active={active} className="lp-flow lp-flow--h" />
+            <Diagram layout={spec.v} copy={copy} active={active} className="lp-flow lp-flow--v" />
         </div>
     );
 }
 
-function Diagram({ layout, copy, className }) {
+function Diagram({ layout, copy, active, className }) {
     const { reduced } = useLanding();
     const ref = useRef(null);
     const inView = useInView(ref, { amount: 0.2 });
@@ -65,10 +65,10 @@ function Diagram({ layout, copy, className }) {
                 {layout.parts && <Parts parts={layout.parts} captions={copy.captions} />}
 
                 {layout.captions.map((caption) => (
-                    <Caption key={caption.text} caption={caption} text={copy.captions[caption.text]} />
+                    <Caption key={caption.text} caption={caption} layout={layout} text={copy.captions[caption.text]} />
                 ))}
 
-                {!reduced && inView && layout.links.flatMap((link, i) => travellingDots(link, i))}
+                {!reduced && active && inView && layout.links.flatMap((link, i) => travellingDots(link, i))}
             </g>
         </svg>
     );
@@ -122,18 +122,15 @@ function Node({ node, words }) {
     );
 }
 
-function Caption({ caption, text }) {
-    const lines = caption.wrap ? wrapWords(text, caption.wrap) : [text];
-    const anchor = caption.anchor ?? 'start';
-    const marked = anchor === 'start' && caption.tone;
-    const x = marked ? caption.x + 9 : caption.x;
+function Caption({ caption, layout, text }) {
+    const placed = captionLayout(caption, layout.links, layout.offset, text);
 
     return (
         <g>
-            {marked && <circle className="lp-flow__mark" data-tone={caption.tone} cx={caption.x} cy={caption.y - 4} r={3.5} />}
-            {lines.map((line, i) => (
-                <text key={line} className="lp-flow__caption" x={x} y={caption.y + i * 16} textAnchor={anchor}>
-                    {line}
+            <circle className="lp-flow__mark" data-tone={caption.tone} cx={placed.dot.x} cy={placed.dot.y} r={3.5} />
+            {placed.lines.map((line) => (
+                <text key={line.text} className="lp-flow__caption" x={line.x} y={line.y} textAnchor={placed.anchor}>
+                    {line.text}
                 </text>
             ))}
         </g>

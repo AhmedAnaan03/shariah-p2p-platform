@@ -15,7 +15,7 @@ export default function TrustTiles() {
     const trust = copy.trust;
 
     return (
-        <section aria-labelledby="lp-trust-title" className="relative py-38 max-md:py-26">
+        <section aria-labelledby="lp-trust-title" className="lp-section relative">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <SectionHeading id="lp-trust-title" eyebrow={trust.eyebrow} title={trust.title} />
 
