@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportCo
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DemoControlsController;
 use App\Http\Controllers\Admin\KycUpdateController;
+use App\Http\Controllers\Admin\ShariahRuleController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -12,9 +13,9 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Borrower\BusinessReportController as BorrowerBusinessReportController;
-use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\Borrower\CampaignController as BorrowerCampaignController;
 use App\Http\Controllers\Borrower\RepaymentController;
+use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
 use App\Http\Controllers\Investor\InvestmentController;
 use App\Http\Controllers\Investor\PledgeController;
@@ -207,6 +208,10 @@ Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin')->name('admin.'
     Route::get('/reports', [AdminBusinessReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/{report}', [AdminBusinessReportController::class, 'show'])->name('reports.show');
     Route::post('/reports/{report}/decision', [AdminBusinessReportController::class, 'decide'])->name('reports.decide');
+
+    // PB-32: the Shariah rules (prohibited sectors, allowed contracts), saved as versions.
+    Route::get('/shariah-rules', [ShariahRuleController::class, 'index'])->name('shariah-rules.index');
+    Route::post('/shariah-rules', [ShariahRuleController::class, 'update'])->name('shariah-rules.update');
 });
 
 /*

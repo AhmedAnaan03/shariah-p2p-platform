@@ -39,7 +39,7 @@ const BUTTONS = {
  * out-of-range flags, stated as advisory, and for an SME the business health check and the
  * figures behind it. Approval waits until the latest score is in (PB-25).
  */
-export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back }) {
+export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back, shariahRuleVersion = null }) {
     const { url } = usePage();
     const [retrying, setRetrying] = useState(false);
     // While the score is on its way, reload only the risk props, including whether approval is
@@ -145,6 +145,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                                 ['Purpose', campaign.purpose_label],
                                 ['Contract', campaign.contract_label],
                                 ...campaign.terms.map((term) => [term.label, term.value, term.mono]),
+                                ...(campaign.is_shariah ? [['Checked against', shariahRuleVersion ? `Shariah rules, version ${shariahRuleVersion}` : 'Shariah rules not recorded (sent before rules were versioned)']] : []),
                             ]}
                         />
                         {tenureOutsideTrainingRange && risk.state !== 'ready' && (

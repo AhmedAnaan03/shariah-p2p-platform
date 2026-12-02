@@ -59,10 +59,15 @@ return [
     // counts as medium.
     'sector_bands' => [
         'agriculture' => 'higher',
+        // PB-32: the three sectors added for the Shariah rules. Licensing, regulation and
+        // (in the Maldives) dependence on resort trade make them exposed to outside shocks.
+        'alcohol_tobacco' => 'higher',
         'construction' => 'higher',
+        'conventional_finance' => 'higher',
         'education' => 'lower',
         'fisheries' => 'higher',
         'food_and_beverage' => 'medium',
+        'gambling_adult_entertainment' => 'higher',
         'health' => 'lower',
         'manufacturing' => 'medium',
         'retail' => 'medium',

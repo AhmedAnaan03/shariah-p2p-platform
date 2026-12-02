@@ -17,8 +17,8 @@ use App\Models\User;
  * - Investors: Shariah when they have turned on Shariah-only (investor_profiles.shariah_only).
  * - Borrowers: Shariah when their most recent financing request is a Murabahah or Mudarabah
  *   (PB-13). While they fill in a new request, the page follows the contract they pick.
- * - Everyone else, and guests: conventional for now. The admin Shariah settings (PB-32) will
- *   switch administrators later.
+ * - Everyone else, and guests: conventional. Administrators stay conventional (PB-32 decision):
+ *   their pages show both kinds of contract side by side, including conventional rates.
  */
 final class PlatformMode
 {

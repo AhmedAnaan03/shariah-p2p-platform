@@ -98,6 +98,9 @@ class CampaignController extends Controller
             'scored' => CampaignReviewService::hasScore($campaign),
             'rescoreUrl' => self::canRescore($campaign) ? route('admin.campaigns.rescore', $campaign) : null,
             'decisions' => CampaignReviewService::decisionsFor($campaign),
+            // PB-32: the Shariah rules version a Murabahah or Mudarabah request was checked
+            // against (null for conventional, and for requests made before rules were versioned).
+            'shariahRuleVersion' => $campaign->isShariah() ? $campaign->shariahRuleVersion?->version : null,
             'fundingDays' => Campaign::FUNDING_DAYS,
             // For the approve confirmation: the deadline if approved now, as a Maldives date.
             'deadlineIfApproved' => Campaign::localDate(Campaign::fundingDeadlineFrom(now())),

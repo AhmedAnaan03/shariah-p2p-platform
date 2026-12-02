@@ -88,6 +88,7 @@ const ACCOUNTS = {
     readyBorrower: 'ready-borrower@example.com',
     verifiedBorrower: 'verified-borrower@example.com',
     mudarabahBorrower: 'mudarabah-borrower@example.com',
+    prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
     admin: 'admin@example.com',
 };
 
@@ -127,6 +128,7 @@ const PAGES = [
     ['borrower', 'borrower-campaign-create-unverified', '/borrower/campaigns/create'],
     ['verifiedBorrower', 'borrower-campaigns', '/borrower/campaigns'],
     ['verifiedBorrower', 'borrower-campaign-create', '/borrower/campaigns/create'],
+    ['prohibitedSectorBorrower', 'borrower-campaign-create-prohibited-sector', '/borrower/campaigns/create'], // PB-32: Shariah cards switched off
     ['verifiedBorrower', 'borrower-campaign-show', null],
     ['verifiedBorrower', 'borrower-schedule', null], // PB-34: a paid-out Murabahah with its chart and timeline; PB-35: its repayment card
     ['mudarabahBorrower', 'borrower-mudarabah', null], // PB-29: a Mudarabah's capital account and business reports
@@ -149,6 +151,7 @@ const PAGES = [
     ['investor', 'investor-kyc', '/investor/kyc'], // an update waiting for review
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],
+    ['admin', 'admin-shariah-rules', '/admin/shariah-rules'], // PB-32
     ['guest', 'design-preview', '/dev/design'],
 ];
 

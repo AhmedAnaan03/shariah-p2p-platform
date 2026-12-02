@@ -42,7 +42,7 @@ const ALL_TERMS = Object.values(TERMS_BY_CONTRACT).flat();
  * this request's monthly payment, when the request is submitted. The form itself only asks
  * about this request.
  */
-export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage }) {
+export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage, unavailableContracts = {} }) {
     const form = useForm({
         title: '',
         purpose: '',
@@ -165,7 +165,19 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                 }
             >
                 <div className="space-y-5">
-                    <ContractTypePicker value={contract} onChange={(value) => form.setData('contract_type', value)} error={form.errors.contract_type} />
+                    <ContractTypePicker
+                        value={contract}
+                        onChange={(value) => form.setData('contract_type', value)}
+                        error={form.errors.contract_type}
+                        unavailable={unavailableContracts}
+                    />
+
+                    {/* PB-32: why a Shariah contract is switched off for this borrower (one line per reason). */}
+                    {[...new Set(Object.values(unavailableContracts))].map((reason) => (
+                        <Alert key={reason} tone="info" role="note">
+                            {reason}
+                        </Alert>
+                    ))}
 
                     {contract === CONVENTIONAL && (
                         <PercentInput

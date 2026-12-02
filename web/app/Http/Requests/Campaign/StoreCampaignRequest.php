@@ -5,6 +5,8 @@ namespace App\Http\Requests\Campaign;
 use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\Campaign;
 use App\Models\KycDocument;
+use App\Models\ShariahRuleVersion;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,10 @@ use Illuminate\Validation\Rule;
  * Contract terms are two-way, like the CHECK constraints on campaigns: each term is required
  * for its own contract and prohibited for the other two. So a Murabahah or Mudarabah request
  * that also sends a rate is refused here, before the database would refuse it.
+ *
+ * PB-32: a Shariah contract must also be allowed by the Shariah rules in force when the request
+ * is sent (ShariahRuleVersion::refusalFor). CampaignSubmissionService checks again inside its
+ * transaction, in case an administrator saved new rules in between.
  */
 class StoreCampaignRequest extends FormRequest
 {
@@ -46,7 +52,17 @@ class StoreCampaignRequest extends FormRequest
             'business_background' => ['nullable', 'string', 'max:5000'],
             'amount_requested' => ['required', 'numeric', 'decimal:0,2', 'min:'.Campaign::MIN_AMOUNT, 'max:'.Campaign::MAX_AMOUNT],
             'tenure_months' => ['required', 'integer', Rule::in(Campaign::TENURES)],
-            'contract_type' => ['required', 'string', Rule::in([Campaign::CONTRACT_CONVENTIONAL, ...Campaign::SHARIAH_CONTRACTS])],
+            'contract_type' => [
+                'required', 'string', Rule::in([Campaign::CONTRACT_CONVENTIONAL, ...Campaign::SHARIAH_CONTRACTS]),
+                // PB-32: the Shariah rules in force now. A Murabahah or Mudarabah switched off, or
+                // an SME in a prohibited sector, is refused with the reason.
+                function (string $attribute, mixed $value, Closure $fail) {
+                    $refusal = ShariahRuleVersion::current()->refusalFor((string) $value, $this->user()->borrowerProfile);
+                    if ($refusal !== null) {
+                        $fail($refusal);
+                    }
+                },
+            ],
 
             // Contract terms: required for their own contract, prohibited for the others.
             'interest_rate_percent' => [

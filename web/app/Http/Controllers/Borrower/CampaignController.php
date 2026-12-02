@@ -8,6 +8,7 @@ use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\KycDocument;
+use App\Models\ShariahRuleVersion;
 use App\Policies\CampaignPolicy;
 use App\Services\CampaignSubmissionService;
 use App\Services\PledgeService;
@@ -117,6 +118,9 @@ class CampaignController extends Controller
             // PB-17: what investors will see on the campaign page, and what they never see.
             'investorDisclosure' => InvestorDisclosure::forBorrower($profile?->isSme() ?? false),
             'financesUrl' => route('borrower.kyc.edit', KycFields::FINANCES).'?'.http_build_query($returnHere),
+            // PB-32: Shariah contracts the rules in force refuse for this borrower, with the
+            // reason, so the picker disables them. StoreCampaignRequest checks again on submit.
+            'unavailableContracts' => (object) ShariahRuleVersion::current()->unavailableContractsFor($profile),
             'purposes' => self::options(Campaign::PURPOSES),
             'tenures' => array_map(fn (int $months) => ['value' => (string) $months, 'label' => "{$months} months"], Campaign::TENURES),
             'limits' => [

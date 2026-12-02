@@ -55,6 +55,9 @@ export const NAVIGATION = {
                     { href: '/admin/kyc-updates', label: 'KYC updates', short: 'KYC', icon: 'user-check' },
                     { href: '/admin/campaigns', label: 'Campaigns', icon: 'briefcase' },
                     { href: '/admin/reports', label: 'Business reports', short: 'Reports', icon: 'scales' },
+                    // PB-32. `bar: false`: like the investor's Cash flow, a sixth item doesn't fit
+                    // the 390 px bottom bar, so on phones it is in the account menu.
+                    { href: '/admin/shariah-rules', label: 'Shariah rules', icon: 'shield-check', bar: false },
                 ],
             },
         ],

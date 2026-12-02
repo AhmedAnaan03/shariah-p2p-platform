@@ -229,6 +229,10 @@ class BusinessHealthCheckTest extends TestCase
             'TC-61-32 tourism (higher)' => ['tourism', 'warning'],
             'TC-61-33 fisheries (higher)' => ['fisheries', 'warning'],
             'TC-61-34 an unknown sector counts as medium' => ['space_mining', 'pass'],
+            // PB-32: the three sectors added for the Shariah rules are all in the higher band.
+            'TC-32-U01 alcohol and tobacco (higher)' => ['alcohol_tobacco', 'warning'],
+            'TC-32-U02 conventional banking and insurance (higher)' => ['conventional_finance', 'warning'],
+            'TC-32-U03 gambling and adult entertainment (higher)' => ['gambling_adult_entertainment', 'warning'],
         ];
     }
 
