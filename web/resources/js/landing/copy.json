@@ -1,0 +1,388 @@
+{
+    "_note": "PB-64 landing page copy: the approved Claude Design copy with the corrections agreed in issue #97. A value that differs by mode is {\"conventional\": ..., \"shariah\": ...}; null means nothing is shown in that mode. LandingWordingTest runs every Shariah-mode string through RiskWording::SHARIAH_BANNED and the contracts.mudarabah strings through MUDARABAH_BANNED.",
+    "meta": {
+        "title": "Financing that grows Maldivian business",
+        "description": "P2P financing and SME crowdinvesting for the Maldives, in Conventional and Shariah-structured forms. Every request is risk-graded and reviewed by a person. An academic prototype, not a licensed investment platform."
+    },
+    "nav": {
+        "label": "Main",
+        "home": "Amanah P2P, back to the top",
+        "links": [
+            { "href": "#how", "label": "How it works" },
+            { "href": "#contracts", "label": "Contracts" },
+            { "href": "#risk", "label": "Risk" },
+            { "href": "#faq", "label": "FAQ" }
+        ],
+        "signIn": "Sign in",
+        "startInvesting": "Start investing",
+        "dashboard": "Go to dashboard"
+    },
+    "hero": {
+        "eyebrow": { "conventional": "P2P financing · Maldives", "shariah": "Shariah-structured financing · Maldives" },
+        "titleLines": ["Financing that grows", "Maldivian business."],
+        "lead": "Amanah connects investors with vetted local SMEs. Every request is risk-graded and reviewed by a person, and money waits in escrow until a campaign is fully funded.",
+        "leadMode": {
+            "conventional": "Lend, and earn interest as businesses repay.",
+            "shariah": "Fund businesses through Murabahah and Mudarabah, and share in what they build."
+        },
+        "invest": "Start investing",
+        "apply": "Apply for financing",
+        "dashboard": "Go to dashboard",
+        "toggleLabel": "View the platform as",
+        "modeLabels": [
+            { "value": "conventional", "label": "Conventional" },
+            { "value": "shariah", "label": "Shariah" }
+        ],
+        "caption": "Sample data, for illustration",
+        "illustrationLabel": "Four Amanah tiles laid on a tilted plane: a campaign 72% funded and open for funding, a grade B risk assessment, a payment chart, and this week's cash-flow calendar. Sample data, for illustration.",
+        "tiles": {
+            "campaign": {
+                "title": "Hulhumalé Fresh Bakery",
+                "subtitle": { "conventional": "Term loan · ovens and van", "shariah": "Murabahah · ovens and van" },
+                "status": "Open for funding"
+            },
+            "risk": {
+                "title": "Risk assessment",
+                "subtitle": "Reviewed by the platform team",
+                "factors": [
+                    { "label": "Existing repayments", "valueLabel": "Lowers risk" },
+                    { "label": "Amount against income", "valueLabel": "Raises risk" }
+                ]
+            },
+            "chart": {
+                "title": { "conventional": "Repayments received", "shariah": "Payments received" },
+                "subtitle": "Last 8 months, MVR",
+                "capitalLabel": { "conventional": "Capital", "shariah": "Cost" },
+                "returnLabel": { "conventional": "Interest", "shariah": "Markup" }
+            },
+            "calendar": {
+                "title": "This week",
+                "subtitle": { "conventional": "Repayments", "shariah": "Payments and distributions" },
+                "paid": "Paid",
+                "due": "Due",
+                "scheduled": { "conventional": "Scheduled", "shariah": "Distribution" }
+            }
+        }
+    },
+    "stats": [
+        { "value": "4", "label": "steps from application to payout" },
+        { "value": "3", "label": "contract types, explained plainly" },
+        { "value": "A–E", "label": "risk grades, each with its reasons" },
+        { "value": "2", "label": "ledger entries for every movement" }
+    ],
+    "how": {
+        "eyebrow": "How it works",
+        "title": "From application to payout, in four steps.",
+        "illustrationLabel": "Product tiles for each step: an application form, a grade B risk assessment, a campaign in escrow, and payments arriving. Sample data, for illustration.",
+        "steps": [
+            {
+                "title": "A business applies.",
+                "body": "One online application: what the money is for, how the business trades, and its documents. A Murabahah request also names the asset and its cost."
+            },
+            {
+                "title": "An AI risk grade, then a person reviews it.",
+                "body": "A model scores the request from A to E and lists the factors behind the grade. A member of the platform team reviews every request before anything goes live."
+            },
+            {
+                "title": "Investors fund it, held in escrow.",
+                "body": "Investors commit the amount they choose. The money waits in escrow and moves to the business only once the campaign is fully funded. If it isn’t, the money goes back."
+            },
+            {
+                "title": "Payments and distributions.",
+                "body": {
+                    "conventional": "The business repays monthly, capital plus interest. Each repayment is split across investors by what they lent and shows in their ledger.",
+                    "shariah": "Murabahah payments arrive monthly. Mudarabah profit is shared by the agreed ratio once an administrator approves the business’s report for the period. Everything shows in your ledger."
+                }
+            }
+        ],
+        "tiles": {
+            "application": {
+                "title": "New application",
+                "subtitle": "Step 1 of 4",
+                "businessLabel": "Business",
+                "business": "Hulhumalé Fresh Bakery",
+                "financingLabel": "Financing",
+                "financingOptions": {
+                    "conventional": ["Term loan", "Murabahah", "Mudarabah"],
+                    "shariah": ["Murabahah", "Mudarabah"]
+                },
+                "status": "Submitted"
+            },
+            "grade": {
+                "title": "Grade and review",
+                "subtitle": "Step 2 of 4",
+                "factors": [
+                    { "label": "Trading history", "valueLabel": "Strong" },
+                    { "label": "Customer concentration", "valueLabel": "Moderate" }
+                ],
+                "status": "Reviewed by a person"
+            },
+            "escrow": { "title": "Escrow", "subtitle": "Held until fully funded" },
+            "payments": {
+                "title": { "conventional": "Repayments", "shariah": "Payments" },
+                "subtitle": "Step 4 of 4",
+                "paid": "Paid",
+                "current": { "conventional": "Repaying", "shariah": "Payment" }
+            }
+        }
+    },
+    "contracts": {
+        "eyebrow": "Contract types",
+        "title": "Three ways to finance. One clear deck.",
+        "lead": {
+            "conventional": "Pick the structure that fits. Open a card to see how the money moves.",
+            "shariah": "In the Shariah view, Murabahah and Mudarabah are open to you. Open a card to see how the money moves."
+        },
+        "close": "Close",
+        "conventional": {
+            "title": "Conventional loan",
+            "line": { "conventional": "Capital plus interest, repaid monthly", "shariah": "Shown in the Conventional view" },
+            "summary": {
+                "conventional": "Investors lend capital to the business. It repays in monthly instalments, with interest.",
+                "shariah": "Switch the toggle above to compare it with Murabahah and Mudarabah."
+            },
+            "body": {
+                "conventional": "Investors lend capital to the business. It repays in monthly instalments, each part capital and part interest, until the loan is repaid.",
+                "shariah": "This structure is explained in the Conventional view. In the Shariah view, Amanah shows only Murabahah and Mudarabah."
+            },
+            "points": {
+                "conventional": [
+                    "The interest rate is set before funding and shown on the campaign page.",
+                    "Each instalment is split across investors by how much they lent.",
+                    "If the business can’t repay, investors can lose some or all of their capital."
+                ],
+                "shariah": null
+            },
+            "switchView": { "conventional": null, "shariah": "Switch to Conventional view" },
+            "diagram": {
+                "conventional": {
+                    "label": "Conventional loan: investors lend capital through the platform, where it is held in escrow and released to the business once the campaign is funded. The business repays monthly instalments of capital plus interest, which go back to the investors.",
+                    "nodes": {
+                        "investors": ["Investors", "lend capital"],
+                        "platform": ["Platform", "escrow until funded"],
+                        "business": ["Business", "repays monthly"]
+                    },
+                    "captions": {
+                        "capital": "Capital",
+                        "released": "Released once funded",
+                        "returns": "Monthly instalments: capital + interest, back to investors",
+                        "capitalPart": "Capital",
+                        "returnPart": "Interest"
+                    }
+                },
+                "shariah": null
+            }
+        },
+        "murabahah": {
+            "title": "Murabahah",
+            "line": "Cost plus a disclosed markup",
+            "summary": "Financing for a named asset, priced at its cost plus a markup disclosed up front, paid in equal monthly amounts.",
+            "body": "Financing for a named asset, priced at its cost plus a markup disclosed up front, paid in equal monthly amounts. The markup is fixed once funded.",
+            "points": [
+                "The markup is fixed once the campaign is funded. It can’t go up.",
+                "If the business stops paying, investors can lose some or all of their capital."
+            ],
+            "diagram": {
+                "label": "Murabahah: the request names an asset and its cost. Investors provide the capital, which is held in escrow until the campaign is funded and then released to the business. The business pays the cost plus a markup disclosed up front, fixed once funded, in equal monthly payments back to the investors.",
+                "nodes": {
+                    "asset": ["Asset", "named in the request, at its cost"],
+                    "investors": ["Investors", "provide capital"],
+                    "platform": ["Platform", "escrow until funded"],
+                    "business": ["Business", "pays cost + markup"]
+                },
+                "captions": {
+                    "priced": "Priced at cost + markup",
+                    "capital": "Capital",
+                    "released": "Released once funded",
+                    "returns": "Equal monthly payments, back to investors",
+                    "costPart": "Cost",
+                    "fixed": "Markup fixed once funded"
+                }
+            }
+        },
+        "mudarabah": {
+            "title": "Mudarabah",
+            "line": "Profit shared by an agreed ratio",
+            "summary": "Investors bring the capital and the business brings the work. A financial loss falls on the capital, unless it was caused by negligence or misconduct.",
+            "body": "Investors provide the capital and the business provides the work and management. Profit is shared by a ratio agreed before funding.",
+            "points": [
+                "An administrator approves each period’s business report before anything is paid. Distributions follow the profit in it, so they can vary from period to period.",
+                "Profit first makes up any earlier loss of capital. What is left is shared by the agreed ratio.",
+                "A financial loss falls on the capital, not on the business, unless it was caused by negligence or misconduct.",
+                "A planned capital-return schedule is set up front. There’s no fixed profit figure: profit depends on the business’s reported results."
+            ],
+            "diagram": {
+                "label": "Mudarabah: investors bring capital and the business brings the work. Profit from each approved business report is split between them by an agreed ratio. A loss falls on the capital, unless it was caused by negligence or misconduct.",
+                "nodes": {
+                    "investors": ["Investors", "bring capital"],
+                    "business": ["Business", "brings the work"],
+                    "venture": ["Venture", "capital + work"],
+                    "split": ["Profit split", "agreed ratio"],
+                    "investorsShare": ["Investors", "their share"],
+                    "businessShare": ["Business", "its share"],
+                    "capital": ["Capital", "absorbs a loss"]
+                },
+                "captions": {
+                    "capital": "Capital",
+                    "work": "Work",
+                    "profit": "Profit, once approved",
+                    "investorsShare": "Investors’ share",
+                    "businessShare": "Business’s share",
+                    "loss": "A loss falls on capital, unless caused by negligence or misconduct"
+                }
+            }
+        }
+    },
+    "risk": {
+        "eyebrow": "Transparent risk",
+        "title": "Every campaign graded A to E. With the reasons.",
+        "lead": "An AI model proposes a grade and the factors behind it. A reviewer checks it before the campaign goes live, and the full explanation sits on every campaign page.",
+        "sample": "Sample campaign",
+        "sampleGrade": "Grade C · Moderate risk",
+        "meterLabel": "Risk grade meter from A, lowest risk, to E, highest risk. This sample is graded C.",
+        "thisCampaign": "This campaign",
+        "lower": "Lower risk",
+        "higher": "Higher risk",
+        "explainTitle": "Why this sample is a C",
+        "summary": "A steady business with concentrated customers and seasonal sales.",
+        "factors": [
+            { "label": "Trading history", "direction": "lowers", "phrase": "Audited accounts for the last three years" },
+            { "label": "Owner commitment", "direction": "lowers", "phrase": "The owners have their own money in the business" },
+            { "label": "Customer concentration", "direction": "raises", "phrase": "Two resort clients make up most sales" },
+            { "label": "Seasonality", "direction": "raises", "phrase": "Sales dip in the low season" }
+        ],
+        "promise": "Grades describe risk. They don’t promise outcomes: a campaign at any grade can pay less than expected, or lose money."
+    },
+    "audiences": {
+        "eyebrow": "Who it’s for",
+        "title": "Built for both sides of the deal.",
+        "caption": "Sample data, for illustration",
+        "investors": {
+            "title": "For investors",
+            "lead": "Back businesses you can read about, on terms you can follow.",
+            "vignette": {
+                "earned": { "conventional": "Interest earned", "shariah": "Profit earned" },
+                "campaign": "Addu Dive Co.",
+                "campaignSub": { "conventional": "Term loan · dive boat", "shariah": "Murabahah · dive boat" },
+                "funded": "Funded"
+            },
+            "items": [
+                { "icon": "shield-check", "title": "Graded and reviewed", "body": "Every campaign carries an A–E grade, its reasons and a human review." },
+                { "icon": "lock", "title": "Escrow until funded", "body": "Your money moves only when a campaign reaches its target." },
+                {
+                    "icon": "scales",
+                    "title": "Your choice of structure",
+                    "body": { "conventional": "Conventional loans, Murabahah or Mudarabah, side by side.", "shariah": "Murabahah and Mudarabah, explained in plain words." }
+                },
+                { "icon": "file-text", "title": "One clear ledger", "body": "Every payment and distribution, recorded twice and easy to follow." }
+            ]
+        },
+        "businesses": {
+            "title": "For businesses",
+            "lead": "Raise money from people who want local businesses to do well.",
+            "vignette": {
+                "application": "Your application",
+                "steps": ["Applied", "Graded and reviewed", "Funded"],
+                "fundedTitle": "Fully funded",
+                "fundedBody": "Funds released to your account."
+            },
+            "items": [
+                { "icon": "clipboard-text", "title": "One application", "body": "Apply online with your documents. No branch visits." },
+                { "icon": "gauge", "title": "A decision with reasons", "body": "See your grade and the factors behind it, whatever the outcome." },
+                {
+                    "icon": "bank",
+                    "title": "Financing that fits",
+                    "body": { "conventional": "A term loan, Murabahah for an asset, or Mudarabah for a venture.", "shariah": "Murabahah for an asset, or Mudarabah for a venture." }
+                },
+                {
+                    "icon": "calendar-blank",
+                    "title": { "conventional": "Clear repayment plans", "shariah": "Clear payment plans" },
+                    "body": { "conventional": null, "shariah": "Equal monthly Murabahah payments, or profit sharing under Mudarabah." }
+                }
+            ]
+        }
+    },
+    "trust": {
+        "eyebrow": "Trust",
+        "title": "Controls you can see.",
+        "ledger": {
+            "title": "Double-entry ledger",
+            "body": "Every movement is recorded twice, as a debit and a credit, so the books always balance.",
+            "exampleLabel": "Example ledger entry",
+            "rows": [
+                ["Investor wallet", "−MVR 5,000.00"],
+                ["Escrow", "+MVR 5,000.00"]
+            ]
+        },
+        "kyc": {
+            "title": "KYC, reviewed periodically",
+            "body": "We verify identity before anyone invests or borrows, and re-check details on a regular cycle.",
+            "status": "Identity verified",
+            "next": "Next review in 12 months"
+        },
+        "escrow": {
+            "title": "Escrow until funded",
+            "body": "Funds stay in escrow until a campaign is fully funded, and go back to investors if it isn’t.",
+            "label": "Held in escrow"
+        },
+        "review": {
+            "title": "Every request reviewed",
+            "body": "An administrator reviews every financing request and every Mudarabah period report.",
+            "approved": "Approved"
+        }
+    },
+    "faq": {
+        "eyebrow": "FAQ",
+        "title": "Questions, answered.",
+        "items": [
+            {
+                "id": "escrow",
+                "question": "What happens to my money before a campaign is funded?",
+                "answer": "It waits in escrow. It moves to the business only when the campaign reaches its target. If the campaign doesn’t fill, the money goes back to your wallet."
+            },
+            {
+                "id": "grades",
+                "question": "How are risk grades decided?",
+                "answer": "An AI model proposes a grade from A to E with the factors behind it, and a member of the platform team reviews it before the campaign goes live. Grades describe risk; they don’t promise outcomes."
+            },
+            {
+                "id": "shariah",
+                "question": "What changes in the Shariah view?",
+                "answer": {
+                    "conventional": "The Shariah view shows only Murabahah and Mudarabah campaigns and uses their terms. The Conventional view adds term loans that pay interest.",
+                    "shariah": "The Shariah view shows only Murabahah and Mudarabah campaigns, and uses their terms: profit, payments and distributions."
+                }
+            },
+            {
+                "id": "loss",
+                "question": "Can I lose money?",
+                "answer": "Yes. If a business struggles, you can get back less than you put in, or nothing. Spread what you invest across businesses, and only invest money you won’t need soon."
+            },
+            {
+                "id": "apply",
+                "question": "Who can apply for financing?",
+                "answer": "Individuals and SMEs can apply. Each application gets a grade, a review and a clear answer."
+            },
+            {
+                "id": "licence",
+                "question": "Is Amanah a licensed platform?",
+                "answer": "No. Amanah P2P is an academic prototype, not a licensed investment platform. Nothing on this page is an offer to invest."
+            }
+        ]
+    },
+    "closing": {
+        "title": "Grow with the islands’ businesses.",
+        "lead": "Open an investor account, or tell us what your business needs.",
+        "invest": "Start investing",
+        "apply": "Apply for financing",
+        "dashboard": "Go to dashboard"
+    },
+    "footer": {
+        "tagline": "P2P financing and SME crowdinvesting for the Maldives, in Conventional and Shariah-structured forms.",
+        "prototype": "Academic prototype, not a licensed investment platform",
+        "warningTitle": "Risk warning",
+        "warning": "Investing in businesses puts your capital at risk. You could lose some or all of the money you invest, and returns can be lower than expected or nil. Payments depend on how each business performs. Invest only money you won’t need soon, and spread it across businesses.",
+        "linksLabel": "Page sections",
+        "copyright": "© 2026 Amanah P2P"
+    }
+}

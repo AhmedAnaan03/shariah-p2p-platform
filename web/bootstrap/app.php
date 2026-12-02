@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Support\GuestTheme;
+use App\Support\LandingMode;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
+
+        // Cookies the browser writes itself (PB-64): the landing page's mode for the visit and a
+        // guest's theme choice. Encrypted cookies can only be written by the server.
+        $middleware->encryptCookies(except: [LandingMode::COOKIE, GuestTheme::CHOICE_COOKIE, GuestTheme::SYSTEM_COOKIE]);
 
         // Lets routes say ->middleware('role:borrower').
         $middleware->alias([

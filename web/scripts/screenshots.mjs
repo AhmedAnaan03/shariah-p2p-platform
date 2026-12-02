@@ -93,7 +93,9 @@ const ACCOUNTS = {
 };
 
 const PAGES = [
-    ['guest', 'welcome', '/'],
+    // The public landing page (PB-64), for a guest and for a signed-in user ("Go to dashboard").
+    ['guest', 'landing', '/'],
+    ['investor', 'landing-signed-in', '/'],
     ['guest', 'login', '/login'],
     ['guest', 'register', '/register'],
     ['guest', 'forgot-password', '/forgot-password'],
@@ -266,7 +268,9 @@ async function checkV1Styling(page, where) {
                 found.add(`text in ${family}, not Geist: <${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}">`);
             }
             if (/\b(mono|monospace)\b/i.test(style.fontFamily)) found.add(`a monospace font on <${el.tagName.toLowerCase()}>`);
-            if (/url\(/.test(style.backgroundImage) || (style.maskImage && style.maskImage !== 'none'))
+            // PB-64: the landing page's dot grid is an approved v2 piece (the brief asks for it), not
+            // v1's patterned band, so the two layers that draw it are marked and let through.
+            if (!el.hasAttribute('data-dot-grid') && (/url\(/.test(style.backgroundImage) || (style.maskImage && style.maskImage !== 'none')))
                 found.add(`a background pattern on <${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}">`);
             // A v2 tile (shadow-card) has no border.
             if (String(el.className).includes('shadow-card') && parseFloat(style.borderTopWidth) > 0)
@@ -311,10 +315,34 @@ async function capture(context, name, path) {
     await page.close();
 }
 
+// PB-64: pages whose lower sections are a lazy chunk and animate in as they scroll into view.
+// Each check waits for the last section, and with --motion=full scrolls the whole page first so
+// every scroll-triggered animation has run and settled before axe looks at it.
+const LAZY_SECTIONS = { landing: '#faq', 'landing-signed-in': '#faq' };
+
+/** Scroll to the bottom a screen at a time, then back to the top. */
+async function scrollThrough(page) {
+    await page.evaluate(async () => {
+        const pause = () => new Promise((done) => setTimeout(done, 120));
+        for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight * 0.8) {
+            window.scrollTo(0, y);
+            await pause();
+        }
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        await pause();
+        window.scrollTo(0, 0);
+        await pause();
+    });
+}
+
 async function checkWidth(page, name, path, width) {
     await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
     await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
     await page.evaluate(() => document.fonts.ready);
+    if (LAZY_SECTIONS[name]) {
+        await page.waitForSelector(LAZY_SECTIONS[name]);
+        if (FULL_MOTION) await scrollThrough(page);
+    }
 
     for (const [mode, theme, label] of THEMES) {
         const where = `${name} ${width} ${label}`;

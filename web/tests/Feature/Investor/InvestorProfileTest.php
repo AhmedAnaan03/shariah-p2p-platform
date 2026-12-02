@@ -97,7 +97,10 @@ class InvestorProfileTest extends TestCase
         ]));
 
         $this->assertNull($investor->fresh()->investorProfile->risk_acknowledged_at);
-        $this->assertFalse($investor->fresh()->investorProfile->shariah_only);
+        // Since PB-64 the onboarding step does take the Shariah-only preference (a checkbox,
+        // pre-ticked when the visitor chose Shariah on the landing page); the acknowledgement
+        // still can't be set here.
+        $this->assertTrue($investor->fresh()->investorProfile->shariah_only);
     }
 
     public function test_a_verified_investors_profile_is_locked(): void

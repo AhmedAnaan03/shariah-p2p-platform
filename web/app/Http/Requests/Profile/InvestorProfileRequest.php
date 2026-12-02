@@ -7,8 +7,10 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates the investor profile form (PB-10): the same personal details as a borrower.
- * The Shariah-only toggle (shariah_only) belongs to PB-31 and is not part of this form.
+ * Validates the investor profile form (PB-10): the same personal details as a borrower, plus
+ * the Shariah-only preference (PB-31's investor_profiles.shariah_only). The onboarding step shows
+ * it as a checkbox since PB-64, pre-ticked when the visitor chose Shariah on the landing page.
+ * After onboarding it is changed with the top bar's switch instead.
  */
 class InvestorProfileRequest extends FormRequest
 {
@@ -29,7 +31,7 @@ class InvestorProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->personalRules();
+        return [...$this->personalRules(), 'shariah_only' => ['sometimes', 'boolean']];
     }
 
     /**
@@ -37,7 +39,7 @@ class InvestorProfileRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->personalMessages();
+        return [...$this->personalMessages(), 'shariah_only.boolean' => 'Shariah-only can only be on or off.'];
     }
 
     /**
@@ -47,6 +49,10 @@ class InvestorProfileRequest extends FormRequest
     {
         $data = $this->validated();
         $data['phone'] = self::formatPhone($data['phone']);
+
+        if (array_key_exists('shariah_only', $data)) {
+            $data['shariah_only'] = $this->boolean('shariah_only');
+        }
 
         return $data;
     }

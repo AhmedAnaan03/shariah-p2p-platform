@@ -14,15 +14,17 @@ const ROLE_ICONS = { borrower: 'briefcase', investor: 'hand-coins' };
 
 /**
  * Registration form (PB-06). `roles` comes from RegisterController: borrower and investor only.
+ * `initialRole` pre-selects one when the visitor came from the landing page's "Start investing"
+ * or "Apply for financing" (PB-64); they can still pick the other.
  */
-export default function Register({ roles }) {
+export default function Register({ roles, initialRole = null }) {
     // useForm keeps the field values, the server's errors and a "processing" flag.
     const form = useForm({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
-        role: '',
+        role: initialRole ?? '',
     });
 
     function submit(event) {

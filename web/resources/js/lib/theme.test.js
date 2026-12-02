@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyTheme, onSystemThemeChange, resolveTheme, systemTheme } from './theme';
+import { writeCookie } from './cookies';
+import { applyTheme, GUEST_THEME_MAX_AGE, onSystemThemeChange, rememberGuestTheme, resolveTheme, systemTheme } from './theme';
 
 function fakeWindow(dark) {
     const listeners = new Set();
@@ -59,5 +60,50 @@ describe('systemTheme, applyTheme and onSystemThemeChange', () => {
         expect(seen).toEqual(['dark']);
         stop();
         expect(win.listeners.size).toBe(0);
+    });
+});
+
+/** PB-64: a guest's choice on the landing page, kept in cookies the server shares back. */
+describe('rememberGuestTheme and writeCookie', () => {
+    function cookieJar() {
+        const written = [];
+        return {
+            written,
+            set cookie(value) {
+                written.push(value);
+            },
+        };
+    }
+
+    it('TC-64-T01 writes the choice and the device setting for a year (valid)', () => {
+        const doc = cookieJar();
+        expect(rememberGuestTheme('dark', 'light', doc)).toBe(true);
+        expect(doc.written).toEqual([
+            `theme_choice=dark; path=/; SameSite=Lax; max-age=${GUEST_THEME_MAX_AGE}`,
+            `theme_system_at_choice=light; path=/; SameSite=Lax; max-age=${GUEST_THEME_MAX_AGE}`,
+        ]);
+        expect(GUEST_THEME_MAX_AGE).toBe(31536000);
+    });
+
+    it('TC-64-T02 a cookie with no max-age lasts for the visit only', () => {
+        const doc = cookieJar();
+        writeCookie('landing_mode', 'shariah', {}, doc);
+        expect(doc.written).toEqual(['landing_mode=shariah; path=/; SameSite=Lax']);
+    });
+
+    it('TC-64-T03 values are encoded, so a stray character cannot add a cookie attribute (invalid)', () => {
+        const doc = cookieJar();
+        writeCookie('theme_choice', 'dark; domain=evil.example', {}, doc);
+        expect(doc.written[0]).toBe('theme_choice=dark%3B%20domain%3Devil.example; path=/; SameSite=Lax');
+    });
+
+    it('TC-64-T04 a browser that blocks cookies, or no document (blank), returns false instead of throwing', () => {
+        const blocked = {
+            set cookie(_) {
+                throw new Error('blocked');
+            },
+        };
+        expect(rememberGuestTheme('dark', 'light', blocked)).toBe(false);
+        expect(writeCookie('theme_choice', 'dark', {}, undefined)).toBe(false);
     });
 });

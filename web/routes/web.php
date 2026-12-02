@@ -22,16 +22,17 @@ use App\Http\Controllers\Investor\PledgeController;
 use App\Http\Controllers\Investor\ShariahPreferenceController;
 use App\Http\Controllers\KycController;
 use App\Http\Controllers\KycDocumentController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Wallet\WalletController;
-use App\Http\Controllers\WelcomeController;
 use App\Models\Role;
 use App\Support\OnboardingSteps;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', WelcomeController::class)->name('home');
+// The public landing page (PB-64): guests and signed-in users alike.
+Route::get('/', LandingController::class)->name('home');
 
 /*
 | Guest-only pages. 'guest' sends a signed-in user to their own portal instead.
