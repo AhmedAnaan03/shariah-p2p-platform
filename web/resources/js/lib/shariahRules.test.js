@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeRows, CONTRACT_SWITCHES, RULES_COPY, toggle } from './shariahRules';
+import { changeRows, confirmConsequence, CONTRACT_SWITCHES, RULES_COPY, toggle, versionLine } from './shariahRules';
 
 const SECTORS = [
     { value: 'agriculture', label: 'Agriculture' },
@@ -45,9 +45,20 @@ describe('toggle', () => {
     });
 });
 
+describe('versionLine and confirmConsequence', () => {
+    it('TC-32-J22 the card subtitle names the version, date, time and who saved it (no one for version 1)', () => {
+        expect(versionLine(3, '2 Dec 2026', '15:48', 'Aminath Nashwa')).toBe('Version 3, saved 2 Dec 2026 at 15:48 by Aminath Nashwa');
+        expect(versionLine(1, '2 Dec 2026', '09:00', null)).toBe('Version 1, saved 2 Dec 2026 at 09:00');
+    });
+
+    it('TC-32-J23 the confirm dialog names the version the save creates', () => {
+        expect(confirmConsequence(4)).toMatch(/^This creates version 4 of the rules\./);
+    });
+});
+
 describe('wording', () => {
     it('TC-32-J06 never says interest or guaranteed, and the Mudarabah text never speaks of a debt', () => {
-        const all = [...Object.values(RULES_COPY), ...Object.values(CONTRACT_SWITCHES).flatMap((c) => [c.label, c.description])];
+        const all = [...Object.values(RULES_COPY), confirmConsequence(4), ...Object.values(CONTRACT_SWITCHES).flatMap((c) => [c.label, c.description])];
         all.forEach((text) => expect(text).not.toMatch(SHARIAH_BANNED));
         expect(`${CONTRACT_SWITCHES.mudarabah.label} ${CONTRACT_SWITCHES.mudarabah.description}`).not.toMatch(MUDARABAH_BANNED);
     });

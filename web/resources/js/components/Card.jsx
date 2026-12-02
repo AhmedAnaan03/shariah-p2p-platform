@@ -14,8 +14,11 @@ import { tileVariants, useReducedMotion } from '../lib/motion';
  *
  * A tile of the page entry (REDESIGN-3): inside PageTransition it fades and rises 8 px in turn
  * with the other tiles; anywhere else it simply renders.
+ *
+ * PB-32: `footer` sits below the content, after a hairline `line` divider (the README allows
+ * `line` for dividers inside a card), e.g. a form's reason field and save button.
  */
-export default function Card({ title, titleAs: Heading = 'h2', description, actions, className = '', children }) {
+export default function Card({ title, titleAs: Heading = 'h2', description, actions, footer, className = '', children }) {
     const hasHeader = title || description || actions;
     const reduced = useReducedMotion();
 
@@ -31,6 +34,7 @@ export default function Card({ title, titleAs: Heading = 'h2', description, acti
                 </div>
             )}
             {children && <div className={hasHeader ? 'mt-5' : ''}>{children}</div>}
+            {footer && <div className="mt-6 border-t border-line pt-6">{footer}</div>}
         </motion.section>
     );
 }

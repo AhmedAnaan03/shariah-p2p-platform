@@ -16,7 +16,10 @@ export const RULES_COPY = {
     reasonHint: '10 to 500 characters. It is kept with this version and in the audit log, e.g. “Mudarabah paused while the profit reports are reviewed.”',
     historyTitle: 'Version history',
     historyDescription: 'Every version ever saved, newest first. Versions are never changed or deleted.',
-    confirmConsequence: 'New Murabahah and Mudarabah requests are checked against these rules straight away. Requests already sent or live are not changed.',
+    cardTitle: 'Shariah rules',
+    saveLabel: 'Save changes',
+    saveHint: 'Change a contract or sector to save',
+    confirmTitle: 'Save these changes to the Shariah rules?',
     affectedTitle: 'Requests already in a newly prohibited sector',
     affectedBody: 'These requests were sent before the change and have not been changed. Open each one to review it, and approve, reject or suspend it as you judge right.',
     noneAffected: 'No Murabahah or Mudarabah requests waiting for review or live are in the sectors you just prohibited.',
@@ -27,6 +30,16 @@ export const CONTRACT_SWITCHES = {
     murabahah: { label: 'Murabahah', description: 'Cost-plus sale of a real asset, with a fixed markup disclosed up front.' },
     mudarabah: { label: 'Mudarabah', description: 'Profit-sharing partnership: investors provide capital, the business runs it, and profit is shared at an agreed ratio.' },
 };
+
+/** The confirm dialog's sentence, naming the version the save creates. */
+export function confirmConsequence(nextVersion) {
+    return `This creates version ${nextVersion} of the rules. New Murabahah and Mudarabah requests are checked against it straight away. Requests already sent or live are not changed.`;
+}
+
+/** The card's subtitle: "Version 3, saved 2 Dec 2026 at 15:48 by Aminath Nashwa". */
+export function versionLine(version, date, time, savedBy) {
+    return `Version ${version}, saved ${date} at ${time}${savedBy ? ` by ${savedBy}` : ''}`;
+}
 
 const difference = (a, b) => a.filter((value) => !b.includes(value));
 
