@@ -1,0 +1,731 @@
+/* The public landing page (PB-64), ported from the approved Claude Design export
+   (docs/design-system-v2/landing/landing-page.html). Every colour, radius, shadow, duration and
+   easing is a design-system token; the pixel values here are illustration geometry (the plane's
+   perspective, mask sizes, tile offsets), not page styling. Loaded only with the landing chunk.
+   Motion lives in the React components (Motion springs); this file only holds the resting state. */
+
+/* ---------- one background for the whole page ---------- */
+/* The canvas gradient, fixed to the viewport, so it is the same wherever you scroll and no
+   section paints its own band: there are no colour lines between sections. */
+.lp-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--canvas) linear-gradient(180deg, var(--canvas-top), var(--canvas)) 0 0 / 100% 480px no-repeat;
+}
+
+/* The mode flood: the Shariah canvas inside a circle that grows from the mode control. Its
+   radius and centre come from Motion values (clip-path), so this is only its look. */
+.lp-flood {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--canvas) linear-gradient(180deg, var(--canvas-top), var(--canvas)) 0 0 / 100% 480px no-repeat;
+}
+
+/* One dot grid behind all the content, faded out behind the hero text. */
+.lp-dots {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(var(--line) 1.2px, transparent 1.7px) 0 0 / 22px 22px;
+    mask-image: radial-gradient(ellipse 680px 380px at 50% 440px, transparent 0, transparent 45%, #000 100%);
+}
+@media (max-width: 760px) {
+    .lp-dots {
+        mask-image: radial-gradient(ellipse 260px 420px at 50% 400px, transparent 0, transparent 50%, #000 100%);
+    }
+}
+
+/* During a mode flood each tile carries its own data-mode / data-theme and cross-fades its colour
+   tokens as the circle's edge reaches it (LandingBackground.jsx). Only while flooding, so a theme
+   switch never runs a tile's fade on top of <html>'s. */
+.lp[data-flooding] [data-flood] {
+    transition-property:
+        --canvas, --canvas-top, --surface, --surface-raised, --surface-sunken, --surface-hover, --line, --control-border, --ink, --ink-muted, --ink-subtle,
+        --accent, --accent-hover, --on-accent, --accent-strong, --accent-ink, --success-soft, --success-ink, --success, --warning-soft, --warning-ink,
+        --warning, --danger-soft, --danger-ink, --danger, --on-danger, --info-soft, --info-ink, --info, --neutral-soft, --neutral-ink, --risk-a, --risk-b,
+        --risk-c, --risk-d, --risk-e, --risk-a-soft, --risk-b-soft, --risk-c-soft, --risk-d-soft, --risk-e-soft, --chart-1, --chart-2, --chart-3, --chart-4,
+        --chart-5, --chart-bar, --chart-bar-active, --chart-track, --scrim, --skeleton, --skeleton-shine;
+    transition-duration: var(--duration-slow);
+    transition-timing-function: var(--easing-standard);
+}
+
+/* ---------- shared looks ---------- */
+/* One rhythm between sections: 56 px above and below each, so a 112 px gap on desktop and 64 px
+   on phones. */
+.lp-section {
+    padding-block: 56px;
+}
+@media (max-width: 760px) {
+    .lp-section {
+        padding-block: 32px;
+    }
+}
+.lp-eyebrow {
+    margin: 0 0 var(--space-5);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+}
+.lp-tile {
+    background: var(--surface);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-card);
+}
+.lp-glass {
+    background: color-mix(in oklab, var(--surface) 90%, transparent);
+    backdrop-filter: blur(24px) saturate(1.2);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in oklab, var(--surface) 70%, transparent),
+        var(--shadow-card);
+    border-radius: var(--radius-2xl);
+}
+.lp-icon-chip {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.lp-caption {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-muted);
+}
+
+/* ---------- nav ---------- */
+.lp-nav {
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+}
+.lp-nav__link {
+    padding: 10px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+    transition:
+        background-color var(--duration-fast) var(--easing-out),
+        color var(--duration-fast) var(--easing-out);
+}
+.lp-nav__link:hover {
+    background: var(--surface-sunken);
+    color: var(--ink);
+}
+.lp-nav__link:focus-visible,
+.lp-anchor:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+.lp-logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: var(--radius-xs);
+}
+.lp-logo span {
+    color: var(--accent-strong);
+}
+.lp-logo:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+}
+
+/* ---------- hero ---------- */
+.lp-hero-title em {
+    font-style: normal;
+    color: var(--accent-strong);
+}
+
+/* The product as illustration: one tilted plane carrying a bento of real tiles. */
+.lp-stage {
+    position: relative;
+    height: 760px;
+    max-width: 1120px;
+    margin: 0 auto;
+    perspective: 2000px;
+    perspective-origin: 50% 30%;
+    display: grid;
+    place-items: center;
+}
+.lp-plane {
+    position: relative;
+    transform-style: preserve-3d;
+    transform-origin: 50% 50%;
+}
+.lp-plane__floor {
+    position: absolute;
+    inset: -72px;
+    border-radius: 56px;
+    pointer-events: none;
+    background: radial-gradient(color-mix(in oklab, var(--ink) 16%, transparent) 1.1px, transparent 1.5px) 0 0 / 24px 24px;
+    mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+}
+.lp-plane__glow {
+    position: absolute;
+    inset: 8% 6%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, var(--accent-strong), color-mix(in oklab, var(--accent) 80%, transparent) 55%, transparent 100%);
+    opacity: 0.55;
+    filter: blur(48px);
+}
+.lp-plane__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 300px 340px;
+    gap: var(--space-6);
+}
+.lp-plane__grid > * > * {
+    height: 100%;
+    box-shadow: var(--shadow-overlay);
+}
+.lp-plane__campaign {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+}
+.lp-plane__week {
+    grid-column: 1 / span 2;
+}
+.lp-week {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+}
+.lp-week > div {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-2);
+    padding: 12px 6px;
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+}
+.lp-week > div[data-today] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.lp-week__day {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+}
+.lp-week > div[data-today] .lp-week__day {
+    color: var(--on-accent);
+}
+.lp-week__date {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+}
+.lp-week__gap {
+    height: 22px;
+}
+@media (max-width: 760px) {
+    .lp-stage {
+        height: 760px;
+        zoom: 0.5;
+    }
+}
+
+/* ---------- stats ---------- */
+.lp-stat {
+    padding: var(--space-8);
+}
+
+/* ---------- how it works ---------- */
+/* The card's stack: each step's tile lands on top of the ones before, slightly offset (and
+   turned, by the component), building a deck. The stack is zoomed to fit the pinned block. */
+.lp-how-stage {
+    position: relative;
+    height: 640px;
+    width: 500px;
+    max-width: 100%;
+    margin-inline: auto;
+}
+.lp-how-tile {
+    position: absolute;
+}
+.lp-how-tile > * {
+    box-shadow: var(--shadow-overlay);
+}
+.lp-how-tile:nth-child(1) {
+    left: 0;
+    top: 0;
+    width: 340px;
+    z-index: 1;
+}
+.lp-how-tile:nth-child(2) {
+    left: 160px;
+    top: 120px;
+    width: 320px;
+    z-index: 2;
+}
+.lp-how-tile:nth-child(3) {
+    left: 10px;
+    top: 300px;
+    width: 290px;
+    z-index: 3;
+}
+.lp-how-tile:nth-child(4) {
+    left: 170px;
+    top: 360px;
+    width: 330px;
+    z-index: 4;
+}
+.lp-how-counter__digit {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 1ch;
+    height: 1lh;
+    overflow: hidden;
+    vertical-align: bottom;
+}
+/* The thin line from one step's number down to the next, filling as the visitor moves on. */
+.lp-step__link {
+    position: absolute;
+    left: 15px;
+    top: 42px;
+    bottom: -10px;
+    width: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    overflow: hidden;
+}
+.lp-step__link > span {
+    position: absolute;
+    inset: 0;
+    background: var(--accent-strong);
+    transform-origin: top;
+}
+@media (max-width: 760px) {
+    .lp-step__link {
+        display: none;
+    }
+}
+.lp-step__number {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface-sunken);
+    color: var(--ink-muted);
+    font-size: 15px;
+    font-weight: 600;
+    transition:
+        background-color var(--duration-fast) var(--easing-out),
+        color var(--duration-fast) var(--easing-out);
+}
+.lp-step[data-open] .lp-step__number {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.lp-step:not([data-open]) .lp-step__title {
+    color: var(--ink-muted);
+}
+/* On wide screens the open step's text always takes three lines' room, so the pinned block keeps
+   one height (and one centred position) from step to step. */
+@media (min-width: 761px) {
+    .lp-step[data-open] .lp-step__body {
+        min-height: 3lh;
+    }
+}
+@media (max-width: 760px) {
+    .lp-how-steps:not([data-static]) > * {
+        grid-area: 1 / 1;
+    }
+    .lp-how-steps:not([data-static]) > :not([data-open]) {
+        visibility: hidden;
+    }
+}
+.lp-step__title {
+    transition: color var(--duration-fast) var(--easing-out);
+}
+
+/* ---------- contract deck ---------- */
+.lp-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    border-radius: var(--radius-2xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+    text-align: start;
+    cursor: pointer;
+    transition:
+        box-shadow var(--duration-slow) var(--easing-out),
+        background-color var(--duration-fast) var(--easing-out),
+        color var(--duration-fast) var(--easing-out);
+}
+.lp-card:hover {
+    box-shadow: var(--shadow-card-hover);
+}
+.lp-card:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+}
+.lp-card[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.lp-card__line {
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--accent-ink);
+}
+.lp-card__summary {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+}
+.lp-card[aria-expanded='true'] .lp-card__line,
+.lp-card[aria-expanded='true'] .lp-card__summary {
+    color: var(--on-accent);
+}
+.lp-card[data-off] {
+    background: var(--surface-sunken);
+    box-shadow: none;
+}
+.lp-card[data-off][aria-expanded='true'] {
+    background: var(--accent);
+}
+@media (max-width: 760px) {
+    .lp-deck {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+    .lp-deck > * {
+        flex: 0 0 84%;
+        scroll-snap-align: center;
+    }
+    .lp-card {
+        padding: 28px;
+    }
+}
+.lp-detail {
+    height: 100%;
+    padding: 24px;
+}
+/* All three details share one grid cell, so the deck is always as tall as the tallest and the
+   pinned scroll never shifts when the open contract changes. Only the open one is shown; the
+   others are hidden (visibility removes them from the accessibility tree and from focus too). */
+.lp-details > * {
+    grid-area: 1 / 1;
+}
+
+/* The diagram full width on top, up to 340 px tall (it scales down to fit, centred). While the
+   deck is pinned it gives up height on shorter screens (never below 240 px), so the cards and the
+   detail fit the screen together. */
+.lp-detail__diagram .lp-flow--h {
+    max-height: 340px;
+}
+[data-pinned] .lp-detail__diagram .lp-flow--h {
+    max-height: clamp(240px, calc(100svh - 680px), 340px);
+}
+.lp-detail__point-icon {
+    color: var(--accent-strong);
+}
+@media (max-width: 760px) {
+    .lp-detail {
+        padding: 28px;
+    }
+}
+
+/* ---------- contract diagrams: flat, front-facing, left to right (stacked on phones) ---------- */
+.lp-flow {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-sans);
+}
+.lp-flow--v {
+    display: none;
+    max-width: 360px;
+    margin: 0 auto;
+}
+@media (max-width: 760px) {
+    .lp-flow--h {
+        display: none;
+    }
+    .lp-flow--v {
+        display: block;
+    }
+}
+.lp-flow__node {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1;
+}
+.lp-flow__node[data-key] {
+    fill: var(--surface-raised);
+    stroke: var(--accent-strong);
+    stroke-width: 1.5;
+}
+.lp-flow__chip {
+    fill: var(--surface-sunken);
+}
+.lp-flow__node[data-key] + .lp-flow__chip {
+    fill: var(--accent);
+}
+.lp-flow__icon {
+    color: var(--ink);
+}
+.lp-flow__node[data-key] ~ .lp-flow__icon {
+    color: var(--on-accent);
+}
+.lp-flow__title {
+    font-size: 15px;
+    font-weight: 600;
+    fill: var(--ink);
+}
+.lp-flow__sub {
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--ink-muted);
+}
+.lp-flow__caption {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--ink);
+}
+.lp-flow__base {
+    fill: none;
+    stroke: var(--control-border);
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.3;
+}
+.lp-flow__line {
+    fill: none;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.lp-flow__glow {
+    opacity: 0.5;
+}
+[data-tone='capital'] {
+    --tone: var(--accent-strong);
+}
+[data-tone='return'] {
+    --tone: var(--chart-2);
+}
+[data-tone='work'] {
+    --tone: var(--ink);
+}
+[data-tone='loss'] {
+    --tone: var(--danger);
+}
+[data-tone='link'] {
+    --tone: var(--control-border);
+}
+.lp-flow__line[data-tone] {
+    stroke: var(--tone);
+}
+.lp-flow__dot[data-tone],
+.lp-flow__mark[data-tone] {
+    fill: var(--tone);
+}
+.lp-flow__dot {
+    stroke: var(--surface);
+    stroke-width: 1.5;
+}
+.lp-flow__part {
+    fill: var(--accent-strong);
+}
+.lp-flow__part[data-tone] {
+    fill: var(--tone);
+}
+.lp-flow__part-label {
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--surface);
+}
+.lp-flow__lock {
+    color: var(--surface);
+}
+
+/* ---------- risk ---------- */
+.lp-meter__bars {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    align-items: end;
+    height: 300px;
+}
+.lp-meter__bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+}
+.lp-meter__track {
+    flex: 1;
+    width: 100%;
+    padding-top: 24px;
+}
+.lp-meter__inner {
+    position: relative;
+    height: 100%;
+}
+.lp-meter__fill {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    border-radius: var(--radius-lg);
+    background: var(--grade);
+    opacity: 0.35;
+    transform-origin: bottom;
+}
+.lp-meter__bar[data-on] .lp-meter__fill {
+    opacity: 1;
+    box-shadow:
+        0 0 0 4px var(--surface),
+        0 0 0 6px var(--grade);
+}
+.lp-meter__rate {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+}
+.lp-meter__letter {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--ink);
+    background: var(--grade-soft);
+    box-shadow: inset 0 0 0 1.5px var(--grade);
+}
+@media (max-width: 760px) {
+    .lp-meter__bars {
+        height: 220px;
+        gap: 8px;
+    }
+    .lp-meter__rate {
+        font-size: 11px;
+    }
+}
+
+/* ---------- who it's for: small product vignettes ---------- */
+.lp-vignette {
+    position: relative;
+    height: 250px;
+    margin: -8px 0 var(--space-7);
+}
+.lp-vignette > * {
+    position: absolute;
+}
+.lp-vignette > * > * {
+    box-shadow: var(--shadow-overlay);
+}
+.lp-vignette__a {
+    left: 0;
+    top: 10px;
+    width: 62%;
+    transform: rotate(-2deg);
+    z-index: 2;
+}
+.lp-vignette__b {
+    right: 0;
+    top: 70px;
+    width: 56%;
+    transform: rotate(3deg);
+    z-index: 3;
+}
+.lp-vignette__glow {
+    inset: 10% 10%;
+    border-radius: 50%;
+    background: var(--accent-strong);
+    opacity: 0.16;
+    filter: blur(60px);
+}
+.lp-list > li + li {
+    border-top: 1px solid var(--line);
+}
+
+/* ---------- trust ---------- */
+.lp-ledger {
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    padding: 12px 14px;
+    font-size: 13px;
+}
+.lp-ledger > div + div {
+    border-top: 1px dashed var(--control-border);
+}
+.lp-mini {
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    padding: 14px;
+}
+
+/* ---------- closing call to action and footer ---------- */
+.lp-final {
+    border-radius: 48px;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.lp-final__lead {
+    color: var(--on-accent);
+}
+.lp-warning {
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+    color: var(--ink);
+}
+.lp-prototype {
+    border-radius: var(--radius-pill);
+    background: var(--warning-soft);
+    color: var(--warning-ink);
+    font-weight: 600;
+}
+.lp-footer-links {
+    border-top: 1px solid var(--line);
+}
+.lp-anchor {
+    color: var(--ink-muted);
+    text-decoration: none;
+    border-radius: var(--radius-xs);
+}
+.lp-anchor:hover {
+    color: var(--ink);
+}
+
+/* Section links land below the floating header. */
+.lp section[id] {
+    scroll-margin-top: 104px;
+}

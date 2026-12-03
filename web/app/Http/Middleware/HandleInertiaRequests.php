@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Role;
+use App\Support\GuestTheme;
 use App\Support\KycReview;
 use App\Support\PlatformMode;
 use Illuminate\Http\Request;
@@ -75,8 +76,11 @@ class HandleInertiaRequests extends Middleware
 
             // The theme choice (PB-55, PB-57): light, dark or null (follow the device), and the
             // device's setting when it was chosen. Not lazy: app.blade.php puts both on <html>
-            // for the first paint. Guests follow their device.
-            'theme' => ['choice' => $user?->theme, 'systemAtChoice' => $user?->theme_system_at_choice],
+            // for the first paint. A guest's choice on the landing page is kept in cookies
+            // (PB-64); with none, guests follow their device.
+            'theme' => $user
+                ? ['choice' => $user->theme, 'systemAtChoice' => $user->theme_system_at_choice]
+                : GuestTheme::fromCookies($request),
 
             // PB-34: the demo time tool's sidebar link, for administrators on a developer's
             // machine only (its routes exist only when APP_ENV is local).

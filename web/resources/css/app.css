@@ -131,6 +131,28 @@
     }
 }
 
+/* Accordion answers (PB-64): Radix measures the answer (--radix-accordion-content-height) and
+   waits for these to finish before removing it. Opening expands on spring.smooth's CSS form;
+   closing uses the exit timing (duration-fast, easing-in), never a spring. Reduced motion: no
+   animation, so the answer appears and goes at once. Height animates here on purpose: an answer
+   is a few lines, the case 2-Motion.md allows. */
+@keyframes accordion-open {
+    from {
+        height: 0;
+    }
+    to {
+        height: var(--radix-accordion-content-height);
+    }
+}
+@keyframes accordion-close {
+    from {
+        height: var(--radix-accordion-content-height);
+    }
+    to {
+        height: 0;
+    }
+}
+
 /* Small Radix overlays (menus, selects, popovers, Term, tooltips) open and close with CSS on
    their data-state. Modals, sheets and toasts use Motion instead (2-Motion.md, patterns 7 and 8).
    Entrances use spring.smooth's CSS form (duration-spring-smooth + easing-spring-smooth); exits

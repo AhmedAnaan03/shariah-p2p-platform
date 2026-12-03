@@ -23,7 +23,18 @@
             })();
         </script>
 
-        <title inertia>{{ config('app.name') }}</title>
+        {{-- Public pages pass their SEO meta as view data (PB-64: the landing page), so it is in the
+             server's HTML for crawlers and link previews. --}}
+        @isset($meta)
+            <meta name="description" content="{{ $meta['description'] }}">
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="{{ $meta['siteName'] }}">
+            <meta property="og:title" content="{{ $meta['title'] }}">
+            <meta property="og:description" content="{{ $meta['description'] }}">
+            <meta property="og:url" content="{{ $meta['url'] }}">
+        @endisset
+
+        <title inertia>{{ $meta['title'] ?? config('app.name') }}</title>
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.jsx'])

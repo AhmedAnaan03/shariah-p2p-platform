@@ -11,6 +11,7 @@
  * recent change). Using the switch makes a new choice, saved with the device's setting then.
  */
 import { useEffect, useState } from 'react';
+import { writeCookie } from './cookies';
 
 export const THEMES = ['light', 'dark'];
 
@@ -32,6 +33,21 @@ export function resolveTheme(saved, system) {
         return system;
     }
     return atChoice === null || atChoice === system ? choice : system;
+}
+
+/** A year: a guest's theme choice lasts like an account's would (PB-64). */
+export const GUEST_THEME_MAX_AGE = 60 * 60 * 24 * 365;
+
+/**
+ * Remember a guest's choice (PB-64). Signed-in users save theirs on the account; a guest has
+ * none, so the choice and the device's setting at that moment go into the two cookies the
+ * server shares back as the `theme` prop (App\Support\GuestTheme). The head script in
+ * app.blade.php then applies them before the next first paint, with no flash.
+ */
+export function rememberGuestTheme(theme, system, doc = globalThis.document) {
+    const choice = writeCookie('theme_choice', theme, { maxAge: GUEST_THEME_MAX_AGE }, doc);
+    const atChoice = writeCookie('theme_system_at_choice', system, { maxAge: GUEST_THEME_MAX_AGE }, doc);
+    return choice && atChoice;
 }
 
 /** Put a theme on <html>. The palette cross-fades through the @property registrations. */

@@ -1,6 +1,6 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import cx from '../lib/cx';
-import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
+import { applyTheme, rememberGuestTheme, systemTheme, useDocumentTheme } from '../lib/theme';
 import Icon from './Icon';
 
 /**
@@ -17,16 +17,23 @@ import Icon from './Icon';
  *
  * It shows the theme on screen now, which may follow the device (lib/theme.js). Using it makes a
  * new choice, saved with the device's setting at that moment: the choice then holds until the
- * device's setting changes ("the most recent change wins").
+ * device's setting changes ("the most recent change wins"). A signed-in user's choice is saved
+ * on the account; a guest's (the landing page, PB-64) in cookies, read back the same way.
  */
 export default function ThemeToggle({ vertical = false, save = true }) {
     const dark = useDocumentTheme() === 'dark';
+    const signedIn = Boolean(usePage().props.auth?.user);
 
     function toggle() {
         const next = dark ? 'light' : 'dark';
         applyTheme(next);
-        if (save) {
+        if (!save) {
+            return;
+        }
+        if (signedIn) {
             router.patch('/account/theme', { theme: next, system: systemTheme() }, { preserveState: true, preserveScroll: true, only: ['theme'] });
+        } else {
+            rememberGuestTheme(next, systemTheme());
         }
     }
 
@@ -44,10 +51,16 @@ export default function ThemeToggle({ vertical = false, save = true }) {
             )}
         >
             {/* The two ends of the track: what the switch turns on. */}
-            <span aria-hidden="true" className={cx('absolute flex items-center justify-center text-ink-muted', vertical ? 'inset-x-0 top-1.5' : 'inset-y-0 left-1.5')}>
+            <span
+                aria-hidden="true"
+                className={cx('absolute flex items-center justify-center text-ink-muted', vertical ? 'inset-x-0 top-1.5' : 'inset-y-0 left-1.5')}
+            >
                 <Icon name="sun" size={16} />
             </span>
-            <span aria-hidden="true" className={cx('absolute flex items-center justify-center text-ink-muted', vertical ? 'inset-x-0 bottom-1.5' : 'inset-y-0 right-1.5')}>
+            <span
+                aria-hidden="true"
+                className={cx('absolute flex items-center justify-center text-ink-muted', vertical ? 'inset-x-0 bottom-1.5' : 'inset-y-0 right-1.5')}
+            >
                 <Icon name="moon" size={16} />
             </span>
             <span

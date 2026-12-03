@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\KycDocumentStore;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
+use App\Support\LandingMode;
 use App\Support\OnboardingSteps;
 use App\Support\ProfilePresenter;
 use App\Support\RiskAcknowledgement;
@@ -107,6 +108,8 @@ class OnboardingController extends Controller
         } else {
             $form = app(InvestorProfileRequest::class);
             $user->investorProfile()->updateOrCreate([], $form->profileData());
+            // The investor has now made their own Shariah-only choice (PB-64).
+            LandingMode::forget($request);
         }
 
         return $this->continueFrom($user, OnboardingSteps::PROFILE, 'Your details have been saved.');
@@ -267,8 +270,13 @@ class OnboardingController extends Controller
     private function profileProps(User $user): array
     {
         if ($user->hasRole(Role::INVESTOR)) {
+            $profile = $user->investorProfile;
+
             return [
-                'profile' => $user->investorProfile?->makeVisible('national_id_no')->only(['phone', 'national_id_no']),
+                'profile' => $profile?->makeVisible('national_id_no')->only(['phone', 'national_id_no']),
+                // Saved choice once there is a profile; before that, ticked if the visitor chose
+                // Shariah on the landing page this visit (PB-64). They can untick it.
+                'shariahOnly' => $profile !== null ? (bool) $profile->shariah_only : LandingMode::prefersShariah(request()),
             ];
         }
 

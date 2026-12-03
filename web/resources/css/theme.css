@@ -496,6 +496,25 @@ body {
   --text-money-sm: 13px;
   --text-money-sm--line-height: 18px;
   --text-money-sm--font-weight: 500;
+  --text-landing-hero: clamp(52px, 9vw, 124px);
+  --text-landing-hero--line-height: 0.94;
+  --text-landing-hero--font-weight: 600;
+  --text-landing-hero--letter-spacing: -0.055em;
+  --text-landing-section: clamp(40px, 5.6vw, 72px);
+  --text-landing-section--line-height: 1.02;
+  --text-landing-section--font-weight: 600;
+  --text-landing-section--letter-spacing: -0.045em;
+  --text-landing-feature: clamp(30px, 3.2vw, 40px);
+  --text-landing-feature--line-height: 1.08;
+  --text-landing-feature--font-weight: 600;
+  --text-landing-feature--letter-spacing: -0.035em;
+  --text-landing-stat: clamp(60px, 6.4vw, 88px);
+  --text-landing-stat--line-height: 1;
+  --text-landing-stat--font-weight: 600;
+  --text-landing-stat--letter-spacing: -0.05em;
+  --text-landing-lead: clamp(18px, 1.6vw, 21px);
+  --text-landing-lead--line-height: 1.5;
+  --text-landing-lead--font-weight: 400;
 }
 
 @media (prefers-reduced-motion: reduce) {
