@@ -57,6 +57,26 @@ class RiskServiceClient
     }
 
     /**
+     * PB-46: whether the service answers GET /health with "ok", and which model it runs. The
+     * demo seeder checks this first, because it scores every request for real and can't build
+     * the demo without the service. Never throws: anything but a healthy answer is null.
+     *
+     * @return array{status: string, model_version: ?string}|null
+     */
+    public function health(): ?array
+    {
+        try {
+            $response = Http::baseUrl(config('services.risk.url'))->acceptJson()->connectTimeout(2)->timeout(5)->get('/health');
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $response->successful() && $response->json('status') === 'ok'
+            ? ['status' => 'ok', 'model_version' => $response->json('model_version')]
+            : null;
+    }
+
+    /**
      * The features in the model's own order (RiskFeatures::NAMES). Flask reads them by name, so
      * this is for whoever reads the request in a log: the stored copy comes back from MySQL's
      * JSON column with its keys reordered.

@@ -82,6 +82,51 @@ Or run the pieces yourself: `npm run dev` and `php artisan serve` in two termina
 scheduler; run the deadline job by hand, below), or `npm run build` once and only
 `php artisan serve`.
 
+## Demo data and accounts (PB-46)
+
+```sh
+php artisan demo:reset                     # local only: wipe the database, rebuild the demo, rescore, reconcile (asks first)
+php artisan demo:reset --watch-deadlines   # the same, plus two campaigns closing in 5 and 10 minutes, for a live demo
+```
+
+The risk service must be running (`composer run dev`, or check <http://127.0.0.1:5001/health>):
+every demo request is submitted, scored by the real model, approved, funded and repaid through
+the app's own services, and the seed stops if Flask doesn't answer. `demo:reset` checks that
+before wiping anything, then runs `migrate:fresh --seed`, `risk:rescore --sync` (a safety net,
+normally "nothing to do") and `wallet:reconcile`, and prints the grade counts and the logins.
+Dates count back from today, so run it on the morning of a UAT session or demo to get the right
+overdue and due-soon states. Every name, business and figure is invented.
+
+**UAT testers** (password `Uat#2026`): clean accounts, verified, KYC current, nothing on them.
+The task scripts are in [`docs/uat/UAT-GUIDE.md`](../docs/uat/UAT-GUIDE.md).
+
+| Email | Role |
+|---|---|
+| `tester1@amanah.test` to `tester4@amanah.test` | Investors with MVR 50,000 in the wallet and no investments |
+| `borrower-tester1@amanah.test` to `borrower-tester4@amanah.test` | Individual borrowers, profiles from strong (1) to weak (4), so the same request gets different grades |
+| `sme-tester1@amanah.test`, `sme-tester2@amanah.test` | SMEs in allowed sectors (Lagoon Bites Cafe, Baa Atoll Reef Fish) |
+| `admin-tester@amanah.test` | Administrator |
+
+**Demo characters** (password `Demo#2026`), for the presenter, the screenshots and the video:
+
+| Email | What it shows |
+|---|---|
+| `admin@example.com` | Administrator: four requests waiting for review, a business report, a KYC update and an account to verify |
+| `investor@example.com` | Investor in 15 campaigns across grades A to E: payouts received, upcoming cash flow, MVR 25,000 in escrow, a refund, two overdue borrowers |
+| `shariah-investor@example.com` | Shariah-only investor; holds the Mudarabah whose loss was restored; KYC update (new address) waiting for review |
+| `borrower@example.com` | Individual with two Mudarabah (the food truck, with a report waiting; the juice kiosk, with a report due) and a request under review. KYC **overdue**, so new requests are blocked |
+| `sme@example.com` | Reef Breeze Guest House: a Murabahah repaying on time, a request under review, one rejected. KYC **due soon** |
+| `prohibited-sector-borrower@example.com` | Resort Cellar Supplies (alcohol and tobacco): conventional only, Murabahah and Mudarabah switched off |
+| `pending-borrower@example.com` | Waiting in the verification queue |
+| `new-investor@example.com` | Registered only |
+
+Everyone else (crowd investors, other borrowers) is `firstname.lastname@example.com` with
+`Demo#2026`. The data covers every contract in every state: waiting for review, rejected, live
+(two closing within 3 days), suspended, repaying on time and overdue, paid off early, completed,
+and refunded after missing its target, plus Mudarabah reports approved, waiting and a genuine
+loss restored by a later profit; three Shariah rule versions; KYC current, due soon, overdue and
+under review.
+
 ### Wallet, pledging and funding deadlines (PB-18 to PB-20)
 
 Money is simulated: every movement is a pair of ledger entries (`WalletLedger`), and no real
@@ -98,13 +143,13 @@ funding deadline becomes **funded** if its target was reached, otherwise **not f
 every pledge goes back from escrow to its investor's wallet. Running it again changes nothing.
 In production a cron entry runs `php artisan schedule:run` every minute instead.
 
-After `php artisan migrate:fresh --seed`, two demo campaigns close soon so both outcomes can
-be watched (times are from when you seeded):
+For a live demo of both outcomes, `php artisan demo:reset --watch-deadlines` adds two campaigns
+whose deadlines pass a few minutes after seeding (times are from when you seeded):
 
 | Campaign | Closes | What happens |
 |---|---|---|
-| Solar water heaters for the guest house | in 10 minutes | `sme@example.com`'s own campaign (its request page shows the funding progress). MVR 4,000 is left: pledge it as `investor@example.com` and it is funded at once; otherwise it is refunded at the deadline. |
-| Coconut oil press | in 5 minutes | Far short of its target, with a MVR 1,000 pledge from `investor@example.com`: at the deadline every pledge is refunded and the investor's wallet goes back to MVR 50,000. |
+| Solar water heaters for the guest house | in 10 minutes | MVR 4,000 is left: pledge it as `investor@example.com` and it is funded and paid out at once; otherwise it is refunded at the deadline. |
+| Ironing press for the laundry | in 5 minutes | Far short of its target, with a MVR 1,000 pledge from `investor@example.com`: at the deadline every pledge is refunded. |
 
 With `composer run dev` running, this happens within a minute of the deadline; otherwise run
 `php artisan campaigns:settle-deadlines` once the deadline has passed. Emails go to
@@ -129,8 +174,8 @@ php artisan risk:rescore --campaign=12   # score campaign 12 again, even if it h
   approves or rejects anything.
 - Changing a request's scored figures before review (amount, tenure, purpose or the financial
   snapshot) starts a new score automatically.
-- After `migrate:fresh --seed`, run `php artisan risk:rescore --sync` with Flask running: the
-  seeder never calls Flask, so every demo request starts unscored.
+- The demo seed (PB-46) scores every request through Flask as it is submitted, so Flask must be
+  running to seed; `demo:reset` then runs `risk:rescore --sync` as a safety net.
 - SME requests also show the **business health check** (six rules, thresholds in
   `config/business_health.php`).
 
@@ -218,7 +263,9 @@ horizontal scrollbar or anything still drawn the design system v1 way (a font ot
 a monospace font, a bordered tile, a background pattern, a page off the v2 canvas gradient;
 REDESIGN-3), and runs axe-core's WCAG 2.2 AA rules (including the contrast of the rendered text)
 at 1440 and 390 px. It uses its own throwaway database, so your development data
-is untouched:
+is untouched. Its data is the demo platform above (PB-46) plus a few onboarding accounts
+(`ScreenshotSeeder`); no risk service is needed there, because requests get sample grades from
+a fixed rule (`SampleRiskClient`), not the model:
 
 ```sh
 mysql -u root -e "CREATE DATABASE IF NOT EXISTS shariah_p2p_screenshots; GRANT ALL ON shariah_p2p_screenshots.* TO 'shariah_p2p'@'localhost';"
