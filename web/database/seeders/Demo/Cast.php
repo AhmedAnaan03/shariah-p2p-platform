@@ -1,0 +1,266 @@
+<?php
+
+namespace Database\Seeders\Demo;
+
+use App\Models\BorrowerProfile;
+use App\Models\InvestorProfile;
+use App\Models\KycDocument;
+use App\Models\User;
+use Database\Seeders\DemoData;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+/**
+ * The demo's people (PB-46): invented Maldivian individuals and businesses, every name, ID card
+ * number, phone number, salary and business made up. No real person or business is used.
+ *
+ * Accounts are made the way the earlier seeders made them (verified by the factory, documents
+ * approved by DemoData), then dated back to when each person joined. The KYC review date is set
+ * to where each account should stand today: current, due soon (14 days or fewer to go) or
+ * overdue (borrowers every 90 days, investors every 365). Money never moves here: wallets are
+ * topped up on the Timeline, through WalletLedger.
+ *
+ * Only the people with a documented login have a memorable email (DatabaseSeeder lists them);
+ * everyone else is firstname.lastname@example.com, with the same password.
+ */
+final class Cast
+{
+    /**
+     * Borrowers: [name, email (null: from the name), joined days ago, KYC reviewed days ago,
+     * address, finances [income, repayments, years employed, housing, open lines, late payments],
+     * business (null for an individual) [name, registration no, sector, years trading, monthly
+     * profit, revenue latest year, revenue previous year, monthly commitments], bank statement
+     * days old].
+     *
+     * The finances are chosen for the grade each person's requests should get from the real
+     * model (checked against risk-service's v1.0.0 before seeding). The business figures are
+     * chosen for a spread of health checks, from 6 of 6 down to 2 of 6.
+     */
+    private const BORROWERS = [
+        // The presenter's characters (logins in DatabaseSeeder).
+        'shiyam' => ['Ahmed Shiyam', 'borrower@example.com', 300, 97, 'male', [28_500, 3_200, 6, 'rent', 2, 0], null, null],
+        'zoona' => ['Mariyam Zoona', 'sme@example.com', 280, 80, 'fuvahmulah', [95_000, 18_000, 7, 'own_with_home_loan', 3, 1],
+            ['Reef Breeze Guest House', 'SP-0217/2018', 'tourism', 7, 38_000, 1_200_000, 1_260_000, 9_500], 25],
+        'cellar' => ['Ali Rasheed', 'prohibited-sector-borrower@example.com', 210, 40, 'male', [70_000, 6_000, 6, 'own', 3, 0],
+            ['Resort Cellar Supplies', 'SP-0388/2019', 'alcohol_tobacco', 6, 26_000, 980_000, 940_000, 4_000], 30],
+
+        // SMEs.
+        'nuha' => ['Aishath Nuha', null, 330, 30, 'hulhumale', [60_000, 4_000, 9, 'own', 3, 0],
+            ['Hulhumalé Bakes', 'SP-0142/2016', 'food_and_beverage', 9, 30_000, 820_000, 700_000, 2_000], 20],
+        'nihad' => ['Mohamed Nihad', null, 200, 35, 'male_maafannu', [70_000, 9_000, 8, 'own_with_home_loan', 4, 0],
+            ['Island Movers', 'SP-0561/2017', 'transport', 8, 24_000, 690_000, 655_000, 6_000], 28],
+        'naseer' => ['Ismail Naseer', null, 190, 50, 'addu', [55_000, 7_000, 10, 'own', 3, 0],
+            ['Addu Fresh Catch', 'SP-0093/2014', 'fisheries', 11, 21_000, 610_000, 640_000, 5_500], 35],
+        'waheed' => ['Ibrahim Waheed', null, 170, 45, 'male', [80_000, 2_000, 10, 'own_with_home_loan', 6, 0],
+            ['Atoll Cover Brokers', 'SP-0410/2013', 'conventional_finance', 12, 32_000, 900_000, 870_000, 2_000], 30],
+        'shareef' => ['Ali Shareef', null, 260, 20, 'kulhudhuffushi', [45_000, 3_000, 10, 'own', 2, 0],
+            ['Atoll Mart', 'SP-0275/2015', 'retail', 10, 18_000, 540_000, 520_000, 1_500], 22],
+        'raniya' => ['Aminath Raniya', null, 250, 25, 'thinadhoo', [65_000, 2_500, 8, 'own_with_home_loan', 6, 0],
+            ['Thinadhoo Family Pharmacy', 'SP-0333/2017', 'health', 8, 27_000, 760_000, 700_000, 0], 18],
+        'fayaz' => ['Hassan Fayaz', null, 270, 60, 'maafushi', [40_000, 2_000, 5, 'rent', 2, 0],
+            ['Maafushi Kayak and Snorkel Hire', 'SP-0702/2020', 'tourism', 5, 15_000, 380_000, 340_000, 0], 40],
+        'arif' => ['Mohamed Arif', null, 120, 55, 'kaashidhoo', [30_000, 5_000, 3, 'family_home', 2, 0],
+            ['Kaashidhoo Coconut Co.', 'SP-0911/2023', 'manufacturing', 3, 9_000, 260_000, 250_000, 3_000], 45],
+        'hawwa' => ['Hawwa Nashida', null, 150, 40, 'maafushi', [75_000, 12_000, 6, 'own_with_home_loan', 3, 0],
+            ['Reef Dive Supplies', 'SP-0634/2020', 'tourism', 6, 29_000, 870_000, 830_000, 7_000], 26],
+        'shifa' => ['Shifa Abdulla', null, 110, 30, 'eydhafushi', [85_000, 10_000, 9, 'own', 4, 0],
+            ['Sunset View Inn', 'SP-0488/2017', 'tourism', 9, 34_000, 1_050_000, 1_150_000, 9_000], 15],
+        'faisal' => ['Ahmed Faisal', null, 90, 25, 'naifaru', [35_000, 3_000, 3, 'family_home', 1, 0],
+            ['Green Atoll Farms', 'SP-1004/2023', 'agriculture', 3, 12_000, 300_000, 210_000, 2_500], 24],
+        'leena' => ['Aminath Leena', null, 100, 35, 'villimale', [38_000, 2_000, 5, 'own_with_home_loan', 3, 0],
+            ['Bright Minds Tutoring', 'SP-0822/2021', 'education', 5, 14_000, 330_000, 300_000, 1_000], 30],
+        'zahir' => ['Hussain Zahir', null, 140, 20, 'thinadhoo', [120_000, 22_000, 10, 'own', 5, 0],
+            ['Thinadhoo Marine Works', 'SP-0051/2011', 'manufacturing', 15, 45_000, 2_100_000, 2_350_000, 18_000], 20],
+        'rishfa' => ['Fathimath Rishfa', null, 130, 30, 'addu', [90_000, 8_000, 10, 'own_with_home_loan', 3, 0],
+            ['Care Plus Clinic', 'SP-0390/2016', 'health', 10, 40_000, 1_300_000, 1_220_000, 6_000], 30],
+        'nizar' => ['Ali Nizar', null, 95, 15, 'hulhumale', [95_000, 5_000, 10, 'own', 4, 0],
+            ['Maldives Spice Kitchen', 'SP-0517/2016', 'food_and_beverage', 10, 42_000, 1_150_000, 1_000_000, 3_000], 12],
+        'inaan' => ['Moosa Inaan', null, 80, 20, 'villimale', [50_000, 4_000, 4, 'rent', 2, 0],
+            ['Island Events and Sound', 'SP-0950/2022', 'other_services', 4, 16_000, 410_000, 390_000, 2_000], 20],
+        // The weak one (2 of 6): profit that can't cover the payment, heavy commitments, statements
+        // over a quarter old and a seasonal sector; only its two years and steady revenue pass.
+        'shazna' => ['Hawwa Shazna', null, 70, 30, 'fuvahmulah', [26_000, 7_500, 1, 'family_home', 3, 2],
+            ['Fuvahmulah Fresh Produce', 'SP-1120/2024', 'agriculture', 2, 6_500, 205_000, 210_000, 5_000], 120],
+
+        // Individuals.
+        'abdulla' => ['Abdulla Rasheed', null, 160, 50, 'eydhafushi', [22_000, 3_500, 10, 'own', 2, 0], null, null],
+        'rameez' => ['Yoosuf Rameez', null, 75, 25, 'maafushi', [32_000, 4_500, 4, 'rent', 2, 1], null, null],
+        'shaufa' => ['Mariyam Shaufa', null, 60, 20, 'kulhudhuffushi', [18_500, 1_200, 3, 'family_home', 1, 0], null, null],
+        'nadha' => ['Aishath Nadha', null, 65, 15, 'hulhumale', [38_000, 1_500, 10, 'own_with_home_loan', 6, 0], null, null],
+        'imad' => ['Ibrahim Imad', null, 55, 15, 'male_maafannu', [35_000, 3_500, 9, 'own_with_home_loan', 6, 0], null, null],
+        'saaid' => ['Mohamed Saaid', null, 140, 30, 'villimale', [42_000, 0, 10, 'own_with_home_loan', 7, 0], null, null],
+        'riza' => ['Ahmed Riza', null, 50, 20, 'addu', [25_000, 6_500, 4, 'rent', 3, 1], null, null],
+        'zaha' => ['Fathimath Zaha', null, 40, 10, 'naifaru', [45_000, 0, 10, 'own_with_home_loan', 6, 0], null, null],
+    ];
+
+    /**
+     * Investors: [name, email (null: from the name), joined days ago, KYC reviewed days ago,
+     * address, Shariah-only].
+     */
+    private const INVESTORS = [
+        'ibrahim' => ['Ibrahim Rasheed', 'investor@example.com', 320, 200, 'hulhumale', false],
+        'zeena' => ['Zeena Ahmed', 'shariah-investor@example.com', 300, 290, 'male_maafannu', true],
+        // The crowd. Lamya is due soon and Imran overdue (investors are reviewed yearly).
+        'naail' => ['Naail Hameed', null, 340, 120, 'male', false],
+        'shirufa' => ['Shirufa Ali', null, 335, 150, 'addu', false],
+        'imran' => ['Imran Mohamed', null, 380, 372, 'fuvahmulah', false],
+        'lamya' => ['Lamya Waheed', null, 360, 355, 'hulhumale', false],
+        'raufa' => ['Raufa Saeed', null, 330, 90, 'villimale', false],
+        'hassan' => ['Hassan Rasheed', null, 325, 60, 'kulhudhuffushi', false],
+        'azim' => ['Azim Latheef', null, 310, 100, 'thinadhoo', false],
+        'sana' => ['Sana Mohamed', null, 300, 45, 'eydhafushi', false],
+    ];
+
+    /** @var array<string, User> */
+    private array $people = [];
+
+    private string $password;
+
+    /**
+     * @param  int  $serial  where the made-up phone and ID numbers start; a seeder adding people
+     *                       to an existing demo starts past the ones already used
+     */
+    public function __construct(private readonly Timeline $timeline, string $password, private int $serial = 0)
+    {
+        // Hashed once: the model keeps a value that is already a hash.
+        $this->password = Hash::make($password);
+    }
+
+    public function get(string $key): User
+    {
+        return $this->people[$key] ?? throw new InvalidArgumentException("No demo person \"{$key}\".");
+    }
+
+    /**
+     * The days ago each person joined, for when their wallet is first topped up.
+     */
+    public static function joinedDaysAgo(string $key): int
+    {
+        return (self::BORROWERS[$key] ?? self::INVESTORS[$key])[2];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function investorKeys(): array
+    {
+        return array_keys(self::INVESTORS);
+    }
+
+    public function create(): void
+    {
+        $this->people['admin'] = $this->user('admin', 'Aminath Nashwa', 'admin@example.com', 400, null);
+
+        foreach (self::BORROWERS as $key => [$name, $email, $joined, $kyc, $address, $finances, $business, $statementAge]) {
+            $user = $this->user('borrower', $name, $email, $joined, $kyc);
+            $this->borrowerProfile($user, $address, $finances, $business);
+            $this->documents($user, $joined, $statementAge);
+            $this->people[$key] = $user;
+        }
+
+        foreach (self::INVESTORS as $key => [$name, $email, $joined, $kyc, $address, $shariahOnly]) {
+            $user = $this->user('investor', $name, $email, $joined, $kyc);
+            $this->investorProfile($user, $address, $joined, $shariahOnly);
+            $this->documents($user, $joined, null);
+            $this->people[$key] = $user;
+        }
+
+        // In the verification queue: finished onboarding two days ago, waiting for an administrator.
+        $pending = User::factory()->borrower()->create([
+            'name' => 'Fathimath Shaheema', 'email' => 'pending-borrower@example.com', 'password' => $this->password,
+            'verification_submitted_at' => $this->timeline->daysAgo(2, '16:20'), 'created_at' => $this->timeline->daysAgo(3, '09:15'),
+        ]);
+        $this->borrowerProfile($pending, 'addu', [18_000, 0, 2, 'family_home', 0, 0], null);
+        DemoData::documents($pending);
+        KycDocument::where('user_id', $pending->id)->update(['created_at' => $this->timeline->daysAgo(2, '16:00')]);
+        $this->people['shaheema'] = $pending;
+
+        // Registered only: onboarding from the start.
+        $this->people['nizam'] = User::factory()->investor()->create([
+            'name' => 'Hassan Nizam', 'email' => 'new-investor@example.com', 'password' => $this->password, 'created_at' => $this->timeline->daysAgo(1, '20:05'),
+        ]);
+    }
+
+    /**
+     * A verified borrower, investor or administrator, joined $joined days ago and last reviewed
+     * $kyc days ago (null for an administrator, who has no periodic review).
+     */
+    public function user(string $role, string $name, ?string $email, int $joined, ?int $kyc): User
+    {
+        return User::factory()->{$role}()->create([
+            'name' => $name,
+            'email' => $email ?? Str::slug($name, '.').'@example.com',
+            'password' => $this->password,
+            'status' => 'verified',
+            'kyc_reviewed_at' => $kyc === null ? null : $this->timeline->daysAgo($kyc, '11:30'),
+            'verification_submitted_at' => $this->timeline->daysAgo($joined, '18:00'),
+            'created_at' => $this->timeline->daysAgo($joined, '09:00'),
+        ]);
+    }
+
+    /**
+     * @param  array{0: int, 1: int, 2: int, 3: string, 4: int, 5: int}  $finances
+     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int}|null  $business
+     */
+    public function borrowerProfile(User $user, string $address, array $finances, ?array $business): BorrowerProfile
+    {
+        [$income, $repayments, $years, $housing, $lines, $late] = $finances;
+        $factory = $business === null ? BorrowerProfile::factory()->individual() : BorrowerProfile::factory();
+
+        return $factory->for($user)->create([
+            ...$this->contact('7'),
+            ...DemoData::address($address),
+            ...DemoData::finances(monthlyIncome: $income, repayments: $repayments, years: $years, housing: $housing, openLines: $lines, late: $late),
+            ...($business === null ? [] : [
+                'business_name' => $business[0], 'business_registration_no' => $business[1], 'sector' => $business[2], 'years_operating' => $business[3],
+                'monthly_profit' => $business[4], 'revenue_latest_year' => $business[5], 'revenue_previous_year' => $business[6], 'monthly_business_commitments' => $business[7],
+            ]),
+        ]);
+    }
+
+    public function investorProfile(User $user, string $address, int $joined, bool $shariahOnly = false): InvestorProfile
+    {
+        return InvestorProfile::factory()->for($user)->create([
+            ...$this->contact('9'),
+            ...DemoData::address($address),
+            'risk_acknowledged_at' => $this->timeline->daysAgo($joined, '18:10'),
+            'shariah_only' => $shariahOnly,
+        ]);
+    }
+
+    /**
+     * Every document slot filled and approved, dated to onboarding. An SME's bank statements
+     * are dated $statementAge days ago: a recent quarterly upload, or (over 90 days) out of date,
+     * which the health check flags.
+     */
+    public function documents(User $user, int $joined, ?int $statementAge): void
+    {
+        DemoData::documents($user, 'approved');
+        KycDocument::where('user_id', $user->id)->update([
+            'created_at' => $this->timeline->daysAgo($joined, '17:40'),
+            'reviewed_at' => $this->timeline->daysAgo($joined - 1, '10:00'),
+        ]);
+        if ($statementAge !== null) {
+            KycDocument::where('user_id', $user->id)->where('document_type', KycDocument::TYPE_BANK_STATEMENT)->update([
+                'created_at' => $this->timeline->daysAgo($statementAge, '17:40'),
+                'reviewed_at' => $this->timeline->daysAgo(max($statementAge - 1, 1), '10:00'),
+            ]);
+        }
+    }
+
+    /**
+     * A phone number and ID card number made up from a counter, so every run gives the same ones.
+     *
+     * @return array{phone: string, national_id_no: string}
+     */
+    private function contact(string $prefix): array
+    {
+        $n = ++$this->serial;
+
+        return [
+            'phone' => "+960 {$prefix}".str_pad((string) (310_000 + $n * 7_919 % 680_000), 6, '0', STR_PAD_LEFT),
+            'national_id_no' => 'A'.str_pad((string) (104_729 + $n * 15_485 % 890_000), 6, '0', STR_PAD_LEFT),
+        ];
+    }
+}

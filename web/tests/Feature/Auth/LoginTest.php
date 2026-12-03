@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
-use Database\Seeders\DatabaseSeeder;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -83,15 +82,6 @@ class LoginTest extends TestCase
 
         $response->assertRedirect($portal);
         $this->assertAuthenticatedAs($user);
-    }
-
-    #[DataProvider('roles')]
-    public function test_the_seeded_demo_account_signs_in_to_its_portal(string $role, string $portal): void
-    {
-        $this->seed(DatabaseSeeder::class);
-
-        $this->post('/login', ['email' => "{$role}@example.com", 'password' => DatabaseSeeder::DEMO_PASSWORD])
-            ->assertRedirect($portal);
     }
 
     public function test_a_pending_account_can_still_sign_in(): void

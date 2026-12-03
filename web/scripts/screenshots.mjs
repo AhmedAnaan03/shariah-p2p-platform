@@ -78,16 +78,19 @@ for (const name of themeNames) {
 // [data-mode, data-theme, label used in file names and messages]
 const THEMES = themeNames.map((name) => [...ALL_THEMES[name], name]);
 
+// PB-46: the screenshot database is the demo platform (ScreenshotSeeder), so most of these are
+// the demo's own characters; the onboarding accounts exist only in the screenshot data.
 const ACCOUNTS = {
     guest: null,
-    borrower: 'borrower@example.com',
+    borrower: 'onboarding-borrower@example.com', // part-way through onboarding
     investor: 'investor@example.com',
+    shariahInvestor: 'shariah-investor@example.com', // a KYC update waiting for review
     newInvestor: 'new-investor@example.com',
     verifiedInvestor: 'verified-investor@example.com',
     onboardingInvestor: 'onboarding-investor@example.com',
     readyBorrower: 'ready-borrower@example.com',
-    verifiedBorrower: 'verified-borrower@example.com',
-    mudarabahBorrower: 'mudarabah-borrower@example.com',
+    verifiedBorrower: 'sme@example.com', // requests in every state, a repaying Murabahah
+    mudarabahBorrower: 'borrower@example.com', // the food truck and the juice kiosk
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
     admin: 'admin@example.com',
 };
@@ -150,7 +153,7 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-kyc-finances', '/borrower/kyc/finances'],
     ['verifiedBorrower', 'borrower-kyc-business', '/borrower/kyc/business'],
     ['verifiedBorrower', 'borrower-kyc-documents', '/borrower/kyc/documents'],
-    ['investor', 'investor-kyc', '/investor/kyc'], // an update waiting for review
+    ['shariahInvestor', 'investor-kyc', '/investor/kyc'], // an update waiting for review
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],
     ['admin', 'admin-shariah-rules', '/admin/shariah-rules'], // PB-32

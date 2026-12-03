@@ -29,6 +29,13 @@ final class DemoData
         'addu' => ['Seenu (Addu City)', 'Hithadhoo', 'G. Hiyaa', 'Hithadhoo Magu', '19020'],
         'fuvahmulah' => ['Gnaviyani', 'Fuvahmulah', 'Dhoondigan', 'Male Hingun', '18013'],
         'kulhudhuffushi' => ['Haa Dhaalu', 'Kulhudhuffushi', 'Fenfiyaazuge', 'Dhanbu Magu', '02060'],
+        // PB-46: more islands, so the demo's people don't all live in Malé.
+        'villimale' => ['Malé City', 'Villimalé', 'Reethi Hiyaa', 'Dhoomudhaa Magu', '20211'],
+        'maafushi' => ['Kaafu', 'Maafushi', 'Sea Breeze Villa', 'Fehivina Magu', '08090'],
+        'kaashidhoo' => ['Kaafu', 'Kaashidhoo', 'Rukufaru', 'Bodu Magu', '08120'],
+        'thinadhoo' => ['Gaafu Dhaalu', 'Thinadhoo', 'Nooraaneege', 'Huvandhumaa Magu', '17020'],
+        'eydhafushi' => ['Baa', 'Eydhafushi', 'Dhilbahaaruge', 'Kanmathi Magu', '06030'],
+        'naifaru' => ['Lhaviyani', 'Naifaru', 'Fehimaage', 'Nooranee Magu', '06110'],
     ];
 
     /**
