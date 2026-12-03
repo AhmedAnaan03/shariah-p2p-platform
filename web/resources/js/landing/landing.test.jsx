@@ -582,13 +582,23 @@ describe('step and contract transitions', () => {
 });
 
 describe('FAQ', () => {
-    it('TC-64-JS67 the FAQ sits in one full-width tile, two columns of rows, heading on the canvas above', () => {
+    it('TC-64-JS67 the FAQ is one full-width tile split a third / two thirds: heading on the left, one column of questions', () => {
         const markup = render(<Faq />);
-        expect(markup).toMatch(/<div class="mx-auto w-full max-w-310 px-8 max-md:px-5"><p class="lp-eyebrow/);
-        expect(markup).toMatch(/class="lp-tile mt-16 px-12 py-6[^"]*"[^>]*data-faq="true"/);
-        expect(markup).toContain('md:grid-cols-2');
-        expect(markup).not.toContain('shadow-card'); // no tile inside the tile
-        expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1); // the first answer open
+        const tile = markup.match(
+            /<div class="lp-tile grid grid-cols-\[minmax\(0,1fr\)_minmax\(0,2fr\)\][^"]*max-md:grid-cols-1[^"]*"[^>]*data-faq="true"[^>]*>/,
+        );
+        expect(tile).not.toBeNull();
+        // The overline, the heading (now inside the tile) and the short line, sticky on wide screens.
+        expect(markup).toMatch(
+            /<div class="self-start md:sticky md:top-28" data-faq-heading="true"><p class="lp-eyebrow">FAQ<\/p><h2 id="lp-faq-title"[^>]*>Questions, answered\.<\/h2><p[^>]*>Anything else\? Read how it works above or start with a free account\.<\/p>/,
+        );
+        expect(markup.indexOf('data-faq="true"')).toBeLessThan(markup.indexOf('id="lp-faq-title"'));
+        // One accordion, one column, all six questions, hairline rows, no tile inside the tile.
+        expect(markup.match(/<button/g)).toHaveLength(6);
+        expect(markup).not.toContain('md:grid-cols-2');
+        expect(markup).not.toContain('shadow-card');
+        expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1);
+        expect(markup).toContain('max-w-prose');
     });
 });
 

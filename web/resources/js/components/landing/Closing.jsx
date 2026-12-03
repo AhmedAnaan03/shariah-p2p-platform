@@ -3,12 +3,14 @@ import Accordion from '../Accordion';
 import Button from '../Button';
 import Icon from '../Icon';
 import { useLanding } from './LandingContext';
-import Reveal, { SectionHeading } from './Reveal';
+import Reveal from './Reveal';
 
 /**
- * The FAQ (PB-64): the heading on the canvas like every section, then one full-width tile (the
- * page's outer width, padding and radius) holding the shared Accordion in two columns of rows on
- * wide screens and one on phones, with the first answer open.
+ * The FAQ (PB-64): one full-width tile (the page's outer width, padding and radius), split. On
+ * the left, about a third: the overline, the heading and a short line, staying in view (sticky)
+ * while a taller accordion scrolls past. On the right, about two thirds: the shared Accordion's
+ * flat `rows` variant, all six questions in one column, one open at a time, the first open, the
+ * answers at a reading width. On phones the heading sits above the accordion.
  */
 export function Faq() {
     const { copy } = useLanding();
@@ -17,11 +19,20 @@ export function Faq() {
     return (
         <section id="faq" aria-labelledby="lp-faq-title" className="lp-section relative">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
-                <SectionHeading id="lp-faq-title" eyebrow={faq.eyebrow} title={faq.title} />
-                <Reveal data-flood data-faq className="lp-tile mt-16 px-12 py-6 max-md:mt-10 max-md:px-6 max-md:py-2">
+                <Reveal
+                    data-flood
+                    data-faq
+                    className="lp-tile grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-16 p-12 max-md:grid-cols-1 max-md:gap-6 max-md:p-6"
+                >
+                    <div className="self-start md:sticky md:top-28" data-faq-heading>
+                        <p className="lp-eyebrow">{faq.eyebrow}</p>
+                        <h2 id="lp-faq-title" className="text-landing-section text-balance">
+                            {faq.title}
+                        </h2>
+                        <p className="mt-5 text-body-lg text-ink-muted text-pretty">{faq.lead}</p>
+                    </div>
                     <Accordion
                         variant="rows"
-                        columns={2}
                         defaultValue={faq.items[0].id}
                         items={faq.items.map((item) => ({ value: item.id, title: item.question, content: item.answer }))}
                     />

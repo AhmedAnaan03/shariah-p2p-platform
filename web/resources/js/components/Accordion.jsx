@@ -2,7 +2,7 @@ import * as RadixAccordion from '@radix-ui/react-accordion';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import cx from '../lib/cx';
-import { spring } from '../lib/motion';
+import { spring, useReducedMotion } from '../lib/motion';
 import Icon from './Icon';
 
 /**
@@ -21,9 +21,10 @@ import Icon from './Icon';
  * rows divided by `line` hairlines, so a tile never sits inside a tile. `columns={2}` lays the
  * items out in two columns from the `bp-md` width up (one on phones), still one accordion.
  *
- * Motion (2-Motion.md): only transform and opacity animate, never height, so an opened answer
- * fades in and rises 8 px on spring.smooth and the plus turns 45° on spring.snappy. Under reduced
- * motion MotionConfig drops both movements and the answer simply fades in.
+ * Motion: an answer expands on spring.smooth's CSS form and collapses with the exit timing
+ * (app.css, accordion-open / accordion-close: an answer is short, so animating its height is
+ * fine), and the plus turns into a minus (the two icons cross with a quarter turn on
+ * spring.snappy). Under reduced motion all of it is instant.
  */
 const LOOKS = {
     tiles: {
@@ -42,6 +43,7 @@ const LOOKS = {
 
 export default function Accordion({ items, type = 'single', defaultValue, headingLevel = 3, variant = 'tiles', columns = 1, className = '' }) {
     const look = LOOKS[variant] ?? LOOKS.tiles;
+    const reduced = useReducedMotion();
     const single = type === 'single';
     const [open, setOpen] = useState(() => (single ? (defaultValue ?? '') : (defaultValue ?? [])));
     const isOpen = (value) => (single ? open === value : open.includes(value));
@@ -67,29 +69,31 @@ export default function Accordion({ items, type = 'single', defaultValue, headin
                                 )}
                             >
                                 <span>{item.title}</span>
-                                <motion.span
-                                    aria-hidden="true"
-                                    animate={{ rotate: isOpen(item.value) ? 45 : 0 }}
-                                    transition={spring.snappy}
-                                    className="flex shrink-0 text-ink-muted"
-                                >
-                                    <Icon name="plus" size={20} />
-                                </motion.span>
+                                <OpenIcon open={isOpen(item.value)} reduced={reduced} />
                             </RadixAccordion.Trigger>
                         </Heading>
                     </RadixAccordion.Header>
-                    <RadixAccordion.Content>
-                        <motion.div
-                            initial={{ opacity: 0, y: -8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={spring.smooth}
-                            className={cx('max-w-prose text-body-lg text-ink-muted', look.content)}
-                        >
-                            {item.content}
-                        </motion.div>
+                    <RadixAccordion.Content className="overflow-hidden data-[state=closed]:animate-[accordion-close_var(--duration-fast)_var(--easing-in)] data-[state=open]:animate-[accordion-open_var(--duration-spring-smooth)_var(--easing-spring-smooth)] motion-reduce:animate-none">
+                        <div className={cx('max-w-prose text-body-lg text-ink-muted', look.content)}>{item.content}</div>
                     </RadixAccordion.Content>
                 </RadixAccordion.Item>
             ))}
         </RadixAccordion.Root>
+    );
+}
+
+/** A plus that turns into a minus as its answer opens: the two icons cross with a quarter turn. */
+function OpenIcon({ open, reduced }) {
+    const transition = reduced ? { duration: 0 } : spring.snappy;
+
+    return (
+        <span aria-hidden="true" className="relative flex size-5 shrink-0 text-ink-muted" data-open-icon={open ? 'minus' : 'plus'}>
+            <motion.span className="absolute inset-0 flex" initial={false} animate={{ opacity: open ? 0 : 1, rotate: open ? 90 : 0 }} transition={transition}>
+                <Icon name="plus" size={20} />
+            </motion.span>
+            <motion.span className="absolute inset-0 flex" initial={false} animate={{ opacity: open ? 1 : 0, rotate: open ? 0 : -90 }} transition={transition}>
+                <Icon name="minus" size={20} />
+            </motion.span>
+        </span>
     );
 }

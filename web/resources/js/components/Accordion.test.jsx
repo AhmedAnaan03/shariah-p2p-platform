@@ -83,4 +83,19 @@ describe('Accordion', () => {
         expect(count(markup, 'shadow-card')).toBe(3);
         expect(markup).not.toContain('md:grid-cols-2');
     });
+
+    it('TC-64-AC11 the open question shows a minus and the closed ones a plus', () => {
+        const markup = html(<Accordion items={ITEMS} defaultValue="grades" />);
+        expect(count(markup, 'data-open-icon="minus"')).toBe(1);
+        expect(count(markup, 'data-open-icon="plus"')).toBe(2);
+        expect(markup).toMatch(/aria-expanded="true"[\s\S]*?data-open-icon="minus"/);
+    });
+
+    it('TC-64-AC12 an answer expands on spring.smooth and collapses with the exit timing; none under reduced motion', () => {
+        const markup = html(<Accordion items={ITEMS} defaultValue="escrow" />);
+        expect(markup).toContain('data-[state=open]:animate-[accordion-open_var(--duration-spring-smooth)_var(--easing-spring-smooth)]');
+        expect(markup).toContain('data-[state=closed]:animate-[accordion-close_var(--duration-fast)_var(--easing-in)]');
+        expect(markup).toContain('motion-reduce:animate-none');
+        expect(markup).toContain('overflow-hidden');
+    });
 });

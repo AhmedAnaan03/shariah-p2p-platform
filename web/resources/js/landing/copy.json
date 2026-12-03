@@ -34,10 +34,7 @@
             "conventional": "P2P financing · Maldives",
             "shariah": "Shariah-structured financing · Maldives"
         },
-        "titleLines": [
-            "Financing that grows",
-            "Maldivian business."
-        ],
+        "titleLines": ["Financing that grows", "Maldivian business."],
         "lead": "Amanah connects investors with vetted local SMEs. Every request is risk-graded and reviewed by a person, and money waits in escrow until a campaign is fully funded.",
         "leadMode": {
             "conventional": "Lend, and earn interest as businesses repay.",
@@ -168,15 +165,8 @@
                 "business": "Hulhumalé Fresh Bakery",
                 "financingLabel": "Financing",
                 "financingOptions": {
-                    "conventional": [
-                        "Term loan",
-                        "Murabahah",
-                        "Mudarabah"
-                    ],
-                    "shariah": [
-                        "Murabahah",
-                        "Mudarabah"
-                    ]
+                    "conventional": ["Term loan", "Murabahah", "Mudarabah"],
+                    "shariah": ["Murabahah", "Mudarabah"]
                 },
                 "status": "Submitted"
             },
@@ -251,18 +241,9 @@
                 "conventional": {
                     "label": "Conventional loan: investors lend capital through the platform, where it is held in escrow and released to the business once the campaign is funded. The business repays monthly instalments of capital plus interest, which go back to the investors.",
                     "nodes": {
-                        "investors": [
-                            "Investors",
-                            "lend capital"
-                        ],
-                        "platform": [
-                            "Platform",
-                            "escrow until funded"
-                        ],
-                        "business": [
-                            "Business",
-                            "repays monthly"
-                        ]
+                        "investors": ["Investors", "lend capital"],
+                        "platform": ["Platform", "escrow until funded"],
+                        "business": ["Business", "repays monthly"]
                     },
                     "captions": {
                         "capital": "Capital",
@@ -287,22 +268,10 @@
             "diagram": {
                 "label": "Murabahah: the request names an asset and its cost. Investors provide the capital, which is held in escrow until the campaign is funded and then released to the business. The business pays the cost plus a markup disclosed up front, fixed once funded, in equal monthly payments back to the investors.",
                 "nodes": {
-                    "asset": [
-                        "Asset",
-                        "named in the request, at its cost"
-                    ],
-                    "investors": [
-                        "Investors",
-                        "provide capital"
-                    ],
-                    "platform": [
-                        "Platform",
-                        "escrow until funded"
-                    ],
-                    "business": [
-                        "Business",
-                        "pays cost + markup"
-                    ]
+                    "asset": ["Asset", "named in the request, at its cost"],
+                    "investors": ["Investors", "provide capital"],
+                    "platform": ["Platform", "escrow until funded"],
+                    "business": ["Business", "pays cost + markup"]
                 },
                 "captions": {
                     "priced": "Priced at cost + markup",
@@ -328,34 +297,13 @@
             "diagram": {
                 "label": "Mudarabah: investors bring capital and the business brings the work. Profit from each approved business report is split between them by an agreed ratio. A loss falls on the capital, unless it was caused by negligence or misconduct.",
                 "nodes": {
-                    "investors": [
-                        "Investors",
-                        "bring capital"
-                    ],
-                    "business": [
-                        "Business",
-                        "brings the work"
-                    ],
-                    "venture": [
-                        "Venture",
-                        "capital + work"
-                    ],
-                    "split": [
-                        "Profit split",
-                        "agreed ratio"
-                    ],
-                    "investorsShare": [
-                        "Investors",
-                        "their share"
-                    ],
-                    "businessShare": [
-                        "Business",
-                        "its share"
-                    ],
-                    "capital": [
-                        "Capital",
-                        "absorbs a loss"
-                    ]
+                    "investors": ["Investors", "bring capital"],
+                    "business": ["Business", "brings the work"],
+                    "venture": ["Venture", "capital + work"],
+                    "split": ["Profit split", "agreed ratio"],
+                    "investorsShare": ["Investors", "their share"],
+                    "businessShare": ["Business", "its share"],
+                    "capital": ["Capital", "absorbs a loss"]
                 },
                 "captions": {
                     "capital": "Capital",
@@ -458,11 +406,7 @@
             "lead": "Raise money from people who want local businesses to do well.",
             "vignette": {
                 "application": "Your application",
-                "steps": [
-                    "Applied",
-                    "Graded and reviewed",
-                    "Funded"
-                ],
+                "steps": ["Applied", "Graded and reviewed", "Funded"],
                 "fundedTitle": "Fully funded",
                 "fundedBody": "Funds released to your account."
             },
@@ -508,14 +452,8 @@
             "body": "Every movement is recorded twice, as a debit and a credit, so the books always balance.",
             "exampleLabel": "Example ledger entry",
             "rows": [
-                [
-                    "Investor wallet",
-                    "−MVR 5,000.00"
-                ],
-                [
-                    "Escrow",
-                    "+MVR 5,000.00"
-                ]
+                ["Investor wallet", "−MVR 5,000.00"],
+                ["Escrow", "+MVR 5,000.00"]
             ]
         },
         "kyc": {
@@ -572,7 +510,8 @@
                 "question": "Is Amanah a licensed platform?",
                 "answer": "No. Amanah P2P is an academic prototype, not a licensed investment platform. Nothing on this page is an offer to invest."
             }
-        ]
+        ],
+        "lead": "Anything else? Read how it works above or start with a free account."
     },
     "closing": {
         "title": "Grow with the islands’ businesses.",
