@@ -65,7 +65,13 @@
                     "conventional": "Term loan · ovens and van",
                     "shariah": "Murabahah · ovens and van"
                 },
-                "status": "Open for funding"
+                "status": "Open for funding",
+                "figures": {
+                    "raised": "Raised",
+                    "target": "Target",
+                    "daysLeft": "Days left",
+                    "investors": "Investors"
+                }
             },
             "risk": {
                 "title": "Risk assessment",

@@ -67,4 +67,20 @@ describe('Accordion', () => {
     it('TC-64-AC08 every question keeps a visible focus ring', () => {
         expect(count(html(<Accordion items={ITEMS} />), 'focus-visible:outline-focus-ring')).toBe(3);
     });
+
+    it('TC-64-AC09 the rows variant has no tile per item, just hairline rows, and can sit in two columns', () => {
+        const markup = html(<Accordion items={ITEMS} variant="rows" columns={2} />);
+        expect(markup).not.toContain('shadow-card');
+        expect(count(markup, 'border-b border-line')).toBe(3);
+        expect(markup).toContain('md:grid-cols-2');
+        // Still one accordion with the same semantics.
+        expect(count(markup, '<button')).toBe(3);
+        expect(count(markup, 'aria-expanded="false"')).toBe(3);
+    });
+
+    it('TC-64-AC10 an unknown variant (invalid) falls back to tiles, one column', () => {
+        const markup = html(<Accordion items={ITEMS} variant="cards" />);
+        expect(count(markup, 'shadow-card')).toBe(3);
+        expect(markup).not.toContain('md:grid-cols-2');
+    });
 });

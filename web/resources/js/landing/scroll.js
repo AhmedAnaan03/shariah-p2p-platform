@@ -8,14 +8,15 @@
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
 /**
- * Hero plane (PB-64): it starts tilted back (rotateX 28°), a little lower and smaller, and lifts
- * up to face the viewer, flat and full size, over the first 40% of the hero's scroll. The
- * easing (easing-out) makes it slow into place, like the tiles coming towards you.
+ * Hero plane (PB-64): one shared plane, tilted back at rest (rotateX 35°) with a mild diagonal
+ * (rotateZ −12°) for a stylised look; no tile turns on its own. On load it starts further back
+ * (rotateX 55°), a little lower and at 92% scale, and lifts to the resting tilt over the first 40%
+ * of the hero's scroll, with easing-out so it slows into place. It never goes flat.
  */
-export const PLANE = { from: 0, to: 0.4, tilt: [28, 0], scale: [0.92, 1], drop: [48, 0] };
+export const PLANE = { from: 0, to: 0.4, tilt: [55, 35], scale: [0.92, 1], drop: [48, 0], turn: -12 };
 
-/** The plane at rest: straight on and flat. Reduced motion shows only this. */
-export const PLANE_FLAT = { rotateX: 0, scale: 1, y: 0 };
+/** The plane at rest: what the lift ends on, and all that reduced motion shows. */
+export const PLANE_REST = { rotateX: PLANE.tilt[1], rotateZ: PLANE.turn, scale: 1, y: 0 };
 
 /**
  * The contract deck fanning in: card `index` of three slides in from behind the middle one.

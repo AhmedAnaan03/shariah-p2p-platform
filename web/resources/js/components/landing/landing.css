@@ -157,15 +157,15 @@
     height: 760px;
     max-width: 1120px;
     margin: 0 auto;
-    perspective: 1600px;
-    perspective-origin: 50% 20%;
+    perspective: 2000px;
+    perspective-origin: 50% 30%;
     display: grid;
     place-items: center;
 }
 .lp-plane {
     position: relative;
     transform-style: preserve-3d;
-    transform-origin: 50% 0;
+    transform-origin: 50% 50%;
 }
 .lp-plane__floor {
     position: absolute;
@@ -249,31 +249,44 @@
 }
 
 /* ---------- how it works ---------- */
-/* With motion the four step tiles share one cell, as tall as the tallest, and only the open
-   one shows; under reduced motion (data-static) all four sit in a grid. */
+/* The card's stack: each step's tile lands on top of the ones before, slightly offset (and
+   turned, by the component), building a deck. The stack is zoomed to fit the pinned block. */
 .lp-how-stage {
-    display: grid;
-    place-items: center;
+    position: relative;
+    height: 640px;
+    width: 500px;
+    max-width: 100%;
+    margin-inline: auto;
 }
-.lp-how-stage > * {
-    grid-area: 1 / 1;
-    width: 340px;
-}
-.lp-how-stage[data-static] {
-    grid-template-columns: repeat(2, minmax(0, 340px));
-    gap: var(--space-4);
-}
-.lp-how-stage[data-static] > * {
-    grid-area: auto;
-    width: auto;
-}
-@media (max-width: 760px) {
-    .lp-how-stage[data-static] {
-        grid-template-columns: minmax(0, 340px);
-    }
+.lp-how-tile {
+    position: absolute;
 }
 .lp-how-tile > * {
     box-shadow: var(--shadow-overlay);
+}
+.lp-how-tile:nth-child(1) {
+    left: 0;
+    top: 0;
+    width: 340px;
+    z-index: 1;
+}
+.lp-how-tile:nth-child(2) {
+    left: 160px;
+    top: 120px;
+    width: 320px;
+    z-index: 2;
+}
+.lp-how-tile:nth-child(3) {
+    left: 10px;
+    top: 300px;
+    width: 290px;
+    z-index: 3;
+}
+.lp-how-tile:nth-child(4) {
+    left: 170px;
+    top: 360px;
+    width: 330px;
+    z-index: 4;
 }
 .lp-how-counter__digit {
     display: inline-flex;

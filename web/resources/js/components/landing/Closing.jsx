@@ -5,7 +5,11 @@ import Icon from '../Icon';
 import { useLanding } from './LandingContext';
 import Reveal, { SectionHeading } from './Reveal';
 
-/** The FAQ (PB-64): the shared Accordion, with the first answer open. */
+/**
+ * The FAQ (PB-64): the heading on the canvas like every section, then one full-width tile (the
+ * page's outer width, padding and radius) holding the shared Accordion in two columns of rows on
+ * wide screens and one on phones, with the first answer open.
+ */
 export function Faq() {
     const { copy } = useLanding();
     const faq = copy.faq;
@@ -14,8 +18,10 @@ export function Faq() {
         <section id="faq" aria-labelledby="lp-faq-title" className="lp-section relative">
             <div className="mx-auto w-full max-w-310 px-8 max-md:px-5">
                 <SectionHeading id="lp-faq-title" eyebrow={faq.eyebrow} title={faq.title} />
-                <Reveal className="mt-16 max-w-220">
+                <Reveal data-flood data-faq className="lp-tile mt-16 px-12 py-6 max-md:mt-10 max-md:px-6 max-md:py-2">
                     <Accordion
+                        variant="rows"
+                        columns={2}
                         defaultValue={faq.items[0].id}
                         items={faq.items.map((item) => ({ value: item.id, title: item.question, content: item.answer }))}
                     />

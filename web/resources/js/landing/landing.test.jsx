@@ -25,8 +25,7 @@ const { useModeFlood } = await import('../components/landing/LandingBackground')
 const { allStrings, copyFor, isModePair, resolveMode, REGISTER_BORROWER, REGISTER_INVESTOR } = await import('./copy');
 const { rememberLandingMode, switchLandingMode } = await import('./mode');
 const { floodDelay, floodRadius, nearestPoint } = await import('./flood');
-const { centredTop, fanPose, fitZoom, linkFill, PLANE, openContract, pinnedProgress, PLANE_FLAT, sequenceIndex, stickyTop } =
-    await import('./scroll');
+const { centredTop, fanPose, fitZoom, linkFill, PLANE, openContract, pinnedProgress, PLANE_REST, sequenceIndex, stickyTop } = await import('./scroll');
 const {
     captionLayout,
     captionWidth,
@@ -43,7 +42,8 @@ const {
 } = await import('./paths');
 const { default: ContractDeck, CONTRACTS, detailPose, DETAIL_SLIDE } = await import('../components/landing/ContractDeck');
 const { BEND_TOKEN, tokenPx } = await import('../components/landing/FlowDiagram');
-const { tilePose, TILE_SLIDE } = await import('../components/landing/HowItWorks');
+const { LIFT, stackPose, TILT } = await import('../components/landing/HowItWorks');
+const { Faq } = await import('../components/landing/Closing');
 const { default: RiskSection, formatRate, meterBars, sampleFactors } = await import('../components/landing/RiskSection');
 const { default: Audiences } = await import('../components/landing/Audiences');
 const { DIAGRAMS } = await import('./diagrams');
@@ -212,8 +212,14 @@ describe('figures never depend on scrolling', () => {
     it('TC-64-JS16 the hero tiles show their sample figures in full before any scroll', () => {
         const markup = render(<HeroPlane />);
         expect(markup).toContain('>72%<'); // 43,200 of 60,000
-        expect(markup).toContain('MVR 43,200.00 of MVR 60,000.00');
-        expect(markup).toContain(`${HERO_SAMPLE.investors} investors`);
+        for (const [label, value] of [
+            ['Raised', 'MVR 43,200.00'],
+            ['Target', 'MVR 60,000.00'],
+            ['Days left', '9'],
+            ['Investors', String(HERO_SAMPLE.investors)],
+        ]) {
+            expect(markup).toContain(`<dt class="text-small text-ink-muted">${label}</dt><dd class="text-small-strong text-ink">${value}</dd>`);
+        }
     });
 
     it('TC-64-JS17 the scroll helpers only move graphics: a build or a pose, never a number shown', () => {
@@ -250,22 +256,31 @@ describe('figures never depend on scrolling', () => {
 });
 
 describe('reduced motion collapses every sequence to its final layout', () => {
-    it('TC-64-JS19 the hero plane rests straight on and flat: no tilt, no turn, no isometric angle', () => {
-        expect(PLANE_FLAT).toEqual({ rotateX: 0, scale: 1, y: 0 });
+    it('TC-64-JS19 the hero plane rests tilted back about 35° with a mild diagonal, never flat; reduced motion shows only that', () => {
+        expect(PLANE_REST).toEqual({ rotateX: 35, rotateZ: -12, scale: 1, y: 0 });
         const markup = render(<HeroPlane />, { reduced: true });
-        expect(markup).toContain('data-pose="flat"');
-        // Flat and full size: no transform at all, and no tile waiting to land.
-        expect(markup).toMatch(/class="lp-plane" data-pose="flat" inert="" style="transform:none"/);
+        expect(markup).toContain('data-pose="rest"');
+        expect(markup).toMatch(/class="lp-plane" data-pose="rest" inert="" style="transform:rotateX\(35deg\) rotateZ\(-12deg\)"/);
+        // No tile waiting to land, and no tile turned on its own: one shared plane.
         expect(markup).not.toMatch(/style="[^"]*opacity:\s*0/);
-        expect(markup).not.toContain('rotateZ');
+        expect(markup.match(/rotateZ/g)).toHaveLength(1);
     });
 
-    it('TC-64-JS53 with motion the plane starts tilted back, lower and smaller, and is never turned', () => {
+    it('TC-64-JS53 with motion the plane starts further back (55°), lower and at 92%, and lifts to the 35° rest', () => {
         const markup = render(<HeroPlane />);
         expect(markup).toContain('data-pose="scroll"');
-        expect(markup).toMatch(/class="lp-plane"[^>]*style="transform:translateY\(48px\) scale\(0\.92\) rotateX\(28deg\)"/);
-        expect(markup).not.toContain('rotateZ');
-        expect(PLANE).toMatchObject({ from: 0, to: 0.4, tilt: [28, 0], scale: [0.92, 1] });
+        expect(markup).toMatch(/class="lp-plane"[^>]*style="transform:translateY\(48px\) scale\(0\.92\) rotateX\(55deg\) rotateZ\(-12deg\)"/);
+        expect(PLANE).toMatchObject({ from: 0, to: 0.4, tilt: [55, 35], scale: [0.92, 1], turn: -12 });
+        expect(PLANE.tilt[1]).toBeGreaterThan(0); // it never goes flat
+    });
+
+    it('TC-64-JS66 the funding ring is centred in the campaign card, with its four figures in an even grid beneath', () => {
+        const markup = render(<HeroPlane />);
+        expect(markup).toMatch(/<div class="justify-self-center" data-ring="true"><div role="progressbar"/);
+        expect(markup).toMatch(/<dl class="lp-ring-figures grid grid-cols-2[^"]*text-center/);
+        const figures = markup.match(/<dl class="lp-ring-figures[\s\S]*?<\/dl>/)[0];
+        expect(figures.match(/<dt/g)).toHaveLength(4);
+        expect(markup.indexOf('data-ring')).toBeLessThan(markup.indexOf('lp-ring-figures'));
     });
 
     it('TC-64-JS20 "How it works" is not pinned and shows all four tiles in place', () => {
@@ -514,24 +529,27 @@ describe('step and contract transitions', () => {
         expect(linkFill(2, 2, 4)).toBe(1);
     });
 
-    it('TC-64-JS56 a step tile slides by direction: forward up, backward down, and settles with a small scale', () => {
-        expect(tilePose(1, 1)).toEqual({ opacity: 1, y: 0, scale: 1 });
-        // Moving forward to step 2: step 1 leaves upwards, step 3 waits below (it will slide up).
-        expect(tilePose(0, 1)).toEqual({ opacity: 0, y: -TILE_SLIDE, scale: 0.96 });
-        expect(tilePose(2, 1)).toEqual({ opacity: 0, y: TILE_SLIDE, scale: 0.96 });
+    it('TC-64-JS56 the step tiles build a deck: reached ones landed (offset and turned), the next waiting above to drop on', () => {
+        expect(stackPose(0, 2)).toEqual({ opacity: 1, y: 0, scale: 1, rotate: TILT[0] });
+        expect(stackPose(2, 2)).toEqual({ opacity: 1, y: 0, scale: 1, rotate: TILT[2] });
+        expect(stackPose(3, 2)).toEqual({ opacity: 0, y: -LIFT, scale: 1.04, rotate: TILT[3] + 4 });
+        // Going back from step 3 to step 2 lifts the top tile (3) off again.
+        expect(stackPose(2, 1).opacity).toBe(0);
+        expect(stackPose(2, 1).y).toBe(-LIFT);
     });
 
-    it('TC-64-JS57 with motion the card shows one tile at a time with a rolling counter; reduced: all four, no counter', () => {
+    it('TC-64-JS57 with motion one tile has landed at first and the counter rolls; reduced: the finished stack of four, no counter', () => {
         const moving = render(<HowItWorks />);
-        expect(moving.match(/class="lp-how-tile" data-open="true"/g)).toHaveLength(1);
+        expect(moving.match(/class="lp-how-tile" data-landed="true"/g)).toHaveLength(1);
+        expect(moving.match(/class="lp-how-tile"/g)).toHaveLength(4);
         expect(moving).toMatch(
             /class="lp-how-counter[^"]*"[^>]*>Step <span class="lp-how-counter__digit"><span class="inline-block"[^>]*>1<\/span><\/span> of 4/,
         );
         const reduced = render(<HowItWorks />, { reduced: true });
         expect(reduced).not.toContain('lp-how-counter');
-        expect(reduced).toContain('data-static');
-        expect(reduced.match(/class="lp-how-tile"/g)).toHaveLength(4);
-        expect(reduced).not.toMatch(/translateY|scale\(0\.96\)/);
+        expect(reduced.match(/class="lp-how-tile" data-landed="true"/g)).toHaveLength(4);
+        expect(reduced).not.toMatch(/opacity:\s*0[;"]/);
+        expect(reduced).not.toContain('translateY(-60px)');
     });
 
     it('TC-64-JS58 a contract detail slides in the direction of travel; reduced motion fades only', () => {
@@ -560,6 +578,17 @@ describe('step and contract transitions', () => {
         // With motion it waits, undrawn, to play when it comes into view.
         const moving = render(<FlowDiagram contract="conventional" copy={copy} />);
         expect(moving).toContain('stroke-dashoffset');
+    });
+});
+
+describe('FAQ', () => {
+    it('TC-64-JS67 the FAQ sits in one full-width tile, two columns of rows, heading on the canvas above', () => {
+        const markup = render(<Faq />);
+        expect(markup).toMatch(/<div class="mx-auto w-full max-w-310 px-8 max-md:px-5"><p class="lp-eyebrow/);
+        expect(markup).toMatch(/class="lp-tile mt-16 px-12 py-6[^"]*"[^>]*data-faq="true"/);
+        expect(markup).toContain('md:grid-cols-2');
+        expect(markup).not.toContain('shadow-card'); // no tile inside the tile
+        expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1); // the first answer open
     });
 });
 

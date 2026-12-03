@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { formatMoney } from '../../lib/format';
 import { ease, spring } from '../../lib/motion';
 import { REGISTER_BORROWER, REGISTER_INVESTOR } from '../../landing/copy';
-import { PLANE, PLANE_FLAT } from '../../landing/scroll';
+import { PLANE, PLANE_REST } from '../../landing/scroll';
 import Button from '../Button';
 import Card from '../Card';
 import FundingRing from '../FundingRing';
@@ -135,12 +135,13 @@ const liftEase = cubicBezier(...ease.out);
 
 /**
  * The product as illustration: four real tiles (a campaign, a risk assessment, a payment chart,
- * this week's calendar) on one plane, with their status pills inside the tiles. It starts
- * tilted back (rotateX 28°, a little lower and smaller, in perspective) and, as the visitor
- * scrolls the first 40% of the hero, lifts up to face them, straight on and flat (useScroll +
- * useTransform with easing-out). The tiles settle onto the plane one by one on load.
+ * this week's calendar) on one shared plane, with their status pills inside the tiles. At rest the
+ * plane is tilted back 35° with a mild −12° diagonal (PLANE_REST); no tile turns on its own. On
+ * load it starts further back (55°, a little lower and at 92% scale) and lifts to the resting tilt
+ * as the visitor scrolls the first 40% of the hero (useScroll + useTransform with easing-out). It
+ * never goes flat. The tiles settle onto the plane one by one on load.
  *
- * Reduced motion: straight on and static from the start.
+ * Reduced motion: the resting tilt, static from the start.
  * The whole plane is one image to assistive technology (role="img" with a text alternative);
  * its tiles are inert, so nothing inside can take focus.
  */
@@ -155,7 +156,7 @@ export function HeroPlane({ heroRef }) {
     const y = useTransform(lift, [0, 1], PLANE.drop, { ease: liftEase });
     const tiles = copy.hero.tiles;
 
-    const pose = reduced ? PLANE_FLAT : { rotateX, scale, y };
+    const pose = reduced ? PLANE_REST : { rotateX, rotateZ: PLANE.turn, scale, y };
     const land = (order) =>
         reduced
             ? {}
@@ -167,20 +168,32 @@ export function HeroPlane({ heroRef }) {
 
     return (
         <div ref={stage} role="img" aria-label={copy.hero.illustrationLabel} className="lp-stage mt-14 max-md:mt-12" data-plane>
-            <motion.div className="lp-plane" style={pose} data-pose={reduced ? 'flat' : 'scroll'} inert>
+            <motion.div className="lp-plane" style={pose} data-pose={reduced ? 'rest' : 'scroll'} inert>
                 <div className="lp-plane__floor" data-dot-grid />
                 <div className="lp-plane__glow" />
                 <div className="lp-plane__grid text-start">
                     <motion.div className="lp-plane__campaign" data-flood {...land(0)}>
                         <Card title={tiles.campaign.title} titleAs="p" description={tiles.campaign.subtitle}>
-                            <div className="grid justify-items-start gap-5">
-                                <StatusBadge status="pending">{tiles.campaign.status}</StatusBadge>
-                                <FundingRing value={HERO_SAMPLE.raised} max={HERO_SAMPLE.target} size={150} stroke={13} />
-                                <p className="text-small text-ink-muted tabular-nums">
-                                    {formatMoney(HERO_SAMPLE.raised)} of {formatMoney(HERO_SAMPLE.target)}
-                                    <br />
-                                    {HERO_SAMPLE.investors} investors · {HERO_SAMPLE.daysLeft} days left
-                                </p>
+                            <div className="grid gap-5">
+                                <div className="justify-self-start">
+                                    <StatusBadge status="pending">{tiles.campaign.status}</StatusBadge>
+                                </div>
+                                <div className="justify-self-center" data-ring>
+                                    <FundingRing value={HERO_SAMPLE.raised} max={HERO_SAMPLE.target} size={150} stroke={13} />
+                                </div>
+                                <dl className="lp-ring-figures grid grid-cols-2 gap-x-4 gap-y-3 text-center tabular-nums">
+                                    {[
+                                        [tiles.campaign.figures.raised, formatMoney(HERO_SAMPLE.raised)],
+                                        [tiles.campaign.figures.target, formatMoney(HERO_SAMPLE.target)],
+                                        [tiles.campaign.figures.daysLeft, HERO_SAMPLE.daysLeft],
+                                        [tiles.campaign.figures.investors, HERO_SAMPLE.investors],
+                                    ].map(([label, value]) => (
+                                        <div key={label}>
+                                            <dt className="text-small text-ink-muted">{label}</dt>
+                                            <dd className="text-small-strong text-ink">{value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
                             </div>
                         </Card>
                     </motion.div>

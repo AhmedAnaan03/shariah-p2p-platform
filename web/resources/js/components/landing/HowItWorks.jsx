@@ -25,22 +25,29 @@ export const HOW_SAMPLE = {
 
 const STEPS = 4;
 
+/** The stack's natural size in px (.lp-how-stage); it is zoomed to fit. */
+export const STAGE = { width: 500, height: 640 };
+
 /** Scroll per step, as a share of the viewport height. */
 export const STEP_VH = 32;
 
 const PHONE = '(max-width: 760px)';
 
-/** How far a tile slides when the step changes: forward it leaves upwards, backward downwards. */
-export const TILE_SLIDE = 24;
+/** Each tile's resting turn in the stack, so the deck looks hand-placed. */
+export const TILT = [-3, 2.5, -2, 3];
+
+/** How far above the stack a tile waits before landing (and goes back to when lifted off). */
+export const LIFT = 60;
 
 /**
- * Where step `index`'s tile sits when step `active` is open (PB-64): the open one in place; one
- * already passed slid up and out; one still to come below. So going forward the new tile slides
- * up into place and the old one up and away, and going back the reverse, downwards.
+ * Where step `index`'s tile sits when step `active` is open (PB-64): every step reached so far
+ * has landed on the stack, each slightly offset and turned (CSS gives the offset, TILT the turn),
+ * the newest on top; a step still to come waits just above, invisible. So moving forward the next
+ * tile drops onto the pile, and going back the top one lifts off again.
  */
-export function tilePose(index, active) {
-    if (index === active) return { opacity: 1, y: 0, scale: 1 };
-    return { opacity: 0, y: index < active ? -TILE_SLIDE : TILE_SLIDE, scale: 0.96 };
+export function stackPose(index, active) {
+    if (index <= active) return { opacity: 1, y: 0, scale: 1, rotate: TILT[index] };
+    return { opacity: 0, y: -LIFT, scale: 1.04, rotate: TILT[index] + 4 };
 }
 
 /**
@@ -51,15 +58,16 @@ export function tilePose(index, active) {
  *  - the card's counter rolls to the next number (the old digit slides up and out, the new one
  *    up and in; spring.snappy);
  *  - a thin line between the step numbers fills as the visitor moves on (scroll-linked);
- *  - the card's tile cross-fades with a short slide by direction (tilePose; spring.smooth), and
- *    settles with a small spring scale (spring.snappy).
+ *  - the next step's tile lands on top of the card's stack, slightly offset, building a deck
+ *    (stackPose; spring.smooth), and settles with a small spring scale (spring.snappy); going
+ *    back lifts the top tile off.
  *
  * The card is zoomed so the pinned block fits the viewport (fitZoom), checked at 1440 × 900,
  * 1280 × 720 and 390 px. Only graphics move: every step's text is always available (a complete
  * list for screen readers), and no figure changes.
  *
- * Reduced motion: the final static layout. Nothing is pinned, every step is open, the card shows
- * all four tiles, and there is nothing to swap.
+ * Reduced motion: the final static layout. Nothing is pinned, every step is open, and the card
+ * shows the finished stack of all four tiles.
  */
 export default function HowItWorks() {
     const { copy, reduced } = useLanding();
@@ -118,7 +126,7 @@ export default function HowItWorks() {
                             className="lp-glass col-start-2 row-span-2 row-start-1 self-center p-6 max-md:order-2 max-md:col-start-1 max-md:row-auto max-md:p-3.5"
                         >
                             {!reduced && <Counter active={active} words={how.counter} />}
-                            <div role="img" aria-label={how.illustrationLabel} className="lp-how-stage" data-static={reduced || undefined} style={{ zoom }}>
+                            <div role="img" aria-label={how.illustrationLabel} className="lp-how-stage" style={{ zoom }}>
                                 {[ApplicationTile, GradeTile, EscrowTile, PaymentsTile].map((Tile, index) => (
                                     <StepTile key={index} index={index} active={active}>
                                         <Tile />
@@ -139,7 +147,7 @@ export default function HowItWorks() {
  * On wide screens only the card has to fit (it spans both rows); on phones the whole column.
  */
 function useStageZoom(pin, phone, reduced) {
-    const fixedZoom = phone ? 0.8 : 0.7;
+    const fixedZoom = phone ? 0.56 : 0.75;
     const [zoom, setZoom] = useState(1);
     const last = useRef(zoom);
 
@@ -149,12 +157,17 @@ function useStageZoom(pin, phone, reduced) {
         const card = block?.querySelector('[data-stack]');
         const stage = block?.querySelector('.lp-how-stage');
         if (!block || !card || !stage || !pin.viewportHeight) return;
-        const stageHeight = stage.offsetHeight * last.current;
-        const base = stageHeight / last.current;
+        const stageHeight = STAGE.height * last.current;
         const fixed = (phone ? block.offsetHeight : card.offsetHeight) - stageHeight;
         // Measured against the space under the header (the sticky offset itself moves while the
-        // block is too tall), with room above and below, so it settles in one or two passes.
-        const next = fitZoom({ viewportHeight: pin.viewportHeight, top: pin.headerTop, fixed, base, margin: 48, max: 1 });
+        // block is too tall), with room above and below, so it settles in one or two passes. The
+        // deck must also fit the card's width.
+        const style = getComputedStyle(card);
+        const width = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const next = Math.min(
+            fitZoom({ viewportHeight: pin.viewportHeight, top: pin.headerTop, fixed, base: STAGE.height, margin: 48, max: 1 }),
+            width / STAGE.width,
+        );
         if (Math.abs(next - last.current) > 0.005) {
             last.current = next;
             setZoom(next);
@@ -191,28 +204,21 @@ function Counter({ active, words }) {
 }
 
 /**
- * One step's tile in the card. With motion the four share one cell (as tall as the tallest) and
- * only the open step's is shown (tilePose); under reduced motion all four are simply there.
+ * One step's tile in the card's stack (stackPose): landed when its step has been reached, waiting
+ * above otherwise. Under reduced motion every tile is simply in place, the finished deck.
  */
 function StepTile({ index, active, children }) {
     const { reduced } = useLanding();
-
-    if (reduced) {
-        return (
-            <div className="lp-how-tile" inert>
-                {children}
-            </div>
-        );
-    }
+    const landed = reduced || index <= active;
 
     return (
         <motion.div
             className="lp-how-tile"
-            data-open={index === active || undefined}
+            data-landed={landed || undefined}
             inert
             initial={false}
-            animate={tilePose(index, active)}
-            transition={{ opacity: fade, y: spring.smooth, scale: spring.snappy }}
+            animate={reduced ? stackPose(index, index) : stackPose(index, active)}
+            transition={reduced ? { duration: 0 } : { opacity: fade, y: spring.smooth, rotate: spring.smooth, scale: spring.snappy }}
         >
             {children}
         </motion.div>
