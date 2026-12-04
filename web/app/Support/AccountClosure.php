@@ -22,7 +22,7 @@ final class AccountClosure
     /** Requests that keep an account open: in review, raising, paid out or being paid back. */
     private const OPEN_REQUESTS = [Campaign::STATUS_SUBMITTED, Campaign::STATUS_LIVE, Campaign::STATUS_FUNDED, Campaign::STATUS_REPAYING];
 
-    public const HOW_TO_ASK = 'To close your account, contact the platform administrator from the email address you registered with. They check the conditions below, then close it. Your records are kept as the Privacy Policy describes; nothing is deleted automatically.';
+    public const HOW_TO_ASK = 'To close your account, contact the platform administrator from the email address you registered with. This prototype has no closure tool: the administrator checks the conditions below and handles the request by hand. Your records are kept as the Privacy Policy describes; nothing is deleted automatically.';
 
     /**
      * @return array{possible: bool, blockers: list<string>, how: string}

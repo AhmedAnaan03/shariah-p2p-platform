@@ -41,8 +41,8 @@ This is a prototype, and it does not delete data on a schedule.
 
 - Your account, profile, documents and activity are kept while the prototype runs. The demonstration data is rebuilt from scratch before demonstrations and testing sessions, which removes everything.
 - Wallet transactions, the audit log and legal acceptances are append-only records: they are kept for as long as your account is, so the ledger and your consent can always be checked. The IP address stored with each acceptance is kept for the same time, as proof of consent.
-- Sign-in sessions end after 120 minutes without activity, and expired sessions are deleted.
-- Closing an account is done by an administrator on request; nothing is deleted automatically.
+- Sign-in sessions end after 120 minutes without activity, and expired sessions are deleted from the database over time.
+- Closing an account is handled by the administrator by hand, on request (the prototype has no closure tool); nothing is deleted automatically.
 
 ## Your rights
 

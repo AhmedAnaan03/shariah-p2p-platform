@@ -38,7 +38,7 @@ const save = (url, data) => router.patch(url, data, { preserveScroll: true, pres
  * with them. After the password is confirmed for Download my data, the server sends the user back
  * here with `download`, and the page starts it.
  */
-export default function Settings({ account, appearance, investing, notifications, privacy, legal, urls, download }) {
+export default function Settings({ account, appearance, investing, emails, privacy, legal, urls, download }) {
     useEffect(() => {
         if (download) window.location.assign(download);
     }, [download]);
@@ -65,9 +65,9 @@ export default function Settings({ account, appearance, investing, notifications
                     />
                 </Card>
             )}
-            <Card title="Notifications" description={notifications.always}>
+            <Card title="Notifications" description={emails.always}>
                 <div className="space-y-5">
-                    {notifications.categories.map((category) => (
+                    {emails.categories.map((category) => (
                         <Switch
                             key={category.key}
                             id={`email_${category.key}`}

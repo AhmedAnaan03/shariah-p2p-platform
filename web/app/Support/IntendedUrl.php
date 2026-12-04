@@ -153,6 +153,8 @@ final class IntendedUrl
             'legacy.investor.onboarding.show' => fn () => false,
             'legacy.investor.kyc.edit' => fn () => false,
             // KycDocumentPolicy::view (the owner or an administrator), and the file is still there.
+            // PB-65: a notification from the bell: only the user's own.
+            'notifications.open' => fn (User $user, Route $route) => $user->notifications()->whereKey($route->parameter('id'))->exists(),
             'documents.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('document'))
                 && app(KycDocumentStore::class)->exists($route->parameter('document')),
         ];

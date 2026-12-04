@@ -54,7 +54,8 @@ class SettingsTest extends TestCase
             ->where('account.canEditPhone', $phone)
             ->where('investing', fn ($section) => ($section !== null) === $investing)
             ->where('privacy.closure', fn ($section) => ($section !== null) === $closure)
-            ->has('notifications.categories', 5)
+            ->has('emails.categories', 5)
+            ->has('notifications.items')
             ->has('legal', 3)
             ->where('appearance', ['theme' => 'system', 'reduceMotion' => 'system', 'sidebar' => 'collapsed']));
     }

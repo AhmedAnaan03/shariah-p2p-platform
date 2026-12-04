@@ -49,7 +49,7 @@ An administrator may reject or suspend a request, or refuse to verify an account
 
 ## Closing your account
 
-You can ask to close your account at any time by contacting the administrator. An account can only be closed when you have no financing still being paid back, no money held in pledges, and an empty wallet. Settings shows whether your account can be closed now. Accounts are never deleted automatically. See the Privacy Policy for what happens to your records.
+You can ask to close your account at any time by contacting the administrator. An account can only be closed when you have no financing request in progress or being paid back, no money held in pledges, and an empty wallet. Settings shows whether your account can be closed now. The prototype has no closure tool: the administrator handles a request by hand once those conditions are met. Accounts are never deleted automatically. See the Privacy Policy for what happens to your records.
 
 ## The prototype
 

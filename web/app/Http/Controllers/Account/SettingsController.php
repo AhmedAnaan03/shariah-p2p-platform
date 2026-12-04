@@ -53,7 +53,8 @@ class SettingsController extends Controller
                 'shariahOnly' => (bool) $user->investorProfile?->shariah_only,
                 'url' => route('investor.preferences.shariah-only'),
             ] : null,
-            'notifications' => [
+            // Not "notifications": that is the bell's shared prop, which a page prop would replace.
+            'emails' => [
                 'categories' => NotificationPreferences::forSettings($user),
                 'always' => NotificationPreferences::ALWAYS,
             ],

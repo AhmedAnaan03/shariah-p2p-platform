@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\BorrowerProfile;
 use App\Models\User;
-use App\Support\Legal\LegalAcceptances;
 use App\Services\RiskServiceClient;
+use App\Support\Legal\LegalAcceptances;
 use Database\Seeders\Demo\Cast;
 use Database\Seeders\Demo\SampleRiskClient;
 use Database\Seeders\Demo\Timeline;
