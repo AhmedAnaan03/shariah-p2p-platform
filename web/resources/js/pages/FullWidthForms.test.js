@@ -33,10 +33,16 @@ describe('full-width forms', () => {
     it.each([
         ['Individual/StartInvesting.jsx', '@bp-lg/shell:grid-cols-[2fr_1fr]'],
         ['Individual/ApplyForFinancing.jsx', '@bp-lg/shell:grid-cols-2'],
-        ['Account/ChangePassword.jsx', '@bp-sm/shell:grid-cols-2'],
     ])('TC-A2-F02 %s lays its fields or panels in two columns on desktop and one on phones', (page, grid) => {
         const source = readFileSync(join(root, page), 'utf8');
         expect(source).toContain(grid);
         expect(source).toContain('grid ');
+    });
+
+    it('TC-65-F03 Settings lays its fields out with the shared FormGrid (two columns on desktop, one on phones)', () => {
+        const settings = readFileSync(join(root, 'Account/Settings.jsx'), 'utf8');
+        const formGrid = readFileSync(join(root, '../components/FormGrid.jsx'), 'utf8');
+        expect(settings).toContain('<FormGrid>');
+        expect(formGrid).toContain("'grid gap-5 @bp-sm/shell:grid-cols-2'");
     });
 });

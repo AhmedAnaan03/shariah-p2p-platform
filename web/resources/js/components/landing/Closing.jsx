@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { REGISTER_BORROWER, REGISTER_INVESTOR } from '../../landing/copy';
 import Accordion from '../Accordion';
 import Button from '../Button';
@@ -84,6 +85,7 @@ export function Closing() {
 export function LandingFooter({ onSection }) {
     const { copy } = useLanding();
     const footer = copy.footer;
+    const legal = usePage().props.legal ?? [];
 
     function follow(event, href) {
         if (!onSection) return;
@@ -113,6 +115,12 @@ export function LandingFooter({ onSection }) {
                 {copy.nav.links.map((link) => (
                     <a key={link.href} href={link.href} className="lp-anchor" onClick={(event) => follow(event, link.href)}>
                         {link.label}
+                    </a>
+                ))}
+                {/* PB-65: the legal documents in force. */}
+                {legal.map((doc) => (
+                    <a key={doc.slug} href={doc.url} className="lp-anchor">
+                        {doc.title}
                     </a>
                 ))}
                 <span className="ms-auto">{footer.copyright}</span>

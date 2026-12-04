@@ -12,7 +12,7 @@ When you pledge to a campaign, you are funding a person or a business. If they c
 
 ## No deposit protection
 
-Money you pledge is not a bank deposit. It is not covered by any deposit protection or compensation scheme, and nobody guarantees it.
+Money you pledge is not a bank deposit. It is not covered by any deposit protection or compensation scheme, and no one promises to pay it back.
 
 ## Your money is tied up
 
@@ -22,7 +22,7 @@ A pledge is held until the campaign is funded or its deadline passes. Once a cam
 
 Borrowers can pay late, or stop paying. Late payments delay what you receive, and a borrower who stops paying may never repay the rest.
 
-## The risk grade is a guide, not a guarantee
+## The risk grade is a guide, not a promise
 
 Each request's grade (A to E) is worked out automatically by a machine-learning model trained on public historical loan data from the United States (LendingClub). It uses ratios, such as the amount compared with income, rather than amounts, so it can be applied to requests in Maldivian rufiyaa, but borrowers here may behave differently. It can be wrong. An administrator reviews every request, but neither the grade nor the review can predict what will happen.
 

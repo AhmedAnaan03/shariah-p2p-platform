@@ -11,6 +11,9 @@
  * bottom bar where the full one doesn't fit 390 px; it is always a word of the full label, which
  * stays the link's accessible name. `bar: false` keeps an item out of the bottom bar (it goes in the
  * phone account menu instead) where the bar has no room for it.
+ *
+ * PB-65: `section` is the caption heading an item sits under in the expanded rail ("Investing",
+ * "Borrowing", "Account" on the Individual rail). Items in one section are next to each other.
  */
 export const NAVIGATION = {
     individual: {
@@ -19,15 +22,15 @@ export const NAVIGATION = {
             {
                 items: [
                     { href: '/individual', label: 'Overview', icon: 'squares-four' },
-                    { href: '/investor/campaigns', label: 'Marketplace', icon: 'storefront' },
+                    { href: '/investor/campaigns', label: 'Marketplace', icon: 'storefront', section: 'Investing' },
                     // PB-37: every campaign the Individual has pledged to. `bar: false`: seven items
                     // don't fit the 390 px bottom bar, so on phones it is in the account menu.
-                    { href: '/investor/investments', label: 'Investments', icon: 'list', bar: false },
-                    { href: '/borrower/campaigns', label: 'Financing requests', short: 'Financing', icon: 'bank' },
-                    { href: '/individual/wallet', label: 'Wallet', icon: 'wallet' },
+                    { href: '/investor/investments', label: 'Investments', icon: 'list', bar: false, section: 'Investing' },
+                    { href: '/borrower/campaigns', label: 'Financing requests', short: 'Financing', icon: 'bank', section: 'Borrowing' },
+                    { href: '/individual/wallet', label: 'Wallet', icon: 'wallet', section: 'Account' },
                     // PB-63: both directions, financing and investments, in one calendar.
-                    { href: '/individual/cash-flow', label: 'Cash flow', icon: 'calendar-blank', bar: false },
-                    { href: '/individual/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
+                    { href: '/individual/cash-flow', label: 'Cash flow', icon: 'calendar-blank', bar: false, section: 'Account' },
+                    { href: '/individual/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check', section: 'Account' },
                 ],
             },
         ],

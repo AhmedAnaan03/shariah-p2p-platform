@@ -59,6 +59,9 @@ const ALL = args.includes('--all');
 const ONLY = args.filter((arg) => !arg.startsWith('--')); // page names to limit the run
 const WIDTHS = option('widths') ? option('widths').split(',').map(Number) : DEFAULT_WIDTHS;
 const FULL_MOTION = option('motion') === 'full';
+// PB-65: --rail=expanded checks every portal page with the rail expanded (each account's saved
+// choice is set to expanded after signing in); the default is collapsed.
+const RAIL_EXPANDED = option('rail') === 'expanded';
 // Every page is emulated with this preference (and the colour scheme the check needs).
 const motion = { name: 'prefers-reduced-motion', value: FULL_MOTION ? 'no-preference' : 'reduce' };
 const colourScheme = (value) => [motion, { name: 'prefers-color-scheme', value }];
@@ -117,7 +120,15 @@ const PAGES = [
     ['readyBorrower', 'onboarding-individual-review', '/individual/onboarding/review'],
     ['newInvestor', 'onboarding-individual-profile', '/individual/onboarding/profile'],
     ['onboardingInvestor', 'onboarding-individual-documents-empty', '/individual/onboarding/documents'],
-    ['borrower', 'change-password', '/account/password'],
+    // PB-65: Settings for each account type (Change password is in its Security section), the
+    // legal pages, and the password confirmation before Download my data.
+    ['investor', 'settings-individual', '/individual/settings'],
+    ['verifiedBorrower', 'settings-sme', '/borrower/settings'],
+    ['admin', 'settings-admin', '/admin/settings'],
+    ['guest', 'legal-terms', '/terms'],
+    ['guest', 'legal-privacy', '/privacy'],
+    ['guest', 'legal-risk-disclosure', '/risk-disclosure'],
+    ['investor', 'confirm-password', '/confirm-password'],
     // PB-37, PB-38: the dashboards and the Investments list. ACCOUNTS-1: an Individual's home has
     // both sides (an investor, a new one, one who borrows), an SME's is the borrower dashboard.
     ['investor', 'individual-dashboard-investing', '/individual'],
@@ -204,8 +215,73 @@ async function signIn(browser, email) {
     await page.type('#password', PASSWORD);
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[type="submit"]')]);
     if (page.url().endsWith('/login')) throw new Error(`Could not sign in as ${email}`);
+    if (RAIL_EXPANDED) await saveRail(page, 'expanded');
     await page.close();
     return context;
+}
+
+/** PB-65: save the account's rail choice (Settings, Appearance) through the real endpoint. */
+async function saveRail(page, state) {
+    const status = await page.evaluate(async (sidebar) => {
+        const token = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+        const response = await fetch('/account/appearance', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Accept: 'text/html', 'X-XSRF-TOKEN': token },
+            body: JSON.stringify({ sidebar }),
+            // The save answers with a redirect back; don't follow it (a PATCH stays a PATCH).
+            redirect: 'manual',
+        });
+        return response.status;
+    }, state);
+    if (status >= 400) throw new Error(`Could not save the rail as ${state} (${status})`);
+}
+
+/**
+ * PB-65: the rail's v2 tooltip shows on keyboard focus (a surface-raised pill), "[" expands the
+ * rail to 240 px with labels and no tooltips, the choice survives a reload, and "[" collapses it.
+ */
+async function checkRail(context) {
+    const page = await context.newPage();
+    await page.emulateMediaFeatures([motion]);
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.goto(`${BASE}/individual`, { waitUntil: 'networkidle0' });
+    await saveRail(page, 'collapsed');
+    await page.reload({ waitUntil: 'networkidle0' });
+    const width = () => page.evaluate(() => Math.round(document.querySelector('nav[aria-label$="portal"]').getBoundingClientRect().width));
+    const tooltip = () =>
+        page.evaluate(() => {
+            const tip = document.querySelector('[data-radix-popper-content-wrapper] [data-side]');
+            return tip ? { text: tip.textContent, raised: tip.className.includes('bg-surface-raised') } : null;
+        });
+
+    const collapsed = await width();
+    // Keyboard focus: from Overview, Tab to Marketplace.
+    await page.focus('nav[aria-label$="portal"] a[aria-label="Overview"]');
+    await page.keyboard.press('Tab');
+    await new Promise((done) => setTimeout(done, 700));
+    const tip = await tooltip();
+
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('[');
+    await new Promise((done) => setTimeout(done, 1200));
+    const expanded = await width();
+    const labels = await page.evaluate(() => document.querySelector('nav[aria-label$="portal"]').innerText.toLowerCase().includes('investing'));
+    await page.focus('nav[aria-label$="portal"] a[aria-label="Marketplace"]');
+    await new Promise((done) => setTimeout(done, 700));
+    const tipWhenExpanded = await tooltip();
+    await page.reload({ waitUntil: 'networkidle0' });
+    const afterReload = await width();
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('[');
+    await new Promise((done) => setTimeout(done, 1200));
+    const collapsedAgain = await width();
+
+    const ok = collapsed === 88 && tip?.text === 'Marketplace' && tip.raised && expanded === 240 && labels && tipWhenExpanded === null && afterReload === 240 && collapsedAgain === 88;
+    console.log(
+        `  ${ok ? 'ok  ' : 'FAIL'} rail: ${collapsed} px with tooltip ${JSON.stringify(tip)}, "[" → ${expanded} px (headings ${labels}, tooltip ${JSON.stringify(tipWhenExpanded)}), ${afterReload} px after reload, "[" → ${collapsedAgain} px`,
+    );
+    if (!ok) fail('rail', 'tooltip, toggle or saved choice did not behave');
+    await page.close();
 }
 
 async function runAxe(page, where) {
@@ -496,7 +572,7 @@ async function captureFocus(context) {
 }
 
 // Page names must be real (a typo would otherwise check nothing and "pass").
-const NAMES = [...PAGES.map(([, name]) => name), 'mode-switch', 'theme-toggle', 'focus'];
+const NAMES = [...PAGES.map(([, name]) => name), 'mode-switch', 'theme-toggle', 'rail-toggle', 'focus'];
 const unknown = ONLY.filter((name) => !NAMES.includes(name));
 if (unknown.length || (AXE_ONLY && ONLY.length === 0 && !ALL)) {
     console.error(unknown.length ? `Unknown page name(s): ${unknown.join(', ')}.` : 'Name the pages to check (npm run check:a11y -- <page names>), or pass --all.');
@@ -517,7 +593,7 @@ const runExtra = (name) => (AXE_ONLY ? ONLY.includes(name) : ONLY.length === 0 |
 try {
     // Sign in only the accounts the chosen pages and checks need.
     const needed = new Set(PAGES.filter(([, name]) => ONLY.length === 0 || ONLY.includes(name)).map(([account]) => account));
-    if (runExtra('mode-switch') || runExtra('theme-toggle')) needed.add('investor');
+    if (runExtra('mode-switch') || runExtra('theme-toggle') || runExtra('rail-toggle')) needed.add('investor');
     if (runExtra('focus')) needed.add('guest');
     for (const account of needed) {
         contexts[account] = await signIn(browser, ACCOUNTS[account]);
@@ -525,6 +601,7 @@ try {
 
     if (runExtra('mode-switch')) await checkModeSwitch(contexts.investor);
     if (runExtra('theme-toggle')) await checkThemeToggle(contexts.investor);
+    if (runExtra('rail-toggle')) await checkRail(contexts.investor);
     if (runExtra('focus') && !AXE_ONLY) await captureFocus(contexts.guest);
 
     for (const [account, name, path] of PAGES) {

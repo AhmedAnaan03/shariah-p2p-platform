@@ -46,11 +46,14 @@ class ChangePasswordTest extends TestCase
     }
 
     #[DataProvider('roles')]
-    public function test_every_role_can_open_the_change_password_page(string $role): void
+    public function test_every_role_finds_change_password_in_settings_security(string $role): void
     {
-        $this->actingAs($this->user($role))->get('/account/password')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Account/ChangePassword'));
+        // PB-65: the old address opens Settings at the Security section.
+        $user = $this->user($role);
+        $settings = '/'.$user->portalPrefix().'/settings';
+        $this->actingAs($user)->get('/account/password')->assertRedirect($settings.'#security');
+        $this->actingAs($user)->get($settings)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Account/Settings')->where('urls.password', route('password.update')));
     }
 
     /**

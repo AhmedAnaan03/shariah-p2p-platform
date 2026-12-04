@@ -65,6 +65,7 @@ export default function Button({
     wrap = false,
     href,
     method,
+    external = false,
     className = '',
     children,
     ...props
@@ -99,6 +100,16 @@ export default function Button({
     );
 
     const motionProps = variant === 'link' ? {} : pressProps(reduced, isDisabled);
+
+    // PB-65: `external` is a normal browser request rather than an Inertia visit, for a file
+    // download (Download my data) or a page outside the app.
+    if (href && external) {
+        return (
+            <motion.a href={href} className={classes} {...motionProps} {...props}>
+                {content}
+            </motion.a>
+        );
+    }
 
     if (href) {
         const asButton = method && method !== 'get';

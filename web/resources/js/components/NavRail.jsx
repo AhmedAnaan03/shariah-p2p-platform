@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { LayoutGroup, motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
 import { PLATFORM_NAME } from '../lib/brand';
 import cx from '../lib/cx';
-import { spring } from '../lib/motion';
+import { duration, settle, spring, useReducedMotion } from '../lib/motion';
 import Icon from './Icon';
 import Tooltip from './Tooltip';
 import Wordmark from './Wordmark';
@@ -23,56 +24,105 @@ import Wordmark from './Wordmark';
  * the shell's container queries show one and hide the other with `display`, so the hidden one is
  * out of the accessibility tree too.
  *
- * In the rail, labels are tooltips (and each link's accessible name). The bar shows the first
+ * In the collapsed rail, labels are tooltips (v2 rail tooltips; and each link's accessible name);
+ * PB-65: expanded (`expanded`, toggled by `onToggle` and "["; see lib/rail.js), each item shows
+ * its label and the tooltips are off, since the labels are already visible. The bar shows the first
  * group only, with `short` labels where a full one doesn't fit 390 px; the accessible name stays
  * the full label, and the short one is always part of it (WCAG 2.5.3, label in name). Other groups
  * (the admin's local-only Demo controls) are in the profile menu on phones.
  */
-export default function NavRail({ portal, groups = [], footer, layout = 'auto' }) {
+export default function NavRail({ portal, groups = [], footer, layout = 'auto', expanded = false, onToggle }) {
     const primary = (groups[0]?.items ?? []).filter((item) => item.bar !== false);
     const auto = layout === 'auto';
+    const reduced = useReducedMotion();
+    // Labels fade in after the width settles, but not on the first paint of an expanded rail.
+    const mounted = useRef(false);
+    useEffect(() => {
+        mounted.current = true;
+    }, []);
+    const labelMotion = {
+        initial: mounted.current ? { opacity: 0 } : false,
+        animate: { opacity: 1 },
+        transition: reduced ? { duration: 0 } : { delay: settle.smooth / 1000, duration: duration.fast },
+    };
+    const items = groups.flatMap((group) => group.items);
+    const footerContent = typeof footer === 'function' ? footer(expanded) : footer;
 
     return (
         <>
-            {/* The rail: 768 px and up. */}
+            {/* The rail: 768 px and up. PB-65: collapsed (88 px, icon tooltips) or expanded
+                (about 240 px, icon and label, with caption headings between sections). */}
             {layout !== 'bar' && (
                 <nav
                     aria-label={`${portal} portal`}
+                    data-expanded={expanded || undefined}
                     className={cx(
-                        'h-full w-(--rail) flex-col items-center gap-6 rounded-xl bg-surface px-3 py-6 shadow-card',
+                        'nav-rail-width h-full flex-col gap-6 overflow-hidden rounded-xl bg-surface px-3 py-6 shadow-card',
                         auto ? 'hidden @bp-md/shell:flex' : 'flex',
                     )}
                 >
-                    <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className="grid size-12 place-items-center rounded-lg">
+                    <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className={cx('grid size-12 shrink-0 place-items-center rounded-lg', expanded ? 'ms-2 self-start' : 'self-center')}>
                         <Wordmark mark />
                     </Link>
 
                     <LayoutGroup id="nav-rail">
-                        <ul className="flex flex-col gap-2">
-                            {groups
-                                .flatMap((group) => group.items)
-                                .map((item) => (
+                        <ul className="flex w-full flex-col gap-1">
+                            {items.map((item, index) => {
+                                const heading = expanded && item.section && item.section !== items[index - 1]?.section;
+                                return (
                                     <li key={item.href}>
-                                        <Tooltip content={item.label} side="right">
+                                        {heading && (
+                                            <motion.p {...labelMotion} className="px-5 pt-3 pb-1 text-caption whitespace-nowrap text-ink-muted uppercase">
+                                                {item.section}
+                                            </motion.p>
+                                        )}
+                                        <Tooltip content={item.label} side="right" variant="rail" disabled={expanded}>
                                             <Link
                                                 href={item.href}
                                                 aria-label={item.label}
                                                 aria-current={item.active ? 'page' : undefined}
                                                 className={cx(
-                                                    'relative grid h-(--rail-item) w-16 place-items-center rounded-lg transition-colors duration-(--duration-fast) ease-out',
+                                                    'relative flex h-(--rail-item) w-full items-center gap-3 rounded-lg px-5 transition-colors duration-(--duration-fast) ease-out',
                                                     item.active ? 'text-on-accent' : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
                                                 )}
                                             >
                                                 {item.active && <Pill />}
-                                                <Icon name={item.icon} size={22} className="relative" />
+                                                <Icon name={item.icon} size={22} className="relative shrink-0" />
+                                                {expanded && (
+                                                    <motion.span {...labelMotion} aria-hidden="true" className="relative text-body-strong whitespace-nowrap">
+                                                        {item.label}
+                                                    </motion.span>
+                                                )}
                                             </Link>
                                         </Tooltip>
                                     </li>
-                                ))}
+                                );
+                            })}
                         </ul>
                     </LayoutGroup>
 
-                    {footer && <div className="mt-auto flex flex-col items-center gap-2">{footer}</div>}
+                    <div className={cx('mt-auto flex flex-col gap-2', expanded ? 'items-stretch' : 'items-center')}>
+                        {footerContent}
+                        {onToggle && (
+                            <Tooltip content={expanded ? 'Collapse' : 'Expand'} side="right" variant="rail" disabled={expanded}>
+                                <button
+                                    type="button"
+                                    onClick={onToggle}
+                                    aria-expanded={expanded}
+                                    aria-keyshortcuts="["
+                                    aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                                    className="flex h-12 w-full items-center gap-3 rounded-lg px-5 text-ink-muted transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover hover:text-ink"
+                                >
+                                    <Icon name="sidebar" size={22} className="shrink-0" />
+                                    {expanded && (
+                                        <motion.span {...labelMotion} aria-hidden="true" className="text-body whitespace-nowrap">
+                                            Collapse
+                                        </motion.span>
+                                    )}
+                                </button>
+                            </Tooltip>
+                        )}
+                    </div>
                 </nav>
             )}
 
