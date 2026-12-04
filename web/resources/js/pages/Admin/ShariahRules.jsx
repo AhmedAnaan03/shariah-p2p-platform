@@ -108,7 +108,7 @@ export default function ShariahRules({ current, sectors, contracts, history, sav
                         )}
 
                         <FormSection title={RULES_COPY.contractsTitle} description={RULES_COPY.contractsDescription}>
-                            <div className="max-w-3xl space-y-5">
+                            <div className="grid gap-5 @bp-md/shell:grid-cols-2">
                                 {contracts.map((contract) => {
                                     const on = form.data.allowed_contracts.includes(contract);
                                     const last = on && form.data.allowed_contracts.length === 1;

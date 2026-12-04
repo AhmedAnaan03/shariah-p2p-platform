@@ -36,7 +36,7 @@
         "Roof and kitchen repairs after the monsoon | fathimath.zaha@example.com | murabahah | submitted | A | - | 0 | 0 paid"
     ],
     "wallets": {
-        "borrower@example.com": 894000,
+        "borrower@example.com": 1838000,
         "sme@example.com": 0,
         "aishath.nuha@example.com": 0,
         "mohamed.nihad@example.com": 0,
@@ -54,7 +54,7 @@
         "lamya.waheed@example.com": 30978795,
         "raufa.saeed@example.com": 29133953,
         "hassan.rasheed@example.com": 29402794,
-        "azim.latheef@example.com": 25242172,
+        "azim.latheef@example.com": 25298172,
         "sana.mohamed@example.com": 28693579,
         "tester1@amanah.test": 5000000,
         "tester2@amanah.test": 5000000,
@@ -62,8 +62,8 @@
         "tester4@amanah.test": 5000000
     },
     "rows": {
-        "users": 52,
-        "pledges": 144,
+        "users": 54,
+        "pledges": 145,
         "repayments": 50,
         "reports": 10,
         "risk_scores": 34

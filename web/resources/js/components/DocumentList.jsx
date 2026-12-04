@@ -19,9 +19,9 @@ export default function DocumentList({ documents, emptyTitle = 'No documents upl
     }
 
     return (
-        <ul className="divide-y divide-line">
+        <ul>
             {documents.map((document) => (
-                <li key={document.id}>
+                <li key={document.id} className="list-row">
                     <DocumentRow
                         title={document.type_label}
                         name={document.original_name}

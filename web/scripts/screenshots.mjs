@@ -92,7 +92,8 @@ const ACCOUNTS = {
     smeFinances: 'sme-finances@example.com', // ACCOUNTS-1: an SME at the finance step
     verifiedIndividual: 'verified-individual@example.com', // ACCOUNTS-1: neither side on yet
     verifiedBorrower: 'sme@example.com', // requests in every state, a repaying Murabahah
-    mudarabahBorrower: 'borrower@example.com', // an Individual who borrows: the food truck and the juice kiosk
+    mudarabahBorrower: 'borrower@example.com', // ACCOUNTS-2: a two-sided Individual: the food truck, the juice kiosk and a pledge
+    borrowingIndividual: 'abdulla.rasheed@example.com', // ACCOUNTS-2: an Individual who only borrows
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
     admin: 'admin@example.com',
 };
@@ -121,7 +122,9 @@ const PAGES = [
     // both sides (an investor, a new one, one who borrows), an SME's is the borrower dashboard.
     ['investor', 'individual-dashboard-investing', '/individual'],
     ['verifiedInvestor', 'individual-dashboard-empty', '/individual'],
-    ['mudarabahBorrower', 'individual-dashboard-borrowing', '/individual'],
+    ['borrowingIndividual', 'individual-dashboard-borrowing', '/individual'],
+    ['mudarabahBorrower', 'individual-dashboard-both', '/individual'], // ACCOUNTS-2: both sides, charts and history
+    ['mudarabahBorrower', 'individual-history', '/individual/history'], // ACCOUNTS-2: the full activity history
     ['verifiedIndividual', 'individual-dashboard-nothing-on', '/individual'],
     ['investor', 'investor-investments', '/investor/investments'],
     ['verifiedBorrower', 'borrower-dashboard', '/borrower'],
@@ -132,7 +135,7 @@ const PAGES = [
     // ACCOUNTS-1: switching a side on, and the screen a side that is off shows instead.
     ['verifiedIndividual', 'start-investing', '/individual/start-investing'],
     ['verifiedIndividual', 'apply-for-financing', '/individual/apply-for-financing'],
-    ['mudarabahBorrower', 'side-locked-invest', '/investor/campaigns'],
+    ['borrowingIndividual', 'side-locked-invest', '/investor/campaigns'],
     ['investor', 'side-locked-borrow', '/borrower/campaigns'],
     ['newInvestor', 'side-locked-unverified', '/individual/start-investing'],
     ['newInvestor', 'individual-portal-setup', '/individual'],
@@ -257,6 +260,29 @@ async function checkLayout(page, where) {
 }
 
 /**
+ * ACCOUNTS-2: the canvas gradient is painted and nothing opaque covers the top of the page. The
+ * body's background must be the canvas-top → canvas gradient, and the element at the top centre
+ * must be the body, or something with no background of its own, or a layer that paints the same
+ * gradient (the landing page's fixed background).
+ */
+async function checkCanvasGradient(page, where) {
+    const problem = await page.evaluate(() => {
+        const painted = (style) => style.backgroundImage.includes('linear-gradient') || style.backgroundColor !== 'rgba(0, 0, 0, 0)';
+        const body = getComputedStyle(document.body);
+        if (!body.backgroundImage.includes('linear-gradient')) return `the body has no canvas gradient (${body.backgroundImage})`;
+        const top = body.getPropertyValue('--canvas-top').trim();
+        for (let el = document.elementFromPoint(window.innerWidth / 2, 2); el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+            const style = getComputedStyle(el);
+            if (!painted(style)) continue;
+            if (style.backgroundImage.includes('linear-gradient') && style.backgroundImage.includes(top)) return null;
+            return `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} paints over the canvas gradient`;
+        }
+        return null;
+    });
+    if (problem) fail(where, problem);
+}
+
+/**
  * REDESIGN-3 sweep: anything still drawn the design system v1 way, in the mode and theme on
  * screen. v2 has one family (Geist, figures as tabular-nums, never a monospace), borderless tiles
  * on the canvas gradient, and no patterned bands. A v1 class name would produce no CSS at all
@@ -374,6 +400,7 @@ async function checkWidth(page, name, path, width) {
         if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
         await checkLayout(page, where);
         await checkV1Styling(page, where);
+        await checkCanvasGradient(page, where);
 
         if (width === 1440 || width === 390) await runAxe(page, where);
 

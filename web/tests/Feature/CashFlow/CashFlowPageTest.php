@@ -83,8 +83,8 @@ class CashFlowPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('dashboard.cashFlow'));
         // ACCOUNTS-1: an Individual's dashboard has one combined widget, both directions.
         $this->actingAs($campaign->borrower)->get('/individual')
-            ->assertInertia(fn (Assert $page) => $page->has('cashFlow')->whereNot('borrowing', null));
+            ->assertInertia(fn (Assert $page) => $page->has('dashboard.cashFlow')->whereNot('dashboard.borrowing', null));
         $this->actingAs($investor)->get('/individual')
-            ->assertInertia(fn (Assert $page) => $page->has('cashFlow')->missing('upcoming'));
+            ->assertInertia(fn (Assert $page) => $page->has('dashboard.cashFlow')->missing('upcoming'));
     }
 }

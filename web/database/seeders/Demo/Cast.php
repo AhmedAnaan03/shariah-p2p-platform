@@ -112,6 +112,15 @@ final class Cast
         'sana' => ['Sana Mohamed', null, 300, 45, 'eydhafushi', false],
     ];
 
+    /**
+     * ACCOUNTS-2: borrowers who also invest, => days ago they started investing. Ahmed Shiyam
+     * (the presenter's borrower) is a two-sided Individual: one wallet for his pledge, the
+     * distributions it pays and his own financing's payments.
+     */
+    private const TWO_SIDED = [
+        'shiyam' => 280,
+    ];
+
     /** @var array<string, User> */
     private array $people = [];
 
@@ -141,6 +150,16 @@ final class Cast
     }
 
     /**
+     * ACCOUNTS-2: the borrowers who also invest => days ago they started investing.
+     *
+     * @return array<string, int>
+     */
+    public static function twoSided(): array
+    {
+        return self::TWO_SIDED;
+    }
+
+    /**
      * @return list<string>
      */
     public static function investorKeys(): array
@@ -157,6 +176,10 @@ final class Cast
             $this->borrowerProfile($user, $address, $finances, $business);
             $this->documents($user, $joined, $statementAge);
             $this->people[$key] = $user;
+        }
+
+        foreach (self::TWO_SIDED as $key => $since) {
+            $this->startInvesting($this->people[$key], $since);
         }
 
         foreach (self::INVESTORS as $key => [$name, $email, $joined, $kyc, $address, $shariahOnly]) {
@@ -193,6 +216,9 @@ final class Cast
         // was switched on when the account was verified.
         $enabled = $this->timeline->daysAgo($joined - 1, '10:00');
 
+        $borrows = in_array($role, ['borrower', 'investorAndBorrower'], true);
+        $invests = in_array($role, ['investor', 'investorAndBorrower'], true);
+
         return User::factory()->{$role}()->create([
             'name' => $name,
             'email' => $email ?? Str::slug($name, '.').'@example.com',
@@ -201,8 +227,8 @@ final class Cast
             'kyc_reviewed_at' => $kyc === null ? null : $this->timeline->daysAgo($kyc, '11:30'),
             'verification_submitted_at' => $this->timeline->daysAgo($joined, '18:00'),
             'created_at' => $this->timeline->daysAgo($joined, '09:00'),
-            ...($role === 'borrower' ? ['borrowing_enabled_at' => $enabled] : []),
-            ...($role === 'investor' ? ['investing_enabled_at' => $enabled] : []),
+            ...($borrows ? ['borrowing_enabled_at' => $enabled] : []),
+            ...($invests ? ['investing_enabled_at' => $enabled] : []),
         ]);
     }
 
@@ -238,16 +264,37 @@ final class Cast
     public function investorProfile(User $user, string $address, int $joined, bool $shariahOnly = false): InvestorProfile
     {
         if ($user->borrowerProfile()->doesntExist()) {
-            BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([
-                ...$this->contact('9'),
-                ...DemoData::address($address),
-            ]);
+            $this->identityProfile($user, $address);
         }
 
         return InvestorProfile::factory()->for($user)->create([
             'risk_acknowledged_at' => $this->timeline->daysAgo($joined, '18:10'),
             'shariah_only' => $shariahOnly,
         ]);
+    }
+
+    /**
+     * ACCOUNTS-2: an Individual's identity only (details and address, no finances), for an
+     * account verified with neither side switched on yet.
+     */
+    public function identityProfile(User $user, string $address): BorrowerProfile
+    {
+        return BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([
+            ...$this->contact('9'),
+            ...DemoData::address($address),
+        ]);
+    }
+
+    /**
+     * ACCOUNTS-2: a borrower who also invests: "Start investing" (the risk acknowledgement)
+     * accepted $daysAgo days ago, which switched investing on then.
+     */
+    public function startInvesting(User $user, int $daysAgo): InvestorProfile
+    {
+        $profile = InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => $this->timeline->daysAgo($daysAgo, '18:10')]);
+        $user->forceFill(['investing_enabled_at' => $this->timeline->daysAgo($daysAgo, '18:10')])->save();
+
+        return $profile;
     }
 
     /**

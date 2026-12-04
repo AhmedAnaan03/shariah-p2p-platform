@@ -134,10 +134,12 @@ class ResetDemo extends Command
     {
         $this->line('');
         $this->info('UAT tester logins (password '.Testers::PASSWORD.'), see docs/uat/UAT-GUIDE.md:');
-        $this->table(['Email', 'Role'], [
-            ...array_map(fn (array $t) => [$t[0], 'Investor, MVR 50,000 in the wallet'], Testers::INVESTORS),
-            ...array_map(fn (array $t) => [$t[0], 'Individual borrower'], Testers::BORROWERS),
-            ...array_map(fn (array $t) => [$t[0], 'SME borrower ('.$t[4][0].')'], Testers::SMES),
+        $this->table(['Email', 'Account'], [
+            ...array_map(fn (array $t) => [$t[0], 'Individual, invests and borrows, MVR 50,000 in the wallet'], Testers::BOTH),
+            ...array_map(fn (array $t) => [$t[0], 'Individual, invests only, MVR 50,000 in the wallet'], Testers::INVESTORS),
+            ...array_map(fn (array $t) => [$t[0], 'Individual, borrows only'], Testers::BORROWERS),
+            ...array_map(fn (array $t) => [$t[0], 'Individual, verified, neither side on yet'], Testers::NEW),
+            ...array_map(fn (array $t) => [$t[0], 'SME, borrows only ('.$t[4][0].')'], Testers::SMES),
             [Testers::ADMIN[0], 'Administrator'],
         ]);
         $this->info('Demo characters (password '.DatabaseSeeder::DEMO_PASSWORD.'): admin@, investor@, shariah-investor@, borrower@, sme@, prohibited-sector-borrower@, pending-borrower@ and new-investor@example.com. See the README.');

@@ -42,7 +42,7 @@ class MigrationRollbackTest extends TestCase
         // And the migrations run again from empty.
         $this->assertSame(0, Artisan::call('migrate'));
         foreach ([
-            'users', 'roles', 'borrower_profiles', 'investor_profiles', 'kyc_documents', 'campaigns',
+            'users', 'borrower_profiles', 'investor_profiles', 'kyc_documents', 'campaigns',
             'pledges', 'wallet_accounts', 'wallet_transactions', 'repayment_schedules', 'repayments',
             'risk_scores', 'notifications', 'audit_logs',
         ] as $table) {

@@ -103,7 +103,7 @@ export default function AdminReportShow({ report, campaign, final, account, busi
                     />
                 </Card>
             ) : (
-                <Card title="Decision" className="max-w-3xl">
+                <Card title="Decision">
                     <form onSubmit={submit} noValidate className="space-y-5">
                         {form.errors.decision && (
                             <Alert tone="danger" role="alert">

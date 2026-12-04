@@ -96,6 +96,11 @@ final class Story
             $this->t->at($this->t->daysAgo(Cast::joinedDaysAgo($key) - 1, '19:00'), "top up {$key}", fn () => app(WalletLedger::class)->topUp($this->cast->get($key), $mvr * 100));
         }
         $this->t->at($this->t->daysAgo(100, '18:30'), 'top up ibrahim again', fn () => app(WalletLedger::class)->topUp($this->cast->get('ibrahim'), 50_000_00));
+
+        // ACCOUNTS-2: a borrower who also invests tops up the day after starting to invest.
+        foreach (Cast::twoSided() as $key => $since) {
+            $this->t->at($this->t->daysAgo($since - 1, '19:15'), "top up {$key} to invest", fn () => app(WalletLedger::class)->topUp($this->cast->get($key), 10_000_00));
+        }
     }
 
     /**
@@ -122,12 +127,14 @@ final class Story
      */
     private function history(): void
     {
-        // Murabahah, eight instalments paid, the fifth four days late.
+        // Murabahah, eight instalments paid, the fifth four days late. ACCOUNTS-2: Ahmed Shiyam, a
+        // borrower who also invests, pledges here, so his one wallet holds his pledge, the
+        // distributions it pays and his own financing's payments.
         $this->funded('slicer', 'nuha', $this->t->monthsAgo(8, 10, '15:20'), $this->murabahah(
             'Bread slicer and display fridge', 'growth', 30_000, 2_400, 12, 'Commercial bread slicer and a two-door display fridge',
             'A bread slicer and a display fridge for the shop front, so sliced loaves and cakes can be sold chilled all day. The supplier in Malé quoted MVR 30,000 delivered and installed.',
             'Hulhumalé Bakes has baked bread and short eats in Hulhumalé since 2016 and supplies four cafes in Phase 1.',
-        ), ['ibrahim' => 4_000], repay: ['late' => [5 => 4]]);
+        ), ['ibrahim' => 4_000, 'shiyam' => 2_000], repay: ['late' => [5 => 4]]);
 
         // Conventional, six months, all paid: completed.
         $this->funded('pos', 'shareef', $this->t->monthsAgo(7, 15, '11:05'), $this->conventional(

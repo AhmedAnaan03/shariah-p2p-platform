@@ -420,6 +420,11 @@ describe('calls to action', () => {
         expect(markup).not.toContain('Go to dashboard');
     });
 
+    it('TC-A2-JS01 (ACCOUNTS-2) "Start investing" pre-selects an Individual account; "Apply for financing" lets the visitor choose', () => {
+        expect(REGISTER_INVESTOR).toBe('/register?type=individual');
+        expect(REGISTER_BORROWER).toBe('/register?intent=financing');
+    });
+
     it('TC-64-JS32 a signed-in user gets "Go to dashboard" to their portal instead', () => {
         const markup = wholePage({ dashboardUrl: '/investor' });
         expect(markup).toContain('Go to dashboard');

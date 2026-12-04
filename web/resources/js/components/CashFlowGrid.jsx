@@ -47,7 +47,7 @@ export default function CashFlowGrid({ month, label, items, today, onOpen }) {
             <p id={hint} className="sr-only">
                 {TEXT.keys}
             </p>
-            <table className="w-full table-fixed border-separate border-spacing-1" aria-describedby={hint}>
+            <table className="w-full table-fixed border-separate border-spacing-1.5" aria-describedby={hint}>
                 <caption className="sr-only">{label}</caption>
                 <thead>
                     <tr>
@@ -78,8 +78,11 @@ export default function CashFlowGrid({ month, label, items, today, onOpen }) {
                                             onFocus={() => setFocus(date)}
                                             onKeyDown={(event) => onKeyDown(event, date)}
                                             className={cx(
-                                                'flex h-30 w-full flex-col gap-1 overflow-hidden rounded-lg p-1.5 text-left transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover',
-                                                isToday ? 'bg-surface-sunken' : 'bg-surface',
+                                                // ACCOUNTS-2: every day is its own filled cell (surface-hover, with
+                                                // the table's spacing between cells), a darker fill on hover, and
+                                                // today keeps its ring. No row striping on the calendar.
+                                                'flex h-30 w-full flex-col gap-1 overflow-hidden rounded-lg bg-surface-hover p-1.5 text-left transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover-strong',
+                                                isToday && 'ring-2 ring-accent-strong ring-inset',
                                             )}
                                         >
                                             {/* The button's name comes from this text, which starts with the

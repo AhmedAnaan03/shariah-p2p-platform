@@ -2,11 +2,13 @@
 
 /* 1. Register every colour token so mode and theme changes interpolate (cross-fade). */
 @property --canvas { syntax: "<color>"; inherits: true; initial-value: #EEF1F6; }
-@property --canvas-top { syntax: "<color>"; inherits: true; initial-value: #E2E9F5; }
+@property --canvas-top { syntax: "<color>"; inherits: true; initial-value: #D5E1F6; }
 @property --surface { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
 @property --surface-raised { syntax: "<color>"; inherits: true; initial-value: #FFFFFF; }
 @property --surface-sunken { syntax: "<color>"; inherits: true; initial-value: #F4F5F8; }
 @property --surface-hover { syntax: "<color>"; inherits: true; initial-value: #F7F8FA; }
+@property --surface-stripe { syntax: "<color>"; inherits: true; initial-value: #F8F9FB; }
+@property --surface-hover-strong { syntax: "<color>"; inherits: true; initial-value: #EDF0F5; }
 @property --line { syntax: "<color>"; inherits: true; initial-value: #E6E8EC; }
 @property --control-border { syntax: "<color>"; inherits: true; initial-value: #838B99; }
 @property --ink { syntax: "<color>"; inherits: true; initial-value: #0F1218; }
@@ -58,11 +60,13 @@
 :root, [data-mode="conventional"][data-theme="light"] {
   color-scheme: light;
   --canvas: #EEF1F6;
-  --canvas-top: #E2E9F5;
+  --canvas-top: #D5E1F6;
   --surface: #FFFFFF;
   --surface-raised: #FFFFFF;
   --surface-sunken: #F4F5F8;
   --surface-hover: #F7F8FA;
+  --surface-stripe: #F8F9FB;
+  --surface-hover-strong: #EDF0F5;
   --line: #E6E8EC;
   --control-border: #838B99;
   --ink: #0F1218;
@@ -120,11 +124,13 @@
 [data-mode="shariah"][data-theme="light"] {
   color-scheme: light;
   --canvas: #EEF3EF;
-  --canvas-top: #E1ECE5;
+  --canvas-top: #D3E7DA;
   --surface: #FFFFFF;
   --surface-raised: #FFFFFF;
   --surface-sunken: #F2F6F3;
   --surface-hover: #F5F8F6;
+  --surface-stripe: #F7F9F8;
+  --surface-hover-strong: #EBF1ED;
   --line: #E1E8E3;
   --control-border: #7C8C83;
   --ink: #0B1B18;
@@ -187,6 +193,8 @@
   --surface-raised: #1E232C;
   --surface-sunken: #1C2129;
   --surface-hover: #1A1F27;
+  --surface-stripe: #1A1E26;
+  --surface-hover-strong: #232934;
   --line: #262C36;
   --control-border: #667082;
   --ink: #F2F4F7;
@@ -249,6 +257,8 @@
   --surface-raised: #182523;
   --surface-sunken: #16221F;
   --surface-hover: #14201D;
+  --surface-stripe: #15201E;
+  --surface-hover-strong: #1C2B27;
   --line: #22322E;
   --control-border: #617670;
   --ink: #EEF5F1;
@@ -353,7 +363,7 @@
   --scale-press: 0.97;
   --lift-hover: -2px;
   --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  transition-property: --canvas, --canvas-top, --surface, --surface-raised, --surface-sunken, --surface-hover, --line, --control-border, --ink, --ink-muted, --ink-subtle, --accent, --accent-hover, --on-accent, --accent-strong, --accent-ink, --success-soft, --success-ink, --success, --warning-soft, --warning-ink, --warning, --danger-soft, --danger-ink, --danger, --on-danger, --info-soft, --info-ink, --info, --neutral-soft, --neutral-ink, --risk-a, --risk-b, --risk-c, --risk-d, --risk-e, --risk-a-soft, --risk-b-soft, --risk-c-soft, --risk-d-soft, --risk-e-soft, --chart-1, --chart-2, --chart-3, --chart-4, --chart-5, --chart-bar, --chart-bar-active, --chart-track, --scrim, --skeleton, --skeleton-shine;
+  transition-property: --canvas, --canvas-top, --surface, --surface-raised, --surface-sunken, --surface-hover, --surface-stripe, --surface-hover-strong, --line, --control-border, --ink, --ink-muted, --ink-subtle, --accent, --accent-hover, --on-accent, --accent-strong, --accent-ink, --success-soft, --success-ink, --success, --warning-soft, --warning-ink, --warning, --danger-soft, --danger-ink, --danger, --on-danger, --info-soft, --info-ink, --info, --neutral-soft, --neutral-ink, --risk-a, --risk-b, --risk-c, --risk-d, --risk-e, --risk-a-soft, --risk-b-soft, --risk-c-soft, --risk-d-soft, --risk-e-soft, --chart-1, --chart-2, --chart-3, --chart-4, --chart-5, --chart-bar, --chart-bar-active, --chart-track, --scrim, --skeleton, --skeleton-shine;
   transition-duration: var(--duration-slow);
   transition-timing-function: var(--easing-standard);
 }
@@ -375,6 +385,8 @@ body {
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-stripe: var(--surface-stripe);
+  --color-surface-hover-strong: var(--surface-hover-strong);
   --color-line: var(--line);
   --color-control-border: var(--control-border);
   --color-ink: var(--ink);

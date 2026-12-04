@@ -94,7 +94,7 @@ export default function CashFlowShow({ calendar, filters }) {
                                     <CashFlowGrid month={calendar.month} label={calendar.label} items={calendar.items} today={calendar.today} onOpen={setOpen} />
                                 </div>
                                 <div className="@bp-md/shell:hidden">
-                                    <CashFlowAgenda items={calendar.items} today={calendar.today} empty={`Nothing in ${calendar.label}.`} onOpen={setOpen} />
+                                    <CashFlowAgenda items={calendar.items} caption={calendar.label} empty={`Nothing in ${calendar.label}.`} onOpen={setOpen} />
                                 </div>
                             </motion.div>
                         </AnimatePresence>

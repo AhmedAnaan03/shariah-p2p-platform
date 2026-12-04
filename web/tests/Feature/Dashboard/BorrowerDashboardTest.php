@@ -214,7 +214,7 @@ class BorrowerDashboardTest extends TestCase
         $response = $this->actingAs($campaign->borrower)->get('/individual');
         $response->assertInertia(fn (Assert $page) => $page->where('mode', 'shariah'));
 
-        $json = json_encode($response->viewData('page')['props']['borrowing']);
+        $json = json_encode($response->viewData('page')['props']['dashboard']);
         $this->assertSame([], RiskWording::bannedWordsIn($json, RiskWording::SHARIAH_BANNED));
     }
 

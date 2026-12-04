@@ -20,30 +20,33 @@ export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl
     }
 
     return (
-        <form onSubmit={submit} noValidate className="max-w-3xl space-y-6">
-            <Card title={acknowledgement.title}>
-                <div className="space-y-6">
-                    <BulletList items={acknowledgement.points} />
-                    <Checkbox
-                        id="accepted"
-                        label={acknowledgement.confirmation}
-                        checked={form.data.accepted}
-                        onChange={(checked) => form.setData('accepted', checked)}
-                        error={form.errors.accepted}
-                    />
-                </div>
-            </Card>
+        <form onSubmit={submit} noValidate className="space-y-6">
+            {/* ACCOUNTS-2: the full content width; on desktop the choice sits beside the risks. */}
+            <div className="grid items-start gap-6 @bp-lg/shell:grid-cols-[2fr_1fr]">
+                <Card title={acknowledgement.title}>
+                    <div className="space-y-6">
+                        <BulletList items={acknowledgement.points} />
+                        <Checkbox
+                            id="accepted"
+                            label={acknowledgement.confirmation}
+                            checked={form.data.accepted}
+                            onChange={(checked) => form.setData('accepted', checked)}
+                            error={form.errors.accepted}
+                        />
+                    </div>
+                </Card>
 
-            <Card title="How you invest">
-                <Checkbox
-                    id="shariah_only"
-                    label="Shariah-only"
-                    description="Show only Murabahah and Mudarabah campaigns, in Shariah wording. You can change this later with the switch at the top of the page."
-                    checked={form.data.shariah_only}
-                    onChange={(checked) => form.setData('shariah_only', checked)}
-                    error={form.errors.shariah_only}
-                />
-            </Card>
+                <Card title="How you invest">
+                    <Checkbox
+                        id="shariah_only"
+                        label="Shariah-only"
+                        description="Show only Murabahah and Mudarabah campaigns, in Shariah wording. You can change this later with the switch at the top of the page."
+                        checked={form.data.shariah_only}
+                        onChange={(checked) => form.setData('shariah_only', checked)}
+                        error={form.errors.shariah_only}
+                    />
+                </Card>
+            </div>
 
             <Alert tone="info" role="note">
                 Academic prototype: all money on this platform is simulated.

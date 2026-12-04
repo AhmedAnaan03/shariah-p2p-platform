@@ -94,6 +94,21 @@
     --control-halo: var(--danger-soft);
 }
 
+/* ACCOUNTS-2: a row of a record list (wallet movements, documents, health checks): every other
+   row shaded surface-stripe, the hovered one surface-hover-strong, with rounded ends like a
+   Table row. Use instead of divide-y lines; the row brings its own horizontal padding. */
+@utility list-row {
+    border-radius: var(--radius-lg);
+    padding-inline: calc(var(--spacing) * 3);
+    transition: background-color var(--duration-fast) var(--easing-out);
+    &:nth-child(even) {
+        background-color: var(--surface-stripe);
+    }
+    &:hover {
+        background-color: var(--surface-hover-strong);
+    }
+}
+
 @utility control-disabled {
     --control-bg: var(--surface-sunken);
     --control-border-hover: var(--control-border);

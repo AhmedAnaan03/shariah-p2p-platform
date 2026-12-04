@@ -5,9 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Support\AccountType;
-use App\Support\CashFlow\CashFlowCalendar;
 use App\Support\Dashboard\BorrowerDashboard;
-use App\Support\Dashboard\InvestorDashboard;
+use App\Support\Dashboard\IndividualDashboard;
 use App\Support\OnboardingSteps;
 use App\Support\SideStart;
 use App\Support\VerificationChecklist;
@@ -47,13 +46,8 @@ class PortalController extends Controller
 
         return Inertia::render('Individual/Portal', [
             'onboarding' => self::onboarding($user),
-            'investing' => $verified && $user->canInvest() ? InvestorDashboard::for($user) : null,
-            'borrowing' => $verified && $user->canBorrow() ? BorrowerDashboard::for($user) : null,
-            'start' => [
-                AccountType::INVEST => $user->canInvest() ? null : SideStart::props($user, AccountType::INVEST),
-                AccountType::BORROW => $user->canBorrow() ? null : SideStart::props($user, AccountType::BORROW),
-            ],
-            'cashFlow' => $verified ? CashFlowCalendar::upcoming($user) : [],
+            // ACCOUNTS-2: the full dashboard once the account is verified.
+            'dashboard' => $verified ? IndividualDashboard::for($user) : null,
         ]);
     }
 

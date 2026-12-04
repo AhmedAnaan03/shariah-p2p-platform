@@ -47,6 +47,18 @@ final class PlatformActivity
         return self::unpaidRows($borrower)->sum(fn (RepaymentSchedule $row) => self::rowCents($row));
     }
 
+    /**
+     * ACCOUNTS-2: what has been paid of the financing still being paid back (its paid rows,
+     * capital and return), the other half of the dashboard's repaid / outstanding ring. Same
+     * schedules as outstandingCents, so the two add up to everything those schedules ask for.
+     */
+    public static function repaidCents(User $borrower): int
+    {
+        $campaigns = $borrower->campaigns()->whereIn('status', self::PAYING)->pluck('id');
+
+        return RepaymentSchedule::whereIn('campaign_id', $campaigns)->where('status', 'paid')->get()->sum(fn (RepaymentSchedule $row) => self::rowCents($row));
+    }
+
     public static function totalFinancedCents(User $borrower): int
     {
         return Money::fromDatabase($borrower->campaigns()->whereIn('status', RepaymentHistory::FUNDED_STATUSES)->sum('amount_requested'));

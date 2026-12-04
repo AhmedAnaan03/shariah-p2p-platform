@@ -45,7 +45,8 @@
    switch never runs a tile's fade on top of <html>'s. */
 .lp[data-flooding] [data-flood] {
     transition-property:
-        --canvas, --canvas-top, --surface, --surface-raised, --surface-sunken, --surface-hover, --line, --control-border, --ink, --ink-muted, --ink-subtle,
+        --canvas, --canvas-top, --surface, --surface-raised, --surface-sunken, --surface-hover, --surface-stripe, --surface-hover-strong, --line, --control-border,
+        --ink, --ink-muted, --ink-subtle,
         --accent, --accent-hover, --on-accent, --accent-strong, --accent-ink, --success-soft, --success-ink, --success, --warning-soft, --warning-ink,
         --warning, --danger-soft, --danger-ink, --danger, --on-danger, --info-soft, --info-ink, --info, --neutral-soft, --neutral-ink, --risk-a, --risk-b,
         --risk-c, --risk-d, --risk-e, --risk-a-soft, --risk-b-soft, --risk-c-soft, --risk-d-soft, --risk-e-soft, --chart-1, --chart-2, --chart-3, --chart-4,

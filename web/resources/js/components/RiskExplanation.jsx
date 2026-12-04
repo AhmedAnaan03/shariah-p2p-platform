@@ -76,13 +76,13 @@ export default function RiskExplanation({ factors = [], considered = [], summary
                     <FactorChart factors={shown} shares={shares} />
                     {shares && <p className="text-small text-ink-muted">{scaleLabel}</p>}
 
-                    {/* v2 RiskExplanation factors: hairline-separated rows, each with its direction in a
+                    {/* v2 RiskExplanation factors: striped rows (ACCOUNTS-2), each with its direction in a
                         32 px round icon (lowers risk: success; raises: warning) and in words. */}
-                    <ul className="divide-y divide-line">
+                    <ul>
                         {shown.map((factor) => {
                             const direction = DIRECTION[factor.direction] ?? DIRECTION.raises;
                             return (
-                                <li key={factor.label} className="flex items-start gap-3 py-3">
+                                <li key={factor.label} className="list-row flex items-start gap-3 py-3">
                                     <span
                                         aria-hidden="true"
                                         className={cx(
