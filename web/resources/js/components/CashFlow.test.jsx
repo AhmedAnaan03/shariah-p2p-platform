@@ -5,6 +5,7 @@ import CashFlowAgenda from './CashFlowAgenda';
 import CashFlowChip from './CashFlowChip';
 import CashFlowGrid, { CHIPS_PER_DAY, startDay } from './CashFlowGrid';
 import CashFlowItem from './CashFlowItem';
+import CashFlowTable, { overdueFirst } from './CashFlowTable';
 import UpcomingCashFlow from './UpcomingCashFlow';
 
 const html = (element) => renderToStaticMarkup(element);
@@ -12,6 +13,7 @@ const item = (overrides) => ({
     id: 'schedule-1',
     date: '2026-12-05',
     dateLabel: '5 Dec 2026',
+    dateShort: '5 Dec',
     kind: 'payment',
     short: 'Payment',
     direction: 'out',
@@ -116,11 +118,12 @@ describe('CashFlowItem', () => {
 });
 
 describe('CashFlowAgenda (phones)', () => {
-    it('TC-63-V13 lists only the days with something, each a button with the day label', () => {
-        const markup = html(<CashFlowAgenda items={[item(), item({ id: 'b', date: '2026-12-09' })]} today="2026-12-01" empty="Nothing in December 2026." onOpen={noop} />);
+    it('TC-63-V13 (ACCOUNTS-2) is a table of the items, each date a button that opens its day', () => {
+        const markup = html(<CashFlowAgenda items={[item(), item({ id: 'b', date: '2026-12-09', dateShort: '9 Dec' })]} caption="December 2026" empty="Nothing in December 2026." onOpen={noop} />);
+        expect(markup).toContain('<caption class="sr-only">December 2026</caption>');
         expect(markup.match(/<button/g)).toHaveLength(2);
-        expect(markup).toContain('Saturday 5 December 2026');
-        expect(markup).toContain('<span class="sr-only">Saturday 5 December 2026: 1 item, MVR 1,240.50 out</span>');
+        expect(markup).toContain('5 Dec<span class="sr-only">, open Saturday 5 December 2026</span>');
+        expect(markup).not.toContain('<ul');
     });
 
     it('TC-63-V14 an empty month (blank) says so', () => {
@@ -133,7 +136,8 @@ describe('UpcomingCashFlow (dashboards)', () => {
         const markup = html(<UpcomingCashFlow items={[item({ state: 'overdue', stateLabel: 'Overdue' })]} href="/borrower/cash-flow" returnTo="/borrower" />);
         expect(markup).toContain('Upcoming cash flow');
         expect(markup).toMatch(/<a[^>]*href="\/borrower\/cash-flow"[^>]*>View calendar/);
-        expect(markup).toContain('5 Dec 2026');
+        expect(markup).toContain('<table');
+        expect(markup).toContain('5 Dec');
         expect(markup).toContain('Overdue');
     });
 
@@ -154,5 +158,53 @@ describe('month change motion', () => {
         const slide = monthSlide(true);
         expect(slide.enter).toEqual({ opacity: 1, x: 0, transition: { duration: 0 } });
         expect(slide.center.transition).toEqual({ duration: 0 });
+    });
+});
+
+/** ACCOUNTS-2: Upcoming cash flow and the phone agenda as a readable table. */
+describe('CashFlowTable', () => {
+    const rows = [
+        item({ id: 'a', date: '2026-12-09', dateShort: '9 Dec', direction: 'in', amount: '300.00', title: 'Distribution 1' }),
+        item({ id: 'b', state: 'overdue', stateLabel: 'Overdue', dateShort: '28 Nov', date: '2026-11-28' }),
+        item({ id: 'kyc', kind: 'kyc', title: 'KYC review', campaign: null, url: '/individual/kyc', direction: 'none', amount: null, state: 'marker', stateLabel: 'Review date', counted: false }),
+    ];
+
+    it('TC-A2-C01 has the columns date, for, status and amount', () => {
+        const markup = html(<CashFlowTable items={rows} caption="Upcoming cash flow" />);
+        expect([...markup.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1])).toEqual(['Date', 'For', 'Status', 'Amount']);
+    });
+
+    it('TC-A2-C02 puts overdue rows first and keeps the rest in the order given', () => {
+        expect(overdueFirst(rows).map((row) => row.id)).toEqual(['b', 'a', 'kyc']);
+        const markup = html(<CashFlowTable items={rows} caption="Upcoming cash flow" />);
+        expect(markup.indexOf('28 Nov')).toBeLessThan(markup.indexOf('9 Dec'));
+    });
+
+    it('TC-A2-C03 shows the type and the campaign as a link on one line, with the note in small muted text', () => {
+        const markup = html(<CashFlowTable items={[item()]} caption="x" returnTo="/individual" />);
+        expect(markup).toMatch(/Instalment 2<span aria-hidden="true" class="text-ink-muted"> · <\/span><span class="sr-only">, <\/span><a[^>]*href="\/borrower\/campaigns\/3\?return_to=%2Findividual"[^>]*>Harbour Bakery<\/a>/);
+        expect(markup).toContain('<p class="text-small text-ink-muted">If paid as scheduled.</p>');
+    });
+
+    it('TC-A2-C04 signs the amount, with an arrow and words for money in or out, and never wraps it', () => {
+        const markup = html(<CashFlowTable items={rows.slice(0, 2)} caption="x" />);
+        expect(markup).toContain('Money in: ');
+        expect(markup).toContain('Money out: ');
+        expect(markup).toContain('+');
+        expect(markup).toMatch(/−|-1,240.50/);
+        expect(markup.match(/whitespace-nowrap/g).length).toBeGreaterThanOrEqual(6);
+    });
+
+    it('TC-A2-C05 a row with no amount (a KYC review date) shows a dash, and its title links to its page', () => {
+        const markup = html(<CashFlowTable items={[rows[2]]} caption="x" />);
+        expect(markup).toMatch(/<a[^>]*href="\/individual\/kyc"[^>]*>KYC review<\/a>/);
+        expect(markup).toContain('—');
+    });
+
+    it('TC-A2-C06 uses compact rows, and on a narrow table drops the status column and shows the pill under the words', () => {
+        const markup = html(<CashFlowTable items={[item()]} caption="x" />);
+        expect(markup).toContain('min-h-(--row-compact)');
+        expect(markup).toContain('hidden @min-[30rem]:table-cell');
+        expect(markup).toContain('@min-[30rem]:hidden');
     });
 });

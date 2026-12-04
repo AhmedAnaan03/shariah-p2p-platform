@@ -104,7 +104,7 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
             )}
 
             {canDecide && (
-                <Card title="Decision" className="max-w-3xl">
+                <Card title="Decision">
                     <form onSubmit={submit} noValidate className="space-y-5">
                         {form.errors.decision && (
                             <Alert tone="danger" role="alert">

@@ -1,8 +1,12 @@
 # Amanah P2P: user acceptance testing guide
 
-Amanah P2P is a final-year project prototype: a web platform where borrowers and small
-businesses (SMEs) in the Maldives ask for financing and investors fund them, with a
-Shariah-compliant mode (Murabahah and Mudarabah) and an AI-assisted risk grade.
+Amanah P2P is a final-year project prototype: a web platform where people and small businesses
+(SMEs) in the Maldives ask for financing and investors fund them, with a Shariah-compliant mode
+(Murabahah and Mudarabah) and an AI-assisted risk grade.
+
+There are two kinds of account. A person opens an **Individual** account: once verified, they
+can **start investing**, **apply for financing**, or both, all from one portal and one wallet.
+A business opens an **SME** account, which only borrows.
 
 **Please keep in mind:**
 
@@ -43,18 +47,20 @@ Do this on the morning of the session, on the machine the testers will use.
 
 Every tester account uses the same password: **`Uat#2026`**
 
-| Account | Role | Starts with |
+| Account | Account type | Starts with |
 |---|---|---|
-| `tester1@amanah.test` | Investor | Verified, MVR 50,000 in the wallet, no investments |
-| `tester2@amanah.test` | Investor | Same |
-| `tester3@amanah.test` | Investor | Same |
-| `tester4@amanah.test` | Investor | Same |
-| `borrower-tester1@amanah.test` | Individual borrower | Verified, no requests. Strong finances |
-| `borrower-tester2@amanah.test` | Individual borrower | Verified, no requests. Good finances |
-| `borrower-tester3@amanah.test` | Individual borrower | Verified, no requests. Average finances |
-| `borrower-tester4@amanah.test` | Individual borrower | Verified, no requests. Weak finances (recent late payments) |
-| `sme-tester1@amanah.test` | SME borrower | Lagoon Bites Cafe (food and beverage), healthy figures |
-| `sme-tester2@amanah.test` | SME borrower | Baa Atoll Reef Fish (fisheries), a young business with tighter figures |
+| `tester1@amanah.test` | Individual, invests and borrows | Verified, MVR 50,000 in the wallet, no investments or requests |
+| `tester2@amanah.test` | Individual, invests and borrows | Same |
+| `tester3@amanah.test` | Individual, invests only | Verified, MVR 50,000 in the wallet, no investments |
+| `tester4@amanah.test` | Individual, invests only | Same |
+| `borrower-tester1@amanah.test` | Individual, borrows only | Verified, no requests. Strong finances |
+| `borrower-tester2@amanah.test` | Individual, borrows only | Verified, no requests. Good finances |
+| `borrower-tester3@amanah.test` | Individual, borrows only | Verified, no requests. Average finances |
+| `borrower-tester4@amanah.test` | Individual, borrows only | Verified, no requests. Weak finances (recent late payments) |
+| `individual-tester1@amanah.test` | Individual, neither side on yet | Verified, empty wallet. For "Start investing" and "Apply for financing" |
+| `individual-tester2@amanah.test` | Individual, neither side on yet | Same |
+| `sme-tester1@amanah.test` | SME (borrows only) | Lagoon Bites Cafe (food and beverage), healthy figures |
+| `sme-tester2@amanah.test` | SME (borrows only) | Baa Atoll Reef Fish (fisheries), a young business with tighter figures |
 | `admin-tester@amanah.test` | Administrator | Full admin access |
 
 > **Different grades for the same task are expected.** The borrower testers' financial profiles
@@ -90,8 +96,9 @@ Severity: **1** = I couldn't finish the task. **2** = I finished, but it was con
 2. Look at **Overview**. You have no investments yet.
 3. Open **Wallet**. Check the balance.
 
-**Expected:** Overview has nothing invested yet and a button to the marketplace. The
-wallet shows **MVR 50,000.00**, from one top-up.
+**Expected:** Overview shows your wallet balance and **MVR 0.00** invested. `tester1` and
+`tester2` also see their borrowing figures; `tester3` and `tester4` see an **Apply for
+financing** tile in their place. The wallet shows **MVR 50,000.00**, from one top-up.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -250,6 +257,83 @@ and your old address stays in force until then. Your account stays verified thro
 
 ---
 
+## Individual tasks: both sides (`tester1`, `tester2`)
+
+Do these after the investor tasks above, so you already have a pledge.
+
+### T1. You can't invest in your own request (**shared**: needs the admin tester)
+
+1. Open **Financing requests** and choose **New request**. Apply for a Murabahah request as in
+   B1 (any title you will recognise, for example "Tester 1 appliances").
+2. Tell the admin tester your request's title and ask them to approve it.
+3. When it is approved, open **Marketplace** and look for your request.
+4. Open your request from **Financing requests**, then change the start of the address in the
+   browser from `/borrower/campaigns/` to `/investor/campaigns/` and press Enter.
+
+**Expected:** Your own request is **not** in your marketplace (other testers can see it). Opening
+it at the investor address takes you back to your request's own page, with no pledge form. You
+can still pledge to everyone else's campaigns.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### T2. One history for both sides
+
+1. Open **Overview** and scroll to **Activity history**.
+2. Switch between **All**, **Investing** and **Borrowing**.
+3. Choose **View full history** and search for your request's title.
+
+**Expected:** All shows your top-up, your pledge and your request together, newest first.
+Investing shows only the pledge; Borrowing only your request. The full history page finds your
+request by its title, and its amounts add up to your wallet balance.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+---
+
+## Individual tasks: switching a side on (`individual-tester1`, `individual-tester2`)
+
+You will need a small file to upload as a salary slip: any PDF, JPG or PNG under 5 MB is fine
+(for example, a photo of any page). Nothing in it is checked except by the admin tester.
+
+### N1. Start investing
+
+1. Sign in with your tester email and `Uat#2026`. Look at **Overview**.
+2. Open **Marketplace** in the menu.
+3. Choose **Start investing**. Read the risks, tick the box, and choose whether you want
+   Shariah-only. Accept.
+
+**Expected:** Before you start, Overview shows a **Start investing** tile and an **Apply for
+financing** tile instead of figures, and Marketplace shows a short "Start investing" screen.
+After you accept, investing is on straight away: the marketplace opens and you can top up and
+pledge. With Shariah-only chosen, you see only Murabahah and Mudarabah campaigns.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### N2. Apply for financing (**shared**: needs the admin tester)
+
+1. Open **Financing requests** in the menu, then **Apply for financing**.
+2. Fill in your finances and credit history, attach your salary slip, and send the application.
+3. Open **Financing requests** again.
+4. Tell the admin tester you have applied. When they have approved it, open **Financing
+   requests** once more.
+
+**Expected:** After sending, the page says your application is with an administrator, and you
+can't submit a request yet. Once it is approved, **New request** is available and your
+Overview shows your borrowing figures. Your KYC review date is now 90 days away (borrowing is
+reviewed every 90 days; investing alone, yearly).
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+---
+
 ## SME tasks (`sme-tester1`, `sme-tester2`)
 
 ### S1. Apply for a Mudarabah request and read the business health check
@@ -295,6 +379,19 @@ never a yearly rate.
 
 **Expected:** The figures are the ones the health check used. Changing them would wait for an
 administrator.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### S4. An SME only borrows
+
+1. Look at the menu for **Marketplace** or **Investments**.
+2. Type `localhost:8000/investor/campaigns` in the address bar and press Enter.
+
+**Expected:** The SME menu has no investing pages. Opening an investing page directly shows a
+plain "403 Forbidden" error page: investing is for Individual accounts only. (The plain error
+page itself is a known limitation of the prototype.)
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -368,7 +465,20 @@ be approved yet.
 |---|---|---|
 | | | |
 
-### A6. Verify a new account
+### A6. Approve a financing application (**shared**: after N2)
+
+1. When an `individual-tester` says they have applied for financing, open **KYC updates** and
+   their **Financing application**.
+2. Check their finances and salary slip, then approve.
+
+**Expected:** The application leaves the queue, and the tester can now submit financing
+requests. Rejecting with a reason would tell them what to fix instead.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### A7. Verify a new account
 
 1. Open **Verifications** and **Fathimath Shaheema**.
 2. Check her profile and documents, then approve.
@@ -379,7 +489,7 @@ be approved yet.
 |---|---|---|
 | | | |
 
-### A7. Read the Shariah rules (look only, please don't save)
+### A8. Read the Shariah rules (look only, please don't save)
 
 1. Open **Shariah rules**.
 2. Read the history: three versions, the reason for each, and what changed.

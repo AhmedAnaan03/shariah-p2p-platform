@@ -169,9 +169,8 @@ class OnboardingFlowTest extends TestCase
                 ->where('onboarding.continueUrl', route('individual.onboarding.show', 'address'))
                 ->where('onboarding.steps.0.done', true)
                 ->where('onboarding.steps.1.done', false)
-                // No dashboard sections before verification.
-                ->where('investing', null)
-                ->where('borrowing', null)
+                // No dashboard before verification.
+                ->where('dashboard', null)
             );
     }
 

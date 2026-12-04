@@ -24,6 +24,14 @@ describe('SideStartCard', () => {
         expect(html).toContain('Fund Maldivian businesses');
     });
 
+    it('TC-A2-S01 lays out by its own width: a row only when the card itself is wide', () => {
+        const html = renderToStaticMarkup(<SideStartCard start={invest} />);
+
+        // Its own size container wraps the flex box, so a quarter-width dashboard tile stacks
+        // even inside a wide row (the a11y run caught the text squeezed to 0 px otherwise).
+        expect(html).toMatch(/<div class="@container"><div class="flex flex-col gap-4 @2xl:flex-row/);
+    });
+
     it('TC-A1-J02 says why instead, with a link, when it cannot be started yet', () => {
         const start = {
             ...invest,

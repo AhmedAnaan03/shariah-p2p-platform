@@ -24,38 +24,44 @@ export default function ChangePassword() {
     }
 
     return (
-        <Card title="Your password" description="Enter your current password, then choose a new one." className="max-w-lg">
+        <Card title="Your password" description="Enter your current password, then choose a new one.">
             <form onSubmit={submit} noValidate className="space-y-5">
-                <Input
-                    id="current_password"
-                    type="password"
-                    label="Current password"
-                    autoComplete="current-password"
-                    value={form.data.current_password}
-                    onChange={(e) => form.setData('current_password', e.target.value)}
-                    error={form.errors.current_password}
-                />
+                {/* ACCOUNTS-2: the full content width, fields in two columns on desktop: the current
+                    password on its own row, then the new one beside its confirmation. */}
+                <div className="grid gap-5 @bp-sm/shell:grid-cols-2">
+                    <Input
+                        id="current_password"
+                        type="password"
+                        label="Current password"
+                        autoComplete="current-password"
+                        value={form.data.current_password}
+                        onChange={(e) => form.setData('current_password', e.target.value)}
+                        error={form.errors.current_password}
+                    />
 
-                <Input
-                    id="password"
-                    type="password"
-                    label="New password"
-                    autoComplete="new-password"
-                    hint={PASSWORD_HINT}
-                    value={form.data.password}
-                    onChange={(e) => form.setData('password', e.target.value)}
-                    error={form.errors.password}
-                />
+                    <div className="@bp-sm/shell:col-start-1">
+                        <Input
+                            id="password"
+                            type="password"
+                            label="New password"
+                            autoComplete="new-password"
+                            hint={PASSWORD_HINT}
+                            value={form.data.password}
+                            onChange={(e) => form.setData('password', e.target.value)}
+                            error={form.errors.password}
+                        />
+                    </div>
 
-                <Input
-                    id="password_confirmation"
-                    type="password"
-                    label="Confirm new password"
-                    autoComplete="new-password"
-                    value={form.data.password_confirmation}
-                    onChange={(e) => form.setData('password_confirmation', e.target.value)}
-                    error={form.errors.password_confirmation}
-                />
+                    <Input
+                        id="password_confirmation"
+                        type="password"
+                        label="Confirm new password"
+                        autoComplete="new-password"
+                        value={form.data.password_confirmation}
+                        onChange={(e) => form.setData('password_confirmation', e.target.value)}
+                        error={form.errors.password_confirmation}
+                    />
+                </div>
 
                 <Button type="submit" loading={form.processing}>
                     Change password

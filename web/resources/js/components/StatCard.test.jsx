@@ -21,10 +21,11 @@ describe('StatCard', () => {
         expect(html).toContain('1,250,000.00');
     });
 
-    it('TC-62-Y03 lets the code wrap rather than the figure leave the card, and never breaks the figure', () => {
+    it('TC-62-Y03 (ACCOUNTS-2) keeps the whole amount, code and figure, on one line; the figure scales to fit', () => {
         const html = renderToStaticMarkup(<StatCard label="Total financed" value="10000000.00" format="money" />);
 
-        expect(html).toContain('flex-wrap');
+        expect(html).not.toContain('flex-wrap');
+        expect(html).toMatch(/tabular-nums whitespace-nowrap/);
         expect(html).toMatch(/text-figure-fit whitespace-nowrap">10,000,000\.00/);
     });
 

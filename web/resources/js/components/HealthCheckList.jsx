@@ -23,11 +23,11 @@ export default function HealthCheckList({ label, summary, description, checks = 
                 </h3>
                 {description && <p className="max-w-prose text-small text-ink-muted">{description}</p>}
             </div>
-            <ul className="divide-y divide-line">
+            <ul>
                 {checks.map((check) => {
                     const result = RESULTS[check.result] ?? RESULTS.warning;
                     return (
-                        <li key={check.key} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 @bp-sm/shell:flex-row @bp-sm/shell:items-start @bp-sm/shell:gap-4">
+                        <li key={check.key} className="list-row flex flex-col gap-2 py-3 @bp-sm/shell:flex-row @bp-sm/shell:items-start @bp-sm/shell:gap-4">
                             <Badge tone={result.tone} icon={result.icon} size="sm" className="w-24 justify-center">
                                 {result.label}
                             </Badge>

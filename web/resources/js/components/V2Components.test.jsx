@@ -166,12 +166,12 @@ describe('Table (v2)', () => {
 
     it('TC-R2-D01 has no panel border; the header is a sunken pill with rounded ends', () => {
         expect(markup).not.toContain('rounded-xl border');
-        expect(markup).toContain('h-12 bg-surface-sunken');
+        expect(markup).toMatch(/bg-surface-sunken[^"]*h-12/);
         expect(markup).toContain('first:rounded-l-lg');
     });
 
     it('TC-R2-D02 cells are ink with 18 px vertical padding; figures are tabular and right-aligned', () => {
-        expect(markup).toContain('py-4.5 text-body break-words text-ink');
+        expect(markup).toMatch(/text-body text-ink min-h-\(--row\) py-4\.5 break-words/);
         expect(markup).toContain('justify-end text-right');
         expect(markup).toContain('tabular-nums text-money');
     });

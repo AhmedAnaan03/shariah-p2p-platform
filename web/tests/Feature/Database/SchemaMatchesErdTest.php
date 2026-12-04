@@ -22,14 +22,10 @@ class SchemaMatchesErdTest extends TestCase
      * have a NOT NULL created_at and no updated_at.
      */
     private const ERD = [
-        'roles' => [
-            'id' => false, 'name' => false, 'label' => false,
-            'created_at' => true, 'updated_at' => true,
-        ],
         'users' => [
-            // ACCOUNTS-1: role_id is no longer read (ACCOUNTS-2 drops it); the account type and the
-            // dates each side was switched on replace it.
-            'id' => false, 'role_id' => true, 'name' => false, 'email' => false,
+            // ACCOUNTS-1: the account type and the dates each side was switched on replace the
+            // role; ACCOUNTS-2 dropped role_id and the roles table.
+            'id' => false, 'name' => false, 'email' => false,
             'account_type' => false, 'investing_enabled_at' => true, 'borrowing_enabled_at' => true, 'signup_intent' => true,
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true, 'verification_submitted_at' => true, 'remember_token' => true,
@@ -241,7 +237,6 @@ class SchemaMatchesErdTest extends TestCase
             'repayments.repayment_schedule_id' => 'repayment_schedules.id',
             'risk_scores.campaign_id' => 'campaigns.id',
             'shariah_rule_versions.created_by' => 'users.id',
-            'users.role_id' => 'roles.id',
             'wallet_accounts.campaign_id' => 'campaigns.id',
             'wallet_accounts.user_id' => 'users.id',
             'wallet_transactions.business_report_id' => 'business_reports.id',

@@ -105,6 +105,12 @@ export const PAIRS = [
     ['neutral-ink', ['neutral-soft'], TEXT, 'tab count'],
     ['ink-muted', ['accent'], TEXT, 'inactive label beside the nav pill'],
     ['danger', ['canvas'], NON_TEXT, 'unread dot on the bell'],
+
+    // ACCOUNTS-2: striped and hovered table and list rows, and the filled calendar day cells.
+    ...['ink', 'ink-muted', 'accent-ink', 'danger-ink', 'success-ink'].map((fg) => [fg, ['surface-stripe', 'surface-hover-strong'], TEXT, 'text and figures on a striped or hovered row']),
+    ['ink-muted', ['canvas-top'], TEXT, 'page subtitle on the top of the canvas gradient'],
+    ...['ink', 'ink-muted'].map((fg) => [fg, ['surface-hover', 'surface-hover-strong'], TEXT, 'calendar day number and items, at rest and hovered']),
+    ['focus-ring', ['surface-hover', 'surface-hover-strong'], NON_TEXT, "today's ring and keyboard focus on a calendar day"],
 ];
 
 let failures = 0;

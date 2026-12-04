@@ -55,6 +55,11 @@ export function allStrings(value) {
     return [];
 }
 
-/** Registration with the role chosen (PB-64): RegisterController pre-selects it. */
-export const REGISTER_INVESTOR = '/register?role=investor';
-export const REGISTER_BORROWER = '/register?role=borrower';
+/**
+ * Registration from the landing page (PB-64; account types since ACCOUNTS-2): "Start investing"
+ * pre-selects an Individual account, the only kind that invests; "Apply for financing" shows
+ * both cards and says Individuals can also invest while SMEs only borrow, and an Individual who
+ * came this way lands on Apply for financing once verified (RegisterController, signup_intent).
+ */
+export const REGISTER_INVESTOR = '/register?type=individual';
+export const REGISTER_BORROWER = '/register?intent=financing';

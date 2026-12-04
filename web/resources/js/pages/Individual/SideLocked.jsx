@@ -7,9 +7,7 @@ import SideStartCard from '../../components/SideStartCard';
  */
 export default function SideLocked(start) {
     return (
-        <div className="max-w-2xl">
-            <SideStartCard start={start} />
-        </div>
+        <SideStartCard start={start} />
     );
 }
 

@@ -6,8 +6,8 @@ import Money from './Money';
 import TextLink from './TextLink';
 
 /**
- * One cash flow item in full (PB-63), for the day panel, the phone agenda and the dashboard
- * widget: the direction as an arrow and words ("Money in"), what it is, the campaign or request
+ * One cash flow item in full (PB-63), for the day panel (since ACCOUNTS-2 the phone agenda and
+ * the dashboard widget are a table, CashFlowTable): the direction as an arrow and words ("Money in"), what it is, the campaign or request
  * as a link to its page, the amount, its state as a badge ("Expected", "Paid", "Overdue") and the
  * server's note ("If paid as scheduled.").
  *

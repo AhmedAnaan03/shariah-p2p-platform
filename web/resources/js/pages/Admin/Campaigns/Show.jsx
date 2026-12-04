@@ -193,7 +193,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
             </div>
 
             {decisions.length > 0 && (
-                <Card title="Decision" className="max-w-3xl">
+                <Card title="Decision">
                     <form onSubmit={submit} noValidate className="space-y-5">
                         {form.errors.decision && (
                             <Alert tone="danger" role="alert">

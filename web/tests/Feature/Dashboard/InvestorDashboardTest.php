@@ -86,7 +86,7 @@ class InvestorDashboardTest extends TestCase
         $investor = User::factory()->investor()->create();
 
         $this->actingAs($investor)->get('/individual')
-            ->assertInertia(fn (Assert $page) => $page->component('Individual/Portal')->where('investing', null)->has('onboarding.steps'));
+            ->assertInertia(fn (Assert $page) => $page->component('Individual/Portal')->where('dashboard', null)->has('onboarding.steps'));
     }
 
     public function test_tc_3738_d09_a_verified_investor_with_no_investments_gets_a_next_step(): void
@@ -95,11 +95,11 @@ class InvestorDashboardTest extends TestCase
 
         $this->actingAs($investor)->get('/individual')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('investing.hasInvestments', false)
-                ->where('investing.stats.walletBalance', '0.00')
-                ->where('investing.investmentCount', 0)
-                ->where('investing.cashFlow', [])
-                ->where('investing.byContract', []));
+                ->where('dashboard.investing.hasInvestments', false)
+                ->where('dashboard.walletBalance', '0.00')
+                ->where('dashboard.investing.atWork', '0.00')
+                ->where('dashboard.cashFlow', [])
+                ->where('dashboard.investing.byContract', []));
     }
 
     // ---- Figures ------------------------------------------------------------------------------------
@@ -293,7 +293,7 @@ class InvestorDashboardTest extends TestCase
         $borrower = $campaign->borrower;
 
         $response = $this->actingAs($aisha)->get('/individual');
-        $props = json_encode($response->viewData('page')['props']['investing']);
+        $props = json_encode($response->viewData('page')['props']['dashboard']);
 
         foreach (['finances', 'creditHistory', 'creditReport', 'monthly_income', 'national_id', 'borrower_id', $borrower->name, $borrower->email] as $private) {
             $this->assertStringNotContainsString($private, $props, "The dashboard must not carry {$private}.");

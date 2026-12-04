@@ -52,6 +52,22 @@ export const TEXT = {
         title: 'KYC review',
         action: 'Go to Update KYC',
     },
+    // ACCOUNTS-2: the Individual dashboard. No word here reads as a debt for a Mudarabah
+    // (repay, instalment, late, owed) or says interest or guaranteed, so it suits every contract.
+    individual: {
+        investedLabel: 'Invested',
+        investedCaption: 'Capital at work in campaigns',
+        outstandingLabel: 'Amount outstanding',
+        paidTitle: 'Financing paid so far',
+        paidCaption: 'paid',
+        paidLegend: 'Paid',
+        leftLegend: 'Still to pay',
+        noPaid: 'Nothing is being paid yet. Once a request is funded, this shows how much of it you have paid.',
+        historyTitle: 'Activity history',
+        historyDescription: 'Your own activity on both sides, newest first.',
+        historyLink: 'View full history',
+        noHistory: 'Nothing here yet.',
+    },
 };
 
 /**
@@ -111,6 +127,42 @@ export function gradeChart(byGrade) {
     };
 }
 
+/**
+ * ACCOUNTS-2: the borrowing ring, how much of the financing being paid back is paid, with the
+ * percentage in the centre. `borrowing` is the server's (IndividualDashboard): repaid,
+ * outstanding and repaidPercent (null when nothing is being paid back).
+ */
+export function paidChart(borrowing) {
+    const paid = toNumber(borrowing.repaid);
+    const left = toNumber(borrowing.outstanding);
+    const words = TEXT.individual;
+
+    return {
+        data: [
+            { key: 'paid', label: words.paidLegend, value: paid, color: 'var(--color-chart-1)' },
+            { key: 'left', label: words.leftLegend, value: left, color: 'var(--color-chart-2)' },
+        ],
+        legend: [
+            { label: words.paidLegend, color: 'var(--color-chart-1)' },
+            { label: words.leftLegend, color: 'var(--color-chart-2)' },
+        ],
+        center: borrowing.repaidPercent === null ? null : formatPercent(borrowing.repaidPercent),
+        // Same shape as the other chart tables (name, share, amount), so the amount column is
+        // right-aligned and never wraps (ChartFrame).
+        table: {
+            columns: ['Part', 'Share', 'Amount'],
+            rows: [
+                [words.paidLegend, formatPercent(borrowing.repaidPercent ?? 0), formatMoney(borrowing.repaid)],
+                [words.leftLegend, formatPercent(borrowing.repaidPercent === null ? 0 : 100 - borrowing.repaidPercent), formatMoney(borrowing.outstanding)],
+            ],
+        },
+        takeaway:
+            borrowing.repaidPercent === null
+                ? words.noPaid
+                : `${formatPercent(borrowing.repaidPercent)} paid: ${formatMoney(borrowing.repaid)} of ${formatMoney(paid + left)} on the financing you are paying now.`,
+    };
+}
+
 /** Every sentence above, with sample values, for the wording test. */
 export function dashboardText() {
     const sampleKyc = { dueDate: '2027-02-12', daysLeft: 10 };
@@ -120,5 +172,7 @@ export function dashboardText() {
         ...['current', 'due_soon', 'overdue', 'under_review'].map((state) => kycCardLine({ ...sampleKyc, state })),
         contractChart([{ key: 'murabahah', label: 'Murabahah', value: '600.00', percent: 60 }], '1000.00').takeaway,
         gradeChart([{ grade: 'B', label: 'Grade B', value: '600.00', percent: 60 }]).takeaway,
+        paidChart({ repaid: '600.00', outstanding: '400.00', repaidPercent: 60 }).takeaway,
+        paidChart({ repaid: '0.00', outstanding: '0.00', repaidPercent: null }).takeaway,
     ];
 }

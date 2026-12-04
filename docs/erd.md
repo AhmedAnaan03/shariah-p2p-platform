@@ -46,7 +46,6 @@ through their own migrations, and this file is updated when they do.
 
 ```mermaid
 erDiagram
-    roles ||--o{ users : "assigned to"
     users ||--o| borrower_profiles : "has"
     users ||--o| investor_profiles : "has"
     users ||--o{ kyc_documents : "uploads"
@@ -86,15 +85,8 @@ erDiagram
     users |o--o{ shariah_rule_versions : "saves (PB-32)"
     shariah_rule_versions |o--o{ campaigns : "checked against (PB-32)"
 
-    roles {
-        bigint id PK
-        varchar name UK "borrower | investor | admin; no longer read since ACCOUNTS-1, dropped in ACCOUNTS-2"
-        varchar label "display name"
-    }
-
     users {
         bigint id PK
-        bigint role_id FK "nullable, no longer read since ACCOUNTS-1, dropped in ACCOUNTS-2"
         enum account_type "individual | sme | admin (ACCOUNTS-1): picks the portal"
         timestamp investing_enabled_at "nullable; NULL = investing off. Set by Start investing (ACCOUNTS-1)"
         timestamp borrowing_enabled_at "nullable; NULL = borrowing off. An SME from sign-up; an Individual when the financing application is approved (ACCOUNTS-1)"

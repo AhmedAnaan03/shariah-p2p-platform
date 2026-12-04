@@ -116,7 +116,7 @@ class AccountTypesMigrationTest extends TestCase
 
         // Rolling back puts every role back.
         DB::table('kyc_updates')->insert(['user_id' => $individual, 'kind' => 'financing', 'status' => 'pending', 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 1]));
+        $this->rollBackFrom('2026_12_04_000001_add_account_types_to_users_table');
         $roles = DB::table('users')->join('roles', 'roles.id', '=', 'users.role_id')->pluck('roles.name', 'users.id');
         $this->assertSame('admin', $roles[$admin]);
         $this->assertSame('investor', $roles[$investor]);

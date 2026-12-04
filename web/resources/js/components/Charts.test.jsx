@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import DonutChart from './DonutChart';
 import HorizontalBarChart from './HorizontalBarChart';
 import LegendLinks from './LegendLinks';
+import Money from './Money';
+import Table from './Table';
 
 const slices = [
     { label: 'Murabahah', value: 6000, color: 'var(--color-chart-1)' },
@@ -23,6 +25,33 @@ describe('DonutChart', () => {
 describe('HorizontalBarChart', () => {
     it('TC-3738-J13 renders without warnings', () => {
         expect(() => renderToStaticMarkup(<HorizontalBarChart data={[{ label: 'Grade A', value: 4000, color: 'var(--color-risk-a)' }]} />)).not.toThrow();
+    });
+});
+
+/** ACCOUNTS-2: amounts never wrap, in any chart or table. */
+describe('amounts on one line', () => {
+    it('TC-A2-W01 the grade bars give each amount its own column after the bar, on one line', () => {
+        const html = renderToStaticMarkup(<HorizontalBarChart data={[{ label: 'Grade A', value: 8000, color: 'var(--color-risk-a)' }, { label: 'Not graded', value: 0, color: 'var(--color-chart-5)' }]} />);
+
+        expect(html).toContain('grid-cols-[max-content_minmax(0,1fr)_max-content]');
+        expect(html).toMatch(/whitespace-nowrap text-ink">MVR 8,000\.00<\/span>/);
+        expect(html).toMatch(/whitespace-nowrap text-ink">Not graded<\/span>/);
+    });
+
+    it('TC-A2-W02 a table keeps right-aligned and figure columns on one line', () => {
+        const html = renderToStaticMarkup(
+            <Table caption="x" rows={[{ id: 1, name: 'A', amount: '8000.00' }]} columns={[{ key: 'name', label: 'Name' }, { key: 'amount', label: 'Amount', align: 'right', render: (row) => <Money value={row.amount} /> }]} />,
+        );
+        const amountCell = html.slice(html.lastIndexOf('<td'));
+
+        expect(amountCell).toContain('whitespace-nowrap');
+        expect(html).toContain('break-words'); // the text column can still wrap
+    });
+
+    it('TC-A2-W03 Money and the donut centre never wrap', () => {
+        expect(renderToStaticMarkup(<Money value="8000.00" />)).toMatch(/^<span class="[^"]*whitespace-nowrap/);
+        expect(renderToStaticMarkup(<Money value="8000.00" size="fit" />)).toMatch(/^<span class="[^"]*whitespace-nowrap/);
+        expect(renderToStaticMarkup(<DonutChart data={[{ label: 'A', value: 1, color: 'red' }]} centerLabel="MVR 150,000.00" centerCaption="at work" />)).toMatch(/whitespace-nowrap text-ink text-body-strong">MVR 150,000\.00/);
     });
 });
 

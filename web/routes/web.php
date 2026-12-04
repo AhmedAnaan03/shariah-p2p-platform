@@ -16,6 +16,7 @@ use App\Http\Controllers\Borrower\BusinessReportController as BorrowerBusinessRe
 use App\Http\Controllers\Borrower\CampaignController as BorrowerCampaignController;
 use App\Http\Controllers\Borrower\RepaymentController;
 use App\Http\Controllers\CashFlowController;
+use App\Http\Controllers\Individual\HistoryController;
 use App\Http\Controllers\Individual\SideController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
 use App\Http\Controllers\Investor\InvestmentController;
@@ -143,6 +144,9 @@ Route::middleware(['auth', 'account:'.AccountType::INDIVIDUAL])->prefix('individ
 
     // Both directions, the Individual's financing and their investments, in one calendar (PB-63).
     Route::get('/cash-flow', [CashFlowController::class, 'show'])->name('cash-flow');
+
+    // ACCOUNTS-2: the Individual's own history across both sides, paginated, with ListFilters.
+    Route::get('/history', [HistoryController::class, 'index'])->name('history');
 
     // Switching a side on. Investing takes effect at once; borrowing when an administrator
     // approves the financing application.

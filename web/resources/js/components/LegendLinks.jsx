@@ -21,7 +21,7 @@ export default function LegendLinks({ items, label = 'Legend' }) {
                         <TextLink href={item.href}>{item.label}</TextLink>
                         <span className="tabular-nums text-small text-ink-muted">{formatPercent(item.percent)}</span>
                     </span>
-                    <Money value={item.value} />
+                    <Money value={item.value} className="shrink-0" />
                 </li>
             ))}
         </ul>

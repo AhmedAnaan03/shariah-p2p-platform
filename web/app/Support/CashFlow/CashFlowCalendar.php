@@ -597,6 +597,8 @@ final class CashFlowCalendar
             'id' => $id,
             'date' => $date,
             'dateLabel' => CarbonImmutable::parse($date)->format('j M Y'),
+            // ACCOUNTS-2: the table's date column, "5 Dec"; the year only when it isn't this year's.
+            'dateShort' => self::shortDate($date),
             'kind' => $kind,
             'short' => self::SHORT[$kind],
             'direction' => $direction,
@@ -620,6 +622,14 @@ final class CashFlowCalendar
     private static function order(array $a, array $b): int
     {
         return [$a['date'], self::RANK[$a['state']], $a['id']] <=> [$b['date'], self::RANK[$b['state']], $b['id']];
+    }
+
+    /** "5 Dec" for a date this year (in the Maldives), "28 Nov 2025" for another year. */
+    public static function shortDate(string $date): string
+    {
+        $day = CarbonImmutable::parse($date);
+
+        return $day->format($day->year === CarbonImmutable::parse(Campaign::today())->year ? 'j M' : 'j M Y');
     }
 
     /** "2026-12-05" for a moment stored in UTC, as its Maldives date. */

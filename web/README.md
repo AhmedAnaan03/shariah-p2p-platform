@@ -100,11 +100,13 @@ overdue and due-soon states. Every name, business and figure is invented.
 **UAT testers** (password `Uat#2026`): clean accounts, verified, KYC current, nothing on them.
 The task scripts are in [`docs/uat/UAT-GUIDE.md`](../docs/uat/UAT-GUIDE.md).
 
-| Email | Role |
+| Email | Account |
 |---|---|
-| `tester1@amanah.test` to `tester4@amanah.test` | Investors with MVR 50,000 in the wallet and no investments |
-| `borrower-tester1@amanah.test` to `borrower-tester4@amanah.test` | Individual borrowers, profiles from strong (1) to weak (4), so the same request gets different grades |
-| `sme-tester1@amanah.test`, `sme-tester2@amanah.test` | SMEs in allowed sectors (Lagoon Bites Cafe, Baa Atoll Reef Fish) |
+| `tester1@amanah.test`, `tester2@amanah.test` | Individuals who invest and borrow: MVR 50,000 in the wallet, finances on file, no investments or requests |
+| `tester3@amanah.test`, `tester4@amanah.test` | Individuals who only invest: MVR 50,000 in the wallet, no investments |
+| `borrower-tester1@amanah.test` to `borrower-tester4@amanah.test` | Individuals who only borrow, profiles from strong (1) to weak (4), so the same request gets different grades |
+| `individual-tester1@amanah.test`, `individual-tester2@amanah.test` | Verified Individuals with neither side on yet, for "Start investing" and "Apply for financing" |
+| `sme-tester1@amanah.test`, `sme-tester2@amanah.test` | SMEs (borrow only) in allowed sectors (Lagoon Bites Cafe, Baa Atoll Reef Fish) |
 | `admin-tester@amanah.test` | Administrator |
 
 **Demo characters** (password `Demo#2026`), for the presenter, the screenshots and the video:
@@ -114,7 +116,7 @@ The task scripts are in [`docs/uat/UAT-GUIDE.md`](../docs/uat/UAT-GUIDE.md).
 | `admin@example.com` | Administrator: four requests waiting for review, a business report, a KYC update and an account to verify |
 | `investor@example.com` | Investor in 15 campaigns across grades A to E: payouts received, upcoming cash flow, MVR 25,000 in escrow, a refund, two overdue borrowers |
 | `shariah-investor@example.com` | Shariah-only investor; holds the Mudarabah whose loss was restored; KYC update (new address) waiting for review |
-| `borrower@example.com` | Individual with two Mudarabah (the food truck, with a report waiting; the juice kiosk, with a report due) and a request under review. KYC **overdue**, so new requests are blocked |
+| `borrower@example.com` | Ahmed Shiyam, an Individual who borrows **and invests**: two Mudarabah (the food truck, with a report waiting; the juice kiosk, with a report due), a request under review, and a pledge to the bakery's Murabahah that pays him distributions, all in one wallet and one activity history. KYC **overdue**, so new requests are blocked |
 | `sme@example.com` | Reef Breeze Guest House: a Murabahah repaying on time, a request under review, one rejected. KYC **due soon** |
 | `prohibited-sector-borrower@example.com` | Resort Cellar Supplies (alcohol and tobacco): conventional only, Murabahah and Mudarabah switched off |
 | `pending-borrower@example.com` | Waiting in the verification queue |

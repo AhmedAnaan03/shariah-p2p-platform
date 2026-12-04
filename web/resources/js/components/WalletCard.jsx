@@ -65,9 +65,9 @@ export default function WalletCard({ available, held, transactions = [], onTopUp
             </p>
 
             {transactions.length > 0 && (
-                <ul className="mt-5 divide-y divide-line border-t border-line">
+                <ul className="mt-5">
                     {transactions.map((entry, index) => (
-                        <li key={index} className="flex items-center justify-between gap-3 py-3">
+                        <li key={index} className="list-row flex items-center justify-between gap-3 py-3">
                             <div className="min-w-0">
                                 <p className="truncate text-body text-ink">{entry.title}</p>
                                 <p className="text-small text-ink-muted">{formatDate(entry.date)}</p>

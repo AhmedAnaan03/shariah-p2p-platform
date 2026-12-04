@@ -1,13 +1,14 @@
 import { TEXT } from '../lib/cashFlow';
 import Card from './Card';
-import CashFlowItem from './CashFlowItem';
+import CashFlowTable from './CashFlowTable';
 import EmptyState from './EmptyState';
 import TextLink from './TextLink';
 
 /**
  * "Upcoming cash flow" on both dashboards (PB-63): anything overdue first (or, for a Mudarabah,
  * awaiting its business report), then what is expected in the next 14 days, at most 5 in all.
- * The server (CashFlowCalendar::upcoming) picks and orders them.
+ * The server (CashFlowCalendar::upcoming) picks and orders them; since ACCOUNTS-2 they show as a
+ * compact table (CashFlowTable): date, what it's for, status and amount.
  *
  *   <UpcomingCashFlow items={dashboard.cashFlow} href="/individual/cash-flow" returnTo={url} />
  *
@@ -30,11 +31,7 @@ export default function UpcomingCashFlow({ items, href, returnTo, className = ''
             {items.length === 0 ? (
                 <EmptyState kind="notifications" compact title={TEXT.widgetEmpty} />
             ) : (
-                <ul className="space-y-5">
-                    {items.map((item) => (
-                        <CashFlowItem key={item.id} item={item} returnTo={returnTo} showDate />
-                    ))}
-                </ul>
+                <CashFlowTable items={items} caption={TEXT.widgetTitle} returnTo={returnTo} />
             )}
         </Card>
     );

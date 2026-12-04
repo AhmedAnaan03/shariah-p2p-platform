@@ -14,7 +14,9 @@ use App\Models\RiskScore;
 use App\Models\ShariahRuleVersion;
 use App\Models\User;
 use App\Models\WalletAccount;
+use App\Models\WalletTransaction;
 use App\Services\WalletLedger;
+use App\Support\ActivityHistory;
 use App\Support\KycReview;
 use App\Support\LedgerReconciler;
 use Database\Seeders\DatabaseSeeder;
@@ -119,6 +121,18 @@ class DemoSeedTest extends TestCase
         $this->assertGreaterThan(0, Pledge::where('investor_id', $investor->id)->where('status', 'refunded')->count());
         $this->assertGreaterThan(0, InvestorPayout::where('investor_id', $investor->id)->count());
 
+        // ACCOUNTS-2: Ahmed Shiyam, the presenter's borrower, invests too: one wallet holds his
+        // pledge, the distributions it paid and his own financing's payments, and his history
+        // adds up to his balance.
+        $shiyam = User::where('email', 'borrower@example.com')->sole();
+        $this->assertTrue($shiyam->isIndividual() && $shiyam->canInvest() && $shiyam->canBorrow());
+        $this->assertSame('settled', Pledge::where('investor_id', $shiyam->id)->whereHas('campaign', fn ($q) => $q->where('title', 'Bread slicer and display fridge'))->sole()->status);
+        $types = WalletTransaction::whereHas('walletAccount', fn ($q) => $q->where('user_id', $shiyam->id))->distinct()->pluck('type')->all();
+        foreach ([WalletTransaction::PLEDGE, WalletTransaction::RETURN_PAYOUT, WalletTransaction::DISBURSEMENT, WalletTransaction::MUDARABAH_PAYMENT] as $type) {
+            $this->assertContains($type, $types, "Shiyam's wallet has a {$type}.");
+        }
+        $this->assertSame(app(WalletLedger::class)->balanceFor($shiyam), ActivityHistory::for($shiyam)->whereNotNull('cents')->sum('cents'));
+
         $this->assertTestersAreClean();
         $this->assertDemoAccountsSignIn();
 
@@ -183,22 +197,37 @@ class DemoSeedTest extends TestCase
     private function assertTestersAreClean(): void
     {
         $ledger = app(WalletLedger::class);
-        foreach (Testers::INVESTORS as [$email]) {
+        // ACCOUNTS-2: Individuals with the sides they test switched on, and SMEs.
+        foreach ([...Testers::BOTH, ...Testers::INVESTORS] as [$email]) {
             $tester = User::where('email', $email)->sole();
-            $this->assertSame(50_000_00, $ledger->balanceFor($tester), $email);
+            $this->assertSame(Testers::TOP_UP_CENTS, $ledger->balanceFor($tester), $email);
             $this->assertSame(0, Pledge::where('investor_id', $tester->id)->count(), $email);
+            $this->assertTrue($tester->isIndividual() && $tester->canInvest(), $email);
             $this->assertTrue($tester->can('pledge'), $email);
             $this->assertFalse((bool) $tester->investorProfile->shariah_only, $email);
         }
-        foreach ([...Testers::BORROWERS, ...Testers::SMES] as [$email]) {
+        foreach ([...Testers::BOTH, ...Testers::BORROWERS, ...Testers::SMES] as [$email]) {
             $tester = User::where('email', $email)->sole();
+            $this->assertTrue($tester->canBorrow(), $email);
             $this->assertSame(0, Campaign::where('borrower_id', $tester->id)->count(), $email);
             $this->assertTrue($tester->can('create', Campaign::class), $email);
             $this->assertSame(KycReview::CURRENT, KycReview::state($tester), $email);
         }
+        foreach ([...Testers::INVESTORS, ...Testers::BORROWERS] as [$email]) {
+            $tester = User::where('email', $email)->sole();
+            $this->assertNotSame($tester->canInvest(), $tester->canBorrow(), "{$email} has one side on.");
+        }
+        foreach (Testers::NEW as [$email]) {
+            $tester = User::where('email', $email)->sole();
+            $this->assertTrue($tester->isIndividual() && $tester->status === 'verified', $email);
+            $this->assertFalse($tester->canInvest() || $tester->canBorrow(), "{$email} starts with neither side on.");
+            $this->assertSame(KycReview::CURRENT, KycReview::state($tester), $email);
+        }
         foreach (Testers::SMES as [$email]) {
+            $tester = User::where('email', $email)->sole();
+            $this->assertTrue($tester->isSme() && ! $tester->canInvest(), "{$email} borrows only.");
             // Allowed sectors: both Shariah contracts are open to them.
-            $this->assertSame([], ShariahRuleVersion::current()->unavailableContractsFor(User::where('email', $email)->sole()->borrowerProfile), $email);
+            $this->assertSame([], ShariahRuleVersion::current()->unavailableContractsFor($tester->borrowerProfile), $email);
         }
     }
 
@@ -207,10 +236,12 @@ class DemoSeedTest extends TestCase
         $logins = [
             ['admin@example.com', DatabaseSeeder::DEMO_PASSWORD, '/admin'],
             ['investor@example.com', DatabaseSeeder::DEMO_PASSWORD, '/individual'],
-            // ACCOUNTS-1: an individual borrower is an Individual; ACCOUNTS-2 reworks the cast.
+            // ACCOUNTS-2: Ahmed Shiyam is a two-sided Individual.
             ['borrower@example.com', DatabaseSeeder::DEMO_PASSWORD, '/individual'],
             ['sme@example.com', DatabaseSeeder::DEMO_PASSWORD, '/borrower'],
+            [Testers::BOTH[0][0], Testers::PASSWORD, '/individual'],
             [Testers::INVESTORS[0][0], Testers::PASSWORD, '/individual'],
+            [Testers::NEW[0][0], Testers::PASSWORD, '/individual'],
             [Testers::BORROWERS[0][0], Testers::PASSWORD, '/individual'],
             [Testers::SMES[0][0], Testers::PASSWORD, '/borrower'],
             [Testers::ADMIN[0], Testers::PASSWORD, '/admin'],

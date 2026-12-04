@@ -27,7 +27,7 @@ export default function ApplyForFinancing({ finances, salarySlip, housing, emplo
     }
 
     return (
-        <form onSubmit={submit} noValidate className="max-w-3xl space-y-6">
+        <form onSubmit={submit} noValidate className="space-y-6">
             {form.errors.application && (
                 <Alert tone="danger" role="alert">
                     {form.errors.application}
@@ -38,30 +38,33 @@ export default function ApplyForFinancing({ finances, salarySlip, housing, emplo
                 <FinanceFields form={form} isSme={false} housing={housing} employmentYears={employmentYears} />
             </Card>
 
-            <Card
-                title="Your credit history"
-                description="Answer from your MMA Credit Information System report. An administrator checks your answers against the report you attach to a financing request."
-            >
-                <div className="space-y-5">
-                    <CreditHistoryFields form={form} />
-                    {/* PB-17, PB-26: what investors see, and that they never see these answers. */}
-                    <DisclosureNotice notice={investorDisclosure} />
-                </div>
-            </Card>
+            {/* ACCOUNTS-2: the full content width; on desktop the credit history sits beside the salary slip. */}
+            <div className="grid items-start gap-6 @bp-lg/shell:grid-cols-2">
+                <Card
+                    title="Your credit history"
+                    description="Answer from your MMA Credit Information System report. An administrator checks your answers against the report you attach to a financing request."
+                >
+                    <div className="space-y-5">
+                        <CreditHistoryFields form={form} />
+                        {/* PB-17, PB-26: what investors see, and that they never see these answers. */}
+                        <DisclosureNotice notice={investorDisclosure} />
+                    </div>
+                </Card>
 
-            <Card title={salarySlip.label} description="An administrator checks your monthly income against it.">
-                <FileDropzone
-                    id="salary_slip"
-                    label={salarySlip.label}
-                    hint={`${salarySlip.description} PDF, JPG or PNG, 5 MB or smaller.`}
-                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    maxBytes={maxBytes}
-                    tooLargeMessage={tooLargeMessage}
-                    progress={form.progress?.percentage}
-                    onChange={(file) => form.setData('salary_slip', file)}
-                    error={form.errors.salary_slip}
-                />
-            </Card>
+                <Card title={salarySlip.label} description="An administrator checks your monthly income against it.">
+                    <FileDropzone
+                        id="salary_slip"
+                        label={salarySlip.label}
+                        hint={`${salarySlip.description} PDF, JPG or PNG, 5 MB or smaller.`}
+                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                        maxBytes={maxBytes}
+                        tooLargeMessage={tooLargeMessage}
+                        progress={form.progress?.percentage}
+                        onChange={(file) => form.setData('salary_slip', file)}
+                        error={form.errors.salary_slip}
+                    />
+                </Card>
+            </div>
 
             <Button type="submit" loading={form.processing} iconRight="arrow-right">
                 Send my application

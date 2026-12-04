@@ -503,7 +503,7 @@
             {
                 "id": "apply",
                 "question": "Who can apply for financing?",
-                "answer": "Individuals and SMEs can apply. Each application gets a grade, a review and a clear answer."
+                "answer": "Individuals and SMEs can apply. An Individual account can borrow and invest; an SME account borrows only. Each application gets a grade, a review and a clear answer."
             },
             {
                 "id": "licence",

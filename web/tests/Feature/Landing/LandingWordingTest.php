@@ -91,6 +91,8 @@ class LandingWordingTest extends TestCase
         $this->assertStringContainsString('negligence or misconduct', $mudarabah);
         $this->assertSame('An administrator reviews every financing request and every Mudarabah period report.', $copy['trust']['review']['body']);
         $this->assertStringStartsWith('Individuals and SMEs can apply.', $copy['faq']['items'][4]['answer']);
+        // ACCOUNTS-2: the account types, as on the registration cards.
+        $this->assertStringContainsString('An Individual account can borrow and invest; an SME account borrows only.', $copy['faq']['items'][4]['answer']);
         $this->assertStringNotContainsString('payout request', mb_strtolower(implode(' ', self::strings($copy))));
     }
 
