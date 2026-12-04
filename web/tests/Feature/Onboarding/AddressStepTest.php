@@ -4,7 +4,6 @@ namespace Tests\Feature\Onboarding;
 
 use App\Models\Atoll;
 use App\Models\BorrowerProfile;
-use App\Models\InvestorProfile;
 use App\Models\Island;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -28,8 +27,9 @@ class AddressStepTest extends TestCase
         parent::setUp();
 
         // At the address step: details saved, no address yet.
-        $this->borrower = User::factory()->borrower()->create();
-        BorrowerProfile::factory()->individual()->withoutAddress()->for($this->borrower)->create();
+        // ACCOUNTS-1: an Individual, whose address is part of the identity both sides share.
+        $this->borrower = User::factory()->individual()->create();
+        BorrowerProfile::factory()->individual()->withoutFinances()->withoutAddress()->for($this->borrower)->create();
     }
 
     /**
@@ -53,13 +53,13 @@ class AddressStepTest extends TestCase
     private function save(array $input)
     {
         return $this->actingAs($this->borrower)
-            ->from('/borrower/onboarding/address')
-            ->put('/borrower/onboarding/address', $input);
+            ->from('/individual/onboarding/address')
+            ->put('/individual/onboarding/address', $input);
     }
 
     public function test_the_step_offers_every_atoll_with_its_islands(): void
     {
-        $this->actingAs($this->borrower)->get('/borrower/onboarding/address')
+        $this->actingAs($this->borrower)->get('/individual/onboarding/address')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Onboarding/Address')
@@ -74,7 +74,7 @@ class AddressStepTest extends TestCase
     public function test_a_valid_address_is_saved_and_the_wizard_moves_on(): void
     {
         $this->save($this->input(['postcode' => '23 000']))
-            ->assertRedirect('/borrower/onboarding/finances')
+            ->assertRedirect('/individual/onboarding/documents')
             ->assertSessionHas('status', 'Your address has been saved.');
 
         $profile = $this->borrower->fresh()->borrowerProfile;
@@ -120,7 +120,7 @@ class AddressStepTest extends TestCase
     public function test_invalid_input_is_rejected_with_a_clear_message(array $change, string $field, string $message): void
     {
         $this->save($this->input($change))
-            ->assertRedirect('/borrower/onboarding/address')
+            ->assertRedirect('/individual/onboarding/address')
             ->assertSessionHasErrors([$field => $message]);
 
         $this->assertNull($this->borrower->fresh()->borrowerProfile->island_id, 'Nothing is saved when validation fails.');
@@ -156,15 +156,15 @@ class AddressStepTest extends TestCase
         $this->save($this->input($change))->assertSessionHasNoErrors();
     }
 
-    public function test_investors_use_the_same_address_step(): void
+    public function test_smes_use_the_same_address_step_then_give_their_finances(): void
     {
-        $investor = User::factory()->investor()->create();
-        InvestorProfile::factory()->withoutAddress()->for($investor)->create();
+        $sme = User::factory()->sme()->create();
+        BorrowerProfile::factory()->withoutAddress()->withoutFinances()->for($sme)->create();
 
-        $this->actingAs($investor)->put('/investor/onboarding/address', $this->input())
-            ->assertRedirect('/investor/onboarding/documents');
+        $this->actingAs($sme)->put('/borrower/onboarding/address', $this->input())
+            ->assertRedirect('/borrower/onboarding/finances');
 
-        $this->assertSame('Hulhumalé', $investor->fresh()->investorProfile->island->name);
+        $this->assertSame('Hulhumalé', $sme->fresh()->borrowerProfile->island->name);
     }
 
     public function test_the_database_refuses_a_postcode_that_is_not_5_digits(): void

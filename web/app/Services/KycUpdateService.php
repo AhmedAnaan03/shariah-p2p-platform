@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Models\KycUpdate;
-use App\Models\Role;
 use App\Models\User;
 use App\Notifications\KycUpdateDecided;
 use App\Support\BusinessHealthInput;
@@ -35,6 +35,8 @@ use Throwable;
 class KycUpdateService
 {
     public const PENDING_BLOCKS_CONFIRM = 'You already have changes waiting for an administrator, so there is nothing to confirm yet. Your review stays on hold until they are decided.';
+
+    public const PENDING_BLOCKS_APPLICATION = 'You have changes to your details waiting for an administrator. You can apply for financing once they are decided.';
 
     public function __construct(private readonly KycDocumentStore $documents) {}
 
@@ -150,9 +152,66 @@ class KycUpdateService
     }
 
     /**
+     * ACCOUNTS-1, "Apply for financing": an Individual's financial profile and salary slips, sent
+     * as one financing application (a KycUpdate of kind `financing`). Nothing about the account
+     * changes until an administrator approves it, which applies the finances, makes the salary
+     * slip current and switches borrowing on (approve()). One pending update at a time, as for
+     * every KYC update, so an Individual with other changes waiting applies once those are decided.
+     *
+     * @param  array<string, mixed>  $finances  the validated financial profile
+     */
+    public function applyForFinancing(User $user, array $finances, UploadedFile $salarySlip): KycUpdate
+    {
+        $document = null;
+
+        try {
+            return DB::transaction(function () use ($user, $finances, $salarySlip, &$document) {
+                $user = self::locked($user);
+                if (! $user->isIndividual() || $user->canBorrow()) {
+                    throw ValidationException::withMessages(['application' => 'Borrowing is already switched on for this account.']);
+                }
+                if ($user->pendingKycUpdate !== null) {
+                    throw ValidationException::withMessages(['application' => $user->pendingKycUpdate->kind === KycUpdate::KIND_FINANCING
+                        ? 'Your financing application is already with an administrator.'
+                        : self::PENDING_BLOCKS_APPLICATION]);
+                }
+
+                // Every field is proposed, even one equal to what is on file (a profile kept from
+                // before account types): the administrator checks the whole financial profile.
+                $profile = $user->borrowerProfile;
+                $changes = [];
+                foreach (BorrowerProfile::FINANCIAL_FIELDS as $field) {
+                    $changes[$field] = [
+                        'old' => KycFields::normalise($field, $profile?->{$field}),
+                        'new' => KycFields::normalise($field, $finances[$field] ?? null),
+                    ];
+                }
+
+                $update = self::newUpdate($user, KycUpdate::KIND_FINANCING);
+                $update->proposed_changes = $changes;
+                $update->save();
+
+                $document = $this->documents->store($user, $salarySlip, KycDocument::TYPE_SALARY_SLIP, null, $update);
+                $update->document_ids = [$document->id];
+                $update->save();
+
+                AuditLog::record('account.financing_applied', $user, ['update_id' => $update->id, 'document_id' => $document->id], $user);
+
+                return $update;
+            });
+        } catch (Throwable $e) {
+            if ($document !== null) {
+                $this->documents->discard($document);
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * "Nothing has changed — confirm my details". Renews the review at once, with no admin
      * review, for borrowers and investors. An SME has to send its bank statements for the last
      * 3 months, which an administrator checks first: the review renews when that is approved.
+     * (Individuals and SMEs alike: "borrowers and investors" before account types.)
      *
      * Returns the pending update for an SME, null when the review was renewed.
      */
@@ -211,9 +270,18 @@ class KycUpdateService
                 ])->save();
             }
 
+            // ACCOUNTS-1: an approved financing application switches borrowing on. The review
+            // renews with it, so the shorter borrowing period (90 days) starts from today rather
+            // than making the account overdue at once.
+            $financing = $update->kind === KycUpdate::KIND_FINANCING;
+            if ($financing) {
+                $user->enableBorrowing();
+            }
             $renewed = self::renewsReview($user, $documents->pluck('document_type')->all());
             if ($renewed) {
                 $user->renewKycReview();
+            }
+            if ($financing || $renewed) {
                 $user->save();
             }
 
@@ -226,29 +294,27 @@ class KycUpdateService
                 'document_ids' => $documents->pluck('id')->all(),
                 'review_renewed' => $renewed,
                 'requests_refreshed' => $refreshed,
+                'borrowing_enabled' => $financing,
             ], $admin);
 
             return [$update, $user, $renewed];
         });
 
         // After the commit: a rolled-back decision never sends anything.
-        $user->notify(new KycUpdateDecided(true, null, $renewed));
+        $user->notify(new KycUpdateDecided(true, null, $renewed, $update->kind));
 
         return $update;
     }
 
     /**
-     * Whether approving an update with these new documents renews the user's review. Investors
-     * and individual borrowers: always. An SME: only with that quarter's bank statements.
-     * Works from the user, not the profile, because an investor's profile has no isSme().
+     * Whether approving an update with these new documents renews the user's review. An
+     * Individual: always. An SME: only with that quarter's bank statements.
      *
      * @param  list<string>  $documentTypes
      */
     public static function renewsReview(User $user, array $documentTypes): bool
     {
-        $sme = $user->hasRole(Role::BORROWER) && (bool) $user->borrowerProfile?->isSme();
-
-        return ! $sme || in_array(KycDocument::TYPE_BANK_STATEMENT, $documentTypes, true);
+        return ! $user->isSme() || in_array(KycDocument::TYPE_BANK_STATEMENT, $documentTypes, true);
     }
 
     /**
@@ -281,7 +347,7 @@ class KycUpdateService
             return [$update, $user];
         });
 
-        $user->notify(new KycUpdateDecided(false, $reason));
+        $user->notify(new KycUpdateDecided(false, $reason, false, $update->kind));
 
         return $update;
     }
@@ -326,7 +392,7 @@ class KycUpdateService
 
     private static function locked(User $user): User
     {
-        return User::whereKey($user->id)->lockForUpdate()->with(['role', 'borrowerProfile', 'investorProfile', 'pendingKycUpdate'])->firstOrFail();
+        return User::whereKey($user->id)->lockForUpdate()->with(['borrowerProfile', 'investorProfile', 'pendingKycUpdate'])->firstOrFail();
     }
 
     private static function newUpdate(User $user, string $kind = KycUpdate::KIND_UPDATE): KycUpdate

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Investor;
 
+use App\Models\BorrowerProfile;
 use App\Models\InvestorProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,27 +66,30 @@ class PledgeGateTest extends TestCase
         $this->assertSame($reason, $answer->message());
     }
 
-    public function test_borrowers_and_admins_can_never_pledge(): void
+    public function test_accounts_without_investing_can_never_pledge(): void
     {
-        foreach (['borrower', 'admin'] as $role) {
-            $answer = Gate::forUser(User::factory()->{$role}()->verified()->create())->inspect('pledge');
+        // ACCOUNTS-1: a capability, not a role: an Individual who only borrows, one with neither
+        // side, an SME and an administrator.
+        foreach (['borrower', 'individual', 'sme', 'admin'] as $state) {
+            $answer = Gate::forUser(User::factory()->{$state}()->verified()->create())->inspect('pledge');
 
-            $this->assertTrue($answer->denied());
-            $this->assertSame('Only investors can pledge.', $answer->message());
+            $this->assertTrue($answer->denied(), $state);
+            $this->assertSame('Switch investing on with Start investing before you pledge.', $answer->message(), $state);
         }
     }
 
-    public function test_a_route_protected_by_the_gate_refuses_until_the_acknowledgement_is_accepted(): void
+    public function test_a_route_protected_by_the_gate_refuses_until_investing_is_started(): void
     {
         // Test-only stand-in for PB-19's pledge route, protected the same way.
         Route::middleware(['web', 'auth', 'can:pledge'])->post('/test-only/pledge', fn () => 'pledged');
 
-        $investor = self::investor(verified: true, hasProfile: true, acknowledged: false);
-        $this->actingAs($investor)->post('/test-only/pledge')->assertForbidden();
+        $individual = User::factory()->individual()->verified()->create();
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($individual)->create();
+        $this->actingAs($individual)->post('/test-only/pledge')->assertForbidden();
 
-        // Accept through the real wizard step (open to a verified investor), then try again.
-        $this->actingAs($investor)->post('/investor/onboarding/risk', ['accepted' => '1'])->assertSessionHasNoErrors();
-        $this->actingAs($investor->fresh())->post('/test-only/pledge')->assertOk()->assertSee('pledged');
+        // Start investing through the real page (open to a verified Individual), then try again.
+        $this->actingAs($individual)->post('/individual/start-investing', ['accepted' => '1'])->assertSessionHasNoErrors();
+        $this->actingAs($individual->fresh())->post('/test-only/pledge')->assertOk()->assertSee('pledged');
     }
 
     public function test_the_marketplace_shows_why_pledging_is_locked_and_the_overview_does_not(): void
@@ -99,12 +103,10 @@ class PledgeGateTest extends TestCase
                 ->where('pledge.allowed', false)
                 ->where('pledge.reason', self::NEEDS_ACKNOWLEDGEMENT)
             );
-        $this->actingAs($investor)->get('/investor')
+        $this->actingAs($investor)->get('/individual')
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Investor/Portal')
+                ->component('Individual/Portal')
                 ->missing('pledge')
-                ->where('onboarding.steps.3.key', 'risk')
-                ->where('onboarding.steps.3.done', false)
             );
     }
 

@@ -55,7 +55,7 @@ export default function VerificationShow({ applicant, profile, documents, missin
 
             <Card
                 title={applicant.name}
-                description={`${applicant.role_label} · ${applicant.email} · registered ${formatDate(applicant.registered_at)}`}
+                description={[applicant.account_label, ...applicant.sides, applicant.email, `registered ${formatDate(applicant.registered_at)}`].join(' · ')}
                 actions={<StatusBadge status={applicant.status} />}
             >
                 {applicant.status_reason && (

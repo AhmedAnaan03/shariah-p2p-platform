@@ -26,7 +26,7 @@ class ThemePreferenceTest extends TestCase
 
         $this->assertNull($user->fresh()->theme);
         $this->assertNull($user->fresh()->theme_system_at_choice);
-        $this->actingAs($user)->get('/borrower')
+        $this->actingAs($user)->get('/individual')
             ->assertInertia(fn (Assert $page) => $page->where('theme', ['choice' => null, 'systemAtChoice' => null]));
     }
 
@@ -50,8 +50,8 @@ class ThemePreferenceTest extends TestCase
     {
         $user = User::factory()->investor()->create();
 
-        $this->actingAs($user)->from('/investor')->patch('/account/theme', ['theme' => $theme, 'system' => $system])
-            ->assertRedirect('/investor')
+        $this->actingAs($user)->from('/individual')->patch('/account/theme', ['theme' => $theme, 'system' => $system])
+            ->assertRedirect('/individual')
             ->assertSessionHasNoErrors();
 
         $this->assertSame($theme, $user->fresh()->theme);
@@ -113,7 +113,7 @@ class ThemePreferenceTest extends TestCase
     public function test_the_theme_cannot_be_set_through_registration(): void
     {
         $this->post('/register', [
-            'name' => 'Aishath Rasheed', 'email' => 'aishath@example.com', 'role' => 'investor',
+            'name' => 'Aishath Rasheed', 'email' => 'aishath@example.com', 'account_type' => 'individual',
             'password' => 'Correct-Horse-9', 'password_confirmation' => 'Correct-Horse-9',
             'theme' => 'dark', 'theme_system_at_choice' => 'dark',
         ]);
@@ -143,7 +143,7 @@ class ThemePreferenceTest extends TestCase
         $user = User::factory()->borrower()->create();
         $user->forceFill(['theme' => $choice, 'theme_system_at_choice' => $system])->save();
 
-        $html = $this->actingAs($user)->get('/borrower')->assertOk()->getContent();
+        $html = $this->actingAs($user)->get('/individual')->assertOk()->getContent();
 
         $this->assertStringContainsString($attributes, $html);
         // The head script that applies the rule runs before the stylesheet loads.
@@ -177,7 +177,7 @@ class ThemePreferenceTest extends TestCase
         $profile = InvestorProfile::factory()->create(['shariah_only' => $shariahOnly]);
         $profile->user->forceFill(['theme' => $theme, 'theme_system_at_choice' => $theme])->save();
 
-        $this->actingAs($profile->user)->get('/investor')
+        $this->actingAs($profile->user)->get('/individual')
             ->assertOk()
             ->assertSee("data-mode=\"{$mode}\" data-theme=\"{$dataTheme}\"", false)
             ->assertInertia(fn (Assert $page) => $page->where('mode', $mode)->where('theme.choice', $theme));

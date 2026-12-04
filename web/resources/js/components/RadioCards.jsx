@@ -21,6 +21,7 @@ const COLUMNS = {
  *               value={form.data.role} onChange={(value) => form.setData('role', value)} error={form.errors.role} />
  *
  * Cards sit side by side when their container is at least 640 px wide, one per row below.
+ * `helper` (as on Field) is a line under the legend, announced with the group.
  */
 export default function RadioCards({
     name,
@@ -32,6 +33,7 @@ export default function RadioCards({
     columns = 2,
     disabled = false,
     error,
+    helper,
     className = '',
     'aria-label': ariaLabel,
 }) {
@@ -44,6 +46,11 @@ export default function RadioCards({
                     {legend}
                 </legend>
             )}
+            {helper && (
+                <p id={`${name}-hint`} className="mb-3 text-small text-ink-muted">
+                    {helper}
+                </p>
+            )}
             <RadixRadio.Root
                 name={name}
                 value={value}
@@ -52,7 +59,7 @@ export default function RadioCards({
                 disabled={disabled}
                 aria-labelledby={legend ? legendId : undefined}
                 aria-label={ariaLabel}
-                aria-describedby={error ? `${name}-error` : undefined}
+                aria-describedby={[helper && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ') || undefined}
                 className={cx('grid gap-3', COLUMNS[columns] ?? COLUMNS[2])}
             >
                 {options.map((option) => {

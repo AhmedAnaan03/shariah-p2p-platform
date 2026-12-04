@@ -14,7 +14,7 @@ export default function OnboardingAddress({ wizard, address, atolls }) {
 
     function submit(event) {
         event.preventDefault();
-        form.put(`/${wizard.role}/onboarding/address`, { preserveScroll: true });
+        form.put(`/${wizard.portal}/onboarding/address`, { preserveScroll: true });
     }
 
     return (

@@ -249,7 +249,8 @@ class Campaign extends Model
      */
     public function scopeVisibleTo(Builder $query, User $investor): void
     {
-        $query->listed()->when(
+        // ACCOUNTS-1: never the investor's own financing requests.
+        $query->listed()->where('borrower_id', '!=', $investor->id)->when(
             $investor->investorProfile?->shariah_only,
             fn (Builder $q) => $q->whereIn('contract_type', self::SHARIAH_CONTRACTS),
         );

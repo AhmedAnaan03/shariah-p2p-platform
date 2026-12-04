@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Campaign;
 use App\Models\KycDocument;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use App\Services\PledgeService;
@@ -39,9 +38,10 @@ class IntendedUrlTest extends TestCase
         Notification::fake();
     }
 
-    private function user(string $role, bool $verified = true): User
+    /** $state: a UserFactory state, e.g. 'sme', 'investor' or 'admin' (ACCOUNTS-1). */
+    private function user(string $state, bool $verified = true): User
     {
-        $factory = User::factory()->{$role}();
+        $factory = User::factory()->{$state}();
 
         return ($verified ? $factory->verified() : $factory)->create(['password' => self::PASSWORD]);
     }
@@ -70,7 +70,7 @@ class IntendedUrlTest extends TestCase
 
     public function test_signing_in_with_nothing_intended_goes_to_the_portal_for_each_role(): void
     {
-        foreach ([Role::BORROWER => '/borrower', Role::INVESTOR => '/investor', Role::ADMIN => '/admin'] as $role => $portal) {
+        foreach (['sme' => '/borrower', 'investor' => '/individual', 'admin' => '/admin'] as $role => $portal) {
             $this->signIn($this->user($role))->assertRedirect($portal);
             $this->post('/logout');
         }
@@ -81,11 +81,11 @@ class IntendedUrlTest extends TestCase
     public function test_a_page_the_user_may_open_is_where_they_land(): void
     {
         $investor = $this->withPassword($this->investor());
-        $this->openWhileSignedOut('/investor/wallet');
+        $this->openWhileSignedOut('/individual/wallet');
 
-        $this->signIn($investor)->assertRedirect('/investor/wallet');
+        $this->signIn($investor)->assertRedirect('/individual/wallet');
         $this->assertNull(session('url.intended'), 'Used once, then gone.');
-        $this->get('/investor/wallet')->assertOk();
+        $this->get('/individual/wallet')->assertOk();
     }
 
     public function test_a_query_string_is_kept(): void
@@ -104,9 +104,9 @@ class IntendedUrlTest extends TestCase
         $this->signIn($borrower)->assertRedirect("/borrower/campaigns/{$campaign->id}");
         $this->post('/logout');
 
-        $applicant = $this->user(Role::BORROWER, verified: false);
+        $applicant = $this->user('sme', verified: false);
         $this->openWhileSignedOut("/admin/verifications/{$applicant->id}");
-        $this->signIn($this->user(Role::ADMIN))->assertRedirect("/admin/verifications/{$applicant->id}");
+        $this->signIn($this->user('admin'))->assertRedirect("/admin/verifications/{$applicant->id}");
     }
 
     public function test_an_investor_who_pledged_returns_to_the_funded_campaign(): void
@@ -124,9 +124,9 @@ class IntendedUrlTest extends TestCase
 
     public function test_a_borrower_signing_in_after_an_investors_intended_url_lands_on_the_borrower_portal(): void
     {
-        $this->openWhileSignedOut('/investor/wallet');
+        $this->openWhileSignedOut('/individual/wallet');
 
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
         $this->assertNull(session('url.intended'));
         $this->get('/borrower')->assertOk();
     }
@@ -136,7 +136,7 @@ class IntendedUrlTest extends TestCase
         $campaign = Campaign::factory()->create();
         $this->openWhileSignedOut("/borrower/campaigns/{$campaign->id}");
 
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
     }
 
     public function test_a_funded_campaign_the_investor_did_not_pledge_to_goes_to_the_portal_not_a_404(): void
@@ -145,7 +145,7 @@ class IntendedUrlTest extends TestCase
         app(PledgeService::class)->pledge($this->investor(topUpCents: 5_000_00), $campaign, 5_000_00);
         $this->openWhileSignedOut("/investor/campaigns/{$campaign->id}");
 
-        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/investor');
+        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/individual');
     }
 
     public function test_a_conventional_campaign_for_a_shariah_only_investor_goes_to_the_portal(): void
@@ -153,31 +153,31 @@ class IntendedUrlTest extends TestCase
         $campaign = $this->liveCampaign(contract: 'conventional');
         $this->openWhileSignedOut("/investor/campaigns/{$campaign->id}");
 
-        $this->signIn($this->withPassword($this->investor(shariahOnly: true)))->assertRedirect('/investor');
+        $this->signIn($this->withPassword($this->investor(shariahOnly: true)))->assertRedirect('/individual');
     }
 
     public function test_an_admin_page_goes_to_the_portal_for_an_investor(): void
     {
-        $applicant = $this->user(Role::BORROWER, verified: false);
+        $applicant = $this->user('sme', verified: false);
         $this->openWhileSignedOut("/admin/verifications/{$applicant->id}");
 
-        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/investor');
+        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/individual');
     }
 
     public function test_an_address_that_no_longer_exists_goes_to_the_portal(): void
     {
         $this->openWhileSignedOut('/borrower/campaigns/999999');
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
         $this->post('/logout');
 
         // A step the wizard doesn't have (the route itself refuses it, so it is set directly).
         session(['url.intended' => url('/borrower/onboarding/no-such-step')]);
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
     }
 
     public function test_a_guest_page_or_another_site_is_never_returned_to(): void
     {
-        $borrower = $this->user(Role::BORROWER);
+        $borrower = $this->user('sme');
 
         foreach (['/login', '/register', 'https://evil.example.com/borrower', '/up', '/no-such-page'] as $url) {
             session(['url.intended' => str_starts_with($url, 'http') ? $url : url($url)]);
@@ -201,7 +201,7 @@ class IntendedUrlTest extends TestCase
         $this->post('/logout');
 
         $this->openWhileSignedOut("/documents/{$document->id}");
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
     }
 
     // ----- Signing out, and sessions that expired -----
@@ -209,11 +209,11 @@ class IntendedUrlTest extends TestCase
     public function test_signing_out_clears_the_intended_url(): void
     {
         $investor = $this->withPassword($this->investor());
-        $this->actingAs($investor)->withSession(['url.intended' => url('/investor/wallet')]);
+        $this->actingAs($investor)->withSession(['url.intended' => url('/individual/wallet')]);
 
         $this->post('/logout')->assertRedirect('/');
         $this->assertNull(session('url.intended'));
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
     }
 
     public function test_signing_out_after_the_session_expired_leaves_no_intended_url_behind(): void
@@ -224,35 +224,35 @@ class IntendedUrlTest extends TestCase
         $this->from("/borrower/campaigns/{$campaign->id}")->post('/logout')->assertRedirect('/');
         $this->assertNull(session('url.intended'), 'Laravel would have remembered the page the form came from.');
 
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
     }
 
     public function test_any_other_form_sent_after_the_session_expired_goes_to_sign_in_with_nothing_remembered(): void
     {
-        $this->from('/investor/wallet')->post('/investor/wallet/top-up', ['amount' => 100])->assertRedirect('/login');
+        $this->from('/individual/wallet')->post('/individual/wallet/top-up', ['amount' => 100])->assertRedirect('/login');
         $this->assertNull(session('url.intended'));
 
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower');
     }
 
     public function test_a_page_opened_after_the_session_expired_is_returned_to_by_the_same_user_only(): void
     {
         // The admin queue's 30-second poll after the session expired: a GET, remembered.
         $this->openWhileSignedOut('/admin/verifications');
-        $this->signIn($this->user(Role::ADMIN))->assertRedirect('/admin/verifications');
+        $this->signIn($this->user('admin'))->assertRedirect('/admin/verifications');
         $this->post('/logout');
 
         $this->openWhileSignedOut('/admin/verifications');
-        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/investor');
+        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/individual');
     }
 
     public function test_an_unused_intended_url_is_not_carried_to_a_later_sign_in(): void
     {
-        $this->openWhileSignedOut('/investor/wallet');
-        $this->signIn($this->user(Role::BORROWER))->assertRedirect('/borrower'); // not theirs: dropped
+        $this->openWhileSignedOut('/individual/wallet');
+        $this->signIn($this->user('sme'))->assertRedirect('/borrower'); // not theirs: dropped
         $this->post('/logout');
 
-        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/investor');
+        $this->signIn($this->withPassword($this->investor()))->assertRedirect('/individual');
     }
 
     // ----- Registration and password reset follow the same rule -----
@@ -260,19 +260,19 @@ class IntendedUrlTest extends TestCase
     public function test_registering_goes_to_the_intended_page_only_if_the_new_account_may_open_it(): void
     {
         $this->openWhileSignedOut('/investor/campaigns');
-        $this->post('/register', ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'role' => Role::INVESTOR])
+        $this->post('/register', ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'account_type' => 'individual'])
             ->assertRedirect('/investor/campaigns')->assertSessionHas('status', 'Your account has been created.');
         $this->post('/logout');
 
         $this->openWhileSignedOut('/investor/campaigns');
-        $this->post('/register', ['name' => 'Hassan Ali', 'email' => 'hassan@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'role' => Role::BORROWER])
+        $this->post('/register', ['name' => 'Hassan Ali', 'email' => 'hassan@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'account_type' => 'sme'])
             ->assertRedirect('/borrower')->assertSessionHas('status', 'Your account has been created.');
         $this->assertNull(session('url.intended'));
     }
 
     public function test_after_a_password_reset_the_sign_in_follows_the_same_rule(): void
     {
-        $borrower = $this->user(Role::BORROWER);
+        $borrower = $this->user('sme');
         $campaign = Campaign::factory()->create(); // someone else's request
         $this->openWhileSignedOut("/borrower/campaigns/{$campaign->id}");
 

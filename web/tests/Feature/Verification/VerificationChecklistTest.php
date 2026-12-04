@@ -3,7 +3,6 @@
 namespace Tests\Feature\Verification;
 
 use App\Models\BorrowerProfile;
-use App\Models\InvestorProfile;
 use App\Models\KycDocument;
 use App\Models\User;
 use App\Support\VerificationChecklist;
@@ -21,28 +20,33 @@ class VerificationChecklistTest extends TestCase
 {
     use CreatesOnboardedUsers, RefreshDatabase;
 
-    public function test_a_new_borrower_has_no_profile_and_needs_the_individual_documents(): void
+    public function test_a_new_individual_has_no_profile_and_needs_the_identity_documents(): void
     {
-        $checklist = VerificationChecklist::for(User::factory()->borrower()->create());
+        $checklist = VerificationChecklist::for(User::factory()->individual()->create());
 
         $this->assertFalse($checklist->hasProfile());
-        $this->assertSame(['national_id', 'proof_of_address', 'salary_slip'], $checklist->missingDocumentTypes());
+        $this->assertSame(['national_id', 'proof_of_address'], $checklist->missingDocumentTypes());
         $this->assertFalse($checklist->isReadyForReview());
     }
 
-    public function test_an_individual_borrower_needs_an_id_card_proof_of_address_and_salary_slip(): void
+    public function test_an_individual_is_verified_on_identity_only(): void
     {
-        $borrower = $this->onboardedBorrower();
+        // ACCOUNTS-1: no salary slip, finances or risk acknowledgement; those come with "Apply
+        // for financing" and "Start investing", after verification.
+        $individual = $this->onboardedBorrower();
 
-        $checklist = VerificationChecklist::for($borrower);
+        $checklist = VerificationChecklist::for($individual);
 
-        $this->assertSame(['national_id', 'proof_of_address', 'salary_slip'], $checklist->requiredDocumentTypes());
+        $this->assertSame(['national_id', 'proof_of_address'], $checklist->requiredDocumentTypes());
+        $this->assertTrue($checklist->hasFinancialProfile(), 'No finances are needed from an Individual here.');
+        $this->assertNull($individual->borrowerProfile->monthly_income);
+        $this->assertNull($individual->investorProfile);
         $this->assertTrue($checklist->isReadyForReview());
     }
 
     public function test_an_sme_needs_all_five_business_slots(): void
     {
-        $borrower = User::factory()->borrower()->submitted()->create();
+        $borrower = User::factory()->sme()->submitted()->create();
         BorrowerProfile::factory()->for($borrower)->create(); // SME by default
         $this->fillSlots($borrower, except: ['business_registration', 'financial_statement']);
 
@@ -76,19 +80,15 @@ class VerificationChecklistTest extends TestCase
         $this->assertSame([], VerificationChecklist::for($borrower->fresh())->missingDocumentTypes());
     }
 
-    public function test_an_investor_also_needs_the_risk_acknowledgement(): void
+    public function test_an_sme_also_needs_its_financial_profile(): void
     {
-        $investor = User::factory()->investor()->submitted()->create();
-        InvestorProfile::factory()->for($investor)->create();
-        $this->fillSlots($investor);
+        $sme = $this->onboardedBorrower(sme: true);
+        $sme->borrowerProfile->update(['monthly_income' => null]);
 
-        $checklist = VerificationChecklist::for($investor);
+        $checklist = VerificationChecklist::for($sme->fresh());
         $this->assertTrue($checklist->hasAllDocuments());
-        $this->assertFalse($checklist->hasAcceptedRisk());
+        $this->assertFalse($checklist->hasFinancialProfile());
         $this->assertFalse($checklist->isComplete());
-
-        $investor->investorProfile->forceFill(['risk_acknowledged_at' => now()])->save();
-        $this->assertTrue(VerificationChecklist::for($investor->fresh())->isReadyForReview());
     }
 
     /**

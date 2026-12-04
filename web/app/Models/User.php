@@ -3,21 +3,23 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\AccountType;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// role_id and status are deliberately NOT fillable: a registration form must not be able to
-// make someone an admin or mark them verified by adding a field to the request. Nor are theme
-// and theme_system_at_choice (PB-55, PB-57): only the theme route sets them.
+// account_type, the capability dates and status are deliberately NOT fillable: a registration
+// form must not be able to make someone an admin, switch a side on or mark them verified by
+// adding a field to the request. Nor are theme and theme_system_at_choice (PB-55, PB-57): only
+// the theme route sets them.
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -43,6 +45,12 @@ class User extends Authenticatable
     public const THEMES = ['light', 'dark'];
 
     /**
+     * ACCOUNTS-1: signup_intent for an Individual who registered from the landing page's "Apply
+     * for financing". Once verified, their first visit to the portal opens that step.
+     */
+    public const INTENT_FINANCING = 'financing';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -57,20 +65,86 @@ class User extends Authenticatable
             'kyc_reviewed_at' => 'datetime',
             'kyc_due_soon_notified_at' => 'datetime',
             'kyc_overdue_notified_at' => 'datetime',
+            // ACCOUNTS-1: when each side was switched on (NULL: off).
+            'investing_enabled_at' => 'datetime',
+            'borrowing_enabled_at' => 'datetime',
         ];
     }
 
-    public function role(): BelongsTo
+    public function isIndividual(): bool
     {
-        return $this->belongsTo(Role::class);
+        return $this->account_type === AccountType::INDIVIDUAL;
+    }
+
+    public function isSme(): bool
+    {
+        return $this->account_type === AccountType::SME;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->account_type === AccountType::ADMIN;
     }
 
     /**
-     * Whether the user has the given role, e.g. $user->hasRole(Role::INVESTOR).
+     * ACCOUNTS-1: whether investing is switched on. An Individual switches it on with "Start
+     * investing" (the risk acknowledgement), which takes effect at once.
      */
-    public function hasRole(string $role): bool
+    public function canInvest(): bool
     {
-        return $this->role?->name === $role;
+        return $this->investing_enabled_at !== null && AccountType::allows($this->account_type, AccountType::INVEST);
+    }
+
+    /**
+     * ACCOUNTS-1: whether borrowing is switched on. An SME has it from sign-up; an Individual
+     * once an administrator approves their financing application (their finances).
+     */
+    public function canBorrow(): bool
+    {
+        return $this->borrowing_enabled_at !== null && AccountType::allows($this->account_type, AccountType::BORROW);
+    }
+
+    /**
+     * Whether a side ($side is AccountType::INVEST or AccountType::BORROW) is switched on.
+     */
+    public function hasCapability(string $side): bool
+    {
+        return $side === AccountType::INVEST ? $this->canInvest() : $this->canBorrow();
+    }
+
+    /**
+     * Switch investing on (Start investing). Not mass-assignable; the caller saves.
+     */
+    public function enableInvesting(): void
+    {
+        $this->investing_enabled_at ??= now();
+    }
+
+    /**
+     * Switch borrowing on (an approved financing application). Not mass-assignable; the caller saves.
+     */
+    public function enableBorrowing(): void
+    {
+        $this->borrowing_enabled_at ??= now();
+    }
+
+    /**
+     * ACCOUNTS-1: whether any instalment of the user's own financing is overdue: unpaid (due or
+     * marked late) with a due date before today in the Maldives. A Mudarabah's planned capital
+     * return is never late (PB-35), so it never counts. Blocks new pledges, never repayments.
+     */
+    public function hasOverdueInstalments(): bool
+    {
+        if (! $this->canBorrow()) {
+            return false;
+        }
+
+        return RepaymentSchedule::query()
+            ->whereIn('status', ['due', 'late'])
+            ->whereDate('due_date', '<', CarbonImmutable::now(Campaign::LOCAL_TIMEZONE)->toDateString())
+            ->whereHas('campaign', fn (Builder $campaigns) => $campaigns->where('borrower_id', $this->id)
+                ->where('contract_type', '!=', Campaign::CONTRACT_MUDARABAH))
+            ->exists();
     }
 
     /**
@@ -92,17 +166,26 @@ class User extends Authenticatable
     }
 
     /**
-     * Borrowers and investors still waiting for verification, with everything the
+     * Individuals and SMEs still waiting for verification, with everything the
      * VerificationChecklist needs loaded. Usage: User::awaitingVerification()->get().
      */
     #[Scope]
     protected function awaitingVerification(Builder $query): void
     {
         $query->where('status', 'pending_verification')
-            ->whereHas('role', fn (Builder $roles) => $roles->whereIn('name', [Role::BORROWER, Role::INVESTOR]))
-            ->with(['role', 'borrowerProfile', 'investorProfile', 'kycDocuments'])
+            ->customers()
+            ->with(['borrowerProfile', 'investorProfile', 'kycDocuments'])
             ->orderBy('created_at')
             ->orderBy('id');
+    }
+
+    /**
+     * Individuals and SMEs: everyone but administrators.
+     */
+    #[Scope]
+    protected function customers(Builder $query): void
+    {
+        $query->whereIn('account_type', AccountType::SELF_REGISTER);
     }
 
     /**
@@ -124,19 +207,46 @@ class User extends Authenticatable
     }
 
     /**
-     * The name of the route for this user's portal: borrower.portal, investor.portal or
-     * admin.portal. Every role has exactly one portal.
+     * The route (and route-name) prefix of this user's portal: individual, borrower (an SME) or
+     * admin. The account type decides it; every account has exactly one portal.
+     */
+    public function portalPrefix(): string
+    {
+        return AccountType::portal($this->account_type);
+    }
+
+    /**
+     * The name of the route for this user's portal: individual.portal, borrower.portal or
+     * admin.portal.
      */
     public function portalRoute(): string
     {
-        return $this->role->name.'.portal';
+        return $this->portalPrefix().'.portal';
     }
 
+    /**
+     * ACCOUNTS-1: the profile holding the account's identity (phone, national ID, address): the
+     * borrower profile, for an Individual and an SME alike. A pragmatic compromise (decisions.md,
+     * 4 Dec): a separate personal_profiles table would be the cleaner design.
+     */
+    public function identityProfile(): ?BorrowerProfile
+    {
+        return $this->isAdmin() ? null : $this->borrowerProfile;
+    }
+
+    /**
+     * The account holder's profile: identity, an Individual's borrowing finances (empty until
+     * they apply for financing) and an SME's business details and figures.
+     */
     public function borrowerProfile(): HasOne
     {
         return $this->hasOne(BorrowerProfile::class);
     }
 
+    /**
+     * The investing side only: the Shariah-only preference and the risk acknowledgement.
+     * Created by "Start investing".
+     */
     public function investorProfile(): HasOne
     {
         return $this->hasOne(InvestorProfile::class);

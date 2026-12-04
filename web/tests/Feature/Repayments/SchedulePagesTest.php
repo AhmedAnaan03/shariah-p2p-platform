@@ -175,8 +175,11 @@ class SchedulePagesTest extends TestCase
         [$campaign, [$investor]] = $this->paidOutCampaign();
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($investor)->get("/borrower/campaigns/{$campaign->id}")->assertForbidden();
-        $this->actingAs($campaign->borrower)->get("/investor/campaigns/{$campaign->id}")->assertForbidden();
+        // ACCOUNTS-1: a side that is off shows how to start it, and never the other person's page.
+        $this->actingAs($investor)->get("/borrower/campaigns/{$campaign->id}")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Individual/SideLocked')->where('side', 'borrow'));
+        $this->actingAs($campaign->borrower)->get("/investor/campaigns/{$campaign->id}")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Individual/SideLocked')->where('side', 'invest'));
         $this->actingAs($admin)->get("/investor/campaigns/{$campaign->id}")->assertForbidden();
         $this->actingAs($admin)->get("/borrower/campaigns/{$campaign->id}")->assertForbidden();
     }

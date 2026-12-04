@@ -1,15 +1,20 @@
 import Badge from './Badge';
 
 const ROLES = {
+    // ACCOUNTS-1: account types.
+    individual: ['user', 'Individual'],
+    sme: ['storefront', 'SME'],
+    admin: ['shield-check', 'Administrator'],
+    // The sides an Individual can switch on.
     investor: ['hand-coins', 'Investor'],
     borrower: ['briefcase', 'Borrower'],
-    admin: ['shield-check', 'Administrator'],
 };
 
 /**
- * A person's role, with its icon. Neutral, so it never reads as a status.
+ * A person's account type (or a side of an Individual's account), with its icon. Neutral, so it
+ * never reads as a status. The prop keeps its name from before account types.
  *
- *   <RoleBadge role="borrower" />
+ *   <RoleBadge role="individual" />
  */
 export default function RoleBadge({ role, size = 'md' }) {
     const [icon, label] = ROLES[role] ?? ['user', role];

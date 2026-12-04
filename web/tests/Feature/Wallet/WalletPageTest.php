@@ -24,34 +24,51 @@ class WalletPageTest extends TestCase
         $borrower = BorrowerProfile::factory()->create()->user;
         app(WalletLedger::class)->topUp($borrower, 700_00);
 
-        $this->actingAs($investor)->get('/investor/wallet')->assertOk()
+        $this->actingAs($investor)->get('/individual/wallet')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Wallet/Show')
                 ->where('available', '2500.00')->where('held', '0.00')->where('canMoveMoney', true)
                 ->has('transactions.data', 1)->where('transactions.data.0.amount', '2500.00')
-                ->where('urls.topUp', route('investor.wallet.top-up')));
+                ->where('urls.topUp', route('individual.wallet.top-up')));
         $this->actingAs($borrower)->get('/borrower/wallet')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('available', '700.00')->has('transactions.data', 1));
     }
 
-    public function test_the_wallet_routes_are_for_investors_and_borrowers_only(): void
+    public function test_the_held_figure_is_shown_only_to_an_account_that_invests(): void
     {
-        $this->get('/investor/wallet')->assertRedirect('/login');
-        $this->post('/investor/wallet/top-up', ['amount' => 100])->assertRedirect('/login');
-        $this->actingAs(User::factory()->admin()->create())->get('/investor/wallet')->assertForbidden();
+        // ACCOUNTS-1: "held in pledges" is the user's own held pledges. An SME and an Individual
+        // who only borrows have none, so the line isn't shown (it used to read MVR 0.00 for every
+        // borrower); an Individual who invests always sees it.
+        $sme = BorrowerProfile::factory()->create()->user;
+        $borrower = User::factory()->borrower()->verified()->create();
+        $both = User::factory()->investorAndBorrower()->verified()->create();
+
+        $this->actingAs($sme)->get('/borrower/wallet')->assertInertia(fn (Assert $page) => $page->where('held', null));
+        $this->actingAs($borrower)->get('/individual/wallet')->assertInertia(fn (Assert $page) => $page->where('held', null));
+        $this->actingAs($both)->get('/individual/wallet')->assertInertia(fn (Assert $page) => $page->where('held', '0.00'));
+    }
+
+    public function test_the_wallet_routes_are_for_individuals_and_smes_only(): void
+    {
+        $this->get('/individual/wallet')->assertRedirect('/login');
+        $this->post('/individual/wallet/top-up', ['amount' => 100])->assertRedirect('/login');
+        $this->actingAs(User::factory()->admin()->create())->get('/individual/wallet')->assertForbidden();
         $this->actingAs(User::factory()->admin()->create())->get('/borrower/wallet')->assertForbidden();
-        $this->actingAs($this->investor())->get('/borrower/wallet')->assertForbidden();
-        $this->actingAs(User::factory()->borrower()->verified()->create())->post('/investor/wallet/top-up', ['amount' => 100])->assertForbidden();
+        // ACCOUNTS-1: one wallet per user, in their own portal. Another portal's wallet page sends
+        // them to theirs; its forms are refused.
+        $this->actingAs($this->investor())->get('/borrower/wallet')->assertRedirect('/individual/wallet');
+        $this->actingAs(User::factory()->sme()->verified()->create())->post('/individual/wallet/top-up', ['amount' => 100])->assertForbidden();
+        $this->actingAs($this->investor())->post('/borrower/wallet/top-up', ['amount' => 100])->assertForbidden();
     }
 
     public function test_an_unverified_account_sees_the_wallet_but_cannot_move_money(): void
     {
         $user = User::factory()->investor()->create(); // pending
 
-        $this->actingAs($user)->get('/investor/wallet')
+        $this->actingAs($user)->get('/individual/wallet')
             ->assertInertia(fn (Assert $page) => $page->where('canMoveMoney', false)
                 ->where('blockedReason', 'Your account must be verified before you can top up, withdraw or pledge.'));
-        $this->actingAs($user)->post('/investor/wallet/top-up', ['amount' => 100])->assertForbidden();
-        $this->actingAs($user)->post('/investor/wallet/withdraw', ['amount' => 1])->assertForbidden();
+        $this->actingAs($user)->post('/individual/wallet/top-up', ['amount' => 100])->assertForbidden();
+        $this->actingAs($user)->post('/individual/wallet/withdraw', ['amount' => 1])->assertForbidden();
         $this->assertSame(0, $this->balance($user));
     }
 
@@ -76,8 +93,8 @@ class WalletPageTest extends TestCase
     {
         $user = $this->investor();
 
-        $this->actingAs($user)->from('/investor/wallet')->post('/investor/wallet/top-up', ['amount' => $amount])
-            ->assertRedirect('/investor/wallet')->assertSessionHasErrors(['amount' => $message]);
+        $this->actingAs($user)->from('/individual/wallet')->post('/individual/wallet/top-up', ['amount' => $amount])
+            ->assertRedirect('/individual/wallet')->assertSessionHasErrors(['amount' => $message]);
         $this->assertSame(0, $this->balance($user));
     }
 
@@ -85,9 +102,9 @@ class WalletPageTest extends TestCase
     {
         $user = $this->investor();
 
-        $this->actingAs($user)->post('/investor/wallet/top-up', ['amount' => '10'])->assertSessionHas('status', 'Added MVR 10.00 to your simulated wallet.');
-        $this->actingAs($user)->post('/investor/wallet/top-up', ['amount' => 1_000_000])->assertSessionHasNoErrors();
-        $this->actingAs($user)->post('/investor/wallet/top-up', ['amount' => 12.5])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/individual/wallet/top-up', ['amount' => '10'])->assertSessionHas('status', 'Added MVR 10.00 to your simulated wallet.');
+        $this->actingAs($user)->post('/individual/wallet/top-up', ['amount' => 1_000_000])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/individual/wallet/top-up', ['amount' => 12.5])->assertSessionHasNoErrors();
         $this->assertSame(1_000_022_50, $this->balance($user));
         $this->assertLedgerReconciles();
     }
@@ -111,7 +128,7 @@ class WalletPageTest extends TestCase
     public function test_withdrawals(mixed $amount, ?string $message): void
     {
         $user = $this->investor(topUpCents: 500_00);
-        $response = $this->actingAs($user)->from('/investor/wallet')->post('/investor/wallet/withdraw', ['amount' => $amount]);
+        $response = $this->actingAs($user)->from('/individual/wallet')->post('/individual/wallet/withdraw', ['amount' => $amount]);
 
         if ($message === null) {
             $response->assertSessionHasNoErrors();
@@ -132,12 +149,12 @@ class WalletPageTest extends TestCase
         app(WalletLedger::class)->withdraw($user, 5_00);
         $this->investor(topUpCents: 99_00); // someone else's money
 
-        $this->actingAs($user)->get('/investor/wallet')
+        $this->actingAs($user)->get('/individual/wallet')
             ->assertInertia(fn (Assert $page) => $page->where('transactions.total', 18)->has('transactions.data', 15)
                 ->where('transactions.last_page', 2)->where('transactions.data.0.amount', '-5.00'));
-        $this->actingAs($user)->get('/investor/wallet?type=withdrawal')
+        $this->actingAs($user)->get('/individual/wallet?type=withdrawal')
             ->assertInertia(fn (Assert $page) => $page->where('transactions.total', 1)->where('filters', ['type' => 'withdrawal']));
-        $this->actingAs($user)->get('/investor/wallet?type=bogus&search=withdrawal')
+        $this->actingAs($user)->get('/individual/wallet?type=bogus&search=withdrawal')
             ->assertInertia(fn (Assert $page) => $page->where('transactions.total', 1)->where('filters', ['search' => 'withdrawal']));
     }
 }

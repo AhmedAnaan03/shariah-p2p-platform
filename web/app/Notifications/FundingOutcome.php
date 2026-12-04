@@ -60,7 +60,7 @@ class FundingOutcome extends Notification
 
         [$label, $url] = match ($this->outcome) {
             self::FAILED_BORROWER => ['View your request', route('borrower.campaigns.show', $this->campaign)],
-            self::REFUNDED_INVESTOR => ['View your wallet', route('investor.wallet.show')],
+            self::REFUNDED_INVESTOR => ['View your wallet', route('individual.wallet.show')],
         };
 
         return $mail->line(self::SIMULATED)->action($label, $url);

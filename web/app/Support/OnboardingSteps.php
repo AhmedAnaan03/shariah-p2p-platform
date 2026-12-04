@@ -2,14 +2,17 @@
 
 namespace App\Support;
 
-use App\Models\Role;
 use App\Models\User;
 
 /**
  * The onboarding wizard's steps, in order, and where a user is in them (PB-53):
  *
- *   borrower  profile → address → finances → documents → review   (finances: PB-58)
- *   investor  profile → address → documents → risk → review
+ *   individual  profile → address → documents → review
+ *   sme         profile → address → finances → documents → review   (finances: PB-58)
+ *
+ * ACCOUNTS-1: an Individual's wizard is their identity only, shared by both sides. The risk
+ * acknowledgement moved to "Start investing" and the finances to "Apply for financing", which
+ * come after verification.
  *
  * A step is done when VerificationChecklist says its part is provided; review is done once the
  * account has been submitted for verification. The user can open any step up to and including
@@ -27,19 +30,16 @@ final class OnboardingSteps
 
     public const DOCUMENTS = 'documents';
 
-    public const RISK = 'risk';
-
     public const REVIEW = 'review';
 
-    /** Every step any role can have, for the route constraint. */
-    public const ALL = [self::PROFILE, self::ADDRESS, self::FINANCES, self::DOCUMENTS, self::RISK, self::REVIEW];
+    /** Every step any account type can have. */
+    public const ALL = [self::PROFILE, self::ADDRESS, self::FINANCES, self::DOCUMENTS, self::REVIEW];
 
     private const TITLES = [
         self::PROFILE => 'Your details',
         self::ADDRESS => 'Address',
         self::FINANCES => 'Finances',
         self::DOCUMENTS => 'Documents',
-        self::RISK => 'Risk acknowledgement',
         self::REVIEW => 'Review and submit',
     ];
 
@@ -58,12 +58,14 @@ final class OnboardingSteps
     /**
      * @return list<string>
      */
-    public static function stepsForRole(string $role): array
+    public static function stepsFor(string $accountType): array
     {
-        return $role === Role::INVESTOR
-            ? [self::PROFILE, self::ADDRESS, self::DOCUMENTS, self::RISK, self::REVIEW]
-            // Finances before documents: the salary slip backs up the declared income.
-            : [self::PROFILE, self::ADDRESS, self::FINANCES, self::DOCUMENTS, self::REVIEW];
+        return match ($accountType) {
+            AccountType::INDIVIDUAL => [self::PROFILE, self::ADDRESS, self::DOCUMENTS, self::REVIEW],
+            // Finances before documents: the financial statement backs up the declared figures.
+            AccountType::SME => [self::PROFILE, self::ADDRESS, self::FINANCES, self::DOCUMENTS, self::REVIEW],
+            default => [],
+        };
     }
 
     /**
@@ -71,7 +73,7 @@ final class OnboardingSteps
      */
     public function steps(): array
     {
-        return self::stepsForRole($this->user->role->name);
+        return self::stepsFor($this->user->account_type);
     }
 
     public function has(string $step): bool
@@ -86,7 +88,6 @@ final class OnboardingSteps
             self::ADDRESS => $this->checklist->hasCompleteAddress(),
             self::FINANCES => $this->checklist->hasFinancialProfile(),
             self::DOCUMENTS => $this->checklist->hasAllDocuments(),
-            self::RISK => $this->checklist->hasAcceptedRisk(),
             self::REVIEW => $this->checklist->isSubmitted() || $this->user->status === 'verified',
         };
     }
@@ -148,16 +149,12 @@ final class OnboardingSteps
      */
     public function isLocked(string $step): bool
     {
-        if ($step === self::RISK) {
-            return $this->user->status === 'suspended';
-        }
-
         return ! $this->user->canEditVerificationDetails();
     }
 
     public function url(string $step): string
     {
-        return route("{$this->user->role->name}.onboarding.show", $step);
+        return route("{$this->user->portalPrefix()}.onboarding.show", $step);
     }
 
     /**

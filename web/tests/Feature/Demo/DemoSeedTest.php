@@ -206,11 +206,12 @@ class DemoSeedTest extends TestCase
     {
         $logins = [
             ['admin@example.com', DatabaseSeeder::DEMO_PASSWORD, '/admin'],
-            ['investor@example.com', DatabaseSeeder::DEMO_PASSWORD, '/investor'],
-            ['borrower@example.com', DatabaseSeeder::DEMO_PASSWORD, '/borrower'],
+            ['investor@example.com', DatabaseSeeder::DEMO_PASSWORD, '/individual'],
+            // ACCOUNTS-1: an individual borrower is an Individual; ACCOUNTS-2 reworks the cast.
+            ['borrower@example.com', DatabaseSeeder::DEMO_PASSWORD, '/individual'],
             ['sme@example.com', DatabaseSeeder::DEMO_PASSWORD, '/borrower'],
-            [Testers::INVESTORS[0][0], Testers::PASSWORD, '/investor'],
-            [Testers::BORROWERS[0][0], Testers::PASSWORD, '/borrower'],
+            [Testers::INVESTORS[0][0], Testers::PASSWORD, '/individual'],
+            [Testers::BORROWERS[0][0], Testers::PASSWORD, '/individual'],
             [Testers::SMES[0][0], Testers::PASSWORD, '/borrower'],
             [Testers::ADMIN[0], Testers::PASSWORD, '/admin'],
         ];

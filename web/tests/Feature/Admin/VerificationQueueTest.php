@@ -49,8 +49,7 @@ class VerificationQueueTest extends TestCase
                 ->component('Admin/Verifications/Index')
                 ->has('applicants', 2)
                 ->where('applicants.0.name', 'Older Investor')
-                ->where('applicants.0.role', 'investor')
-                ->where('applicants.0.role_label', 'Investor')
+                ->where('applicants.0.account_type', 'individual')
                 ->where('applicants.0.documents_count', 2)
                 ->where('applicants.0.url', route('admin.verifications.show', $older))
                 ->where('applicants.1.name', 'Newer Borrower')
@@ -99,7 +98,7 @@ class VerificationQueueTest extends TestCase
 
     public function test_the_review_page_shows_the_profile_and_documents(): void
     {
-        $borrower = User::factory()->borrower()->submitted()->create(['name' => 'Ahmed Rasheed']);
+        $borrower = User::factory()->sme()->submitted()->create(['name' => 'Ahmed Rasheed']);
         BorrowerProfile::factory()->for($borrower)->create([
             'national_id_no' => 'A111222',
             'business_name' => 'Island Bakes',
@@ -120,9 +119,9 @@ class VerificationQueueTest extends TestCase
                 ->where('applicant.name', 'Ahmed Rasheed')
                 ->where('applicant.status', 'pending_verification')
                 ->where('profile', fn ($profile) => collect($profile)->pluck('value', 'label')->only([
-                    'Borrowing as', 'National ID card number', 'Address', 'Business name', 'Sector', 'Monthly income',
+                    'Account', 'National ID card number', 'Address', 'Business name', 'Sector', 'Monthly income',
                 ])->all() === [
-                    'Borrowing as' => 'Business (SME)',
+                    'Account' => 'SME',
                     'National ID card number' => 'A111222', // decrypted for the admin to compare
                     'Address' => 'H. Coral Villa, Majeedhee Magu, Malé, Malé City 20026',
                     'Business name' => 'Island Bakes',

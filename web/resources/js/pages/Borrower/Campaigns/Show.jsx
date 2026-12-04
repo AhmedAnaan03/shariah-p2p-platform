@@ -24,6 +24,7 @@ import useScorePolling from '../../../lib/useScorePolling';
 import { chartData, chartLegend, chartTable, isCapitalReturn, SCHEDULE_STATES, scheduleTakeaway, timelineItems } from '../../../lib/schedule';
 import { REPORT_TEXT } from '../../../lib/mudarabah';
 import { toCents } from '../../../lib/wallet';
+import { usePortal } from '../../../lib/portal';
 
 /**
  * One of the borrower's own requests (PB-13, PB-14): its review status and, after a decision,
@@ -148,6 +149,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
  * also refuses a second payment of the same instalment, so a double click never pays twice.
  */
 function RepaymentCard({ repayment }) {
+    const portal = usePortal();
     const [confirming, setConfirming] = useState(null);
     const [processing, setProcessing] = useState(false);
     const { next, payoff } = repayment;
@@ -194,7 +196,7 @@ function RepaymentCard({ repayment }) {
                     ]}
                 />
                 {short && (
-                    <Alert tone="warning" role="note" action={<TextLink variant="action" href="/borrower/wallet">Top up your wallet</TextLink>}>
+                    <Alert tone="warning" role="note" action={<TextLink variant="action" href={`/${portal}/wallet`}>Top up your wallet</TextLink>}>
                         Your wallet holds less than this instalment. Top up first: it is simulated, no real money.
                     </Alert>
                 )}

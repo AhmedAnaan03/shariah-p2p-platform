@@ -24,6 +24,12 @@ const DECISIONS = [
  * applies the whole update at once and rescores the user's requests still awaiting review;
  * rejecting changes nothing. Rejecting asks for confirmation first, like every Danger action.
  */
+const KIND_DESCRIPTIONS = {
+    confirmation: 'Quarterly confirmation with new bank statements',
+    // ACCOUNTS-1: approving it switches borrowing on for this Individual.
+    financing: 'Financing application: approving it switches borrowing on',
+};
+
 export default function KycUpdateShow({ update, applicant, changes, documents, renewsReview, canDecide, decideUrl, back }) {
     const form = useForm({ decision: '', reason: '', return_to: back.fromLink ? back.url : '' });
     const [confirming, setConfirming] = useState(false);
@@ -52,13 +58,13 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
 
             <Card
                 title={applicant.name}
-                description={`${applicant.role_label}${applicant.type_label ? ` · ${applicant.type_label}` : ''} · ${applicant.email} · sent ${formatDate(update.submitted_at)}`}
+                description={`${applicant.account_label} · ${applicant.email} · sent ${formatDate(update.submitted_at)}`}
                 actions={<StatusBadge status={update.status} />}
             >
                 <div className="space-y-4">
                     <DescriptionList
                         items={[
-                            ['Type', update.kind === 'confirmation' ? 'Quarterly confirmation with new bank statements' : 'Changed details'],
+                            ['Type', KIND_DESCRIPTIONS[update.kind] ?? update.kind_label],
                             ['KYC review due', applicant.reviewDue ? formatDate(applicant.reviewDue) : '—'],
                         ]}
                     />

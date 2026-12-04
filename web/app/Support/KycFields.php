@@ -4,9 +4,7 @@ namespace App\Support;
 
 use App\Models\BorrowerProfile;
 use App\Models\CampaignFinancials;
-use App\Models\InvestorProfile;
 use App\Models\Island;
-use App\Models\Role;
 use App\Models\User;
 
 /**
@@ -17,8 +15,11 @@ use App\Models\User;
  *   details   phone, national ID number, and for an SME its business name, registration
  *             number, sector and years operating
  *   address   house, road, island, postcode
- *   finances  the financial profile (borrowers)
+ *   finances  the financial profile (an SME, and an Individual once borrowing is on)
  *   business  the business figures (SMEs)
+ *
+ * ACCOUNTS-1: every field is on the borrower profile, the account's identity profile, for an
+ * Individual and an SME alike.
  *
  * Phone is the only field that changes at once: it is how the platform reaches the user, not
  * part of their identity, address or finances (approved with the plan, 30 Nov 2026). Every
@@ -72,19 +73,14 @@ final class KycFields
      */
     public static function sections(User $user): array
     {
-        if ($user->hasRole(Role::INVESTOR)) {
-            return [
-                self::DETAILS => ['phone', 'national_id_no'],
-                self::ADDRESS => ['address_house', 'address_road', 'island_id', 'postcode'],
-            ];
-        }
-
-        $sme = (bool) $user->borrowerProfile?->isSme();
+        $sme = $user->isSme();
 
         return [
             self::DETAILS => ['phone', 'national_id_no', ...($sme ? BorrowerProfile::BUSINESS_FIELDS : [])],
             self::ADDRESS => ['address_house', 'address_road', 'island_id', 'postcode'],
-            self::FINANCES => BorrowerProfile::FINANCIAL_FIELDS,
+            // An Individual gives their finances with "Apply for financing"; until borrowing is on
+            // there is nothing here to keep up to date.
+            ...($user->canBorrow() ? [self::FINANCES => BorrowerProfile::FINANCIAL_FIELDS] : []),
             ...($sme ? [self::BUSINESS => BorrowerProfile::BUSINESS_FIGURE_FIELDS] : []),
         ];
     }
@@ -97,9 +93,9 @@ final class KycFields
         return array_merge(...array_values(self::sections($user)));
     }
 
-    public static function profile(User $user): BorrowerProfile|InvestorProfile|null
+    public static function profile(User $user): ?BorrowerProfile
     {
-        return $user->hasRole(Role::INVESTOR) ? $user->investorProfile : $user->borrowerProfile;
+        return $user->identityProfile();
     }
 
     public static function label(string $field): string

@@ -6,16 +6,11 @@ use App\Http\Requests\Kyc\Concerns\AuthorizesKycUpdate;
 use App\Http\Requests\Profile\BorrowerProfileRequest;
 
 /**
- * Update KYC, "Your details" for a borrower (PB-62): the onboarding rules, but the borrower
- * type stays as verified. Switching between individual and SME changes the documents, the
- * figures and the checks, so it isn't a detail update.
+ * Update KYC, "Your details" (PB-62): the onboarding rules for a verified account. ACCOUNTS-1:
+ * for an Individual and an SME alike (the account type decides whether the business details
+ * are asked for, and it can't be changed here).
  */
 class KycBorrowerDetailsRequest extends BorrowerProfileRequest
 {
     use AuthorizesKycUpdate;
-
-    protected function prepareForValidation(): void
-    {
-        $this->merge(['borrower_type' => $this->user()->borrowerProfile?->borrower_type]);
-    }
 }

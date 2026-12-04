@@ -115,7 +115,7 @@ function ProfileChip({ user, extraItems }) {
             <Avatar name={user.name} size={40} />
             <span className="sr-only min-w-0 @bp-md/shell:not-sr-only @bp-md/shell:grid">
                 <span className="block max-w-40 truncate text-body-strong font-semibold">{user.name}</span>
-                <span className="block text-caption text-ink-muted uppercase">{user.role_label}</span>
+                <span className="block text-caption text-ink-muted uppercase">{user.account_label}</span>
             </span>
             <span className="sr-only">, account menu</span>
         </button>

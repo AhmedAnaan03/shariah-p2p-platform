@@ -10,6 +10,7 @@ import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
 import { formatDate } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
+import { usePortal } from '../../../lib/portal';
 
 /**
  * The borrower's financing requests, newest first (PB-13), with the shared search-and-filter bar
@@ -18,6 +19,7 @@ import { withReturn } from '../../../lib/returnUrl';
  */
 export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, filterOptions }) {
     const { url } = usePage();
+    const portal = usePortal();
     const newRequest = (
         <Button href="/borrower/campaigns/create" iconLeft="plus">
             New request
@@ -49,7 +51,7 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
                     tone="info"
                     role="note"
                     action={
-                        <Button href="/borrower" variant="secondary" size="sm">
+                        <Button href={`/${portal}`} variant="secondary" size="sm">
                             See your verification steps
                         </Button>
                     }

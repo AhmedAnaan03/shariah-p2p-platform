@@ -3,14 +3,13 @@
 namespace App\Policies;
 
 use App\Models\Campaign;
-use App\Models\Role;
 use App\Models\User;
 use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Who may create and see financing requests (PB-13). The borrower routes are already behind
- * role:borrower; these rules add "verified" and "only your own".
+ * Who may create and see financing requests (PB-13). The financing routes are already behind
+ * capability:borrow (ACCOUNTS-1); these rules add "verified" and "only your own".
  */
 class CampaignPolicy
 {
@@ -31,12 +30,13 @@ class CampaignPolicy
     public const SHARIAH_ONLY_PLEDGED = 'This campaign uses a conventional contract. You can still see it because you pledged to it, but it stays hidden from the marketplace while Shariah-only mode is on, and you can’t pledge to it again.';
 
     /**
-     * Only a verified borrower may submit a request (PB-13 acceptance criterion).
+     * Only a verified account with borrowing on may submit a request (PB-13 acceptance
+     * criterion; a capability since ACCOUNTS-1).
      */
     public function create(User $user): Response
     {
-        if (! $user->hasRole(Role::BORROWER)) {
-            return Response::deny('Only borrowers can submit financing requests.');
+        if (! $user->canBorrow()) {
+            return Response::deny('Apply for financing first: borrowing isn’t switched on for your account.');
         }
 
         if ($user->status !== 'verified') {
@@ -74,6 +74,9 @@ class CampaignPolicy
     /**
      * Whether an investor may open a campaign's page (PB-17, PB-31, PB-19).
      *
+     * - Their own request (ACCOUNTS-1): 404 here. The controller sends the Individual to the
+     *   request's page in their financing pages instead, so their own request is never shown
+     *   through the investor view.
      * - Their own investment: an investor who has pledged to a campaign can always open it,
      *   whatever its status (live, funded, failed, repaying, completed, defaulted) and even if
      *   Shariah-only mode now hides it. The page then says where the campaign stands.
@@ -87,7 +90,7 @@ class CampaignPolicy
      */
     public function browse(User $user, Campaign $campaign): Response
     {
-        if (! $user->hasRole(Role::INVESTOR)) {
+        if (! $user->canInvest() || $campaign->borrower_id === $user->id) {
             return Response::denyAsNotFound();
         }
 

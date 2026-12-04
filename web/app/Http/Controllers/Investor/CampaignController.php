@@ -73,6 +73,12 @@ class CampaignController extends Controller
 
     public function show(Request $request, Campaign $campaign, WalletLedger $ledger): Response|RedirectResponse
     {
+        // ACCOUNTS-1: an Individual opening their own request here sees it where they manage it,
+        // never through the investor view (which has no pledge form for it anyway).
+        if ($campaign->borrower_id === $request->user()->id) {
+            return to_route('borrower.campaigns.show', $campaign);
+        }
+
         $access = Gate::inspect('browse', $campaign);
         // PB-31: a conventional campaign while Shariah-only is on. Back to the marketplace with
         // the reason, rather than an error page (also where the mode switch lands, if it is
@@ -104,7 +110,7 @@ class CampaignController extends Controller
             // PB-19: what the pledge form needs. Money as "12500.00" strings, exact.
             'pledging' => [
                 'url' => route('investor.campaigns.pledges.store', $campaign),
-                'walletUrl' => route('investor.wallet.show'),
+                'walletUrl' => route('individual.wallet.show'),
                 'balance' => Money::fromCents($ledger->balanceFor($user)),
                 'remaining' => Money::fromCents($remaining = PledgeService::remainingCents($campaign)),
                 'minimum' => Money::fromCents(min(PledgeService::MIN_CENTS, $remaining)),
@@ -173,7 +179,7 @@ class CampaignController extends Controller
         return [
             'allowed' => $pledge->allowed(),
             'reason' => $pledge->message(),
-            'actionUrl' => $pledge->code() === CampaignPolicy::NEEDS_KYC ? route('investor.kyc.show') : null,
+            'actionUrl' => $pledge->code() === CampaignPolicy::NEEDS_KYC ? route('individual.kyc.show') : null,
         ];
     }
 }

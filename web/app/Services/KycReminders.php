@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Role;
 use App\Models\User;
 use App\Notifications\KycReviewReminder;
 use App\Support\KycReview;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Sends the periodic KYC review reminders (PB-62): once when a review becomes due soon (14 days
@@ -29,8 +27,8 @@ class KycReminders
 
         User::query()
             ->where('status', 'verified')
-            ->whereHas('role', fn (Builder $roles) => $roles->whereIn('name', [Role::BORROWER, Role::INVESTOR]))
-            ->with(['role', 'pendingKycUpdate'])
+            ->customers()
+            ->with(['pendingKycUpdate'])
             ->chunkById(200, function ($users) use (&$sent) {
                 foreach ($users as $user) {
                     if ($kind = $this->remind($user)) {

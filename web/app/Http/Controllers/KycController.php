@@ -8,7 +8,6 @@ use App\Http\Requests\Kyc\KycBusinessRequest;
 use App\Http\Requests\Kyc\KycConfirmRequest;
 use App\Http\Requests\Kyc\KycDocumentRequest;
 use App\Http\Requests\Kyc\KycFinancesRequest;
-use App\Http\Requests\Kyc\KycInvestorDetailsRequest;
 use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\Atoll;
 use App\Models\BorrowerProfile;
@@ -16,7 +15,6 @@ use App\Models\CampaignFinancials;
 use App\Models\Island;
 use App\Models\KycDocument;
 use App\Models\KycUpdate;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\KycUpdateService;
 use App\Support\DocumentSlots;
@@ -39,7 +37,7 @@ use Inertia\Response;
  * until it is approved. "Nothing has changed — confirm my details" renews the review in one
  * click (an SME also sends its last 3 months of bank statements, which are checked first).
  *
- * Mounted in the borrower and investor groups, so the role gate has already run; every route
+ * Mounted in the Individual and SME groups, so the account gate has already run; every route
  * works on the signed-in user's own account, with no user id in the URL.
  */
 class KycController extends Controller
@@ -61,9 +59,9 @@ class KycController extends Controller
         if ($redirect = self::unlessVerified($user)) {
             return $redirect;
         }
-        $role = $user->role->name;
+        $portal = $user->portalPrefix();
         $pending = $user->pendingKycUpdate;
-        $isSme = (bool) $user->borrowerProfile?->isSme();
+        $isSme = $user->isSme();
 
         return Inertia::render('Kyc/Show', [
             'review' => [
@@ -71,19 +69,19 @@ class KycController extends Controller
                 'reviewedAt' => $user->kyc_reviewed_at?->toIso8601String(),
             ],
             'activity' => PlatformActivity::for($user),
-            'role' => $role,
+            'portal' => $portal,
             'isSme' => $isSme,
             'sections' => collect(KycFields::sections($user))->map(fn ($fields, string $section) => [
                 'key' => $section,
                 'title' => self::TITLES[$section],
                 'rows' => KycFields::rows($user, $section),
-                'editUrl' => route("{$role}.kyc.edit", $section),
+                'editUrl' => route("{$portal}.kyc.edit", $section),
             ])->values(),
             'documents' => self::documentRows($user, $pending),
-            'documentsUrl' => route("{$role}.kyc.edit", 'documents'),
+            'documentsUrl' => route("{$portal}.kyc.edit", 'documents'),
             'pending' => $pending ? self::pendingProps($user, $pending) : null,
             'lastDecision' => self::lastDecision($user),
-            'confirmUrl' => route("{$role}.kyc.confirm"),
+            'confirmUrl' => route("{$portal}.kyc.confirm"),
             'maxBytes' => KycDocument::MAX_KILOBYTES * 1024,
             'tooLargeMessage' => StoreKycDocumentRequest::TOO_LARGE,
         ]);
@@ -96,20 +94,20 @@ class KycController extends Controller
             return $redirect;
         }
         abort_unless($section === 'documents' || array_key_exists($section, KycFields::sections($user)), 404);
-        $role = $user->role->name;
+        $portal = $user->portalPrefix();
         $pending = $user->pendingKycUpdate;
 
         return Inertia::render('Kyc/Edit', [
             'section' => $section,
             'title' => self::TITLES[$section],
-            'role' => $role,
-            'isSme' => (bool) $user->borrowerProfile?->isSme(),
+            'portal' => $portal,
+            'isSme' => $user->isSme(),
             // The form starts from what the user has already proposed, if anything, so editing
             // again continues the same update rather than starting over.
             'values' => $section === 'documents' ? null : self::formValues($user, $section, $pending),
             'pendingFields' => array_keys($pending?->changeList() ?? []),
-            'saveUrl' => route("{$role}.kyc.update", $section),
-            'backUrl' => ($returnTo = ReturnUrl::sanitize($request->query(ReturnUrl::PARAM))) ?? route("{$role}.kyc.show"),
+            'saveUrl' => route("{$portal}.kyc.update", $section),
+            'backUrl' => ($returnTo = ReturnUrl::sanitize($request->query(ReturnUrl::PARAM))) ?? route("{$portal}.kyc.show"),
             // Opened from the financing request form (PB-54): a way back there.
             'backLabel' => $returnTo ? 'Back to your financing request' : 'Back to Update KYC',
             ...match ($section) {
@@ -117,7 +115,7 @@ class KycController extends Controller
                 KycFields::ADDRESS => ['atolls' => Atoll::options()],
                 KycFields::FINANCES => [
                     // PB-17: what investors will see on the campaign page, and what they never see.
-                    'investorDisclosure' => InvestorDisclosure::forBorrower((bool) $user->borrowerProfile?->isSme()),
+                    'investorDisclosure' => InvestorDisclosure::forBorrower($user->isSme()),
                     'housing' => self::options(CampaignFinancials::HOUSING),
                     'employmentYears' => array_map(
                         fn (int $years) => ['value' => (string) $years, 'label' => CampaignFinancials::employmentLabel($years)],
@@ -126,7 +124,7 @@ class KycController extends Controller
                 ],
                 'documents' => [
                     'slots' => self::documentRows($user, $pending),
-                    'uploadUrl' => route("{$role}.kyc.documents.upload"),
+                    'uploadUrl' => route("{$portal}.kyc.documents.upload"),
                     'maxBytes' => KycDocument::MAX_KILOBYTES * 1024,
                     'tooLargeMessage' => StoreKycDocumentRequest::TOO_LARGE,
                 ],
@@ -142,9 +140,7 @@ class KycController extends Controller
 
         // Resolving a form request from the container runs its authorisation and validation.
         $values = match ($section) {
-            KycFields::DETAILS => $user->hasRole(Role::INVESTOR)
-                ? app(KycInvestorDetailsRequest::class)->profileData()
-                : app(KycBorrowerDetailsRequest::class)->profileData(),
+            KycFields::DETAILS => app(KycBorrowerDetailsRequest::class)->profileData(),
             KycFields::ADDRESS => app(KycAddressRequest::class)->addressData(),
             KycFields::FINANCES => app(KycFinancesRequest::class)->financialData(),
             KycFields::BUSINESS => app(KycBusinessRequest::class)->businessData(),
@@ -159,7 +155,7 @@ class KycController extends Controller
             default => 'Your changes have been saved.',
         };
 
-        return to_route($user->role->name.'.kyc.show')->with('status', $message);
+        return to_route($user->portalPrefix().'.kyc.show')->with('status', $message);
     }
 
     public function uploadDocument(KycDocumentRequest $request, KycUpdateService $kyc): RedirectResponse
@@ -168,7 +164,7 @@ class KycController extends Controller
         $type = $request->validated('document_type');
         $kyc->addDocument($user, $request->file('file'), $type);
 
-        return to_route($user->role->name.'.kyc.edit', 'documents')
+        return to_route($user->portalPrefix().'.kyc.edit', 'documents')
             ->with('status', DocumentSlots::labelFor($user, $type).' uploaded. It is checked with your other changes; your verified document stays in force until then.');
     }
 
@@ -177,7 +173,7 @@ class KycController extends Controller
         $user = self::user($request);
         $update = $kyc->confirm($user, $request->file('file'));
 
-        return to_route($user->role->name.'.kyc.show')->with('status', $update === null
+        return to_route($user->portalPrefix().'.kyc.show')->with('status', $update === null
             ? 'Thank you. Your details are confirmed, and your next review is due on '.KycReview::dueDate($user->fresh())->format('j F Y').'.'
             : 'Thank you. Your bank statements have been sent for review; your review renews once an administrator approves them.');
     }
@@ -187,7 +183,7 @@ class KycController extends Controller
      */
     private static function unlessVerified(User $user): ?RedirectResponse
     {
-        return $user->status === 'verified' ? null : to_route($user->role->name.'.onboarding');
+        return $user->status === 'verified' ? null : to_route($user->portalPrefix().'.onboarding');
     }
 
     /**
@@ -269,7 +265,7 @@ class KycController extends Controller
 
     private static function user(Request $request): User
     {
-        return $request->user()->unsetRelations()->load(['role', 'borrowerProfile', 'investorProfile', 'kycDocuments', 'pendingKycUpdate']);
+        return $request->user()->unsetRelations()->load(['borrowerProfile', 'investorProfile', 'kycDocuments', 'pendingKycUpdate']);
     }
 
     /**

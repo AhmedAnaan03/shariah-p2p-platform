@@ -55,11 +55,12 @@ class InvestorDashboardTest extends TestCase
     public static function access(): array
     {
         return [
-            'TC-3738-D01 investor opens the investor dashboard' => ['investor', '/investor', 200],
-            'TC-3738-D02 borrower is refused the investor dashboard' => ['borrower', '/investor', 403],
-            'TC-3738-D03 admin is refused the investor dashboard' => ['admin', '/investor', 403],
+            // ACCOUNTS-1: the investing figures are a section of the Individual's dashboard.
+            'TC-3738-D01 investor opens their dashboard' => ['investor', '/individual', 200],
+            'TC-3738-D02 an SME is sent to its own portal' => ['sme', '/individual', 302],
+            'TC-3738-D03 admin is refused the Individual dashboard' => ['admin', '/individual', 403],
             'TC-3738-D04 investor opens Investments' => ['investor', '/investor/investments', 200],
-            'TC-3738-D05 borrower is refused Investments' => ['borrower', '/investor/investments', 403],
+            'TC-3738-D05 an SME is refused Investments' => ['sme', '/investor/investments', 403],
             'TC-3738-D06 admin is refused Investments' => ['admin', '/investor/investments', 403],
         ];
     }
@@ -74,7 +75,7 @@ class InvestorDashboardTest extends TestCase
 
     public function test_tc_3738_d07_guests_are_sent_to_sign_in(): void
     {
-        $this->get('/investor')->assertRedirect('/login');
+        $this->get('/individual')->assertRedirect('/login');
         $this->get('/investor/investments')->assertRedirect('/login');
     }
 
@@ -84,21 +85,21 @@ class InvestorDashboardTest extends TestCase
     {
         $investor = User::factory()->investor()->create();
 
-        $this->actingAs($investor)->get('/investor')
-            ->assertInertia(fn (Assert $page) => $page->component('Investor/Portal')->where('dashboard', null)->has('onboarding.steps'));
+        $this->actingAs($investor)->get('/individual')
+            ->assertInertia(fn (Assert $page) => $page->component('Individual/Portal')->where('investing', null)->has('onboarding.steps'));
     }
 
     public function test_tc_3738_d09_a_verified_investor_with_no_investments_gets_a_next_step(): void
     {
         $investor = $this->investor();
 
-        $this->actingAs($investor)->get('/investor')
+        $this->actingAs($investor)->get('/individual')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('dashboard.hasInvestments', false)
-                ->where('dashboard.stats.walletBalance', '0.00')
-                ->where('dashboard.investmentCount', 0)
-                ->where('dashboard.cashFlow', [])
-                ->where('dashboard.byContract', []));
+                ->where('investing.hasInvestments', false)
+                ->where('investing.stats.walletBalance', '0.00')
+                ->where('investing.investmentCount', 0)
+                ->where('investing.cashFlow', [])
+                ->where('investing.byContract', []));
     }
 
     // ---- Figures ------------------------------------------------------------------------------------
@@ -291,8 +292,8 @@ class InvestorDashboardTest extends TestCase
         [$campaign, [$aisha]] = $this->paidOutCampaign('murabahah', 10_000, 3, [10_000]);
         $borrower = $campaign->borrower;
 
-        $response = $this->actingAs($aisha)->get('/investor');
-        $props = json_encode($response->viewData('page')['props']['dashboard']);
+        $response = $this->actingAs($aisha)->get('/individual');
+        $props = json_encode($response->viewData('page')['props']['investing']);
 
         foreach (['finances', 'creditHistory', 'creditReport', 'monthly_income', 'national_id', 'borrower_id', $borrower->name, $borrower->email] as $private) {
             $this->assertStringNotContainsString($private, $props, "The dashboard must not carry {$private}.");

@@ -1,6 +1,7 @@
 <?php
 
-use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureAccountType;
+use App\Http\Middleware\EnsureCapability;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\GuestTheme;
 use App\Support\LandingMode;
@@ -25,13 +26,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // guest's theme choice. Encrypted cookies can only be written by the server.
         $middleware->encryptCookies(except: [LandingMode::COOKIE, GuestTheme::CHOICE_COOKIE, GuestTheme::SYSTEM_COOKIE]);
 
-        // Lets routes say ->middleware('role:borrower').
+        // ACCOUNTS-1: ->middleware('account:individual,sme') picks the portal by account type, and
+        // ->middleware('capability:invest') checks that a side is switched on.
         $middleware->alias([
-            'role' => EnsureUserHasRole::class,
+            'account' => EnsureAccountType::class,
+            'capability' => EnsureCapability::class,
         ]);
 
         // 'auth' sends guests to the sign-in page; 'guest' sends signed-in users to their own
-        // portal (e.g. a signed-in investor opening /login lands on /investor).
+        // portal (e.g. a signed-in Individual opening /login lands on /individual).
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->portalRoute()));
     })

@@ -36,12 +36,12 @@ class KycDocumentUploadTest extends TestCase
     }
 
     /**
-     * A borrower who has reached the documents step: details and address saved.
+     * An Individual who has reached the documents step: details and address saved.
      */
     private function borrower(): User
     {
-        $borrower = User::factory()->borrower()->create();
-        BorrowerProfile::factory()->individual()->for($borrower)->create();
+        $borrower = User::factory()->individual()->create();
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($borrower)->create();
 
         return $borrower;
     }
@@ -49,8 +49,8 @@ class KycDocumentUploadTest extends TestCase
     private function upload(User $user, ?UploadedFile $file, string $type = 'national_id')
     {
         return $this->actingAs($user)
-            ->from('/borrower/onboarding/documents')
-            ->post('/borrower/onboarding/documents', array_filter(['document_type' => $type, 'file' => $file]));
+            ->from('/individual/onboarding/documents')
+            ->post('/individual/onboarding/documents', array_filter(['document_type' => $type, 'file' => $file]));
     }
 
     /**
@@ -72,7 +72,7 @@ class KycDocumentUploadTest extends TestCase
         $file = $this->{$maker}();
 
         $this->upload($borrower, $file)
-            ->assertRedirect('/borrower/onboarding/documents')
+            ->assertRedirect('/individual/onboarding/documents')
             ->assertSessionHas('status');
 
         $document = KycDocument::sole();
@@ -150,7 +150,7 @@ class KycDocumentUploadTest extends TestCase
         $upload = $file ? $this->{$file[0]}(...array_slice($file, 1)) : null;
 
         $this->upload($borrower, $upload, $type)
-            ->assertRedirect('/borrower/onboarding/documents')
+            ->assertRedirect('/individual/onboarding/documents')
             ->assertSessionHasErrors([$field => $message]);
 
         $this->assertSame(0, KycDocument::count());
@@ -203,11 +203,11 @@ class KycDocumentUploadTest extends TestCase
         $this->upload($borrower, $this->pdfFile());
         KycDocument::factory()->create(); // someone else's
 
-        $this->actingAs($borrower)->get('/borrower/onboarding/documents')
+        $this->actingAs($borrower)->get('/individual/onboarding/documents')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Onboarding/Documents')
-                ->has('slots', 3)
+                ->has('slots', 2)
                 ->has('slots.0.document', fn (Assert $document) => $document
                     ->where('type_label', 'National ID card')
                     ->where('status', 'pending')
@@ -216,20 +216,20 @@ class KycDocumentUploadTest extends TestCase
                     ->etc()
                 )
                 ->where('slots.1.document', null)
-                ->where('uploadUrl', route('borrower.onboarding.documents.upload'))
+                ->where('uploadUrl', route('individual.onboarding.documents.upload'))
                 ->where('maxBytes', 5 * 1024 * 1024)
             );
     }
 
-    public function test_only_borrowers_can_use_the_borrower_upload(): void
+    public function test_only_an_individual_can_use_the_individual_upload(): void
     {
-        foreach (['investor', 'admin'] as $role) {
-            $user = User::factory()->{$role}()->create();
+        foreach (['sme', 'admin'] as $state) {
+            $user = User::factory()->{$state}()->create();
 
-            $this->actingAs($user)->get('/borrower/onboarding/documents')->assertForbidden();
-            $this->actingAs($user)->post('/borrower/onboarding/documents', ['document_type' => 'national_id', 'file' => $this->pdfFile()])
+            $this->actingAs($user)->post('/individual/onboarding/documents', ['document_type' => 'national_id', 'file' => $this->pdfFile()])
                 ->assertForbidden();
         }
+        $this->actingAs(User::factory()->admin()->create())->get('/individual/onboarding/documents')->assertForbidden();
 
         $this->assertSame(0, KycDocument::count());
     }

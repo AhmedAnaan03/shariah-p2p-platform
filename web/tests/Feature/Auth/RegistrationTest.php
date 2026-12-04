@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Models\Role;
 use App\Models\User;
+use App\Support\AccountType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * PB-06: register an account with a role.
+ * PB-06: register an account; since ACCOUNTS-1 as an Individual or an SME.
  */
 class RegistrationTest extends TestCase
 {
@@ -29,19 +29,23 @@ class RegistrationTest extends TestCase
             'email' => 'aisha@example.com',
             'password' => 'Secure#2026',
             'password_confirmation' => 'Secure#2026',
-            'role' => Role::BORROWER,
+            'account_type' => AccountType::INDIVIDUAL,
         ], $overrides);
     }
 
-    public function test_the_registration_page_offers_only_borrower_and_investor(): void
+    public function test_the_registration_page_offers_only_individual_and_sme(): void
     {
         $this->get('/register')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Auth/Register')
-                ->has('roles', 2)
-                ->where('roles.0.name', Role::BORROWER)
-                ->where('roles.1.name', Role::INVESTOR)
+                ->has('accountTypes', 2)
+                ->where('accountTypes.0.value', AccountType::INDIVIDUAL)
+                ->where('accountTypes.0.label', 'Individual')
+                ->where('accountTypes.1.value', AccountType::SME)
+                ->where('accountTypes.1.label', 'SME')
+                ->where('initialType', null)
+                ->where('intent', null)
             );
     }
 
@@ -63,9 +67,10 @@ class RegistrationTest extends TestCase
             'password with no number' => [['password' => 'Secure#pass', 'password_confirmation' => 'Secure#pass'], 'password', 'Your password must include at least one number.'],
             'password with no symbol' => [['password' => 'Secure2026', 'password_confirmation' => 'Secure2026'], 'password', 'Your password must include at least one symbol, such as ! or #.'],
             'passwords do not match' => [['password_confirmation' => 'Different#2026'], 'password', 'The two passwords do not match.'],
-            'blank role' => [['role' => ''], 'role', 'Choose whether you are registering as a borrower or an investor.'],
-            'role admin' => [['role' => Role::ADMIN], 'role', 'Choose whether you are registering as a borrower or an investor.'],
-            'role that does not exist' => [['role' => 'superuser'], 'role', 'Choose whether you are registering as a borrower or an investor.'],
+            'blank account type' => [['account_type' => ''], 'account_type', 'Choose whether you are registering as an individual or as a business (SME).'],
+            'account type admin' => [['account_type' => AccountType::ADMIN], 'account_type', 'Choose whether you are registering as an individual or as a business (SME).'],
+            'an old role instead of a type' => [['account_type' => 'investor'], 'account_type', 'Choose whether you are registering as an individual or as a business (SME).'],
+            'intent that does not exist' => [['intent' => 'investing'], 'intent', 'Something went wrong with this form. Open it again from the home page.'],
         ];
     }
 
@@ -100,26 +105,48 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_a_borrower_registers_and_lands_on_the_borrower_portal(): void
+    public function test_an_individual_registers_with_neither_side_on_and_lands_on_the_individual_portal(): void
     {
         $response = $this->post('/register', $this->validInput());
 
-        $response->assertRedirect('/borrower');
+        $response->assertRedirect('/individual');
         $response->assertSessionHas('status', 'Your account has been created.');
 
         $user = User::sole();
         $this->assertAuthenticatedAs($user);
         $this->assertSame('Aisha Ibrahim', $user->name);
         $this->assertSame('aisha@example.com', $user->email);
-        $this->assertTrue($user->hasRole(Role::BORROWER));
+        $this->assertTrue($user->isIndividual());
+        // Both sides are switched on later, after verification.
+        $this->assertFalse($user->canInvest());
+        $this->assertFalse($user->canBorrow());
+        $this->assertNull($user->signup_intent);
     }
 
-    public function test_an_investor_registers_and_lands_on_the_investor_portal(): void
+    public function test_an_sme_registers_as_a_borrowing_account_and_lands_on_the_sme_portal(): void
     {
-        $response = $this->post('/register', $this->validInput(['role' => Role::INVESTOR]));
+        $response = $this->post('/register', $this->validInput(['account_type' => AccountType::SME]));
 
-        $response->assertRedirect('/investor');
-        $this->assertTrue(User::sole()->hasRole(Role::INVESTOR));
+        $response->assertRedirect('/borrower');
+        $user = User::sole();
+        $this->assertTrue($user->isSme());
+        $this->assertTrue($user->canBorrow());
+        $this->assertFalse($user->canInvest());
+    }
+
+    public function test_an_individual_from_apply_for_financing_keeps_that_intent(): void
+    {
+        $this->post('/register', $this->validInput(['intent' => User::INTENT_FINANCING]));
+
+        $this->assertSame(User::INTENT_FINANCING, User::sole()->signup_intent);
+    }
+
+    public function test_an_sme_from_apply_for_financing_has_no_intent_to_keep(): void
+    {
+        // An SME's portal is borrowing already.
+        $this->post('/register', $this->validInput(['account_type' => AccountType::SME, 'intent' => User::INTENT_FINANCING]));
+
+        $this->assertNull(User::sole()->signup_intent);
     }
 
     public function test_a_new_account_starts_pending_verification(): void
@@ -137,8 +164,8 @@ class RegistrationTest extends TestCase
         $this->post('/register', $this->validInput());
 
         // PortalLayout shows the pending-verification notice when auth.user.status is pending.
-        $this->get('/borrower')->assertInertia(fn (Assert $page) => $page
-            ->component('Borrower/Portal')
+        $this->get('/individual')->assertInertia(fn (Assert $page) => $page
+            ->component('Individual/Portal')
             ->where('auth.user.status', 'pending_verification')
             ->where('flash.status', 'Your account has been created.')
         );
@@ -160,22 +187,25 @@ class RegistrationTest extends TestCase
         $this->assertSame('aisha@example.com', User::sole()->email);
     }
 
-    public function test_extra_fields_cannot_make_the_account_verified_or_admin(): void
+    public function test_extra_fields_cannot_make_the_account_verified_or_switch_a_side_on(): void
     {
         $this->post('/register', $this->validInput([
             'status' => 'verified',
-            'role_id' => (string) Role::idFor(Role::ADMIN),
+            'investing_enabled_at' => now()->toDateTimeString(),
+            'borrowing_enabled_at' => now()->toDateTimeString(),
         ]));
 
         $user = User::sole();
         $this->assertSame('pending_verification', $user->status);
-        $this->assertTrue($user->hasRole(Role::BORROWER));
+        $this->assertTrue($user->isIndividual());
+        $this->assertFalse($user->canInvest());
+        $this->assertFalse($user->canBorrow());
     }
 
     public function test_a_signed_in_user_opening_register_is_sent_to_their_portal(): void
     {
         $investor = User::factory()->investor()->create();
 
-        $this->actingAs($investor)->get('/register')->assertRedirect('/investor');
+        $this->actingAs($investor)->get('/register')->assertRedirect('/individual');
     }
 }

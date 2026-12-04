@@ -52,7 +52,7 @@ export default function DemoControls({ campaigns, hasAny, filters, filterOptions
     }
 
     const kycColumns = [
-        { key: 'name', label: 'User', render: (row) => `${row.name} (${row.role_label})` },
+        { key: 'name', label: 'User', render: (row) => `${row.name} (${row.account_label})` },
         { key: 'email', label: 'Email' },
         {
             key: 'state',

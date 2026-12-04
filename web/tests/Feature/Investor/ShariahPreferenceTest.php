@@ -22,8 +22,8 @@ class ShariahPreferenceTest extends TestCase
     {
         $profile = InvestorProfile::factory()->create(['shariah_only' => false]);
 
-        $this->actingAs($profile->user)->from('/investor')->patch(self::URL, ['shariah_only' => true])
-            ->assertRedirect('/investor')
+        $this->actingAs($profile->user)->from('/individual')->patch(self::URL, ['shariah_only' => true])
+            ->assertRedirect('/individual')
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', 'Shariah-only mode is on.');
 

@@ -26,7 +26,7 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
     const columns = [
         { key: 'name', label: 'Name' },
         { key: 'email', label: 'Email' },
-        { key: 'role', label: 'Role', render: (row) => <RoleBadge role={row.role} size="sm" /> },
+        { key: 'account_type', label: 'Account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
         { key: 'registered_at', label: 'Registered', mono: true, render: (row) => formatDate(row.registered_at) },
         { key: 'documents_count', label: 'Documents to review', align: 'right', mono: true },
         {
@@ -50,8 +50,7 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
                         searchLabel="Search by name or email"
                         searchPlaceholder="Aishath or aishath@example.com"
                         fields={[
-                            { name: 'role', label: 'Role', allLabel: 'All roles', options: filterOptions.role },
-                            { name: 'type', label: 'Borrower type', allLabel: 'All borrower types', options: filterOptions.type },
+                            { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
                         ]}
                         resultCount={applicants.length}
                         resultNoun={['account', 'accounts']}

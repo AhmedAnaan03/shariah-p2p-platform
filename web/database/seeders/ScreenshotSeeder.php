@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\BorrowerProfile;
-use App\Models\InvestorProfile;
 use App\Models\User;
 use App\Services\RiskServiceClient;
 use Database\Seeders\Demo\Cast;
@@ -24,7 +23,8 @@ use Illuminate\Database\Seeder;
  * Accounts scripts/screenshots.mjs signs in as: the demo's admin@, investor@,
  * shariah-investor@ (a KYC update waiting), sme@ (requests in every state), borrower@ (two
  * Mudarabah, one with a report due), prohibited-sector-borrower@ and new-investor@; and from
- * here onboarding-borrower@, ready-borrower@, onboarding-investor@ and verified-investor@.
+ * here onboarding-borrower@, sme-finances@, ready-borrower@, onboarding-investor@,
+ * verified-investor@ and verified-individual@.
  */
 class ScreenshotSeeder extends Seeder
 {
@@ -39,7 +39,7 @@ class ScreenshotSeeder extends Seeder
 
         // SME borrower part-way through onboarding: details saved, address and finances not yet,
         // the ID card and registration certificate already uploaded.
-        $partway = $account('borrower', 'Hassan Shaheed', 'onboarding-borrower@example.com');
+        $partway = $account('sme', 'Hassan Shaheed', 'onboarding-borrower@example.com');
         BorrowerProfile::factory()->withoutAddress()->withoutFinances()->withoutBusinessFigures()->for($partway)->create([
             'phone' => '+960 7145734', 'national_id_no' => 'A964034',
             'business_name' => 'Coral Cove Trading', 'business_registration_no' => 'C-0412/2021',
@@ -47,14 +47,27 @@ class ScreenshotSeeder extends Seeder
         ]);
         DemoData::documents($partway, except: ['proof_of_address', 'financial_statement', 'bank_statement']);
 
-        // Individual borrower who has finished every step but not yet submitted: the review step.
-        $ready = $account('borrower', 'Aminath Shiuna', 'ready-borrower@example.com');
+        // ACCOUNTS-1: an SME at the finance step (details and address saved).
+        $smeFinances = $account('sme', 'Ibrahim Faisal', 'sme-finances@example.com');
+        BorrowerProfile::factory()->withoutFinances()->withoutBusinessFigures()->for($smeFinances)->create([
+            ...DemoData::address('male'), 'phone' => '+960 7145990', 'national_id_no' => 'A964099',
+            'business_name' => 'Faisal Hardware', 'business_registration_no' => 'C-0533/2020', 'sector' => 'retail', 'years_operating' => 4,
+        ]);
+
+        // ACCOUNTS-1: a verified Individual with neither side switched on yet, for "Start
+        // investing", "Apply for financing" and the screens a side that is off shows.
+        $verifiedIndividual = $cast->user('individual', 'Hawwa Nadhee', 'verified-individual@example.com', 2, 2);
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($verifiedIndividual)->create([...DemoData::address('hulhumale'), 'phone' => '+960 9775411', 'national_id_no' => 'A530211']);
+        $cast->documents($verifiedIndividual, 2, null);
+
+        // Individual who has finished every step but not yet submitted: the review step.
+        $ready = $account('individual', 'Aminath Shiuna', 'ready-borrower@example.com');
         $cast->borrowerProfile($ready, 'male_maafannu', [22_000, 2_500, 4, 'rent', 1, 0], null);
         DemoData::documents($ready);
 
-        // Investor at the documents step: details and address saved, nothing uploaded yet.
-        $onboarding = $account('investor', 'Mohamed Rilwan', 'onboarding-investor@example.com');
-        InvestorProfile::factory()->for($onboarding)->create(['phone' => '+960 9775310', 'national_id_no' => 'A530177', ...DemoData::address('addu')]);
+        // Individual at the documents step: details and address saved, nothing uploaded yet.
+        $onboarding = $account('individual', 'Mohamed Rilwan', 'onboarding-investor@example.com');
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($onboarding)->create(['phone' => '+960 9775310', 'national_id_no' => 'A530177', ...DemoData::address('addu')]);
 
         // A verified investor with nothing invested and an empty wallet, for the empty dashboard.
         $fresh = $cast->user('investor', 'Mariyam Shifa', 'verified-investor@example.com', 1, 1);
@@ -62,13 +75,14 @@ class ScreenshotSeeder extends Seeder
         $cast->documents($fresh, 1, null);
 
         // More of the verification queue: three complete, submitted accounts, and one incomplete.
-        foreach ([['Mariyam Shifza', 'investor', 5, 'kulhudhuffushi'], ['Ahmed Saleem', 'borrower', 4, 'male'], ['Fathimath Zaha Ali', 'investor', 1, 'fuvahmulah']] as $i => [$name, $role, $daysAgo, $address]) {
-            $user = $account($role, $name, "queue-{$i}@example.com", ['verification_submitted_at' => now()->subDays($daysAgo), 'created_at' => now()->subDays($daysAgo + 1)]);
-            $role === 'borrower'
-                ? $cast->borrowerProfile($user, $address, [31_000, 4_000, 8, 'own', 2, 0], null)
-                : InvestorProfile::factory()->for($user)->create([...DemoData::address($address), 'phone' => '+960 96'.(10_000 + $i), 'national_id_no' => 'A7'.(10_000 + $i), 'risk_acknowledged_at' => now()->subDays($daysAgo)]);
+        // ACCOUNTS-1: Individuals (identity only) and an SME.
+        foreach ([['Mariyam Shifza', 'individual', 5, 'kulhudhuffushi'], ['Ahmed Saleem', 'sme', 4, 'male'], ['Fathimath Zaha Ali', 'individual', 1, 'fuvahmulah']] as $i => [$name, $type, $daysAgo, $address]) {
+            $user = $account($type, $name, "queue-{$i}@example.com", ['verification_submitted_at' => now()->subDays($daysAgo), 'created_at' => now()->subDays($daysAgo + 1)]);
+            $type === 'sme'
+                ? $cast->borrowerProfile($user, $address, [31_000, 4_000, 8, 'own', 2, 0], ['Saleem Traders', 'SP-0911/2020', 'retail', 5, 12_000, 400_000, 380_000, 1_000])
+                : BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([...DemoData::address($address), 'phone' => '+960 96'.(10_000 + $i), 'national_id_no' => 'A7'.(10_000 + $i)]);
             DemoData::documents($user);
         }
-        $account('borrower', 'Still Registering', 'still-registering@example.com');
+        $account('individual', 'Still Registering', 'still-registering@example.com');
     }
 }

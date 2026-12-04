@@ -25,7 +25,8 @@ class InvestorDisclosureNoticeTest extends TestCase
     public static function pages(): array
     {
         return [
-            'Update KYC finances' => ['/borrower/kyc/finances'],
+            // ACCOUNTS-1: {portal} is /individual for an Individual, /borrower for an SME.
+            'Update KYC finances' => ['/{portal}/kyc/finances'],
             'financing request form' => ['/borrower/campaigns/create'],
         ];
     }
@@ -35,13 +36,19 @@ class InvestorDisclosureNoticeTest extends TestCase
         $user = User::factory()->borrower()->verified()->create();
         ($sme ? BorrowerProfile::factory() : BorrowerProfile::factory()->individual())->for($user)->create();
 
-        return $user;
+        return $user->fresh();
+    }
+
+    private static function url(string $url, User $user): string
+    {
+        return str_replace('{portal}', $user->portalPrefix(), $url);
     }
 
     #[DataProvider('pages')]
     public function test_an_individual_borrower_is_told_what_investors_see_and_that_their_name_is_never_shown(string $url): void
     {
-        $this->actingAs(self::borrower(false))->get($url)
+        $user = self::borrower(false);
+        $this->actingAs($user)->get(self::url($url, $user))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('investorDisclosure.title', InvestorDisclosure::TITLE)
@@ -52,26 +59,34 @@ class InvestorDisclosureNoticeTest extends TestCase
     #[DataProvider('pages')]
     public function test_an_sme_borrower_is_told_their_business_name_is_shown(string $url): void
     {
-        $this->actingAs(self::borrower(true))->get($url)
+        $user = self::borrower(true);
+        $this->actingAs($user)->get(self::url($url, $user))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('investorDisclosure.body.0', fn (string $text) => str_contains($text, 'credit history answers') && str_contains($text, 'repayment history'))
                 ->where('investorDisclosure.body.1', fn (string $text) => str_contains($text, 'business name')));
     }
 
-    public function test_the_onboarding_finance_step_tells_a_borrower_who_is_not_verified_yet(): void
+    public function test_the_sme_finance_step_and_apply_for_financing_tell_the_borrower_before_they_give_their_finances(): void
     {
-        $user = User::factory()->borrower()->create();
-        BorrowerProfile::factory()->individual()->for($user)->create();
-
-        $this->actingAs($user)->get('/borrower/onboarding/finances')
+        $sme = User::factory()->sme()->create();
+        BorrowerProfile::factory()->for($sme)->create();
+        $this->actingAs($sme)->get('/borrower/onboarding/finances')
             ->assertInertia(fn (Assert $page) => $page->where('investorDisclosure.title', InvestorDisclosure::TITLE));
+
+        // ACCOUNTS-1: an Individual gives their finances with Apply for financing.
+        $individual = User::factory()->individual()->verified()->create();
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($individual)->create();
+        $this->actingAs($individual)->get('/individual/apply-for-financing')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('investorDisclosure.title', InvestorDisclosure::TITLE)
+                ->where('investorDisclosure.body.1', fn (string $text) => str_contains($text, 'never see your name')));
     }
 
     public function test_every_page_renders_the_notice_component(): void
     {
         // The pages put the prop on screen through DisclosureNotice.
-        foreach (['Onboarding/Finances.jsx', 'Kyc/Edit.jsx', 'Borrower/Campaigns/Create.jsx'] as $page) {
+        foreach (['Onboarding/Finances.jsx', 'Kyc/Edit.jsx', 'Borrower/Campaigns/Create.jsx', 'Individual/ApplyForFinancing.jsx'] as $page) {
             $source = file_get_contents(resource_path("js/pages/{$page}"));
             $this->assertStringContainsString('<DisclosureNotice notice={investorDisclosure} />', $source, $page);
         }

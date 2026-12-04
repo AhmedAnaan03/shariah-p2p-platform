@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import PageHeader from './PageHeader';
 import { TooltipProvider } from './Tooltip';
 
-const user = { name: 'Aishath Rasheed', email: 'aishath@example.com', role_label: 'Investor' };
+const user = { name: 'Aishath Rasheed', email: 'aishath@example.com', account_label: 'Individual' };
 const render = (props) =>
     renderToStaticMarkup(
         <TooltipProvider>
@@ -32,11 +32,11 @@ describe('PageHeader', () => {
         expect(render()).not.toContain('Shariah-only');
     });
 
-    it('TC-R1-H04 shows the profile chip with the name and the uppercase role, named as the account menu', () => {
+    it('TC-R1-H04 shows the profile chip with the name and the uppercase account type, named as the account menu', () => {
         const html = render();
 
         expect(html).toContain('Aishath Rasheed');
-        expect(html).toContain('Investor');
+        expect(html).toContain('Individual');
         expect(html).toContain(', account menu');
         expect(html).toContain('uppercase');
     });

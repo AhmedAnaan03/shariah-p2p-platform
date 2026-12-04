@@ -62,7 +62,7 @@ class ListFiltersTest extends TestCase
 
     // ----- Admin verification queue -----
 
-    public function test_the_queue_is_searched_by_name_or_email_and_filtered_by_role_and_borrower_type(): void
+    public function test_the_queue_is_searched_by_name_or_email_and_filtered_by_account_type(): void
     {
         $admin = User::factory()->admin()->create();
         $this->onboardedBorrower(['name' => 'Aishath Individual', 'email' => 'aishath@example.com']);
@@ -75,16 +75,17 @@ class ListFiltersTest extends TestCase
         $this->assertSame(['Aishath Individual', 'Aishath Investor', 'Ibrahim Business'], $names(''));
         $this->assertSame(['Aishath Individual', 'Aishath Investor'], $names('?search=aishath'));
         $this->assertSame(['Ibrahim Business'], $names('?search=ibrahim@'));
-        $this->assertSame(['Aishath Investor'], $names('?role=investor'));
+        // ACCOUNTS-1: one account-type filter (an Individual is verified once, for both sides).
+        $this->assertSame(['Aishath Individual', 'Aishath Investor'], $names('?type=individual'));
         $this->assertSame(['Ibrahim Business'], $names('?type=sme'));
-        $this->assertSame(['Aishath Individual'], $names('?role=borrower&search=aishath'));
+        $this->assertSame(['Aishath Individual', 'Aishath Investor'], $names('?type=individual&search=aishath'));
         $this->assertSame([], $names('?search=nobody'));
-        $this->assertSame(['Aishath Individual', 'Aishath Investor', 'Ibrahim Business'], $names('?role=superuser'), 'An unknown role is ignored.');
+        $this->assertSame(['Aishath Individual', 'Aishath Investor', 'Ibrahim Business'], $names('?type=investor'), 'An old role in the URL is ignored.');
 
-        $this->actingAs($admin)->get('/admin/verifications?role=investor&search=%20aishath%20')
+        $this->actingAs($admin)->get('/admin/verifications?type=individual&search=%20aishath%20')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('filters', ['search' => 'aishath', 'role' => 'investor'])
-                ->has('filterOptions.role', 2)
+                ->where('filters', ['search' => 'aishath', 'type' => 'individual'])
+                ->missing('filterOptions.role')
                 ->has('filterOptions.type', 2)
             );
     }
@@ -178,9 +179,8 @@ class ListFiltersTest extends TestCase
         return [
             'borrower on the admin queue' => ['borrower', '/admin/verifications?search=a'],
             'investor on admin campaigns' => ['investor', '/admin/campaigns?tab=live'],
-            'investor on borrower requests' => ['investor', '/borrower/campaigns?status=live'],
             'admin on borrower requests' => ['admin', '/borrower/campaigns?status=live'],
-            'borrower on the marketplace' => ['borrower', '/investor/campaigns?contract=murabahah'],
+            'an SME on the marketplace' => ['sme', '/investor/campaigns?contract=murabahah'],
         ];
     }
 

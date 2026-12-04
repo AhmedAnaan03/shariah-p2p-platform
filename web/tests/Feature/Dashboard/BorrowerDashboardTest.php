@@ -44,27 +44,28 @@ class BorrowerDashboardTest extends TestCase
     public static function access(): array
     {
         return [
-            'TC-3738-B01 borrower opens the borrower dashboard' => ['borrower', 200],
-            'TC-3738-B02 investor is refused the borrower dashboard' => ['investor', 403],
-            'TC-3738-B03 admin is refused the borrower dashboard' => ['admin', 403],
+            // ACCOUNTS-1: /borrower is the SME portal; an Individual's dashboard is /individual.
+            'TC-3738-B01 SME opens the SME dashboard' => ['sme', 200],
+            'TC-3738-B02 an Individual is sent to their own portal' => ['investor', 302],
+            'TC-3738-B03 admin is refused the SME dashboard' => ['admin', 403],
         ];
     }
 
     #[DataProvider('access')]
-    public function test_only_borrowers_open_the_borrower_dashboard(string $role, int $status): void
+    public function test_only_smes_open_the_sme_dashboard(string $role, int $status): void
     {
         $this->actingAs(User::factory()->{$role}()->verified()->create())->get('/borrower')->assertStatus($status);
     }
 
     public function test_tc_3738_b04_a_borrower_who_is_not_verified_gets_the_setup_steps_not_a_dashboard(): void
     {
-        $this->actingAs(User::factory()->borrower()->create())->get('/borrower')
+        $this->actingAs(User::factory()->sme()->create())->get('/borrower')
             ->assertInertia(fn (Assert $page) => $page->component('Borrower/Portal')->where('dashboard', null)->has('onboarding.steps'));
     }
 
     public function test_tc_3738_b05_a_verified_borrower_with_no_requests_gets_a_next_step(): void
     {
-        $borrower = User::factory()->borrower()->verified()->create();
+        $borrower = User::factory()->sme()->verified()->create();
 
         $this->actingAs($borrower)->get('/borrower')
             ->assertInertia(fn (Assert $page) => $page
@@ -209,10 +210,11 @@ class BorrowerDashboardTest extends TestCase
         [$campaign] = $this->paidOutCampaign('murabahah', 10_000, 3, [10_000], ['markup_amount' => 1_000]);
         $this->liveCampaign(10_000, contract: 'mudarabah')->forceFill(['borrower_id' => $campaign->borrower_id])->save();
 
-        $response = $this->actingAs($campaign->borrower)->get('/borrower');
+        // An Individual who borrows: their dashboard's borrowing section (ACCOUNTS-1).
+        $response = $this->actingAs($campaign->borrower)->get('/individual');
         $response->assertInertia(fn (Assert $page) => $page->where('mode', 'shariah'));
 
-        $json = json_encode($response->viewData('page')['props']['dashboard']);
+        $json = json_encode($response->viewData('page')['props']['borrowing']);
         $this->assertSame([], RiskWording::bannedWordsIn($json, RiskWording::SHARIAH_BANNED));
     }
 

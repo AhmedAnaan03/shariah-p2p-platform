@@ -206,7 +206,7 @@ class PledgedCampaignPageTest extends TestCase
         $investor = $this->investor(topUpCents: 5_000_00);
         $campaign = $this->failedWith($investor); // a pledge, then its refund
 
-        $this->actingAs($investor)->get('/investor/wallet')->assertOk()
+        $this->actingAs($investor)->get('/individual/wallet')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->has('transactions.data', 3)
                 ->where('transactions.data.0.type', 'pledge_refund')
                 ->where('transactions.data.0.campaign_url', route('investor.campaigns.show', $campaign))
@@ -230,7 +230,7 @@ class PledgedCampaignPageTest extends TestCase
         });
         Notification::assertSentTo($investor, FundingOutcome::class, function (FundingOutcome $n) use ($investor, $failed) {
             return $n->outcome === FundingOutcome::REFUNDED_INVESTOR && $n->campaign->is($failed)
-                && $n->toMail($investor)->actionUrl === route('investor.wallet.show');
+                && $n->toMail($investor)->actionUrl === route('individual.wallet.show');
         });
     }
 }

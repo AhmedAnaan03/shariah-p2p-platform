@@ -27,7 +27,10 @@ class SchemaMatchesErdTest extends TestCase
             'created_at' => true, 'updated_at' => true,
         ],
         'users' => [
-            'id' => false, 'role_id' => false, 'name' => false, 'email' => false,
+            // ACCOUNTS-1: role_id is no longer read (ACCOUNTS-2 drops it); the account type and the
+            // dates each side was switched on replace it.
+            'id' => false, 'role_id' => true, 'name' => false, 'email' => false,
+            'account_type' => false, 'investing_enabled_at' => true, 'borrowing_enabled_at' => true, 'signup_intent' => true,
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true, 'verification_submitted_at' => true, 'remember_token' => true,
             // PB-62: the periodic KYC review and its reminders.
@@ -52,7 +55,9 @@ class SchemaMatchesErdTest extends TestCase
             'reviewed_at' => true, 'reason' => true, 'created_at' => true, 'updated_at' => true,
         ],
         'investor_profiles' => [
-            'id' => false, 'user_id' => false, 'phone' => false, 'national_id_no' => false,
+            // ACCOUNTS-1: the identity columns are kept but no longer read (identity is on the
+            // borrower profile for every account), so they are nullable now.
+            'id' => false, 'user_id' => false, 'phone' => true, 'national_id_no' => true,
             'address_house' => true, 'address_road' => true, 'island_id' => true, 'postcode' => true,
             'risk_acknowledged_at' => true, 'shariah_only' => false,
             'created_at' => true, 'updated_at' => true,

@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Validates new Shariah rules (PB-32). The route is behind role:admin, so authorize() has
+ * Validates new Shariah rules (PB-32). The route is behind account:admin, so authorize() has
  * nothing more to check.
  *
  * - prohibited_sectors: any of BorrowerProfile::SECTORS, or none (`present` so an empty list

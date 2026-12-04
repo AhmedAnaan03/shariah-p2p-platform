@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Validates an administrator's approve / reject decision (PB-11). The route is already behind
- * role:admin, so authorize() has nothing more to check.
+ * account:admin, so authorize() has nothing more to check.
  */
 class VerificationDecisionRequest extends FormRequest
 {

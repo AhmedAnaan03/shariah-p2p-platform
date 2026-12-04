@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Campaign;
-use App\Models\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -11,8 +10,9 @@ use Carbon\CarbonImmutable;
  * Where a verified account stands in its periodic KYC review (PB-62).
  *
  * The review is due config('kyc.review_days') days after the details were last verified or
- * confirmed (users.kyc_reviewed_at): 90 for borrowers and SMEs, 365 for investors. Dates are
- * Maldives dates, like the repayment schedules.
+ * confirmed (users.kyc_reviewed_at). ACCOUNTS-1: the stricter period of the sides switched on,
+ * so 90 days once borrowing is on (every SME, and an Individual whose financing application was
+ * approved), otherwise 365. Dates are Maldives dates, like the repayment schedules.
  *
  *   current       more than 14 days to go
  *   due_soon      14 days or fewer, up to and including the due date
@@ -42,16 +42,20 @@ final class KycReview
     public const OVERDUE_MESSAGE_PLEDGE = 'Your KYC review is overdue, so you can’t make a new investment. Update or confirm your details in Update KYC first. Your existing investments carry on as usual.';
 
     /**
-     * Whether the periodic review applies: a verified borrower or investor.
+     * Whether the periodic review applies: a verified Individual or SME.
      */
     public static function applies(User $user): bool
     {
-        return $user->status === 'verified' && ($user->hasRole(Role::BORROWER) || $user->hasRole(Role::INVESTOR));
+        return $user->status === 'verified' && ! $user->isAdmin();
     }
 
+    /**
+     * The stricter of the switched-on sides' periods: borrowing's (90 days) once it is on, since
+     * the finances feed credit decisions; otherwise investing's (365 days).
+     */
     public static function periodDays(User $user): int
     {
-        return (int) config('kyc.review_days.'.($user->hasRole(Role::INVESTOR) ? 'investor' : 'borrower'));
+        return (int) config('kyc.review_days.'.($user->canBorrow() ? 'borrower' : 'investor'));
     }
 
     /**
@@ -123,7 +127,7 @@ final class KycReview
             'dueDate' => self::dueDate($user)->toDateString(),
             'daysLeft' => self::daysLeft($user),
             'periodDays' => self::periodDays($user),
-            'url' => route($user->role->name.'.kyc.show'),
+            'url' => route($user->portalPrefix().'.kyc.show'),
         ];
     }
 

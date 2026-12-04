@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Role;
+use App\Support\AccountType;
 use App\Support\GuestTheme;
 use App\Support\KycReview;
 use App\Support\PlatformMode;
@@ -51,8 +51,13 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->role->name,
-                    'role_label' => $user->role->label,
+                    // ACCOUNTS-1: the account type picks the portal shell and rail; the
+                    // capabilities say which sides are switched on.
+                    'account_type' => $user->account_type,
+                    'account_label' => AccountType::label($user->account_type),
+                    'portal' => $user->portalPrefix(),
+                    'can_invest' => $user->canInvest(),
+                    'can_borrow' => $user->canBorrow(),
                     'status' => $user->status,
                     // The admin's reason after a rejection or suspension; shown to the user.
                     'status_reason' => $user->status_reason,
@@ -72,7 +77,8 @@ class HandleInertiaRequests extends Middleware
 
             // The platform-wide palette (PB-51). Not lazy: app.blade.php also reads it to put
             // data-mode on <html>, so the first paint is already in the right colours.
-            'mode' => PlatformMode::for($user),
+            // ACCOUNTS-1: worked out for this page's side of the account (PlatformMode).
+            'mode' => PlatformMode::forRequest($request),
 
             // The theme choice (PB-55, PB-57): light, dark or null (follow the device), and the
             // device's setting when it was chosen. Not lazy: app.blade.php puts both on <html>
@@ -84,11 +90,12 @@ class HandleInertiaRequests extends Middleware
 
             // PB-34: the demo time tool's sidebar link, for administrators on a developer's
             // machine only (its routes exist only when APP_ENV is local).
-            'demoTools' => app()->environment('local') && $user?->hasRole(Role::ADMIN),
+            'demoTools' => app()->environment('local') && $user?->isAdmin(),
 
-            // The top bar's Shariah-only switch, for investors only. The preference is stored on
-            // the investor profile, so it can only be changed once that profile exists.
-            'modeSwitch' => $user?->hasRole(Role::INVESTOR) ? [
+            // The top bar's Shariah-only switch, once investing is switched on. It sets the
+            // investing side's preference (ACCOUNTS-1), so the investing pages follow it at once
+            // and the shared pages when the borrowing side (if any) is Shariah too.
+            'modeSwitch' => $user?->canInvest() ? [
                 'available' => $user->investorProfile !== null,
                 'url' => route('investor.preferences.shariah-only'),
             ] : null,
