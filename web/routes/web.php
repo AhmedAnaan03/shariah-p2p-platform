@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\DataExportController;
+use App\Http\Controllers\Account\NotificationController;
 use App\Http\Controllers\Account\OtherDevicesController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\ThemePreferenceController;
@@ -88,6 +89,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/data-export', DataExportController::class)
         ->middleware(['password.confirm:password.confirm,300', 'throttle:data-export'])
         ->name('account.data-export');
+
+    // PB-65: the notifications bell: open one (marks it read) or mark all as read.
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
     // Laravel's "confirm your password" step (password.confirm sends the user here).
     Route::get('/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');

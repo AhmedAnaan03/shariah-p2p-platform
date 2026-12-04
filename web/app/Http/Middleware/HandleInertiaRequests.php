@@ -6,6 +6,7 @@ use App\Support\AccountType;
 use App\Support\GuestTheme;
 use App\Support\KycReview;
 use App\Support\Legal\LegalDocuments;
+use App\Support\NotificationFeed;
 use App\Support\PlatformMode;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -97,6 +98,10 @@ class HandleInertiaRequests extends Middleware
                 'reduceMotion' => $user?->reduce_motion ?? 'system',
                 'sidebar' => $user?->sidebar ?? 'collapsed',
             ],
+
+            // PB-65: the bell's recent notifications and unread count. Lazy: worked out only when a
+            // page asks for it (every portal page's header does).
+            'notifications' => fn () => $user ? NotificationFeed::for($user) : null,
 
             // PB-65: the legal documents in force, for the account menu and footers.
             'legal' => LegalDocuments::links(),

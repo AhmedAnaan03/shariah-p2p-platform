@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { PLATFORM_NAME } from '../lib/brand';
+import { formatDate } from '../lib/format';
 import cx from '../lib/cx';
 import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
 import useMediaQuery, { PHONE } from '../lib/useMediaQuery';
@@ -11,6 +12,7 @@ import Icon from './Icon';
 import ModeSwitch from './ModeSwitch';
 import Popover from './Popover';
 import Sheet from './Sheet';
+import { linkClasses } from './TextLink';
 import StatusBadge from './StatusBadge';
 import Wordmark from './Wordmark';
 
@@ -31,7 +33,7 @@ import Wordmark from './Wordmark';
  * Terms & Privacy and Sign out. Only on a phone does it also hold what the rail has on a desktop
  * but the bottom bar has no room for: the theme and the overflow navigation (`extraItems`).
  */
-export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, user, unread = 0, extraItems = [] }) {
+export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, user, notifications, extraItems = [] }) {
     return (
         // One set of chips, reordered rather than rendered twice: on a phone the mark and the chips
         // share the first row and the title takes the next; from 768 px the title is on the left and
@@ -49,7 +51,7 @@ export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, us
 
             <div className="order-2 flex shrink-0 items-center gap-3">
                 {modeSwitch && <ModeSwitch mode={modeSwitch.mode} onChange={modeSwitch.change} disabledReason={modeSwitch.disabledReason} />}
-                <NotificationsBell unread={unread} />
+                <NotificationsBell feed={notifications} />
                 {user && <SettingsButton href={`/${user.portal}/settings`} />}
                 {user && <ProfileChip user={user} extraItems={extraItems} />}
             </div>
@@ -57,8 +59,15 @@ export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, us
     );
 }
 
-/** The bell: a round tile. Notifications arrive with PB-39; until then it opens an empty state. */
-function NotificationsBell({ unread }) {
+/**
+ * The bell: a round tile with a dot while anything is unread. PB-65: it opens the user's recent
+ * notifications (NotificationFeed, newest first), each in the plain words of its message, the
+ * unread ones marked, each opening the page it is about (which marks it read), and "Mark all as
+ * read".
+ */
+function NotificationsBell({ feed: given }) {
+    const feed = given ?? { unread: 0, items: [] };
+    const unread = feed.unread ?? 0;
     const label = unread === 0 ? 'Notifications, none unread' : `Notifications, ${unread} unread`;
 
     return (
@@ -75,10 +84,40 @@ function NotificationsBell({ unread }) {
                 </button>
             }
         >
-            <p className="border-b border-line px-4 py-3 text-caption text-ink-muted uppercase">Notifications</p>
-            <EmptyState kind="notifications" title="No notifications yet" compact>
-                We'll tell you here when something needs your attention.
-            </EmptyState>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <p className="text-caption text-ink-muted uppercase">Notifications</p>
+                {unread > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => router.post('/notifications/read-all', {}, { preserveScroll: true, preserveState: true })}
+                        className={cx('text-small', linkClasses('inline'))}
+                    >
+                        Mark all as read
+                    </button>
+                )}
+            </div>
+            {feed.items.length === 0 ? (
+                <EmptyState kind="notifications" title="No notifications yet" compact>
+                    We'll tell you here when something needs your attention.
+                </EmptyState>
+            ) : (
+                <ul className="max-h-96 overflow-y-auto p-1">
+                    {feed.items.map((item) => (
+                        <li key={item.id}>
+                            <Link href={item.url} className="flex items-start gap-3 rounded-sm px-3 py-2.5 hover:bg-surface-sunken">
+                                <span aria-hidden="true" className={cx('mt-1.5 size-2 shrink-0 rounded-full', item.unread ? 'bg-accent-strong' : 'bg-transparent')} />
+                                <span className="min-w-0">
+                                    <span className={cx('block text-body', item.unread ? 'font-semibold text-ink' : 'text-ink')}>
+                                        {item.unread && <span className="sr-only">Unread: </span>}
+                                        {item.message}
+                                    </span>
+                                    <span className="block text-small text-ink-muted tabular-nums">{formatDate(item.date)}</span>
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </Popover>
     );
 }

@@ -43,7 +43,7 @@ describe('PageHeader', () => {
 
     it('TC-R1-H05 keeps the notifications bell, saying when nothing is unread', () => {
         expect(render()).toContain('aria-label="Notifications, none unread"');
-        expect(render({ unread: 2 })).toContain('aria-label="Notifications, 2 unread"');
+        expect(render({ notifications: { unread: 2, items: [] } })).toContain('aria-label="Notifications, 2 unread"');
     });
 
     it('TC-R1-H06 renders each chip once, reordered for phones rather than duplicated', () => {
