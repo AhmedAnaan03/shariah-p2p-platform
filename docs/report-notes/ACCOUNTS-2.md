@@ -79,6 +79,23 @@ bar: search the activity or campaign, filter by side.
   about 1.16:1 from the canvas, still quiet, with `ink-muted` keeping AA on them (4.78 and 4.96).
   The landing page uses the same tokens, so it changed with the app.
 
+### Two review fixes
+
+- **A past date on the next-payment tile.** "Next planned capital return" showed a date that
+  had passed. The next row now carries the cash flow table's pill: "Overdue" for a fixed payment
+  past its date, and for a Mudarabah "Planned date passed, awaiting business report" (or the
+  report's own state, such as "Report submitted, awaiting review"). The Individual and the SME
+  tiles both show it, in the same words as the matching cash flow row
+  (`BorrowerDashboard::pill()`).
+- **Amounts never wrap.** In the grade bars "MVR 8,000.00" broke onto two lines: Recharts wraps a
+  value label when the space after the bar runs out. `HorizontalBarChart` is now a three-column
+  grid (label, bar, value) where the value has its own column and stays on one line. The same
+  rule now holds everywhere an amount appears: `Money` never wraps (including the stat tiles'
+  scaling figure, which used to let "MVR" drop to its own line), `Table` keeps right-aligned and
+  figure columns on one line, the donut's centre steps down a size instead of wrapping, and the
+  paid ring's table has the same name, share, amount columns as the other chart tables. A browser
+  check measured every amount on both demo dashboards at 1440, 1024 and 390 px: none wrapped.
+
 ### Landing page
 
 "Start investing" opens registration with an Individual account chosen (`?type=individual`);
@@ -241,6 +258,9 @@ at 1440 and 390 px.
 | TC-A2-D08 | MVR 1,000 pledged to a Murabahah | Wallet MVR 4,000; capital at work MVR 1,000; by contract: Murabahah | As expected | Pass |
 | TC-A2-D09 | `shortDate` of this year, last year, next year | "5 Dec", "28 Nov 2025", "3 Jan 2027" | As expected | Pass |
 | TC-A2-D10 | An SME's `/borrower` | Its own dashboard, unchanged | As expected | Pass |
+| TC-A2-D11 | Mudarabah, planned date 3 days ago, no report | Pill "Planned date passed, awaiting business report", same as the cash flow row; the SME tile the same | As expected | Pass |
+| TC-A2-D12 | Murabahah, payment 3 days past its date | Pill "Overdue", same as the cash flow row | As expected | Pass |
+| TC-A2-D13 | Murabahah, next payment still to come (valid) | No pill | As expected | Pass |
 
 ### Dropping roles (`tests/Feature/Database/DropRolesMigrationTest.php`)
 
@@ -261,6 +281,10 @@ at 1440 and 390 px.
 | TC-A2-J06 | Dashboard | Cash flow two thirds beside the KYC card | As expected | Pass |
 | TC-A2-J07 | Dashboard | History table, All / Investing / Borrowing control, full history link | As expected | Pass |
 | TC-A2-J08 | A history amount | Signed, right-aligned, tabular | As expected | Pass |
+| TC-A2-J09 | Next row past its date (Mudarabah, then Murabahah); still to come | The pill under the date; "Overdue"; no pill | As expected | Pass |
+| TC-A2-W01 | Grade bars with MVR 8,000.00 and a zero row | The value in its own column, on one line | As expected | Pass |
+| TC-A2-W02 | A table with a right-aligned amount column | The amount cell never wraps; the text column still can | As expected | Pass |
+| TC-A2-W03 | `Money` (plain and scaling), donut centre "MVR 150,000.00" | One line; the long centre steps down a size | As expected | Pass |
 | TC-A2-C01 to C06 | Cash flow table | Columns date, for, status, amount; overdue first; linked campaign and muted note; signed amount with arrow and words, never wrapping; a dash for no amount; compact rows and the narrow layout | As expected | Pass |
 | TC-A2-R01 to R03 | Table, wallet, document and health-check lists | Striped rows and the stronger hover; `list-row`, no dividers | As expected | Pass |
 | TC-A2-R04 to R06 | Calendar | 31 filled cells with gaps and a darker hover; one ring, on today; no stripes | As expected | Pass |

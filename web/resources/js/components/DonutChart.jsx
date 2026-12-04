@@ -42,7 +42,8 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
             </PieChart>
             {centerLabel && (
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="tabular-nums text-heading text-ink">{centerLabel}</span>
+                    {/* Never wraps (ACCOUNTS-2); a long amount steps down a size to fit inside the ring. */}
+                    <span className={`tabular-nums whitespace-nowrap text-ink ${String(centerLabel).length > 12 ? 'text-body-strong' : 'text-heading'}`}>{centerLabel}</span>
                     {centerCaption && <span className="text-small text-ink-muted">{centerCaption}</span>}
                 </div>
             )}

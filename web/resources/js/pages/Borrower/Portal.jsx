@@ -14,6 +14,7 @@ import StatusBadge from '../../components/StatusBadge';
 import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
 import UpcomingCashFlow from '../../components/UpcomingCashFlow';
+import { STATES as CASH_FLOW_STATES } from '../../lib/cashFlow';
 import { TEXT } from '../../lib/dashboard';
 import { formatPercent } from '../../lib/format';
 import { setupSteps } from '../../lib/onboarding';
@@ -96,9 +97,17 @@ function BorrowerDashboard({ dashboard, kyc }) {
                     {next ? (
                         <div className="flex flex-wrap items-center gap-2">
                             <span>{next.label}</span>
-                            <Badge tone={SCHEDULE_STATES[next.state]?.tone} icon={SCHEDULE_STATES[next.state]?.icon} size="sm">
-                                {next.stateLabel}
-                            </Badge>
+                            {/* ACCOUNTS-2: past its date, the cash flow table's pill (Overdue, or
+                                Planned date passed, awaiting business report). */}
+                            {next.pill ? (
+                                <Badge tone={CASH_FLOW_STATES[next.pill.state]?.tone} icon={CASH_FLOW_STATES[next.pill.state]?.icon} size="sm">
+                                    {next.pill.label}
+                                </Badge>
+                            ) : (
+                                <Badge tone={SCHEDULE_STATES[next.state]?.tone} icon={SCHEDULE_STATES[next.state]?.icon} size="sm">
+                                    {next.stateLabel}
+                                </Badge>
+                            )}
                         </div>
                     ) : (
                         TEXT.borrower.noNext

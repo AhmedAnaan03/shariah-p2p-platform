@@ -38,6 +38,10 @@ const STACK = {
 // table width (its content then belongs in another cell, shown only there).
 const HIDE_NARROW = 'hidden @min-[30rem]:table-cell';
 
+// ACCOUNTS-2: amounts never wrap. A figures column (right-aligned or tabular) keeps its content
+// on one line, like any column marked `nowrap`.
+const nowrap = (column) => column.nowrap || column.mono || column.align === 'right';
+
 export default function Table({ columns, rows, caption, stack = 'default', density = 'default', rowKey = (row) => row.id }) {
     const breakpoint = STACK[stack] ?? STACK.default;
     const compact = density === 'compact';
@@ -64,7 +68,7 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
                                         'bg-surface-sunken px-4 align-middle text-small font-normal text-ink-muted first:rounded-l-lg first:pl-5 last:rounded-r-lg last:pr-5',
                                         compact ? 'h-10' : 'h-12',
                                         column.align === 'right' && 'text-right',
-                                        column.nowrap && 'whitespace-nowrap',
+                                        nowrap(column) && 'whitespace-nowrap',
                                         column.narrow === 'hide' && HIDE_NARROW,
                                     )}
                                 >
@@ -90,7 +94,7 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
                                                 className={cx(
                                                     'flex items-center overflow-hidden px-4 text-body text-ink',
                                                     compact ? 'min-h-(--row-compact) py-2.5' : 'min-h-(--row) py-4.5',
-                                                    column.nowrap ? 'whitespace-nowrap' : 'break-words',
+                                                    nowrap(column) ? 'whitespace-nowrap' : 'break-words',
                                                     column === columns[0] && 'pl-5',
                                                     column === columns.at(-1) && 'pr-5',
                                                     column.align === 'right' && 'justify-end text-right',

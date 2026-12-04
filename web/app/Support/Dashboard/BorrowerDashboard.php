@@ -101,9 +101,30 @@ final class BorrowerDashboard
             'dateLabel' => $row->due_date->format('j M Y'),
             'state' => $state,
             'stateLabel' => $stateLabel,
+            // ACCOUNTS-2: a row whose date has passed carries the cash flow table's pill, so the
+            // tile never shows a past date as if it were still to come.
+            'pill' => self::pill($state, $stateLabel),
             // A Mudarabah's row is its planned capital return only; the profit share isn't known.
             'amount' => Money::fromCents(Money::fromDatabase($row->capital_due) + ($mudarabah ? 0 : Money::fromDatabase($row->return_due))),
         ];
+    }
+
+    /**
+     * The pill for a row that needs attention, worded as in the cash flow table
+     * (CashFlowCalendar): "Overdue" for a fixed payment past its date; for a Mudarabah, "Planned
+     * date passed, awaiting business report" (or the report's own state). Null while the date is
+     * still to come or is today.
+     *
+     * @return array{state: string, label: string}|null
+     */
+    public static function pill(string $state, string $stateLabel): ?array
+    {
+        return match ($state) {
+            SchedulePresenter::STATE_LATE => ['state' => CashFlowCalendar::OVERDUE, 'label' => 'Overdue'],
+            SchedulePresenter::STATE_AWAITING => ['state' => CashFlowCalendar::AWAITING, 'label' => $stateLabel],
+            SchedulePresenter::STATE_REVIEW => ['state' => CashFlowCalendar::REVIEW, 'label' => $stateLabel],
+            default => null,
+        };
     }
 
     /**

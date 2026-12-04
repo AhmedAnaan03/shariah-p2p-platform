@@ -147,11 +147,13 @@ export function paidChart(borrowing) {
             { label: words.leftLegend, color: 'var(--color-chart-2)' },
         ],
         center: borrowing.repaidPercent === null ? null : formatPercent(borrowing.repaidPercent),
+        // Same shape as the other chart tables (name, share, amount), so the amount column is
+        // right-aligned and never wraps (ChartFrame).
         table: {
-            columns: ['', 'Amount'],
+            columns: ['Part', 'Share', 'Amount'],
             rows: [
-                [words.paidLegend, formatMoney(borrowing.repaid)],
-                [words.leftLegend, formatMoney(borrowing.outstanding)],
+                [words.paidLegend, formatPercent(borrowing.repaidPercent ?? 0), formatMoney(borrowing.repaid)],
+                [words.leftLegend, formatPercent(borrowing.repaidPercent === null ? 0 : 100 - borrowing.repaidPercent), formatMoney(borrowing.outstanding)],
             ],
         },
         takeaway:

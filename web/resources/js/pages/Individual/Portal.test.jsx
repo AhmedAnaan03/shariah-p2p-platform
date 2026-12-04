@@ -117,4 +117,16 @@ describe('Individual dashboard', () => {
         expect(table).toContain('tabular-nums');
         expect(table).toContain('+');
     });
+
+    it('TC-A2-J09 a next row past its date shows the cash flow pill instead of reading as still to come', () => {
+        const overdue = { ...BORROWING, next: { ...BORROWING.next, cardLabel: 'Next planned capital return', dateLabel: '14 Nov 2026', pill: { state: 'awaiting', label: 'Planned date passed, awaiting business report' } } };
+        const row = keyFigures(render(dashboard({ borrowing: overdue })));
+        expect(row).toContain('Planned date passed, awaiting business report');
+        expect(row).toContain('14 Nov 2026');
+
+        const late = { ...BORROWING, next: { ...BORROWING.next, pill: { state: 'overdue', label: 'Overdue' } } };
+        expect(keyFigures(render(dashboard({ borrowing: late })))).toContain('>Overdue<');
+        // Still to come: no pill.
+        expect(keyFigures(render(dashboard()))).not.toContain('Overdue');
+    });
 });

@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Individual;
 
+use App\Models\Campaign;
 use App\Models\InvestorProfile;
 use App\Models\RepaymentSchedule;
 use App\Models\User;
 use App\Services\PledgeService;
 use App\Services\WalletLedger;
 use App\Support\CashFlow\CashFlowCalendar;
+use App\Support\Dashboard\BorrowerDashboard;
 use App\Support\Money;
+use App\Support\SchedulePresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -124,5 +127,42 @@ class IndividualDashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->sme()->verified()->create())->get('/borrower')
             ->assertInertia(fn (Assert $page) => $page->component('Borrower/Portal')->has('dashboard.stats')->missing('dashboard.activity'));
+    }
+
+    /**
+     * [contract, days past the date (0 = still to come), expected pill state, expected pill label]
+     *
+     * @return array<string, array{0: string, 1: int, 2: string|null, 3: string|null}>
+     */
+    public static function nextRowDates(): array
+    {
+        return [
+            'TC-A2-D11 Mudarabah, planned date passed, no report' => ['mudarabah', 3, 'awaiting', SchedulePresenter::AWAITING_LABEL],
+            'TC-A2-D12 Murabahah, payment past its date' => ['murabahah', 3, 'overdue', 'Overdue'],
+            'TC-A2-D13 Murabahah, still to come (valid)' => ['murabahah', 0, null, null],
+        ];
+    }
+
+    #[DataProvider('nextRowDates')]
+    public function test_a_next_row_past_its_date_carries_the_cash_flow_tables_pill(string $contract, int $daysPast, ?string $state, ?string $label): void
+    {
+        $user = User::factory()->borrower()->verified()->create();
+        [$campaign] = $this->paidOutCampaign($contract, 9_000, 3, [9_000], ['borrower_id' => $user->id]);
+        $first = RepaymentSchedule::where('campaign_id', $campaign->id)->orderBy('instalment_no')->first();
+        if ($daysPast > 0) {
+            $first->forceFill(['due_date' => Carbon::parse(Campaign::today())->subDays($daysPast)->toDateString(), 'status' => $contract === 'mudarabah' ? 'due' : 'late'])->save();
+        }
+
+        $response = $this->actingAs($user)->get('/individual');
+        $next = $response->viewData('page')['props']['dashboard']['borrowing']['next'];
+        $this->assertSame($state === null ? null : ['state' => $state, 'label' => $label], $next['pill']);
+
+        if ($state !== null) {
+            // The same words and state as the row in the cash flow table.
+            $item = collect(CashFlowCalendar::upcoming($user))->firstWhere('date', $first->fresh()->due_date->toDateString());
+            $this->assertSame([$state, $label], [$item['state'], $item['stateLabel']]);
+        }
+        // The SME dashboard's tile gets the same pill.
+        $this->assertSame($next['pill'], BorrowerDashboard::for($user)['stats']['next']['pill']);
     }
 }

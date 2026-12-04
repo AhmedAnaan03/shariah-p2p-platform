@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ActivityTable from '../../components/ActivityTable';
+import Badge from '../../components/Badge';
 import Card from '../../components/Card';
 import ChartFrame from '../../components/ChartFrame';
 import DonutChart from '../../components/DonutChart';
@@ -14,6 +15,7 @@ import SideStartCard from '../../components/SideStartCard';
 import StatCard from '../../components/StatCard';
 import TextLink from '../../components/TextLink';
 import UpcomingCashFlow from '../../components/UpcomingCashFlow';
+import { STATES } from '../../lib/cashFlow';
 import { TEXT, contractChart, gradeChart, paidChart } from '../../lib/dashboard';
 import { formatMoney, toNumber } from '../../lib/format';
 import { setupSteps } from '../../lib/onboarding';
@@ -85,9 +87,14 @@ function KeyFigures({ dashboard }) {
                         </StatCard>
                         <StatCard label={borrowing.next?.cardLabel ?? 'Next payment'} value={borrowing.next?.amount ?? null} format="money" icon="calendar-blank">
                             {borrowing.next ? (
-                                <>
-                                    {borrowing.next.dateLabel} · <TextLink href={withReturn(borrowing.next.url, url)}>{borrowing.next.campaign}</TextLink>
-                                </>
+                                <span className="flex flex-col items-start gap-2">
+                                    {/* A date that has passed is never shown as still to come: the
+                                        cash flow table's pill says what is happening instead. */}
+                                    {borrowing.next.pill && <StatePill pill={borrowing.next.pill} />}
+                                    <span>
+                                        {borrowing.next.dateLabel} · <TextLink href={withReturn(borrowing.next.url, url)}>{borrowing.next.campaign}</TextLink>
+                                    </span>
+                                </span>
                             ) : (
                                 TEXT.borrower.noNext
                             )}
@@ -98,6 +105,16 @@ function KeyFigures({ dashboard }) {
                 )}
             </div>
         </section>
+    );
+}
+
+/** The cash flow table's pill (Overdue, Planned date passed, awaiting business report). */
+function StatePill({ pill }) {
+    const state = STATES[pill.state] ?? STATES.marker;
+    return (
+        <Badge tone={state.tone} icon={state.icon} size="sm">
+            {pill.label}
+        </Badge>
     );
 }
 

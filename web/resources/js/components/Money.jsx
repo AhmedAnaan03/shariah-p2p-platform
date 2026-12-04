@@ -25,9 +25,9 @@ const CODE = {
  *   <Money value={12500} />                       MVR 12,500.00
  *   <Money value={5000} decimals={0} size="figure-lg" />
  *   <Money value={1200} sign />                   MVR +1,200.00 (received money)
- *   <Money value={21600} size="fit" />            scales with its container (StatCard); if even
- *                                                 the smallest size can't fit, "MVR" goes on its
- *                                                 own line rather than the figure leaving the card
+ *   <Money value={21600} size="fit" />            scales with its container (StatCard)
+ *
+ * An amount never wraps (ACCOUNTS-2): the code and the figure stay on one line at every size.
  *   <Money value={balance} roll />                rolls to a new value when it changes (REDESIGN-3)
  *
  * `roll` (2-Motion.md, pattern 5): when the value changes while the page is open, the figure rolls
@@ -48,7 +48,7 @@ export default function Money({ value, size = 'figure', code = 'MVR', decimals =
     const figure = (
         <span
             aria-hidden={roll || undefined}
-            className={`${fit ? 'flex max-w-full flex-wrap gap-x-1' : 'inline-flex gap-1 whitespace-nowrap'} items-baseline tabular-nums ${className}`}
+            className={`${fit ? 'flex max-w-full gap-x-1' : 'inline-flex gap-1'} items-baseline tabular-nums whitespace-nowrap ${className}`}
         >
             <span className={`${CODE[size]} text-ink-muted`}>{code}</span>
             <span className={`${FIGURE[size]} whitespace-nowrap`}>{roll ? formatAmount(shown, { decimals, sign }) : amount}</span>
