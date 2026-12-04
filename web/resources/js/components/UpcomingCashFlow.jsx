@@ -9,7 +9,7 @@ import TextLink from './TextLink';
  * awaiting its business report), then what is expected in the next 14 days, at most 5 in all.
  * The server (CashFlowCalendar::upcoming) picks and orders them.
  *
- *   <UpcomingCashFlow items={dashboard.cashFlow} href="/investor/cash-flow" returnTo={url} />
+ *   <UpcomingCashFlow items={dashboard.cashFlow} href="/individual/cash-flow" returnTo={url} />
  *
  * `returnTo` (the dashboard's own URL) goes on each item's link, so the campaign page's back link
  * returns to the dashboard (PB-54).

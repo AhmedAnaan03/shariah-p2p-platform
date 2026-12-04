@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\ReportRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoClock;
 use App\Services\DemoReports;
+use App\Support\AccountType;
 use App\Support\CampaignPresenter;
 use App\Support\KycReview;
 use App\Support\ListFilters;
@@ -62,15 +62,14 @@ class DemoControlsController extends Controller
                 ];
             })->values(),
             'defaultOverdueDays' => DemoClock::DEFAULT_OVERDUE_DAYS,
-            // PB-62: every verified borrower and investor, to move their KYC review.
-            'kycUsers' => User::where('status', 'verified')
-                ->whereHas('role', fn ($roles) => $roles->whereIn('name', [Role::BORROWER, Role::INVESTOR]))
-                ->with(['role', 'pendingKycUpdate'])->orderBy('name')->get()
+            // PB-62: every verified Individual and SME, to move their KYC review.
+            'kycUsers' => User::where('status', 'verified')->customers()
+                ->with(['pendingKycUpdate'])->orderBy('name')->get()
                 ->map(fn (User $user) => [
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role_label' => $user->role->label,
+                    'account_label' => AccountType::label($user->account_type),
                     'state' => KycReview::state($user),
                     'dueDate' => KycReview::dueDate($user)->toDateString(),
                     'url' => route('admin.demo.kyc-review', $user),

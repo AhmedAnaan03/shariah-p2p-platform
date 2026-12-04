@@ -132,7 +132,7 @@ class VerificationDecisionTest extends TestCase
         Notification::fake();
         $this->decide(['decision' => 'reject', 'reason' => 'The ID card photo is too blurred to read.']);
 
-        $this->actingAs($this->applicant->fresh())->get('/borrower')
+        $this->actingAs($this->applicant->fresh())->get('/individual')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('auth.user.status', 'rejected')
                 ->where('auth.user.status_reason', 'The ID card photo is too blurred to read.')

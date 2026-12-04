@@ -20,7 +20,7 @@ class BusinessReportDecisionRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true; // role:admin on the route group
+        return true; // account:admin on the route group
     }
 
     /**

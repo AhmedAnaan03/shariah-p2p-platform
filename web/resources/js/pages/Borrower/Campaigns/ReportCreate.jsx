@@ -10,6 +10,7 @@ import TextLink from '../../../components/TextLink';
 import { formatMoney } from '../../../lib/format';
 import { REPORT_TEXT as TEXT, reportPreview, resultLabel } from '../../../lib/mudarabah';
 import { toCents } from '../../../lib/wallet';
+import { usePortal } from '../../../lib/portal';
 
 /**
  * A Mudarabah business reports one period (PB-29): its revenue and costs (so its profit or loss),
@@ -20,6 +21,7 @@ import { toCents } from '../../../lib/wallet';
  * an administrator approves the report.
  */
 export default function ReportCreate({ campaign, period, capital, investorShareBp, ratio, note, balance, storeUrl, maxBytes, tooLargeMessage, back }) {
+    const portal = usePortal();
     const form = useForm({ revenue: null, costs: null, capital_returned: period.suggestedCapital, document: null });
     const preview = reportPreview({
         revenue: form.data.revenue,
@@ -103,7 +105,7 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
                         </Alert>
                     )}
                     {short && (
-                        <Alert tone="warning" role="note" action={<TextLink variant="action" href="/borrower/wallet">Top up your wallet</TextLink>}>
+                        <Alert tone="warning" role="note" action={<TextLink variant="action" href={`/${portal}/wallet`}>Top up your wallet</TextLink>}>
                             {TEXT.walletShort(formatMoney(balance))}
                         </Alert>
                     )}

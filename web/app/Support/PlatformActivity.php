@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Campaign;
 use App\Models\RepaymentSchedule;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -79,7 +78,7 @@ final class PlatformActivity
     {
         $contracts = $borrower->campaigns()->whereIn('status', self::PAYING)->distinct()->pluck('contract_type')->all();
 
-        return OutstandingWording::note($contracts, PlatformMode::for($borrower));
+        return OutstandingWording::note($contracts, PlatformMode::for($borrower, AccountType::BORROW));
     }
 
     /**
@@ -99,11 +98,17 @@ final class PlatformActivity
     }
 
     /**
-     * @return array<string, mixed>
+     * ACCOUNTS-1: each side the account has switched on, borrowing first (it is what the review
+     * is mostly about), or null for a side that is off.
+     *
+     * @return array{borrowing: ?array<string, mixed>, investing: ?array<string, mixed>}
      */
     public static function for(User $user): array
     {
-        return $user->hasRole(Role::INVESTOR) ? self::forInvestor($user) : self::forBorrower($user);
+        return [
+            'borrowing' => $user->canBorrow() ? self::forBorrower($user) : null,
+            'investing' => $user->canInvest() ? self::forInvestor($user) : null,
+        ];
     }
 
     /**

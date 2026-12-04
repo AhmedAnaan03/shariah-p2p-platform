@@ -17,7 +17,7 @@ const MONEY = ['monthly_income', 'monthly_debt_repayments'];
  * proposed, if anything, so editing again continues the same update. Documents upload one slot
  * at a time; a new document waits with the update, and the verified one stays in force.
  */
-export default function KycEdit({ section, title, role, isSme, values, pendingFields, saveUrl, backUrl, backLabel, ...options }) {
+export default function KycEdit({ section, title, portal, isSme, values, pendingFields, saveUrl, backUrl, backLabel, ...options }) {
     return (
         <>
             <TextLink href={backUrl} variant="back">
@@ -32,13 +32,13 @@ export default function KycEdit({ section, title, role, isSme, values, pendingFi
             {section === 'documents' ? (
                 <Documents slots={options.slots} uploadUrl={options.uploadUrl} maxBytes={options.maxBytes} tooLargeMessage={options.tooLargeMessage} />
             ) : (
-                <SectionForm section={section} title={title} role={role} isSme={isSme} values={values} pendingFields={pendingFields} saveUrl={saveUrl} backUrl={backUrl} options={options} />
+                <SectionForm section={section} title={title} isSme={isSme} values={values} pendingFields={pendingFields} saveUrl={saveUrl} backUrl={backUrl} options={options} />
             )}
         </>
     );
 }
 
-function SectionForm({ section, title, role, isSme, values, pendingFields, saveUrl, backUrl, options }) {
+function SectionForm({ section, title, isSme, values, pendingFields, saveUrl, backUrl, options }) {
     const { investorDisclosure } = options;
     const form = useForm(initialValues(section, values));
     const waiting = pendingFields.some((field) => field in values);
@@ -62,7 +62,7 @@ function SectionForm({ section, title, role, isSme, values, pendingFields, saveU
                     {section === 'details' && (
                         <>
                             <PersonalFields form={form} />
-                            {role === 'borrower' && isSme && <BusinessDetailsFields form={form} sectors={options.sectors} />}
+                            {isSme && <BusinessDetailsFields form={form} sectors={options.sectors} />}
                         </>
                     )}
                     {section === 'address' && <AddressFields form={form} atolls={options.atolls} />}
@@ -113,5 +113,5 @@ function initialValues(section, values) {
 
 KycEdit.layout = (props) => ({
     title: props.title,
-    breadcrumbs: [{ label: 'Update KYC', href: `/${props.role}/kyc` }, { label: props.title }],
+    breadcrumbs: [{ label: 'Update KYC', href: `/${props.portal}/kyc` }, { label: props.title }],
 });

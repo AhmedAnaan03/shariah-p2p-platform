@@ -94,7 +94,7 @@ class ResetPasswordTest extends TestCase
 
         // And the new password actually works on the sign-in form.
         $this->post('/login', ['email' => 'aisha@example.com', 'password' => self::NEW_PASSWORD])
-            ->assertRedirect('/borrower');
+            ->assertRedirect('/individual');
     }
 
     public function test_a_link_cannot_be_used_twice(): void

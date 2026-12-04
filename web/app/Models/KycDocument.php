@@ -48,6 +48,9 @@ class KycDocument extends Model
      * Plain-language names for the document_type enum. ('other' exists in the schema but is
      * not offered yet.)
      */
+    /** PB-58: an Individual's salary slips, given with Apply for financing since ACCOUNTS-1. */
+    public const TYPE_SALARY_SLIP = 'salary_slip';
+
     public const TYPE_LABELS = [
         'national_id' => 'National ID card',
         'business_registration' => 'Business registration certificate',

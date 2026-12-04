@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Models\Campaign;
-use App\Models\Role;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
 use App\Support\KycReview;
@@ -19,6 +18,12 @@ class AppServiceProvider extends ServiceProvider
     public const PLEDGE_CLOSED = 'This campaign is not open for pledges.';
 
     public const PLEDGE_SHARIAH_ONLY = 'Shariah-only mode is on, so you can only pledge to Murabahah and Mudarabah campaigns.';
+
+    /** ACCOUNTS-1: an Individual can't invest in their own financing request. */
+    public const PLEDGE_OWN_REQUEST = 'This is your own financing request, so you can’t invest in it.';
+
+    /** ACCOUNTS-1: overdue payments on your own financing block new pledges, never repayments. */
+    public const PLEDGE_OVERDUE = 'You have an overdue payment on your own financing, so you can’t make a new investment until it is paid. Paying it is never blocked.';
 
     /**
      * Register any application services.
@@ -71,8 +76,9 @@ class AppServiceProvider extends ServiceProvider
     private function definePledgeGate(): void
     {
         Gate::define('pledge', function (User $user, ?Campaign $campaign = null): Response {
-            if (! $user->hasRole(Role::INVESTOR)) {
-                return Response::deny('Only investors can pledge.');
+            // ACCOUNTS-1: a capability, not a role. The investing routes check it too.
+            if (! $user->canInvest()) {
+                return Response::deny('Switch investing on with Start investing before you pledge.');
             }
 
             if ($user->investorProfile?->risk_acknowledged_at === null) {
@@ -89,11 +95,24 @@ class AppServiceProvider extends ServiceProvider
                 return Response::deny(KycReview::OVERDUE_MESSAGE_PLEDGE, CampaignPolicy::NEEDS_KYC);
             }
 
+            // ACCOUNTS-1: an account that also borrows can't take on new investments while any
+            // instalment of its own financing is overdue. Repayments never go through this gate,
+            // so they are never blocked.
+            if ($user->hasOverdueInstalments()) {
+                return Response::deny(self::PLEDGE_OVERDUE);
+            }
+
+            // ACCOUNTS-1: never into your own financing request. The marketplace already leaves
+            // it out (Campaign::visibleTo); this refuses a pledge sent some other way.
+            if ($campaign !== null && $campaign->borrower_id === $user->id) {
+                return Response::deny(self::PLEDGE_OWN_REQUEST);
+            }
+
             if ($campaign !== null && ! $campaign->isListed()) {
                 return Response::deny(self::PLEDGE_CLOSED);
             }
 
-            if ($campaign !== null && $user->investorProfile->shariah_only && ! $campaign->isShariah()) {
+            if ($campaign !== null && $user->investorProfile?->shariah_only && ! $campaign->isShariah()) {
                 return Response::deny(self::PLEDGE_SHARIAH_ONLY);
             }
 

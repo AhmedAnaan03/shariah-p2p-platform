@@ -167,7 +167,8 @@ final class Cast
         }
 
         // In the verification queue: finished onboarding two days ago, waiting for an administrator.
-        $pending = User::factory()->borrower()->create([
+        // ACCOUNTS-1: an Individual waiting for identity verification, with nothing switched on yet.
+        $pending = User::factory()->individual()->create([
             'name' => 'Fathimath Shaheema', 'email' => 'pending-borrower@example.com', 'password' => $this->password,
             'verification_submitted_at' => $this->timeline->daysAgo(2, '16:20'), 'created_at' => $this->timeline->daysAgo(3, '09:15'),
         ]);
@@ -177,7 +178,7 @@ final class Cast
         $this->people['shaheema'] = $pending;
 
         // Registered only: onboarding from the start.
-        $this->people['nizam'] = User::factory()->investor()->create([
+        $this->people['nizam'] = User::factory()->individual()->create([
             'name' => 'Hassan Nizam', 'email' => 'new-investor@example.com', 'password' => $this->password, 'created_at' => $this->timeline->daysAgo(1, '20:05'),
         ]);
     }
@@ -188,6 +189,10 @@ final class Cast
      */
     public function user(string $role, string $name, ?string $email, int $joined, ?int $kyc): User
     {
+        // ACCOUNTS-1: the factory state names the side switched on ('borrower', 'investor'); it
+        // was switched on when the account was verified.
+        $enabled = $this->timeline->daysAgo($joined - 1, '10:00');
+
         return User::factory()->{$role}()->create([
             'name' => $name,
             'email' => $email ?? Str::slug($name, '.').'@example.com',
@@ -196,6 +201,8 @@ final class Cast
             'kyc_reviewed_at' => $kyc === null ? null : $this->timeline->daysAgo($kyc, '11:30'),
             'verification_submitted_at' => $this->timeline->daysAgo($joined, '18:00'),
             'created_at' => $this->timeline->daysAgo($joined, '09:00'),
+            ...($role === 'borrower' ? ['borrowing_enabled_at' => $enabled] : []),
+            ...($role === 'investor' ? ['investing_enabled_at' => $enabled] : []),
         ]);
     }
 
@@ -208,7 +215,7 @@ final class Cast
         [$income, $repayments, $years, $housing, $lines, $late] = $finances;
         $factory = $business === null ? BorrowerProfile::factory()->individual() : BorrowerProfile::factory();
 
-        return $factory->for($user)->create([
+        $profile = $factory->for($user)->create([
             ...$this->contact('7'),
             ...DemoData::address($address),
             ...DemoData::finances(monthlyIncome: $income, repayments: $repayments, years: $years, housing: $housing, openLines: $lines, late: $late),
@@ -217,13 +224,27 @@ final class Cast
                 'monthly_profit' => $business[4], 'revenue_latest_year' => $business[5], 'revenue_previous_year' => $business[6], 'monthly_business_commitments' => $business[7],
             ]),
         ]);
+        // ACCOUNTS-1: an SME profile makes the account an SME (BorrowerProfileFactory); read it
+        // back so the caller's $user has the right document slots from here on.
+        $user->refresh();
+
+        return $profile;
     }
 
+    /**
+     * ACCOUNTS-1: an Individual's identity lives on the borrower profile (with no finances until
+     * they apply for financing); the investor profile holds only the investing side.
+     */
     public function investorProfile(User $user, string $address, int $joined, bool $shariahOnly = false): InvestorProfile
     {
+        if ($user->borrowerProfile()->doesntExist()) {
+            BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([
+                ...$this->contact('9'),
+                ...DemoData::address($address),
+            ]);
+        }
+
         return InvestorProfile::factory()->for($user)->create([
-            ...$this->contact('9'),
-            ...DemoData::address($address),
             'risk_acknowledged_at' => $this->timeline->daysAgo($joined, '18:10'),
             'shariah_only' => $shariahOnly,
         ]);

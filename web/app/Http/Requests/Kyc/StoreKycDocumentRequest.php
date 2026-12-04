@@ -31,6 +31,17 @@ class StoreKycDocumentRequest extends FormRequest
     }
 
     /**
+     * The slots this form fills: in onboarding, the ones verification checks (ACCOUNTS-1: an
+     * Individual's identity documents only; the salary slip comes with Apply for financing).
+     *
+     * @return list<string>
+     */
+    protected function slotTypes(): array
+    {
+        return DocumentSlots::verificationTypesFor($this->user());
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -38,9 +49,9 @@ class StoreKycDocumentRequest extends FormRequest
         $extensions = implode(',', KycDocument::ALLOWED_EXTENSIONS);
 
         return [
-            // Only one of the user's own slots (PB-53): an investor can't upload a business
+            // Only one of the user's own slots (PB-53): an Individual can't upload a business
             // registration, and nobody can add a document that has no slot.
-            'document_type' => ['required', 'string', Rule::in(DocumentSlots::typesFor($this->user()))],
+            'document_type' => ['required', 'string', Rule::in($this->slotTypes())],
             'file' => [
                 'required',
                 'file',

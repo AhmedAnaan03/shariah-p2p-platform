@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\BorrowerProfile;
 use App\Models\Island;
 use App\Models\User;
+use App\Support\AccountType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -46,6 +47,28 @@ class BorrowerProfileFactory extends Factory
             'revenue_previous_year' => fake()->numberBetween(4, 20) * 100_000,
             'monthly_business_commitments' => fake()->randomElement([0, 2000, 5000]),
         ];
+    }
+
+    /**
+     * ACCOUNTS-1: the account type follows the profile's type, so an SME profile makes an SME
+     * account and an individual profile an Individual one. Only the factory does this; in the
+     * app the account type is chosen at registration and the profile follows it.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (BorrowerProfile $profile) {
+            $user = $profile->user;
+            $type = $profile->borrower_type === 'sme' ? AccountType::SME : AccountType::INDIVIDUAL;
+            if ($user->account_type === $type || $user->isAdmin()) {
+                return;
+            }
+            $user->account_type = $type;
+            if ($type === AccountType::SME) {
+                $user->investing_enabled_at = null;
+                $user->borrowing_enabled_at ??= now();
+            }
+            $user->save();
+        });
     }
 
     /**

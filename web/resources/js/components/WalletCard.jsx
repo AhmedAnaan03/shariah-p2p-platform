@@ -36,9 +36,12 @@ export default function WalletCard({ available, held, transactions = [], onTopUp
                         {/* On a narrow card a long balance puts "MVR" above the figure instead of overflowing. */}
                         <Money value={available} size="figure-xl" className="flex-wrap" roll />
                     </p>
-                    <p className="mt-2 text-small text-ink-muted">
-                        Held in pledges: <Money value={held} />
-                    </p>
+                    {/* ACCOUNTS-1: null for an account that doesn't invest (an SME, or an Individual who only borrows). */}
+                    {held !== null && held !== undefined && (
+                        <p className="mt-2 text-small text-ink-muted">
+                            Held in pledges: <Money value={held} />
+                        </p>
+                    )}
                 </div>
                 {(onTopUp || onWithdraw) && (
                     <div className="flex flex-wrap gap-2">

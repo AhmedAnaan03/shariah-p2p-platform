@@ -22,7 +22,8 @@ class LoginTest extends TestCase
 
     private function borrower(): User
     {
-        return User::factory()->borrower()->create([
+        // ACCOUNTS-1: an SME, whose portal is still /borrower.
+        return User::factory()->sme()->create([
             'email' => 'aisha@example.com',
             'password' => self::PASSWORD,
         ]);
@@ -67,8 +68,10 @@ class LoginTest extends TestCase
     public static function roles(): array
     {
         return [
-            'borrower' => ['borrower', '/borrower'],
-            'investor' => ['investor', '/investor'],
+            'SME' => ['sme', '/borrower'],
+            'individual investor' => ['investor', '/individual'],
+            'individual borrower' => ['borrower', '/individual'],
+            'individual with neither side on' => ['individual', '/individual'],
             'admin' => ['admin', '/admin'],
         ];
     }
@@ -147,7 +150,7 @@ class LoginTest extends TestCase
         }
 
         $this->post('/login', ['email' => $other->email, 'password' => self::PASSWORD])
-            ->assertRedirect('/investor');
+            ->assertRedirect('/individual');
     }
 
     public function test_signing_out_ends_the_session(): void

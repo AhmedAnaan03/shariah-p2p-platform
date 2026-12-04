@@ -2,26 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Investor\RiskAcknowledgementRequest;
 use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Http\Requests\Onboarding\AddressRequest;
 use App\Http\Requests\Onboarding\FinancialProfileRequest;
 use App\Http\Requests\Profile\BorrowerProfileRequest;
-use App\Http\Requests\Profile\InvestorProfileRequest;
 use App\Models\Atoll;
 use App\Models\AuditLog;
 use App\Models\BorrowerProfile;
 use App\Models\CampaignFinancials;
 use App\Models\KycDocument;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
-use App\Support\LandingMode;
 use App\Support\OnboardingSteps;
 use App\Support\ProfilePresenter;
-use App\Support\RiskAcknowledgement;
 use App\Support\VerificationChecklist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,11 +27,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The onboarding wizard (PB-53): profile → address → documents → (investors) risk
- * acknowledgement → review and submit for verification.
+ * The onboarding wizard (PB-53): profile → address → (SMEs) finances → documents → review and
+ * submit for verification.
  *
- * Mounted in both the borrower and the investor portal groups, so the role gate has already
- * run; the user's role picks the steps and the profile. Every save redirects to the next step
+ * Mounted in both the Individual and the SME portal groups, so the account gate has already
+ * run; the account type picks the steps. ACCOUNTS-1: an Individual's wizard is their identity
+ * only; investing and borrowing are switched on after verification (SideController). Every save redirects to the next step
  * (or back to the same one), never out of the wizard. Earlier steps can be changed until the
  * account is verified: the form requests refuse saves once it is (canEditVerificationDetails).
  *
@@ -52,7 +48,7 @@ class OnboardingController extends Controller
     {
         $user = self::user($request);
         if ($user->status === 'verified') {
-            return to_route($user->role->name.'.kyc.show');
+            return to_route($user->portalPrefix().'.kyc.show');
         }
         $steps = OnboardingSteps::for($user);
 
@@ -68,7 +64,7 @@ class OnboardingController extends Controller
 
         // PB-62: a verified account changes its details in Update KYC.
         if ($user->status === 'verified') {
-            return to_route($user->role->name.'.kyc.show');
+            return to_route($user->portalPrefix().'.kyc.show');
         }
 
         // A later step than the user has reached: take them to the one they are on.
@@ -83,34 +79,28 @@ class OnboardingController extends Controller
                 'backUrl' => ($previous = $steps->previous($step)) ? $steps->url($previous) : null,
                 'nextUrl' => ($next = $steps->next($step)) && $steps->canOpen($next) ? $steps->url($next) : null,
                 'locked' => $steps->isLocked($step),
-                'role' => $user->role->name,
+                'portal' => $user->portalPrefix(),
+                'accountType' => $user->account_type,
             ],
             ...match ($step) {
                 OnboardingSteps::PROFILE => $this->profileProps($user),
                 OnboardingSteps::ADDRESS => $this->addressProps($user),
                 OnboardingSteps::FINANCES => $this->financeProps($user),
                 OnboardingSteps::DOCUMENTS => $this->documentProps($user),
-                OnboardingSteps::RISK => $this->riskProps($user),
                 OnboardingSteps::REVIEW => $this->reviewProps($user),
             },
         ]);
     }
 
-    public function saveProfile(Request $request): RedirectResponse
+    public function saveProfile(BorrowerProfileRequest $request): RedirectResponse
     {
         $user = self::user($request);
 
-        // Resolving a form request from the container runs its authorisation and validation,
-        // exactly as if it were type-hinted; the role decides which one.
-        if ($user->hasRole(Role::BORROWER)) {
-            $form = app(BorrowerProfileRequest::class);
-            $user->borrowerProfile()->updateOrCreate([], $form->profileData());
-        } else {
-            $form = app(InvestorProfileRequest::class);
-            $user->investorProfile()->updateOrCreate([], $form->profileData());
-            // The investor has now made their own Shariah-only choice (PB-64).
-            LandingMode::forget($request);
-        }
+        // The profile's type follows the account type chosen at registration (ACCOUNTS-1).
+        $user->borrowerProfile()->updateOrCreate([], [
+            ...$request->profileData(),
+            'borrower_type' => $user->isSme() ? 'sme' : 'individual',
+        ]);
 
         return $this->continueFrom($user, OnboardingSteps::PROFILE, 'Your details have been saved.');
     }
@@ -189,34 +179,6 @@ class OnboardingController extends Controller
     }
 
     /**
-     * The investor's last step before review (PB-10, moved into the wizard by PB-53). Accepting
-     * twice keeps the first date: that is when the investor first agreed.
-     */
-    public function acceptRisk(RiskAcknowledgementRequest $request): RedirectResponse
-    {
-        $user = self::user($request);
-        if ($redirect = $this->unlessReached($user, OnboardingSteps::RISK)) {
-            return $redirect;
-        }
-
-        $profile = $user->investorProfile;
-
-        if ($profile->risk_acknowledged_at === null) {
-            DB::transaction(function () use ($profile) {
-                // Not mass-assignable: set in code, never from the request.
-                $profile->risk_acknowledged_at = now();
-                $profile->save();
-
-                AuditLog::record('investor.risk_acknowledged', $profile, [
-                    'text_version' => RiskAcknowledgement::VERSION,
-                ]);
-            });
-        }
-
-        return $this->continueFrom($user, OnboardingSteps::RISK, 'Thank you. You have accepted the risk acknowledgement.');
-    }
-
-    /**
      * Review and submit: sends a complete account to the admin queue.
      */
     public function submit(Request $request): RedirectResponse
@@ -269,24 +231,13 @@ class OnboardingController extends Controller
      */
     private function profileProps(User $user): array
     {
-        if ($user->hasRole(Role::INVESTOR)) {
-            $profile = $user->investorProfile;
-
-            return [
-                'profile' => $profile?->makeVisible('national_id_no')->only(['phone', 'national_id_no']),
-                // Saved choice once there is a profile; before that, ticked if the visitor chose
-                // Shariah on the landing page this visit (PB-64). They can untick it.
-                'shariahOnly' => $profile !== null ? (bool) $profile->shariah_only : LandingMode::prefersShariah(request()),
-            ];
-        }
-
         return [
             // The owner sees their own ID number to edit it, so it is made visible here only.
             'profile' => $user->borrowerProfile?->makeVisible('national_id_no')->only([
-                'borrower_type', 'phone', 'national_id_no', 'business_name', 'business_registration_no',
+                'phone', 'national_id_no', 'business_name', 'business_registration_no',
                 'sector', 'years_operating',
             ]),
-            'borrowerTypes' => self::options(BorrowerProfile::TYPES),
+            'isSme' => $user->isSme(),
             'sectors' => self::options(BorrowerProfile::SECTORS),
         ];
     }
@@ -340,26 +291,14 @@ class OnboardingController extends Controller
      */
     private function documentProps(User $user): array
     {
-        $role = $user->role->name;
+        $portal = $user->portalPrefix();
 
         return [
-            'slots' => DocumentSlots::forPage($user),
-            'uploadUrl' => route("{$role}.onboarding.documents.upload"),
-            'continueUrl' => route("{$role}.onboarding.documents.save"),
+            'slots' => DocumentSlots::forPage($user, DocumentSlots::verificationTypesFor($user)),
+            'uploadUrl' => route("{$portal}.onboarding.documents.upload"),
+            'continueUrl' => route("{$portal}.onboarding.documents.save"),
             'maxBytes' => KycDocument::MAX_KILOBYTES * 1024,
             'tooLargeMessage' => StoreKycDocumentRequest::TOO_LARGE,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function riskProps(User $user): array
-    {
-        return [
-            'acknowledgement' => RiskAcknowledgement::toArray(),
-            'acknowledgedAt' => $user->investorProfile?->risk_acknowledged_at?->toIso8601String(),
-            'acceptUrl' => route('investor.onboarding.risk'),
         ];
     }
 
@@ -383,7 +322,7 @@ class OnboardingController extends Controller
             'editLinks' => collect($steps->steps())
                 ->reject(fn ($step) => $step === OnboardingSteps::REVIEW)
                 ->mapWithKeys(fn ($step) => [$step => $steps->url($step)]),
-            'submitUrl' => route("{$user->role->name}.onboarding.submit"),
+            'submitUrl' => route("{$user->portalPrefix()}.onboarding.submit"),
         ];
     }
 

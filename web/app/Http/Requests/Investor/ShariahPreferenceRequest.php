@@ -12,7 +12,7 @@ class ShariahPreferenceRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // The 'role:investor' route middleware is the gate.
+        return true; // The 'capability:invest' route middleware is the gate (ACCOUNTS-1).
     }
 
     /**

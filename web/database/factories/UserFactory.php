@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Role;
 use App\Models\User;
+use App\Support\AccountType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -19,15 +19,16 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Define the model's default state: a borrower whose account is pending verification.
+     * Define the model's default state: an Individual with borrowing on, pending verification
+     * (what a "borrower" was before account types, ACCOUNTS-1).
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            // A closure runs only when the user is actually made, after the roles exist.
-            'role_id' => fn () => Role::idFor(Role::BORROWER),
+            'account_type' => AccountType::INDIVIDUAL,
+            'borrowing_enabled_at' => now(),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
@@ -37,19 +38,51 @@ class UserFactory extends Factory
         ];
     }
 
-    public function borrower(): static
+    /**
+     * ACCOUNTS-1: an Individual with neither side switched on yet.
+     */
+    public function individual(): static
     {
-        return $this->state(fn () => ['role_id' => Role::idFor(Role::BORROWER)]);
+        return $this->state(fn () => ['account_type' => AccountType::INDIVIDUAL, 'investing_enabled_at' => null, 'borrowing_enabled_at' => null]);
     }
 
+    /**
+     * An Individual with borrowing on (only). A BorrowerProfile made for the user with the SME
+     * type turns the account into an SME (BorrowerProfileFactory), so tests written before
+     * account types keep meaning what they did.
+     */
+    public function borrower(): static
+    {
+        return $this->state(fn () => ['account_type' => AccountType::INDIVIDUAL, 'investing_enabled_at' => null, 'borrowing_enabled_at' => now()]);
+    }
+
+    /**
+     * An Individual with investing on (only).
+     */
     public function investor(): static
     {
-        return $this->state(fn () => ['role_id' => Role::idFor(Role::INVESTOR)]);
+        return $this->state(fn () => ['account_type' => AccountType::INDIVIDUAL, 'investing_enabled_at' => now(), 'borrowing_enabled_at' => null]);
+    }
+
+    /**
+     * An Individual with both sides on.
+     */
+    public function investorAndBorrower(): static
+    {
+        return $this->state(fn () => ['account_type' => AccountType::INDIVIDUAL, 'investing_enabled_at' => now(), 'borrowing_enabled_at' => now()]);
+    }
+
+    /**
+     * An SME: a borrowing account from sign-up.
+     */
+    public function sme(): static
+    {
+        return $this->state(fn () => ['account_type' => AccountType::SME, 'investing_enabled_at' => null, 'borrowing_enabled_at' => now()]);
     }
 
     public function admin(): static
     {
-        return $this->state(fn () => ['role_id' => Role::idFor(Role::ADMIN), 'status' => 'verified']);
+        return $this->state(fn () => ['account_type' => AccountType::ADMIN, 'investing_enabled_at' => null, 'borrowing_enabled_at' => null, 'status' => 'verified']);
     }
 
     /**
@@ -63,7 +96,7 @@ class UserFactory extends Factory
 
     /**
      * PB-62: the details were last verified or confirmed this many days ago. With the default
-     * periods a borrower is overdue after 90 days and an investor after 365.
+     * periods an account with borrowing on is overdue after 90 days, any other after 365.
      */
     public function kycReviewedDaysAgo(int $days): static
     {

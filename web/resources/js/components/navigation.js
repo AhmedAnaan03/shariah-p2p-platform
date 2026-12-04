@@ -1,8 +1,10 @@
 /**
- * The pages each role's nav rail (and phone bottom bar) links to. Every link stays inside that role's portal, so the
- * role gate on the routes and the links here always agree. Account links (change password,
- * sign out) are in the page header's account menu. Profile, documents and (for investors) the risk
- * acknowledgement are steps of one "Account setup" wizard since PB-53.
+ * The pages each portal's nav rail (and phone bottom bar) links to. ACCOUNTS-1: the portal is the
+ * account type's (`individual`, `borrower` for an SME, `admin`); the server sends it as
+ * auth.user.portal. An Individual's rail has everything both sides can do: the investing pages
+ * (/investor/...) and the financing pages (/borrower/...) open a short "Start investing" or
+ * "Apply for financing" screen while that side is off, so every item always leads somewhere.
+ * Account links (change password, sign out) are in the page header's account menu.
  *
  * REDESIGN-1: icons follow design system v2 where it has the same item (Overview, Investments,
  * Financing, Campaigns), mapped onto Phosphor. `short` is the label under the icon in the phone
@@ -11,8 +13,27 @@
  * phone account menu instead) where the bar has no room for it.
  */
 export const NAVIGATION = {
+    individual: {
+        portal: 'Individual',
+        groups: [
+            {
+                items: [
+                    { href: '/individual', label: 'Overview', icon: 'squares-four' },
+                    { href: '/investor/campaigns', label: 'Marketplace', icon: 'storefront' },
+                    // PB-37: every campaign the Individual has pledged to. `bar: false`: seven items
+                    // don't fit the 390 px bottom bar, so on phones it is in the account menu.
+                    { href: '/investor/investments', label: 'Investments', icon: 'list', bar: false },
+                    { href: '/borrower/campaigns', label: 'Financing requests', short: 'Financing', icon: 'bank' },
+                    { href: '/individual/wallet', label: 'Wallet', icon: 'wallet' },
+                    // PB-63: both directions, financing and investments, in one calendar.
+                    { href: '/individual/cash-flow', label: 'Cash flow', icon: 'calendar-blank', bar: false },
+                    { href: '/individual/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
+                ],
+            },
+        ],
+    },
     borrower: {
-        portal: 'Borrower',
+        portal: 'SME',
         groups: [
             {
                 items: [
@@ -22,24 +43,6 @@ export const NAVIGATION = {
                     // PB-63: money in and out by day.
                     { href: '/borrower/cash-flow', label: 'Cash flow', icon: 'calendar-blank' },
                     { href: '/borrower/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
-                ],
-            },
-        ],
-    },
-    investor: {
-        portal: 'Investor',
-        groups: [
-            {
-                items: [
-                    { href: '/investor', label: 'Overview', icon: 'squares-four' },
-                    { href: '/investor/campaigns', label: 'Marketplace', icon: 'storefront' },
-                    // PB-37: every campaign the investor has pledged to.
-                    { href: '/investor/investments', label: 'Investments', icon: 'list' },
-                    { href: '/investor/wallet', label: 'Wallet', icon: 'wallet' },
-                    // PB-63. `bar: false`: a sixth item doesn't fit the 390 px bottom bar (measured: "Marketplace"
-                    // and "Investments" overflow 57 px slots), so on phones it is in the account menu instead.
-                    { href: '/investor/cash-flow', label: 'Cash flow', icon: 'calendar-blank', bar: false },
-                    { href: '/investor/onboarding', label: 'Account setup', short: 'Setup', icon: 'user-check' },
                 ],
             },
         ],
@@ -55,7 +58,7 @@ export const NAVIGATION = {
                     { href: '/admin/kyc-updates', label: 'KYC updates', short: 'KYC', icon: 'user-check' },
                     { href: '/admin/campaigns', label: 'Campaigns', icon: 'briefcase' },
                     { href: '/admin/reports', label: 'Business reports', short: 'Reports', icon: 'scales' },
-                    // PB-32. `bar: false`: like the investor's Cash flow, a sixth item doesn't fit
+                    // PB-32. `bar: false`: like an Individual's Cash flow, a sixth item doesn't fit
                     // the 390 px bottom bar, so on phones it is in the account menu.
                     { href: '/admin/shariah-rules', label: 'Shariah rules', icon: 'shield-check', bar: false },
                 ],
@@ -77,13 +80,13 @@ export const DEMO_CONTROLS = { href: '/admin/demo', label: 'Demo controls', icon
 export const UPDATE_KYC = { label: 'Update KYC', short: 'KYC', icon: 'identification-card' };
 
 /**
- * The navigation for a role with the current page marked `active`. The longest matching link
+ * The navigation for a portal with the current page marked `active`. The longest matching link
  * wins, so /borrower/onboarding/address highlights "Account setup", not "Overview".
  * `verified` swaps "Account setup" for "Update KYC" (PB-62).
  */
-export function navigationFor(role, url, { demoTools = false, verified = false } = {}) {
-    const base = withKyc(NAVIGATION[role] ?? { portal: '', groups: [] }, role, verified);
-    const config = demoTools && role === 'admin' ? { ...base, groups: [...base.groups, { label: 'Demo', items: [DEMO_CONTROLS] }] } : base;
+export function navigationFor(portal, url, { demoTools = false, verified = false } = {}) {
+    const base = withKyc(NAVIGATION[portal] ?? { portal: '', groups: [] }, portal, verified);
+    const config = demoTools && portal === 'admin' ? { ...base, groups: [...base.groups, { label: 'Demo', items: [DEMO_CONTROLS] }] } : base;
     const path = url.split('?')[0];
     const all = config.groups.flatMap((group) => group.items);
     const current = all
@@ -99,16 +102,16 @@ export function navigationFor(role, url, { demoTools = false, verified = false }
     };
 }
 
-function withKyc(config, role, verified) {
-    if (!verified || (role !== 'borrower' && role !== 'investor')) {
+function withKyc(config, portal, verified) {
+    if (!verified || portal === 'admin') {
         return config;
     }
-    const setup = `/${role}/onboarding`;
+    const setup = `/${portal}/onboarding`;
     return {
         ...config,
         groups: config.groups.map((group) => ({
             ...group,
-            items: group.items.map((item) => (item.href === setup ? { ...item, ...UPDATE_KYC, href: `/${role}/kyc` } : item)),
+            items: group.items.map((item) => (item.href === setup ? { ...item, ...UPDATE_KYC, href: `/${portal}/kyc` } : item)),
         })),
     };
 }

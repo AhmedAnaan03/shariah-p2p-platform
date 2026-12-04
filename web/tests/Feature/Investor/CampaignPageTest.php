@@ -173,7 +173,11 @@ class CampaignPageTest extends TestCase
         $campaign = Campaign::factory()->live()->create();
 
         $this->get("/investor/campaigns/{$campaign->id}")->assertRedirect('/login');
-        $this->actingAs($campaign->borrower)->get("/investor/campaigns/{$campaign->id}")->assertForbidden();
+        // ACCOUNTS-1: an Individual borrower without investing sees how to start; an SME and an
+        // administrator are refused.
+        $this->actingAs($campaign->borrower)->get("/investor/campaigns/{$campaign->id}")
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Individual/SideLocked'));
+        $this->actingAs(User::factory()->sme()->create())->get("/investor/campaigns/{$campaign->id}")->assertForbidden();
         $this->actingAs(User::factory()->admin()->create())->get("/investor/campaigns/{$campaign->id}")->assertForbidden();
     }
 

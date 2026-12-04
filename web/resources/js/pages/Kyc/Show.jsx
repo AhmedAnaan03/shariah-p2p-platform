@@ -6,6 +6,7 @@ import Card from '../../components/Card';
 import DescriptionList from '../../components/DescriptionList';
 import DocumentList from '../../components/DocumentList';
 import FileDropzone from '../../components/FileDropzone';
+import SectionHeading from '../../components/SectionHeading';
 import StatCard, { StatGrid } from '../../components/StatCard';
 import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
@@ -23,7 +24,7 @@ import { kycStatus } from '../../lib/kyc';
  * - The verified details, section by section, each with Change. A change waits for an
  *   administrator; the verified details stay in force until it is approved.
  */
-export default function KycShow({ review, activity, role, isSme, sections, documents, documentsUrl, pending, lastDecision, confirmUrl, maxBytes, tooLargeMessage }) {
+export default function KycShow({ review, activity, portal, isSme, sections, documents, documentsUrl, pending, lastDecision, confirmUrl, maxBytes, tooLargeMessage }) {
     const status = kycStatus(review);
 
     return (
@@ -39,7 +40,7 @@ export default function KycShow({ review, activity, role, isSme, sections, docum
 
             {pending && <PendingCard pending={pending} />}
 
-            <ActivityCard role={role} activity={activity} />
+            <ActivityCard activity={activity} />
 
             {sections.map((section) => (
                 <Card
@@ -151,32 +152,51 @@ function PendingCard({ pending }) {
     );
 }
 
-function ActivityCard({ role, activity }) {
+/**
+ * ACCOUNTS-1: one group per side the account has switched on, each under its own heading when
+ * there are two.
+ */
+function ActivityCard({ activity }) {
+    const both = activity.borrowing && activity.investing;
+    if (!activity.borrowing && !activity.investing) {
+        return null;
+    }
+
     return (
         <Card title="From your activity on the platform" description="Worked out from your own financing and wallet on Amanah P2P, so it is always current. You don’t need to enter or confirm these.">
-            <StatGrid>
-                {role === 'investor' ? (
-                    <>
-                        <StatCard label="Total invested" value={activity.totalInvested} format="money" icon="hand-coins" />
-                        <StatCard label="Held in escrow" value={activity.heldInEscrow} format="money" icon="lock" />
-                        <StatCard label="Capital still out" value={activity.capitalOut} format="money" icon="arrows-clockwise" />
-                        <StatCard label="Returns received" value={activity.returnsReceived} format="money" icon="trend-up" />
-                    </>
-                ) : (
-                    <>
-                        <StatCard label="Monthly commitments on this platform" value={activity.monthlyCommitments} format="money" icon="calendar-blank" />
-                        <StatCard label="Amount outstanding" value={activity.outstanding} format="money" icon="scales">
-                            {activity.outstandingNote}
+            <div className="space-y-6">
+                {activity.borrowing && (
+                    <ActivityGroup title={both ? 'Borrowing' : null}>
+                        <StatCard label="Monthly commitments on this platform" value={activity.borrowing.monthlyCommitments} format="money" icon="calendar-blank" />
+                        <StatCard label="Amount outstanding" value={activity.borrowing.outstanding} format="money" icon="scales">
+                            {activity.borrowing.outstandingNote}
                         </StatCard>
                         {/* "—" until a payment is due: 0 would read as none made on time. */}
-                        <StatCard label="Payments made on time" value={activity.paymentsDue === 0 ? null : activity.paidOnTime} icon="check-circle">
-                            {activity.paymentsDue === 0 ? 'No payments due yet' : `of ${activity.paymentsDue} due so far`}
+                        <StatCard label="Payments made on time" value={activity.borrowing.paymentsDue === 0 ? null : activity.borrowing.paidOnTime} icon="check-circle">
+                            {activity.borrowing.paymentsDue === 0 ? 'No payments due yet' : `of ${activity.borrowing.paymentsDue} due so far`}
                         </StatCard>
-                        <StatCard label="Total financed" value={activity.totalFinanced} format="money" icon="hand-coins" />
-                    </>
+                        <StatCard label="Total financed" value={activity.borrowing.totalFinanced} format="money" icon="hand-coins" />
+                    </ActivityGroup>
                 )}
-            </StatGrid>
+                {activity.investing && (
+                    <ActivityGroup title={both ? 'Investing' : null}>
+                        <StatCard label="Total invested" value={activity.investing.totalInvested} format="money" icon="hand-coins" />
+                        <StatCard label="Held in escrow" value={activity.investing.heldInEscrow} format="money" icon="lock" />
+                        <StatCard label="Capital still out" value={activity.investing.capitalOut} format="money" icon="arrows-clockwise" />
+                        <StatCard label="Returns received" value={activity.investing.returnsReceived} format="money" icon="trend-up" />
+                    </ActivityGroup>
+                )}
+            </div>
         </Card>
+    );
+}
+
+function ActivityGroup({ title, children }) {
+    return (
+        <section aria-label={title ?? undefined} className="space-y-3">
+            {title && <SectionHeading title={title} />}
+            <StatGrid>{children}</StatGrid>
+        </section>
     );
 }
 

@@ -2,19 +2,21 @@
 
 namespace App\Support;
 
+use App\Models\BorrowerProfile;
 use App\Models\KycDocument;
-use App\Models\Role;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 
 /**
- * What a borrower or investor still has to provide before an administrator can review them
- * (PB-09, PB-10, PB-11; PB-53 added the address, the document slots, the investor's risk
- * acknowledgement and the explicit submission). Used by the onboarding wizard, the portal
- * checklists and the admin queue, so the user and the admin always agree on what "ready for
- * review" means.
+ * What an Individual or SME still has to provide before an administrator can review them
+ * (PB-09, PB-10, PB-11; PB-53 added the address, the document slots and the explicit
+ * submission). Used by the onboarding wizard, the portal checklists and the admin queue, so the
+ * user and the admin always agree on what "ready for review" means.
  *
- * Expects the user's role, profile and kycDocuments to be loaded (or loads them lazily).
+ * ACCOUNTS-1: an Individual is verified on their identity only (details, address, ID and proof
+ * of address); the risk acknowledgement and the finances come later, with "Start investing" and
+ * "Apply for financing". An SME still gives its finances and business figures here.
+ *
+ * Expects the user's profile and kycDocuments to be loaded (or loads them lazily).
  */
 final class VerificationChecklist
 {
@@ -25,13 +27,9 @@ final class VerificationChecklist
         return new self($user);
     }
 
-    public function profile(): ?Model
+    public function profile(): ?BorrowerProfile
     {
-        return match ($this->user->role->name) {
-            Role::BORROWER => $this->user->borrowerProfile,
-            Role::INVESTOR => $this->user->investorProfile,
-            default => null,
-        };
+        return $this->user->identityProfile();
     }
 
     public function hasProfile(): bool
@@ -49,12 +47,12 @@ final class VerificationChecklist
     }
 
     /**
-     * A borrower's financial profile (PB-58): every field the risk model needs. Investors have
-     * none.
+     * An SME's financial profile (PB-58): every field the risk model needs. An Individual gives
+     * theirs with "Apply for financing", after verification, so it isn't needed here.
      */
     public function hasFinancialProfile(): bool
     {
-        if (! $this->user->hasRole(Role::BORROWER)) {
+        if (! $this->user->isSme()) {
             return true;
         }
 
@@ -71,7 +69,7 @@ final class VerificationChecklist
      */
     public function requiredDocumentTypes(): array
     {
-        return DocumentSlots::typesFor($this->user);
+        return DocumentSlots::verificationTypesFor($this->user);
     }
 
     /**
@@ -96,26 +94,13 @@ final class VerificationChecklist
     }
 
     /**
-     * Investors must accept the risk acknowledgement as their last step; borrowers have no
-     * such step.
-     */
-    public function hasAcceptedRisk(): bool
-    {
-        if (! $this->user->hasRole(Role::INVESTOR)) {
-            return true;
-        }
-
-        return $this->user->investorProfile?->risk_acknowledged_at !== null;
-    }
-
-    /**
      * Everything provided: what the user needs before they can submit, and what an admin
      * needs before they can approve.
      */
     public function isComplete(): bool
     {
         return $this->hasProfile() && $this->hasCompleteAddress() && $this->hasFinancialProfile()
-            && $this->hasAllDocuments() && $this->hasAcceptedRisk();
+            && $this->hasAllDocuments();
     }
 
     public function isSubmitted(): bool

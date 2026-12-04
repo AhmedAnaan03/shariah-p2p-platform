@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\Role;
 use App\Models\User;
+use App\Support\AccountType;
 use App\Support\IntendedUrl;
 use App\Support\LandingMode;
 use Illuminate\Auth\Events\Registered;
@@ -18,22 +18,39 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 class RegisterController extends Controller
 {
     /**
-     * Show the registration form. The landing page's buttons link here with `?role=investor` or
-     * `?role=borrower` (PB-64), which pre-selects that role; anything else selects nothing, and
-     * `admin` can never be chosen. The mode the visitor picked on the landing page is copied into
-     * the session here, so it lasts through signing up into the investor onboarding step.
+     * What each account type can do, on the form's cards.
+     */
+    private const DESCRIPTIONS = [
+        AccountType::INDIVIDUAL => 'For a person. Invest in campaigns, apply for personal financing, or both.',
+        AccountType::SME => 'For a registered business. Raise financing for the business. SMEs can only borrow.',
+    ];
+
+    private const ICONS = [AccountType::INDIVIDUAL => 'user', AccountType::SME => 'storefront'];
+
+    /**
+     * Show the registration form (ACCOUNTS-1: Individual or SME). The landing page links here
+     * (PB-64): "Start investing" with `?type=individual`, which pre-selects Individual;
+     * "Apply for financing" with `?intent=financing`, which pre-selects nothing and explains the
+     * choice. Links from before account types still work: `?role=investor` pre-selects
+     * Individual. `admin` can never be chosen. The mode the visitor picked on the landing page is
+     * copied into the session here, so "Start investing" can pre-tick Shariah-only from it.
      */
     public function create(Request $request): Response
     {
         LandingMode::carry($request);
 
-        $role = $request->query('role');
+        $type = $request->query('type') ?? ($request->query('role') === 'investor' ? AccountType::INDIVIDUAL : null);
+        $intent = $request->query('intent') === User::INTENT_FINANCING ? User::INTENT_FINANCING : null;
 
         return Inertia::render('Auth/Register', [
-            'roles' => Role::whereIn('name', RegisterRequest::SELF_REGISTER_ROLES)
-                ->orderBy('id')
-                ->get(['name', 'label']),
-            'initialRole' => in_array($role, RegisterRequest::SELF_REGISTER_ROLES, true) ? $role : null,
+            'accountTypes' => array_map(fn (string $type) => [
+                'value' => $type,
+                'label' => AccountType::label($type),
+                'description' => self::DESCRIPTIONS[$type],
+                'icon' => self::ICONS[$type],
+            ], AccountType::SELF_REGISTER),
+            'initialType' => $intent === null && in_array($type, AccountType::SELF_REGISTER, true) ? $type : null,
+            'intent' => $intent,
         ]);
     }
 
@@ -44,10 +61,16 @@ class RegisterController extends Controller
      */
     public function store(RegisterRequest $request): SymfonyResponse
     {
-        // Only name, email and password are mass-assignable. role_id is set explicitly from
-        // the validated role, and status is left to its default ('pending_verification').
+        // Only name, email and password are mass-assignable. The account type is set explicitly
+        // from the validated choice, and status is left to its default ('pending_verification').
         $user = new User($request->safe()->only(['name', 'email', 'password']));
-        $user->role_id = Role::idFor($request->validated('role'));
+        $user->account_type = $request->validated('account_type');
+        if ($user->isSme()) {
+            // An SME is a borrowing account from sign-up; verification gates submitting a request.
+            $user->enableBorrowing();
+        } elseif ($request->validated('intent') === User::INTENT_FINANCING) {
+            $user->signup_intent = User::INTENT_FINANCING;
+        }
         $user->save();
 
         // In case the visitor changed the landing page's mode after opening this form.

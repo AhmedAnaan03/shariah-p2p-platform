@@ -4,11 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\VerificationDecisionRequest;
-use App\Models\BorrowerProfile;
 use App\Models\KycDocument;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\VerificationService;
+use App\Support\AccountType;
 use App\Support\DocumentSlots;
 use App\Support\ListFilters;
 use App\Support\ProfilePresenter;
@@ -25,17 +24,19 @@ use Inertia\Response;
  */
 class VerificationController extends Controller
 {
+    public const TYPE_FILTERS = [AccountType::INDIVIDUAL => 'Individuals', AccountType::SME => 'SMEs'];
+
     /**
-     * Pending borrowers and investors who have completed and submitted every onboarding step
+     * Pending Individuals and SMEs who have completed and submitted every onboarding step
      * (PB-53), oldest registration first. Accounts still completing it are only counted.
      */
     public function index(Request $request): Response
     {
-        $filters = ListFilters::from($request, ['role' => [Role::BORROWER, Role::INVESTOR], 'type' => array_keys(BorrowerProfile::TYPES)]);
+        // ACCOUNTS-1: one account-type filter replaces the role and borrower-type filters.
+        $filters = ListFilters::from($request, ['type' => AccountType::SELF_REGISTER]);
 
         $query = User::awaitingVerification()
-            ->when($filters->get('role'), fn ($q, $role) => $q->whereHas('role', fn ($roles) => $roles->where('name', $role)))
-            ->when($filters->get('type'), fn ($q, $type) => $q->whereHas('borrowerProfile', fn ($profiles) => $profiles->where('borrower_type', $type)));
+            ->when($filters->get('type'), fn ($q, $type) => $q->where('account_type', $type));
         $filters->applySearch($query, ['name', 'email']);
 
         [$ready, $incomplete] = $query->get()
@@ -46,8 +47,7 @@ class VerificationController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->role->name,
-                'role_label' => $user->role->label,
+                'account_type' => $user->account_type,
                 'registered_at' => $user->created_at->toIso8601String(),
                 'documents_count' => $user->kycDocuments->where('status', 'pending')->count(),
                 'url' => route('admin.verifications.show', $user),
@@ -56,8 +56,7 @@ class VerificationController extends Controller
             // PB-54: the shared search-and-filter bar.
             'filters' => $filters->toArray(),
             'filterOptions' => [
-                'role' => ListFilters::options([Role::BORROWER => 'Borrowers', Role::INVESTOR => 'Investors']),
-                'type' => ListFilters::options(['individual' => 'Individuals', 'sme' => 'Businesses (SME)']),
+                'type' => ListFilters::options(self::TYPE_FILTERS),
             ],
         ]);
     }
@@ -65,9 +64,9 @@ class VerificationController extends Controller
     public function show(Request $request, User $user): Response
     {
         // Administrators are never verified through this queue.
-        abort_if($user->hasRole(Role::ADMIN), 404);
+        abort_if($user->isAdmin(), 404);
 
-        $user->load(['role', 'borrowerProfile', 'investorProfile', 'kycDocuments']);
+        $user->load(['borrowerProfile', 'investorProfile', 'kycDocuments']);
         $checklist = VerificationChecklist::for($user);
 
         return Inertia::render('Admin/Verifications/Show', [
@@ -75,7 +74,9 @@ class VerificationController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role_label' => $user->role->label,
+                'account_label' => AccountType::label($user->account_type),
+                // ACCOUNTS-1: the sides an Individual has switched on, for an account verified earlier.
+                'sides' => self::sides($user),
                 'status' => $user->status,
                 'status_reason' => $user->status_reason,
                 'registered_at' => $user->created_at->toIso8601String(),
@@ -90,7 +91,6 @@ class VerificationController extends Controller
             'missingSteps' => array_values(array_filter([
                 $checklist->hasProfile() && ! $checklist->hasCompleteAddress() ? 'The address has not been completed.' : null,
                 $checklist->hasProfile() && ! $checklist->hasFinancialProfile() ? 'The financial profile has not been completed.' : null,
-                ! $checklist->hasAcceptedRisk() ? 'The risk acknowledgement has not been accepted.' : null,
                 $user->isPending() && ! $checklist->isSubmitted() ? 'The account has not been submitted for verification.' : null,
             ])),
             'canDecide' => $user->isPending(),
@@ -103,7 +103,7 @@ class VerificationController extends Controller
 
     public function decide(VerificationDecisionRequest $request, User $user, VerificationService $verifications): RedirectResponse
     {
-        abort_if($user->hasRole(Role::ADMIN), 404);
+        abort_if($user->isAdmin(), 404);
 
         if ($request->validated('decision') === 'approve') {
             $verifications->approve($user, $request->user());
@@ -117,5 +117,18 @@ class VerificationController extends Controller
         $returnTo = ReturnUrl::sanitize($request->input(ReturnUrl::PARAM));
 
         return ($returnTo ? redirect($returnTo) : to_route('admin.verifications.index'))->with('status', $message);
+    }
+
+    /**
+     * "Investing on since 3 Dec 2026", "Borrowing on since ..." for each side that is on.
+     *
+     * @return list<string>
+     */
+    private static function sides(User $user): array
+    {
+        return array_values(array_filter([
+            $user->canInvest() ? 'Investing on since '.$user->investing_enabled_at->format('j M Y') : null,
+            $user->canBorrow() ? 'Borrowing on since '.$user->borrowing_enabled_at->format('j M Y') : null,
+        ]));
     }
 }

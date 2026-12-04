@@ -38,7 +38,7 @@ final class ReturnUrl
         'borrower.portal' => ['Back to overview', 'Overview'],
         'borrower.campaigns.index' => ['Back to your requests', 'Your requests'],
         'borrower.campaigns.show' => ['Back to the campaign', 'Campaign'],
-        'investor.portal' => ['Back to overview', 'Overview'],
+        'individual.portal' => ['Back to overview', 'Overview'],
         'investor.campaigns.index' => ['Back to the marketplace', 'Marketplace'],
         'investor.campaigns.show' => ['Back to the campaign', 'Campaign'],
         'investor.investments.index' => ['Back to your investments', 'Investments'],

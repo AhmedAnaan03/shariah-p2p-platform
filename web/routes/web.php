@@ -16,6 +16,7 @@ use App\Http\Controllers\Borrower\BusinessReportController as BorrowerBusinessRe
 use App\Http\Controllers\Borrower\CampaignController as BorrowerCampaignController;
 use App\Http\Controllers\Borrower\RepaymentController;
 use App\Http\Controllers\CashFlowController;
+use App\Http\Controllers\Individual\SideController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
 use App\Http\Controllers\Investor\InvestmentController;
 use App\Http\Controllers\Investor\PledgeController;
@@ -26,7 +27,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Wallet\WalletController;
-use App\Models\Role;
+use App\Support\AccountType;
 use App\Support\OnboardingSteps;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -58,7 +59,7 @@ Route::middleware('guest')->group(function () {
 });
 
 /*
-| Any signed-in user, whatever their role.
+| Any signed-in user, whatever their account type.
 */
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
@@ -70,21 +71,22 @@ Route::middleware('auth')->group(function () {
     // changes the signed-in user's own setting.
     Route::patch('/account/theme', ThemePreferenceController::class)->name('account.theme');
 
-    // Opens one KYC file. Shared by the owner and admins, so it sits outside the role groups;
+    // Opens one KYC file. Shared by the owner and admins, so it sits outside the portal groups;
     // KycDocumentPolicy lets only those two through and answers 404 to everyone else.
     Route::get('/documents/{document}', [KycDocumentController::class, 'show'])->name('documents.show');
 });
 
 /*
-| The onboarding wizard (PB-53), registered inside the borrower and the investor groups below so
-| it inherits their role gate. One controller; the user's role picks the steps. The old
+| The onboarding wizard (PB-53), registered inside the Individual and the SME portal groups below
+| so it inherits their account gate. One controller; the account type picks the steps. The old
 | profile and documents pages now open the matching step, so earlier links still work.
 */
 // A closure, not a named function: tests boot the app many times and would redeclare it.
-$onboardingRoutes = function (string $role): void {
+$onboardingRoutes = function (string $accountType): void {
+    $portal = AccountType::portal($accountType);
     Route::get('/onboarding', [OnboardingController::class, 'start'])->name('onboarding');
     Route::get('/onboarding/{step}', [OnboardingController::class, 'show'])
-        ->whereIn('step', OnboardingSteps::stepsForRole($role))
+        ->whereIn('step', OnboardingSteps::stepsFor($accountType))
         ->name('onboarding.show');
     Route::put('/onboarding/profile', [OnboardingController::class, 'saveProfile'])->name('onboarding.profile');
     Route::put('/onboarding/address', [OnboardingController::class, 'saveAddress'])->name('onboarding.address');
@@ -92,13 +94,13 @@ $onboardingRoutes = function (string $role): void {
     Route::put('/onboarding/documents', [OnboardingController::class, 'saveDocuments'])->name('onboarding.documents.save');
     Route::post('/onboarding/submit', [OnboardingController::class, 'submit'])->name('onboarding.submit');
 
-    Route::get('/profile', fn () => to_route("{$role}.onboarding.show", OnboardingSteps::PROFILE))->name('profile.edit');
-    Route::get('/documents', fn () => to_route("{$role}.onboarding.show", OnboardingSteps::DOCUMENTS))->name('documents.index');
+    Route::get('/profile', fn () => to_route("{$portal}.onboarding.show", OnboardingSteps::PROFILE))->name('profile.edit');
+    Route::get('/documents', fn () => to_route("{$portal}.onboarding.show", OnboardingSteps::DOCUMENTS))->name('documents.index');
 };
 
 /*
 | Update KYC (PB-62): what account setup becomes once the account is verified. Registered inside
-| the borrower and investor groups, so it inherits their role gate; always the signed-in user's
+| the Individual and SME groups, so it inherits their account gate; always the signed-in user's
 | own details. A change waits for an administrator; the verified details stay in force until then.
 */
 $kycRoutes = function (): void {
@@ -110,8 +112,8 @@ $kycRoutes = function (): void {
 };
 
 /*
-| The simulated wallet (PB-18), for borrowers and investors, registered inside each group below so
-| it inherits the role gate. No user id in the URLs: it is always the signed-in user's own wallet.
+| The simulated wallet (PB-18), one per user, registered inside the Individual and SME groups. No
+| user id in the URLs: it is always the signed-in user's own wallet.
 */
 $walletRoutes = function (): void {
     Route::get('/wallet', [WalletController::class, 'show'])->name('wallet.show');
@@ -120,59 +122,83 @@ $walletRoutes = function (): void {
 };
 
 /*
-| One portal per role. Every route a later item adds for a role goes inside its group, so it
-| inherits the gate: e.g. a borrower opening /investor/... gets 403 Forbidden.
+| ACCOUNTS-1: one portal per account type, and capabilities for what a user may do.
+|
+| - The account type ('account:' middleware) decides the portal: its shell, rail and dashboard.
+|   /individual is an Individual's own pages; /borrower is the SME portal. Someone opening another
+|   portal's home, wallet, cash flow, account setup or Update KYC is sent to the same page in their
+|   own portal; anything else is 403.
+| - Capabilities ('capability:' middleware) decide the rest: the financing pages need borrowing
+|   switched on, the investing pages investing. An Individual without that side sees a "Start
+|   investing" or "Apply for financing" screen instead; an SME or an administrator gets 403.
 */
-Route::middleware(['auth', 'role:'.Role::BORROWER])->prefix('borrower')->name('borrower.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
-    Route::get('/', [PortalController::class, 'borrower'])->name('portal');
+Route::middleware(['auth', 'account:'.AccountType::INDIVIDUAL])->prefix('individual')->name('individual.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
+    Route::get('/', [PortalController::class, 'individual'])->name('portal');
 
     $walletRoutes();
 
-    $onboardingRoutes(Role::BORROWER);
+    $onboardingRoutes(AccountType::INDIVIDUAL);
 
     $kycRoutes();
 
-    // The financial profile is the borrower's own onboarding step (PB-58).
-    Route::put('/onboarding/finances', [OnboardingController::class, 'saveFinances'])->name('onboarding.finances');
-
-    // Financing requests (PB-13, PB-14). Any borrower can open the pages; only a verified one
-    // can submit (CampaignPolicy), and each borrower sees only their own requests.
-    Route::get('/campaigns', [BorrowerCampaignController::class, 'index'])->name('campaigns.index');
-    Route::get('/campaigns/create', [BorrowerCampaignController::class, 'create'])->name('campaigns.create');
-    Route::post('/campaigns', [BorrowerCampaignController::class, 'store'])->name('campaigns.store');
-    Route::get('/campaigns/{campaign}', [BorrowerCampaignController::class, 'show'])->name('campaigns.show');
-
-    // PB-35: pay the next instalment, or everything left at once, from the wallet.
-    Route::post('/campaigns/{campaign}/repayments', [RepaymentController::class, 'store'])->name('campaigns.repayments.store');
-    Route::post('/campaigns/{campaign}/payoff', [RepaymentController::class, 'payOff'])->name('campaigns.payoff');
-
-    // PB-29: a Mudarabah business reports a period.
-    Route::get('/campaigns/{campaign}/reports/create', [BorrowerBusinessReportController::class, 'create'])->name('campaigns.reports.create');
-    Route::post('/campaigns/{campaign}/reports', [BorrowerBusinessReportController::class, 'store'])->name('campaigns.reports.store');
-
-    // PB-63: money in and out by day, actual from the ledger and expected from the schedules.
+    // Both directions, the Individual's financing and their investments, in one calendar (PB-63).
     Route::get('/cash-flow', [CashFlowController::class, 'show'])->name('cash-flow');
+
+    // Switching a side on. Investing takes effect at once; borrowing when an administrator
+    // approves the financing application.
+    Route::get('/start-investing', [SideController::class, 'startInvesting'])->name('start-investing');
+    Route::post('/start-investing', [SideController::class, 'storeInvesting'])->name('start-investing.store');
+    Route::get('/apply-for-financing', [SideController::class, 'applyForFinancing'])->name('apply-for-financing');
+    Route::post('/apply-for-financing', [SideController::class, 'storeFinancing'])->name('apply-for-financing.store');
 });
 
-Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('investor.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
-    Route::get('/', [PortalController::class, 'investor'])->name('portal');
+Route::middleware('auth')->prefix('borrower')->name('borrower.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
+    // The SME portal: an SME's own pages.
+    Route::middleware('account:'.AccountType::SME)->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
+        Route::get('/', [PortalController::class, 'borrower'])->name('portal');
 
-    $walletRoutes();
+        $walletRoutes();
 
-    $onboardingRoutes(Role::INVESTOR);
+        $onboardingRoutes(AccountType::SME);
 
-    $kycRoutes();
+        $kycRoutes();
 
-    // The risk acknowledgement is the investor's last onboarding step (PB-53).
-    Route::post('/onboarding/risk', [OnboardingController::class, 'acceptRisk'])->name('onboarding.risk');
-    Route::get('/acknowledgement', fn () => to_route('investor.onboarding.show', OnboardingSteps::RISK))->name('acknowledgement.show');
+        // The financial profile and business figures are the SME's own onboarding step (PB-58, PB-62).
+        Route::put('/onboarding/finances', [OnboardingController::class, 'saveFinances'])->name('onboarding.finances');
 
+        // PB-63: money in and out by day, actual from the ledger and expected from the schedules.
+        Route::get('/cash-flow', [CashFlowController::class, 'show'])->name('cash-flow');
+    });
+
+    // The financing pages, for an SME and an Individual with borrowing on.
+    Route::middleware(['account:'.AccountType::INDIVIDUAL.','.AccountType::SME, 'capability:'.AccountType::BORROW])->group(function () {
+        // Financing requests (PB-13, PB-14). Only a verified account can submit (CampaignPolicy),
+        // and each borrower sees only their own requests.
+        Route::get('/campaigns', [BorrowerCampaignController::class, 'index'])->name('campaigns.index');
+        Route::get('/campaigns/create', [BorrowerCampaignController::class, 'create'])->name('campaigns.create');
+        Route::post('/campaigns', [BorrowerCampaignController::class, 'store'])->name('campaigns.store');
+        Route::get('/campaigns/{campaign}', [BorrowerCampaignController::class, 'show'])->name('campaigns.show');
+
+        // PB-35: pay the next instalment, or everything left at once, from the wallet. Never
+        // blocked by anything about the investing side (ACCOUNTS-1).
+        Route::post('/campaigns/{campaign}/repayments', [RepaymentController::class, 'store'])->name('campaigns.repayments.store');
+        Route::post('/campaigns/{campaign}/payoff', [RepaymentController::class, 'payOff'])->name('campaigns.payoff');
+
+        // PB-29: a Mudarabah business reports a period.
+        Route::get('/campaigns/{campaign}/reports/create', [BorrowerBusinessReportController::class, 'create'])->name('campaigns.reports.create');
+        Route::post('/campaigns/{campaign}/reports', [BorrowerBusinessReportController::class, 'store'])->name('campaigns.reports.store');
+    });
+});
+
+// The investing pages, for an Individual with investing on.
+Route::middleware(['auth', 'account:'.AccountType::INDIVIDUAL, 'capability:'.AccountType::INVEST])->prefix('investor')->name('investor.')->group(function () {
     // The top bar's Shariah-only switch (PB-51). No user id in the URL: it always changes the
     // signed-in investor's own profile.
     Route::patch('/preferences/shariah-only', ShariahPreferenceController::class)->name('preferences.shariah-only');
 
     // The marketplace (PB-15, PB-16) and a campaign's page (PB-17). Both list only what the
-    // investor may see: open campaigns, and only Shariah ones while Shariah-only is on (PB-31).
+    // investor may see: open campaigns, never their own requests, and only Shariah ones while
+    // Shariah-only is on (PB-31).
     Route::get('/campaigns', [InvestorCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}', [InvestorCampaignController::class, 'show'])->whereNumber('campaign')->name('campaigns.show');
     // PB-19: pledge from the wallet into the campaign's escrow.
@@ -181,12 +207,28 @@ Route::middleware(['auth', 'role:'.Role::INVESTOR])->prefix('investor')->name('i
 
     // PB-37: the investor's own investments, one row per campaign they pledged to.
     Route::get('/investments', [InvestmentController::class, 'index'])->name('investments.index');
-
-    // PB-63: the same calendar for the investor's distributions and pledges.
-    Route::get('/cash-flow', [CashFlowController::class, 'show'])->name('cash-flow');
 });
 
-Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin')->name('admin.')->group(function () {
+/*
+| The investor portal's own pages before account types, now an Individual's: old links, emails
+| and bookmarks land on the same page under /individual.
+*/
+Route::middleware('auth')->prefix('investor')->group(function () {
+    Route::redirect('/', '/individual');
+    Route::redirect('/wallet', '/individual/wallet');
+    Route::redirect('/cash-flow', '/individual/cash-flow');
+    Route::redirect('/kyc', '/individual/kyc');
+    Route::redirect('/onboarding', '/individual/onboarding');
+    // The risk step moved out of the wizard into "Start investing".
+    Route::redirect('/onboarding/risk', '/individual/start-investing');
+    Route::redirect('/onboarding/{step}', '/individual/onboarding/{step}')->name('legacy.investor.onboarding.show');
+    Route::redirect('/kyc/{section}', '/individual/kyc/{section}')->name('legacy.investor.kyc.edit');
+    Route::redirect('/profile', '/individual/onboarding/profile');
+    Route::redirect('/documents', '/individual/onboarding/documents');
+    Route::redirect('/acknowledgement', '/individual/start-investing');
+});
+
+Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [PortalController::class, 'admin'])->name('portal');
 
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
@@ -229,7 +271,7 @@ if (app()->environment('local')) {
     | and like the design preview it exists only on a developer's machine: never in production,
     | never in the tests.
     */
-    Route::middleware(['auth', 'role:'.Role::ADMIN])->prefix('admin/demo')->name('admin.demo.')->group(function () {
+    Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin/demo')->name('admin.demo.')->group(function () {
         Route::get('/', [DemoControlsController::class, 'index'])->name('index');
         Route::post('/campaigns/{campaign}/advance', [DemoControlsController::class, 'advance'])->whereNumber('campaign')->name('advance');
         // PB-29: submit a sample Mudarabah business report (a profit or a loss).

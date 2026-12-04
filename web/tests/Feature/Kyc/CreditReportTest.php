@@ -56,9 +56,9 @@ class CreditReportTest extends TestCase
     {
         $id = KycDocument::factory()->for($this->borrower)->ofType('national_id')->create()->id;
 
-        $this->actingAs($this->borrower)->get('/borrower/onboarding/documents')
+        $this->actingAs($this->borrower)->get('/individual/onboarding/documents')
             ->assertInertia(fn (Assert $page) => $page
-                ->has('slots', 3)
+                ->has('slots', 2)
                 ->where('slots.0.document.id', $id)
                 ->where('slots.1.document', null)
             );
@@ -71,7 +71,8 @@ class CreditReportTest extends TestCase
         $this->actingAs($admin)->get("/admin/verifications/{$this->borrower->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->has('documents', 0)
-                ->where('missingDocuments', ['National ID card', 'Proof of address', 'Salary slip'])
+                // ACCOUNTS-1: an Individual is verified on identity documents only.
+                ->where('missingDocuments', ['National ID card', 'Proof of address'])
             );
     }
 
@@ -104,8 +105,8 @@ class CreditReportTest extends TestCase
     {
         $pending = BorrowerProfile::factory()->individual()->create()->user;
 
-        $this->actingAs($pending)->from('/borrower/onboarding/documents')
-            ->post('/borrower/onboarding/documents', ['document_type' => KycDocument::TYPE_CREDIT_REPORT, 'file' => $this->pdfFile()])
+        $this->actingAs($pending)->from('/individual/onboarding/documents')
+            ->post('/individual/onboarding/documents', ['document_type' => KycDocument::TYPE_CREDIT_REPORT, 'file' => $this->pdfFile()])
             ->assertSessionHasErrors(['document_type' => 'Upload into one of the document slots shown. Other documents are not needed.']);
     }
 }

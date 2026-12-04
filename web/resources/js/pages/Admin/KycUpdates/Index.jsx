@@ -14,17 +14,24 @@ import { withReturn } from '../../../lib/returnUrl';
  * SMEs' quarterly confirmations with new bank statements, oldest first, with the shared
  * search-and-filter bar (PB-54). Refreshes itself every 30 s like the verification queue.
  */
+/** A financing application stands out: approving it switches borrowing on (ACCOUNTS-1). */
+const KIND_TONES = { update: 'info', confirmation: 'neutral', financing: 'warning' };
+
 export default function KycUpdatesIndex({ updates, hasAny, filters, filterOptions }) {
     usePoll(30000, { only: ['updates', 'hasAny'] });
     const { url } = usePage();
 
     const columns = [
         { key: 'name', label: 'Name' },
-        { key: 'role', label: 'Role', render: (row) => <RoleBadge role={row.role} size="sm" /> },
+        { key: 'account_type', label: 'Account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
         {
             key: 'kind',
             label: 'Type',
-            render: (row) => (row.kind === 'confirmation' ? <Badge size="sm">Quarterly confirmation</Badge> : <Badge size="sm" tone="info">Changed details</Badge>),
+            render: (row) => (
+                <Badge size="sm" tone={KIND_TONES[row.kind]}>
+                    {row.kind_label}
+                </Badge>
+            ),
         },
         { key: 'summary', label: 'What changed' },
         { key: 'submitted_at', label: 'Sent', mono: true, render: (row) => formatDate(row.submitted_at) },
@@ -49,7 +56,7 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
                         searchLabel="Search by name or email"
                         searchPlaceholder="Aishath or aishath@example.com"
                         fields={[
-                            { name: 'role', label: 'Role', allLabel: 'All roles', options: filterOptions.role },
+                            { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
                             { name: 'kind', label: 'Type', allLabel: 'All types', options: filterOptions.kind },
                         ]}
                         resultCount={updates.length}

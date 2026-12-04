@@ -88,9 +88,11 @@ const ACCOUNTS = {
     newInvestor: 'new-investor@example.com',
     verifiedInvestor: 'verified-investor@example.com',
     onboardingInvestor: 'onboarding-investor@example.com',
-    readyBorrower: 'ready-borrower@example.com',
+    readyBorrower: 'ready-borrower@example.com', // an Individual at the review step
+    smeFinances: 'sme-finances@example.com', // ACCOUNTS-1: an SME at the finance step
+    verifiedIndividual: 'verified-individual@example.com', // ACCOUNTS-1: neither side on yet
     verifiedBorrower: 'sme@example.com', // requests in every state, a repaying Murabahah
-    mudarabahBorrower: 'borrower@example.com', // the food truck and the juice kiosk
+    mudarabahBorrower: 'borrower@example.com', // an Individual who borrows: the food truck and the juice kiosk
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
     admin: 'admin@example.com',
 };
@@ -101,32 +103,39 @@ const PAGES = [
     ['investor', 'landing-signed-in', '/'],
     ['guest', 'login', '/login'],
     ['guest', 'register', '/register'],
+    ['guest', 'register-financing', '/register?intent=financing'], // ACCOUNTS-1: both account types, with the hint
     ['guest', 'forgot-password', '/forgot-password'],
     ['guest', 'reset-password', '/reset-password/sample-token?email=aishath%40example.com'],
     ['borrower', 'borrower-portal', '/borrower'],
-    // The onboarding wizard (PB-53), one page per step and state.
+    // The onboarding wizard (PB-53), one page per step and state. ACCOUNTS-1: an SME's wizard
+    // under /borrower, an Individual's (identity only) under /individual.
     ['borrower', 'onboarding-borrower-profile', '/borrower/onboarding/profile'],
     ['borrower', 'onboarding-borrower-address', '/borrower/onboarding/address'],
-    ['readyBorrower', 'onboarding-borrower-finances', '/borrower/onboarding/finances'],
-    ['readyBorrower', 'onboarding-borrower-documents', '/borrower/onboarding/documents'],
-    ['readyBorrower', 'onboarding-borrower-review', '/borrower/onboarding/review'],
-    ['newInvestor', 'onboarding-investor-profile', '/investor/onboarding/profile'],
-    ['onboardingInvestor', 'onboarding-investor-documents', '/investor/onboarding/documents'],
+    ['smeFinances', 'onboarding-borrower-finances', '/borrower/onboarding/finances'],
+    ['readyBorrower', 'onboarding-individual-documents', '/individual/onboarding/documents'],
+    ['readyBorrower', 'onboarding-individual-review', '/individual/onboarding/review'],
+    ['newInvestor', 'onboarding-individual-profile', '/individual/onboarding/profile'],
+    ['onboardingInvestor', 'onboarding-individual-documents-empty', '/individual/onboarding/documents'],
     ['borrower', 'change-password', '/account/password'],
-    // PB-37, PB-38: the dashboards (an investor with a portfolio, a new one, a repaying borrower,
-    // a Mudarabah business) and the investor's Investments list.
-    ['investor', 'investor-dashboard', '/investor'],
-    ['verifiedInvestor', 'investor-dashboard-empty', '/investor'],
+    // PB-37, PB-38: the dashboards and the Investments list. ACCOUNTS-1: an Individual's home has
+    // both sides (an investor, a new one, one who borrows), an SME's is the borrower dashboard.
+    ['investor', 'individual-dashboard-investing', '/individual'],
+    ['verifiedInvestor', 'individual-dashboard-empty', '/individual'],
+    ['mudarabahBorrower', 'individual-dashboard-borrowing', '/individual'],
+    ['verifiedIndividual', 'individual-dashboard-nothing-on', '/individual'],
     ['investor', 'investor-investments', '/investor/investments'],
     ['verifiedBorrower', 'borrower-dashboard', '/borrower'],
-    ['mudarabahBorrower', 'borrower-dashboard-mudarabah', '/borrower'],
-    // PB-63: the cash flow calendar (an investor with distributions, a repaying borrower, a Mudarabah business).
-    ['investor', 'investor-cash-flow', '/investor/cash-flow'],
+    // PB-63: the cash flow calendar (an investor with distributions, a repaying SME, an Individual's Mudarabah).
+    ['investor', 'individual-cash-flow', '/individual/cash-flow'],
     ['verifiedBorrower', 'borrower-cash-flow', '/borrower/cash-flow'],
-    ['mudarabahBorrower', 'borrower-cash-flow-mudarabah', '/borrower/cash-flow'],
-    ['investor', 'onboarding-investor-risk-accepted', '/investor/onboarding/risk'],
-    ['investor', 'onboarding-investor-review-verified', '/investor/onboarding/review'],
-    ['newInvestor', 'investor-portal-no-profile', '/investor'],
+    ['mudarabahBorrower', 'individual-cash-flow-mudarabah', '/individual/cash-flow'],
+    // ACCOUNTS-1: switching a side on, and the screen a side that is off shows instead.
+    ['verifiedIndividual', 'start-investing', '/individual/start-investing'],
+    ['verifiedIndividual', 'apply-for-financing', '/individual/apply-for-financing'],
+    ['mudarabahBorrower', 'side-locked-invest', '/investor/campaigns'],
+    ['investor', 'side-locked-borrow', '/borrower/campaigns'],
+    ['newInvestor', 'side-locked-unverified', '/individual/start-investing'],
+    ['newInvestor', 'individual-portal-setup', '/individual'],
     ['admin', 'admin-portal', '/admin'],
     ['admin', 'admin-queue', '/admin/verifications'],
     ['admin', 'admin-review', null], // the first queue row's review page, found at run time
@@ -140,7 +149,7 @@ const PAGES = [
     ['mudarabahBorrower', 'borrower-report-form', null], // PB-29: the business report form
     ['investor', 'marketplace', '/investor/campaigns'],
     ['investor', 'marketplace-campaign', null], // PB-17: the first card's campaign page (PB-19: with the pledge form)
-    ['investor', 'investor-wallet', '/investor/wallet'], // PB-18
+    ['investor', 'individual-wallet', '/individual/wallet'], // PB-18
     ['investor', 'pledged-campaign', null], // PB-19, PB-20: a campaign the investor funded, from the wallet history's link
     ['verifiedBorrower', 'borrower-wallet', '/borrower/wallet'],
     ['admin', 'admin-campaigns', '/admin/campaigns'],
@@ -153,7 +162,8 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-kyc-finances', '/borrower/kyc/finances'],
     ['verifiedBorrower', 'borrower-kyc-business', '/borrower/kyc/business'],
     ['verifiedBorrower', 'borrower-kyc-documents', '/borrower/kyc/documents'],
-    ['shariahInvestor', 'investor-kyc', '/investor/kyc'], // an update waiting for review
+    ['shariahInvestor', 'individual-kyc', '/individual/kyc'], // an update waiting for review
+    ['mudarabahBorrower', 'individual-kyc-finances', '/individual/kyc/finances'], // ACCOUNTS-1: once borrowing is on
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],
     ['admin', 'admin-shariah-rules', '/admin/shariah-rules'], // PB-32
@@ -168,7 +178,7 @@ const FIRST_LINK = {
     'borrower-campaign-show': ['/borrower/campaigns?status=rejected', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'borrower-schedule': ['/borrower/campaigns?status=repaying', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'marketplace-campaign': ['/investor/campaigns', 'a[href*="/investor/campaigns/"]'],
-    'pledged-campaign': ['/investor/wallet', 'a[href*="/investor/campaigns/"]'],
+    'pledged-campaign': ['/individual/wallet', 'a[href*="/investor/campaigns/"]'],
     'borrower-mudarabah': ['/borrower/campaigns?status=repaying&search=Food', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'borrower-report-form': ['/borrower/campaigns?status=repaying&search=kiosk', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])', '/reports/create'],
     'admin-report-review': ['/admin/reports?status=submitted', 'a[href*="/admin/reports/"]'],
@@ -377,7 +387,7 @@ async function checkModeSwitch(context) {
     const page = await context.newPage();
     await page.emulateMediaFeatures([motion]);
     await page.setViewport({ width: 1440, height: 900 });
-    await page.goto(`${BASE}/investor`, { waitUntil: 'networkidle0' });
+    await page.goto(`${BASE}/individual`, { waitUntil: 'networkidle0' });
     const before = await page.evaluate(() => document.documentElement.dataset.mode);
     const patch = page.waitForResponse((r) => r.url().endsWith('/investor/preferences/shariah-only') && r.request().method() === 'PATCH');
     await page.click('header [role="switch"]');
@@ -414,14 +424,14 @@ async function checkThemeToggle(context) {
     const saved = () => page.waitForResponse((r) => r.url().endsWith('/account/theme') && r.request().method() === 'PATCH');
 
     await page.emulateMediaFeatures(colourScheme('light'));
-    await page.goto(`${BASE}/investor`, { waitUntil: 'networkidle0' });
+    await page.goto(`${BASE}/individual`, { waitUntil: 'networkidle0' });
     const start = await theme();
 
     let patch = saved();
     await page.click(toggle);
     const immediately = await theme();
     const response = await patch;
-    await page.goto(`${BASE}/investor`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE}/individual`, { waitUntil: 'domcontentloaded' });
     const kept = await theme();
 
     const ok1 = start === 'light' && immediately === 'dark' && response.status() < 400 && kept === 'dark';
@@ -433,7 +443,7 @@ async function checkThemeToggle(context) {
     await page.click(toggle);
     await patch;
     await page.emulateMediaFeatures(colourScheme('dark'));
-    await page.goto(`${BASE}/investor`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE}/individual`, { waitUntil: 'domcontentloaded' });
     const followed = await theme();
     console.log(`  ${followed === 'dark' ? 'ok  ' : 'FAIL'} device changed to dark after the light choice: ${followed} at DOMContentLoaded`);
     if (followed !== 'dark') fail('theme switch', 'a later device change did not win on first paint');

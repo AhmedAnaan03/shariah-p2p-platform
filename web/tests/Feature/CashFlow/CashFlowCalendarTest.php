@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\CashFlow;
 
-use App\Models\BusinessReport;
 use App\Models\Campaign;
 use App\Models\InvestorPayout;
 use App\Models\Repayment;
@@ -28,6 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesWallets;
 use Tests\Concerns\ShariahWording;
 use Tests\TestCase;
@@ -236,7 +236,7 @@ class CashFlowCalendarTest extends TestCase
         $kyc = $this->only($shown['items'], 'kyc');
         $hidden = Calendar::forMonth($aisha, '2026-12', ['kyc' => 'hide']);
 
-        $this->assertSame(['2026-12-10', Calendar::MARKER, 'Review date', '/investor/kyc', false], [$kyc['date'], $kyc['state'], $kyc['stateLabel'], $kyc['url'], $kyc['counted']]);
+        $this->assertSame(['2026-12-10', Calendar::MARKER, 'Review date', '/individual/kyc', false], [$kyc['date'], $kyc['state'], $kyc['stateLabel'], $kyc['url'], $kyc['counted']]);
         $this->assertSame(1, $shown['summary']['count']);
         $this->assertSame([], $hidden['items']);
         $this->assertSame(0, $hidden['summary']['count']);
@@ -273,7 +273,7 @@ class CashFlowCalendarTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('months')]
+    #[DataProvider('months')]
     public function test_the_month_comes_from_the_url_or_falls_back_to_the_current_month(?string $month, string $expected): void
     {
         $calendar = Calendar::forMonth($this->investor(), $month);

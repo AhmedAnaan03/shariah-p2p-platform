@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Validates an administrator's decision on a campaign (PB-15). Rejecting and suspending need a
- * reason, which the borrower is shown. The route is behind role:admin, so authorize() has
+ * reason, which the borrower is shown. The route is behind account:admin, so authorize() has
  * nothing more to check. Whether the decision fits the campaign's status is checked by
  * CampaignReviewService, under a row lock.
  */

@@ -55,7 +55,11 @@ class KycDecisionTest extends TestCase
         $user = User::factory()->{$role}()->verified()->kycReviewedDaysAgo(self::REVIEWED_DAYS_AGO)->create();
         $profile = ['address_house' => 'H. Old House', 'phone' => '+9607771234'];
         match ($kind) {
-            'investor' => InvestorProfile::factory()->for($user)->create([...$profile, 'risk_acknowledged_at' => now()]),
+            // ACCOUNTS-1: an Individual's identity is on the borrower profile whichever sides they use.
+            'investor' => [
+                BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create($profile),
+                InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now()]),
+            ],
             'individual' => BorrowerProfile::factory()->individual()->for($user)->create($profile),
             'sme' => BorrowerProfile::factory()->for($user)->create($profile),
         };
@@ -79,7 +83,7 @@ class KycDecisionTest extends TestCase
         return $this->actingAs($this->admin)->post("/admin/kyc-updates/{$update->id}/decision", array_filter(['decision' => $decision, 'reason' => $reason]));
     }
 
-    private static function profile(User $user): BorrowerProfile|InvestorProfile
+    private static function profile(User $user): BorrowerProfile
     {
         return KycFields::profile($user->fresh());
     }

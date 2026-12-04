@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\CashFlow;
 
+use App\Models\BorrowerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -29,12 +30,13 @@ class CashFlowPageTest extends TestCase
     public static function access(): array
     {
         return [
-            'TC-63-P01 borrower opens the borrower cash flow' => ['borrower', '/borrower/cash-flow', 200],
-            'TC-63-P02 investor is refused the borrower cash flow' => ['investor', '/borrower/cash-flow', 403],
-            'TC-63-P03 admin is refused the borrower cash flow' => ['admin', '/borrower/cash-flow', 403],
-            'TC-63-P04 investor opens the investor cash flow' => ['investor', '/investor/cash-flow', 200],
-            'TC-63-P05 borrower is refused the investor cash flow' => ['borrower', '/investor/cash-flow', 403],
-            'TC-63-P06 admin is refused the investor cash flow' => ['admin', '/investor/cash-flow', 403],
+            // ACCOUNTS-1: one calendar per portal, both directions for an Individual.
+            'TC-63-P01 SME opens the SME cash flow' => ['sme', '/borrower/cash-flow', 200],
+            'TC-63-P02 an Individual is sent to their own cash flow' => ['investor', '/borrower/cash-flow', 302],
+            'TC-63-P03 admin is refused the SME cash flow' => ['admin', '/borrower/cash-flow', 403],
+            'TC-63-P04 an investing Individual opens their cash flow' => ['investor', '/individual/cash-flow', 200],
+            'TC-63-P05 a borrowing Individual opens the same cash flow' => ['borrower', '/individual/cash-flow', 200],
+            'TC-63-P06 admin is refused the Individual cash flow' => ['admin', '/individual/cash-flow', 403],
         ];
     }
 
@@ -47,12 +49,12 @@ class CashFlowPageTest extends TestCase
     public function test_tc_63_p07_guests_are_sent_to_sign_in(): void
     {
         $this->get('/borrower/cash-flow')->assertRedirect('/login');
-        $this->get('/investor/cash-flow')->assertRedirect('/login');
+        $this->get('/individual/cash-flow')->assertRedirect('/login');
     }
 
     public function test_tc_63_p08_the_page_gets_the_month_and_filters_from_the_url(): void
     {
-        $this->actingAs($this->investor())->get('/investor/cash-flow?month=2027-02&direction=in&kyc=hide')
+        $this->actingAs($this->investor())->get('/individual/cash-flow?month=2027-02&direction=in&kyc=hide')
             ->assertInertia(fn (Assert $page) => $page->component('CashFlow/Show')
                 ->where('calendar.month', '2027-02')
                 ->where('calendar.label', 'February 2027')
@@ -65,7 +67,7 @@ class CashFlowPageTest extends TestCase
 
     public function test_tc_63_p09_invalid_month_and_filter_values_are_ignored_not_errors(): void
     {
-        $this->actingAs($this->investor())->get('/investor/cash-flow?month=2026-99&direction=sideways&kyc=maybe')
+        $this->actingAs($this->investor())->get('/individual/cash-flow?month=2026-99&direction=sideways&kyc=maybe')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('calendar.month', '2026-11')->where('filters', []));
     }
@@ -74,10 +76,15 @@ class CashFlowPageTest extends TestCase
     {
         [$campaign, [$investor]] = $this->paidOutCampaign('murabahah', 10_000, 3, [10_000]);
         $campaign->borrower->forceFill(['status' => 'verified'])->save();
+        $sme = BorrowerProfile::factory()->create()->user;
+        $sme->forceFill(['status' => 'verified'])->save();
 
-        $this->actingAs($campaign->borrower)->get('/borrower')
+        $this->actingAs($sme)->get('/borrower')
             ->assertInertia(fn (Assert $page) => $page->has('dashboard.cashFlow'));
-        $this->actingAs($investor)->get('/investor')
-            ->assertInertia(fn (Assert $page) => $page->has('dashboard.cashFlow')->missing('dashboard.upcoming'));
+        // ACCOUNTS-1: an Individual's dashboard has one combined widget, both directions.
+        $this->actingAs($campaign->borrower)->get('/individual')
+            ->assertInertia(fn (Assert $page) => $page->has('cashFlow')->whereNot('borrowing', null));
+        $this->actingAs($investor)->get('/individual')
+            ->assertInertia(fn (Assert $page) => $page->has('cashFlow')->missing('upcoming'));
     }
 }

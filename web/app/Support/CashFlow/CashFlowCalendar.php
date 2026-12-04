@@ -15,6 +15,7 @@ use App\Support\Money;
 use App\Support\SchedulePresenter;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -424,7 +425,7 @@ final class CashFlowCalendar
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, RepaymentSchedule>
+     * @return Collection<int, RepaymentSchedule>
      */
     private static function unpaidRows(Campaign $campaign, string $from, string $to)
     {
@@ -559,7 +560,7 @@ final class CashFlowCalendar
             campaign: null,
             user: $user,
             note: self::KYC_NOTE,
-            url: route($user->role->name.'.kyc.show', [], false),
+            url: route($user->portalPrefix().'.kyc.show', [], false),
         )];
     }
 

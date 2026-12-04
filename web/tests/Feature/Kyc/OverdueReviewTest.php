@@ -48,7 +48,7 @@ class OverdueReviewTest extends TestCase
 
     private static function makeOverdue(User $user): User
     {
-        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()->subDays($user->role->name === 'investor' ? 400 : 100)])->save();
+        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()->subDays($user->canBorrow() ? 100 : 400)])->save();
         $user = $user->fresh();
         self::assertSame(KycReview::OVERDUE, KycReview::state($user));
 
@@ -95,7 +95,7 @@ class OverdueReviewTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canSubmit', false)
                 ->where('blockedReason', KycReview::OVERDUE_MESSAGE_REQUEST)
-                ->where('blockedAction', ['label' => 'Go to Update KYC', 'href' => route('borrower.kyc.show')]));
+                ->where('blockedAction', ['label' => 'Go to Update KYC', 'href' => route('individual.kyc.show')]));
 
         $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['purpose' => 'personal']))->assertForbidden();
         $this->assertSame(0, Campaign::count());
@@ -111,7 +111,7 @@ class OverdueReviewTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('pledge.allowed', false)
                 ->where('pledge.reason', KycReview::OVERDUE_MESSAGE_PLEDGE)
-                ->where('pledge.actionUrl', route('investor.kyc.show')));
+                ->where('pledge.actionUrl', route('individual.kyc.show')));
 
         $this->actingAs($investor)->post("/investor/campaigns/{$campaign->id}/pledges", ['amount' => '1000'])->assertForbidden();
         $this->assertSame(0, $campaign->pledges()->count());
@@ -183,8 +183,8 @@ class OverdueReviewTest extends TestCase
         $investor = self::makeOverdue($this->investor());
 
         foreach (['borrower' => $borrower, 'investor' => $investor] as $role => $user) {
-            $this->actingAs($user)->post("/{$role}/wallet/top-up", ['amount' => '500'])->assertSessionHasNoErrors();
-            $this->actingAs($user)->post("/{$role}/wallet/withdraw", ['amount' => '200'])->assertSessionHasNoErrors();
+            $this->actingAs($user)->post('/individual/wallet/top-up', ['amount' => '500'])->assertSessionHasNoErrors();
+            $this->actingAs($user)->post('/individual/wallet/withdraw', ['amount' => '200'])->assertSessionHasNoErrors();
             $this->assertSame(300_00, $this->balance($user), $role);
         }
         $this->assertLedgerReconciles();
@@ -246,9 +246,9 @@ class OverdueReviewTest extends TestCase
         $investor = self::makeOverdue($alice);
 
         $this->actingAs($borrower)->get("/borrower/campaigns/{$campaign->id}")->assertOk();
-        $this->actingAs($borrower)->get('/borrower/wallet')->assertOk();
+        $this->actingAs($borrower)->get('/individual/wallet')->assertOk();
         $this->actingAs($investor)->get("/investor/campaigns/{$campaign->id}")->assertOk();
-        $this->actingAs($investor)->get('/investor/wallet')->assertOk();
+        $this->actingAs($investor)->get('/individual/wallet')->assertOk();
     }
 
     public function test_the_banner_shows_on_portal_pages_while_overdue(): void
@@ -256,10 +256,10 @@ class OverdueReviewTest extends TestCase
         // TC-62-O12: the shared prop the banner reads.
         $borrower = self::makeOverdue(BorrowerProfile::factory()->individual()->create()->user);
 
-        $this->actingAs($borrower)->get('/borrower')
+        $this->actingAs($borrower)->get('/individual')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('auth.user.kyc.state', KycReview::OVERDUE)
-                ->where('auth.user.kyc.url', route('borrower.kyc.show')));
+                ->where('auth.user.kyc.url', route('individual.kyc.show')));
     }
 
     // ---- PB-58 regression ---------------------------------------------------------------------------

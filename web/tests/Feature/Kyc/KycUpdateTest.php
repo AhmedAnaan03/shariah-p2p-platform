@@ -95,7 +95,8 @@ class KycUpdateTest extends TestCase
                 ->where('review.periodDays', 90)
                 ->where('sections', fn ($sections) => collect($sections)->pluck('key')->all() === ['details', 'address', 'finances', 'business'])
                 ->where('sections.2.rows.0', ['field' => 'monthly_income', 'label' => 'Monthly income before tax', 'value' => 'MVR 40,000.00', 'mono' => true])
-                ->has('activity', fn (Assert $activity) => $activity
+                ->where('activity.investing', null)
+                ->has('activity.borrowing', fn (Assert $activity) => $activity
                     ->where('monthlyCommitments', '0.00')
                     ->where('outstanding', '0.00')
                     ->where('outstandingNote', 'Nothing is being paid back on this platform yet.')
@@ -108,36 +109,43 @@ class KycUpdateTest extends TestCase
     public function test_an_investor_has_no_finances_section_and_sees_their_own_activity(): void
     {
         // TC-62-K02
-        $this->actingAs($this->investor())->get('/investor/kyc')
+        $this->actingAs($this->investor())->get('/individual/kyc')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('review.periodDays', 365)
                 ->where('sections', fn ($sections) => collect($sections)->pluck('key')->all() === ['details', 'address'])
-                ->has('activity', fn (Assert $activity) => $activity->hasAll(['totalInvested', 'heldInEscrow', 'capitalOut', 'returnsReceived'])));
+                ->where('activity.borrowing', null)
+                ->has('activity.investing', fn (Assert $activity) => $activity->hasAll(['totalInvested', 'heldInEscrow', 'capitalOut', 'returnsReceived'])));
 
-        $this->actingAs($this->investor())->get('/investor/kyc/finances')->assertNotFound();
+        $this->actingAs($this->investor())->get('/individual/kyc/finances')->assertNotFound();
     }
 
     public function test_an_account_not_verified_yet_stays_in_account_setup(): void
     {
         // TC-62-K03
-        $pending = User::factory()->borrower()->create();
+        $pending = User::factory()->individual()->create();
         BorrowerProfile::factory()->individual()->for($pending)->create();
 
-        $this->actingAs($pending)->get('/borrower/kyc')->assertRedirect('/borrower/onboarding');
-        $this->actingAs($pending)->put('/borrower/kyc/finances', $this->finances())->assertForbidden();
+        $this->actingAs($pending)->get('/individual/kyc')->assertRedirect('/individual/onboarding');
+        $this->actingAs($pending)->put('/individual/kyc/details', ['phone' => '7771234', 'national_id_no' => 'A111111'])->assertForbidden();
+        // No finances section at all until borrowing is on.
+        $this->actingAs($pending)->put('/individual/kyc/finances', $this->finances())->assertNotFound();
     }
 
     public function test_only_the_signed_in_users_own_role_reaches_update_kyc(): void
     {
-        // TC-62-K04: role gates.
-        $this->actingAs($this->investor())->get('/borrower/kyc')->assertForbidden();
-        $this->actingAs($this->borrower())->get('/investor/kyc')->assertForbidden();
+        // TC-62-K04: account gates (ACCOUNTS-1). Another portal's Update KYC sends the user to
+        // their own; its forms are refused; an administrator has none.
+        $this->actingAs($this->borrower(sme: true))->get('/individual/kyc')->assertRedirect('/borrower/kyc');
+        $this->actingAs($this->borrower())->get('/borrower/kyc')->assertRedirect('/individual/kyc');
+        $this->actingAs($this->borrower(sme: true))->put('/individual/kyc/details', [])->assertForbidden();
+        $this->actingAs($this->investor())->put('/borrower/kyc/details', [])->assertForbidden();
+        $this->actingAs($this->admin)->get('/individual/kyc')->assertForbidden();
         $this->actingAs($this->admin)->get('/borrower/kyc')->assertForbidden();
     }
 
     public function test_guests_are_sent_to_sign_in(): void
     {
-        $this->get('/borrower/kyc')->assertRedirect('/login');
+        $this->get('/individual/kyc')->assertRedirect('/login');
         $this->get('/admin/kyc-updates')->assertRedirect('/login');
     }
 
@@ -148,8 +156,8 @@ class KycUpdateTest extends TestCase
         // TC-62-K05
         $borrower = $this->borrower();
 
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '55000']))
-            ->assertRedirect('/borrower/kyc')
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']))
+            ->assertRedirect('/individual/kyc')
             ->assertSessionHas('status', 'Your changes have been sent for review. Your verified details stay in force until an administrator approves them.');
 
         $borrower->refresh();
@@ -164,7 +172,7 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-K06: the update can hold the national ID number, so it is encrypted at rest.
         $borrower = $this->borrower();
-        $this->actingAs($borrower)->put('/borrower/kyc/details', ['phone' => '7771234', 'national_id_no' => 'A999999']);
+        $this->actingAs($borrower)->put('/individual/kyc/details', ['phone' => '7771234', 'national_id_no' => 'A999999']);
 
         $raw = DB::table('kyc_updates')->value('proposed_changes');
         $this->assertStringNotContainsString('A999999', $raw);
@@ -175,8 +183,8 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-K07: one pending update per user.
         $borrower = $this->borrower();
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '55000']));
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '60000', 'housing' => 'own']));
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']));
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '60000', 'housing' => 'own']));
 
         $update = KycUpdate::sole();
         $this->assertSame(['old' => '40000.00', 'new' => '60000.00'], $update->changeList()['monthly_income']);
@@ -187,8 +195,8 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-K08
         $borrower = $this->borrower();
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '55000']));
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances());
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']));
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances());
 
         $this->assertSame(0, KycUpdate::count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'kyc.update_withdrawn']);
@@ -199,7 +207,7 @@ class KycUpdateTest extends TestCase
         // TC-62-K09
         $borrower = $this->borrower();
 
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances())
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances())
             ->assertSessionHas('status', 'Nothing to review: these are your verified details.');
         $this->assertSame(0, KycUpdate::count());
     }
@@ -209,7 +217,7 @@ class KycUpdateTest extends TestCase
         // TC-62-K10 (approved plan, Q6).
         $borrower = $this->borrower();
 
-        $this->actingAs($borrower)->put('/borrower/kyc/details', ['phone' => '7779876', 'national_id_no' => 'A123456'])
+        $this->actingAs($borrower)->put('/individual/kyc/details', ['phone' => '7779876', 'national_id_no' => 'A123456'])
             ->assertSessionHas('status', 'Your phone number has been updated.');
 
         $this->assertSame('+960 7779876', $borrower->fresh()->borrowerProfile->phone);
@@ -222,7 +230,7 @@ class KycUpdateTest extends TestCase
         // TC-62-K11
         $borrower = $this->borrower();
 
-        $this->actingAs($borrower)->put('/borrower/kyc/details', ['borrower_type' => 'sme', 'phone' => '7771234', 'national_id_no' => 'A123456', 'business_name' => 'New Co'])
+        $this->actingAs($borrower)->put('/individual/kyc/details', ['borrower_type' => 'sme', 'phone' => '7771234', 'national_id_no' => 'A123456', 'business_name' => 'New Co'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('individual', $borrower->fresh()->borrowerProfile->borrower_type);
@@ -248,7 +256,7 @@ class KycUpdateTest extends TestCase
         $borrower = $this->borrower();
         $input = $section === 'finances' ? $this->finances($values) : $values;
 
-        $response = $this->actingAs($borrower)->put("/borrower/kyc/{$section}", $input);
+        $response = $this->actingAs($borrower)->put("/individual/kyc/{$section}", $input);
 
         $message === '' ? $response->assertSessionHasErrors($field) : $response->assertSessionHasErrors([$field => $message]);
         $this->assertSame(0, KycUpdate::count());
@@ -293,8 +301,8 @@ class KycUpdateTest extends TestCase
     public function test_an_individual_has_no_business_section(): void
     {
         // TC-62-B07
-        $this->actingAs($this->borrower())->get('/borrower/kyc/business')->assertNotFound();
-        $this->actingAs($this->borrower())->put('/borrower/kyc/business', ['monthly_profit' => '1'])->assertNotFound();
+        $this->actingAs($this->borrower())->get('/individual/kyc/business')->assertNotFound();
+        $this->actingAs($this->borrower())->put('/individual/kyc/business', ['monthly_profit' => '1'])->assertNotFound();
     }
 
     // ---- Documents ---------------------------------------------------------------------------------
@@ -305,8 +313,8 @@ class KycUpdateTest extends TestCase
         $borrower = $this->borrower();
         $verified = KycDocument::factory()->ofType('proof_of_address')->for($borrower)->create(['status' => 'approved']);
 
-        $this->actingAs($borrower)->post('/borrower/kyc/documents', ['document_type' => 'proof_of_address', 'file' => $this->pdfFile('new-bill.pdf')])
-            ->assertRedirect('/borrower/kyc/documents');
+        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'proof_of_address', 'file' => $this->pdfFile('new-bill.pdf')])
+            ->assertRedirect('/individual/kyc/documents');
 
         $current = $borrower->kycDocuments()->where('document_type', 'proof_of_address')->sole();
         $this->assertSame($verified->id, $current->id, 'The verified document is still the current one.');
@@ -318,7 +326,7 @@ class KycUpdateTest extends TestCase
     public function test_a_document_for_a_slot_the_user_does_not_have_is_refused(): void
     {
         // TC-62-D02
-        $this->actingAs($this->investor())->post('/investor/kyc/documents', ['document_type' => 'salary_slip', 'file' => $this->pdfFile()])
+        $this->actingAs($this->investor())->post('/individual/kyc/documents', ['document_type' => 'salary_slip', 'file' => $this->pdfFile()])
             ->assertSessionHasErrors(['document_type' => 'Upload into one of the document slots shown. Other documents are not needed.']);
     }
 
@@ -328,7 +336,7 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-A01
         $borrower = $this->borrower();
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '55000']));
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']));
         $update = KycUpdate::sole();
 
         $this->actingAs($this->admin)->get('/admin/kyc-updates')
@@ -357,7 +365,11 @@ class KycUpdateTest extends TestCase
         $names = fn (string $query) => collect($this->actingAs($this->admin)->get("/admin/kyc-updates?{$query}")->inertiaProps('updates'))->pluck('name')->all();
 
         $this->assertSame(['Aishath Borrower'], $names('search=aishath'));
-        $this->assertSame(['Ibrahim Investor'], $names('role=investor'));
+        $sme = $this->borrower(sme: true);
+        $sme->update(['name' => 'Shifa SME']);
+        KycUpdate::factory()->for($sme)->create();
+        $this->assertSame(['Shifa SME'], $names('type=sme'));
+        $this->assertSame(['Aishath Borrower', 'Ibrahim Investor'], $names('type=individual'));
         $this->assertSame(['Ibrahim Investor'], $names('kind=confirmation'));
     }
 
@@ -377,8 +389,8 @@ class KycUpdateTest extends TestCase
         // TC-62-A04
         $borrower = $this->borrower(reviewedDaysAgo: 80);
         $old = KycDocument::factory()->ofType('proof_of_address')->for($borrower)->create(['status' => 'approved']);
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '55000']));
-        $this->actingAs($borrower)->post('/borrower/kyc/documents', ['document_type' => 'proof_of_address', 'file' => $this->pdfFile('new-bill.pdf')]);
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']));
+        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'proof_of_address', 'file' => $this->pdfFile('new-bill.pdf')]);
         $update = KycUpdate::sole();
 
         $this->decide($update, 'approve')->assertRedirect('/admin/kyc-updates');
@@ -403,8 +415,8 @@ class KycUpdateTest extends TestCase
         $borrower = $this->borrower(reviewedDaysAgo: 30);
         $reviewedAt = $borrower->kyc_reviewed_at;
         $verified = KycDocument::factory()->ofType('salary_slip')->for($borrower)->create(['status' => 'approved']);
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '99000']));
-        $this->actingAs($borrower)->post('/borrower/kyc/documents', ['document_type' => 'salary_slip', 'file' => $this->pdfFile('slip.pdf')]);
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '99000']));
+        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'salary_slip', 'file' => $this->pdfFile('slip.pdf')]);
         $update = KycUpdate::sole();
 
         $this->decide($update, 'reject')->assertSessionHasErrors(['reason' => 'Give a reason for the rejection. The user will see it.']);
@@ -419,7 +431,7 @@ class KycUpdateTest extends TestCase
         Notification::assertSentTo($borrower, KycUpdateDecided::class, fn (KycUpdateDecided $n) => ! $n->approved);
 
         // The user sees why on Update KYC.
-        $this->actingAs($borrower)->get('/borrower/kyc')
+        $this->actingAs($borrower)->get('/individual/kyc')
             ->assertInertia(fn (Assert $page) => $page->where('lastDecision.status', 'rejected')->where('lastDecision.reason', 'The new salary slip shows a different income.'));
     }
 
@@ -451,7 +463,7 @@ class KycUpdateTest extends TestCase
         foreach (['borrower' => $this->borrower(reviewedDaysAgo: 95), 'investor' => $this->investor(reviewedDaysAgo: 370)] as $role => $user) {
             $this->assertSame(KycReview::OVERDUE, KycReview::state($user));
 
-            $this->actingAs($user)->post("/{$role}/kyc/confirm")->assertRedirect("/{$role}/kyc");
+            $this->actingAs($user)->post('/individual/kyc/confirm')->assertRedirect('/individual/kyc');
 
             $user->refresh();
             $this->assertTrue($user->kyc_reviewed_at->equalTo(now()), $role);
@@ -465,10 +477,10 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-C02
         $borrower = $this->borrower(reviewedDaysAgo: 80);
-        $this->actingAs($borrower)->put('/borrower/kyc/finances', $this->finances(['monthly_income' => '55000']));
+        $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']));
         $reviewedAt = $borrower->fresh()->kyc_reviewed_at;
 
-        $this->actingAs($borrower)->post('/borrower/kyc/confirm')->assertSessionHasErrors(['confirm' => KycUpdateService::PENDING_BLOCKS_CONFIRM]);
+        $this->actingAs($borrower)->post('/individual/kyc/confirm')->assertSessionHasErrors(['confirm' => KycUpdateService::PENDING_BLOCKS_CONFIRM]);
         $this->assertTrue($borrower->fresh()->kyc_reviewed_at->equalTo($reviewedAt));
     }
 

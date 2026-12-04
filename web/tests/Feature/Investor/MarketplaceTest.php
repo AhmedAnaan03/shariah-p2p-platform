@@ -63,10 +63,13 @@ class MarketplaceTest extends TestCase
             ->assertDontSee($individual->name);
     }
 
-    public function test_the_marketplace_is_for_investors_only(): void
+    public function test_the_marketplace_is_for_individuals_with_investing_on(): void
     {
         $this->get('/investor/campaigns')->assertRedirect('/login');
-        $this->actingAs(User::factory()->borrower()->verified()->create())->get('/investor/campaigns')->assertForbidden();
+        // ACCOUNTS-1: an Individual who hasn't started investing sees how to start.
+        $this->actingAs(User::factory()->borrower()->verified()->create())->get('/investor/campaigns')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Individual/SideLocked')->where('side', 'invest'));
+        $this->actingAs(User::factory()->sme()->verified()->create())->get('/investor/campaigns')->assertForbidden();
         $this->actingAs(User::factory()->admin()->create())->get('/investor/campaigns')->assertForbidden();
     }
 

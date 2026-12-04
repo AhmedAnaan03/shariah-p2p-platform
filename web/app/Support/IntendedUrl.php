@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Role;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use Closure;
@@ -23,11 +22,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * The intended URL is stored by the 'auth' middleware when a signed-out browser asks for a
  * protected page. It belongs to the browser, not to a person: after a session expires, the next
  * click stores the page that was open, and whoever signs in next in that browser would be sent
- * there, to someone else's request (404) or another role's page (403). Inertia then shows that
+ * there, to someone else's request (404) or another portal's page (403). Inertia then shows that
  * error in a dialog over the sign-in page. So the URL is checked here, for this user:
  *
  * 1. it is a page of this app that needs signing in (not a guest page or another site);
- * 2. every `role:` middleware on its route matches the user's role;
+ * 2. every `account:` middleware on its route matches the user's account type, and every
+ *    `capability:` one names a side the account type can have (ACCOUNTS-1);
  * 3. its route parameters resolve (the campaign, document or user exists);
  * 4. a route with a parameter passes the same check its controller makes (CHECKS below). A
  *    parameterised route with no entry is never returned to, so a new one can't slip through
@@ -75,14 +75,19 @@ final class IntendedUrl
         if (! in_array('auth', $middleware, true)) {
             return false; // a guest page (sign-in itself) or a public one: the portal is the place
         }
+        // ACCOUNTS-1: another portal's page would only redirect or refuse, so the user's own portal
+        // is the place. A side that isn't switched on is fine: it shows its "Start ..." screen.
         foreach ($middleware as $name) {
-            if (is_string($name) && str_starts_with($name, 'role:') && ! $user->hasRole(substr($name, 5))) {
+            if (is_string($name) && str_starts_with($name, 'account:') && ! in_array($user->account_type, explode(',', substr($name, 8)), true)) {
+                return false;
+            }
+            if (is_string($name) && str_starts_with($name, 'capability:') && ! AccountType::allows($user->account_type, substr($name, 11))) {
                 return false;
             }
         }
 
         if ($route->parameterNames() === [] && ! self::hasCanMiddleware($middleware)) {
-            return true; // the role decides who may open it
+            return true; // the account type decides who may open it
         }
 
         $check = self::checks()[$route->getName()] ?? null;
@@ -131,19 +136,22 @@ final class IntendedUrl
             'borrower.campaigns.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('campaign')),
             // PB-29: the business's own Mudarabah (the form redirects if no period can be reported).
             'borrower.campaigns.reports.create' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('campaign')),
-            // role:admin is all it needs.
+            // account:admin is all it needs.
             'admin.campaigns.show' => fn () => true,
             'admin.reports.show' => fn () => true,
             // VerificationController::show: administrators are never in the queue.
-            'admin.verifications.show' => fn (User $user, Route $route) => ! $route->parameter('user')->hasRole(Role::ADMIN),
+            'admin.verifications.show' => fn (User $user, Route $route) => ! $route->parameter('user')->isAdmin(),
             // OnboardingController::show: a step of this user's wizard (a later one redirects).
             'borrower.onboarding.show' => fn (User $user, Route $route) => OnboardingSteps::for($user)->has($route->parameter('step')),
-            'investor.onboarding.show' => fn (User $user, Route $route) => OnboardingSteps::for($user)->has($route->parameter('step')),
-            // PB-62, KycController::edit: a section this user has (an investor has no finances).
+            'individual.onboarding.show' => fn (User $user, Route $route) => OnboardingSteps::for($user)->has($route->parameter('step')),
+            // PB-62, KycController::edit: a section this user has (finances only once borrowing is on).
             'borrower.kyc.edit' => fn (User $user, Route $route) => self::kycSection($user, $route->parameter('section')),
-            'investor.kyc.edit' => fn (User $user, Route $route) => self::kycSection($user, $route->parameter('section')),
-            // role:admin is all it needs.
+            'individual.kyc.edit' => fn (User $user, Route $route) => self::kycSection($user, $route->parameter('section')),
+            // account:admin is all it needs.
             'admin.kyc-updates.show' => fn () => true,
+            // ACCOUNTS-1: the investor portal's old addresses only redirect; the portal is the place.
+            'legacy.investor.onboarding.show' => fn () => false,
+            'legacy.investor.kyc.edit' => fn () => false,
             // KycDocumentPolicy::view (the owner or an administrator), and the file is still there.
             'documents.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('document'))
                 && app(KycDocumentStore::class)->exists($route->parameter('document')),

@@ -140,13 +140,19 @@ class CampaignSubmissionTest extends TestCase
             );
     }
 
-    public function test_investors_and_administrators_cannot_open_or_post_to_the_borrower_routes(): void
+    public function test_accounts_without_borrowing_cannot_open_or_post_to_the_financing_routes(): void
     {
-        foreach ([User::factory()->investor()->verified()->create(), User::factory()->admin()->create()] as $user) {
-            $this->actingAs($user)->get('/borrower/campaigns')->assertForbidden();
-            $this->actingAs($user)->get('/borrower/campaigns/create')->assertForbidden();
-            $this->actingAs($user)->post('/borrower/campaigns', self::validInput())->assertForbidden();
-        }
+        // ACCOUNTS-1: an Individual who only invests sees "Apply for financing" on the pages and
+        // is refused on the form; an administrator is refused everywhere.
+        $investor = User::factory()->investor()->verified()->create();
+        $this->actingAs($investor)->get('/borrower/campaigns/create')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Individual/SideLocked')->where('side', 'borrow'));
+        $this->actingAs($investor)->post('/borrower/campaigns', self::validInput())->assertForbidden();
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get('/borrower/campaigns')->assertForbidden();
+        $this->actingAs($admin)->get('/borrower/campaigns/create')->assertForbidden();
+        $this->actingAs($admin)->post('/borrower/campaigns', self::validInput())->assertForbidden();
 
         $this->assertSame(0, Campaign::count());
     }

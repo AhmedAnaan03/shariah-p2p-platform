@@ -2,7 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Models\Role;
+use App\Models\User;
+use App\Support\AccountType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -14,11 +15,7 @@ use Illuminate\Validation\Rules\Password;
  */
 class RegisterRequest extends FormRequest
 {
-    /**
-     * The roles a visitor may pick. 'admin' is deliberately missing: administrators are
-     * never created through the public form.
-     */
-    public const SELF_REGISTER_ROLES = [Role::BORROWER, Role::INVESTOR];
+    public const CHOOSE_TYPE = 'Choose whether you are registering as an individual or as a business (SME).';
 
     public function authorize(): bool
     {
@@ -45,7 +42,11 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            'role' => ['required', 'string', Rule::in(self::SELF_REGISTER_ROLES)],
+            // ACCOUNTS-1: Individual or SME. 'admin' is deliberately missing: administrators are
+            // never created through the public form.
+            'account_type' => ['required', 'string', Rule::in(AccountType::SELF_REGISTER)],
+            // From the landing page's "Apply for financing" (a hidden field).
+            'intent' => ['nullable', 'string', Rule::in([User::INTENT_FINANCING])],
         ];
     }
 
@@ -70,9 +71,11 @@ class RegisterRequest extends FormRequest
             'password.string' => 'Enter a password.',
             'password.min' => 'Your password must be at least 8 characters.',
             'password.confirmed' => 'The two passwords do not match.',
-            'role.required' => 'Choose whether you are registering as a borrower or an investor.',
-            'role.string' => 'Choose whether you are registering as a borrower or an investor.',
-            'role.in' => 'Choose whether you are registering as a borrower or an investor.',
+            'account_type.required' => self::CHOOSE_TYPE,
+            'account_type.string' => self::CHOOSE_TYPE,
+            'account_type.in' => self::CHOOSE_TYPE,
+            'intent.string' => 'Something went wrong with this form. Open it again from the home page.',
+            'intent.in' => 'Something went wrong with this form. Open it again from the home page.',
         ];
     }
 }

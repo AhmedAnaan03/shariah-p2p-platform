@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\KycUpdate;
 use App\Models\User;
 use App\Support\KycReview;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,7 +19,25 @@ class KycUpdateDecided extends Notification
         public readonly bool $approved,
         public readonly ?string $reason = null,
         public readonly bool $reviewRenewed = false,
+        // ACCOUNTS-1: a financing application is worded as one, and its approval switches
+        // borrowing on.
+        public readonly string $kind = KycUpdate::KIND_UPDATE,
     ) {}
+
+    private function financing(): bool
+    {
+        return $this->kind === KycUpdate::KIND_FINANCING;
+    }
+
+    private function message(): string
+    {
+        return match (true) {
+            $this->financing() && $this->approved => 'Your financing application has been approved. You can now submit financing requests.',
+            $this->financing() => 'Your financing application was not approved.',
+            $this->approved => 'Your updated details have been approved.',
+            default => 'Your updated details were not approved.',
+        };
+    }
 
     /**
      * @return list<string>
@@ -31,7 +50,20 @@ class KycUpdateDecided extends Notification
     public function toMail(User $notifiable): MailMessage
     {
         $mail = (new MailMessage)->greeting("Hello {$notifiable->name},")
-            ->subject($this->approved ? 'Your updated details have been approved' : 'Your updated details were not approved');
+            ->subject(rtrim(strtok($this->message(), '.'), '.'));
+
+        if ($this->financing()) {
+            if ($this->approved) {
+                $mail->line('An administrator has checked your finances and salary slips, and borrowing is now switched on for your account.')
+                    ->line('Your next KYC review is due on '.KycReview::dueDate($notifiable)->format('j F Y').'.');
+
+                return $mail->action('Go to your financing requests', route('borrower.campaigns.index'));
+            }
+
+            return $mail->line('An administrator could not approve your financing application, so borrowing stays off. You can apply again.')
+                ->line("Reason: {$this->reason}")
+                ->action('Apply for financing', route('individual.apply-for-financing'));
+        }
 
         if ($this->approved) {
             $mail->line('An administrator has checked and approved your updated details. They are now the details on your account.');
@@ -43,7 +75,7 @@ class KycUpdateDecided extends Notification
                 ->line("Reason: {$this->reason}");
         }
 
-        return $mail->action('Go to Update KYC', route($notifiable->role->name.'.kyc.show'));
+        return $mail->action('Go to Update KYC', route($notifiable->portalPrefix().'.kyc.show'));
     }
 
     /**
@@ -55,7 +87,8 @@ class KycUpdateDecided extends Notification
             'decision' => $this->approved ? 'approved' : 'rejected',
             'reason' => $this->reason,
             'review_renewed' => $this->reviewRenewed,
-            'message' => $this->approved ? 'Your updated details have been approved.' : 'Your updated details were not approved.',
+            'kind' => $this->kind,
+            'message' => $this->message(),
         ];
     }
 }

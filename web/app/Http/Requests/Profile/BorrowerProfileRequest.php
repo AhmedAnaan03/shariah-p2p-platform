@@ -9,7 +9,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validates the borrower / SME profile form (PB-09).
+ * Validates the details step of onboarding (PB-09, PB-10): an Individual's phone and national
+ * ID, and for an SME also its business details. ACCOUNTS-1: the business/individual choice was
+ * removed from this form, because the account type chosen at registration decides it.
  */
 class BorrowerProfileRequest extends FormRequest
 {
@@ -33,12 +35,11 @@ class BorrowerProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        // exclude_unless: for an individual the business fields are dropped before validation,
-        // so they are neither checked nor saved (the controller stores NULL for them).
-        $smeOnly = 'exclude_unless:borrower_type,sme';
+        // For an Individual the business fields are dropped before validation, so they are
+        // neither checked nor saved (profileData() stores NULL for them).
+        $smeOnly = $this->user()->isSme() ? 'bail' : 'exclude';
 
         return [
-            'borrower_type' => ['required', 'string', Rule::in(array_keys(BorrowerProfile::TYPES))],
             ...$this->personalRules(),
             'business_name' => [$smeOnly, 'required', 'string', 'max:255'],
             'business_registration_no' => [$smeOnly, 'required', 'string', 'max:50', 'regex:/^[A-Za-z0-9\/-]+$/'],
@@ -52,13 +53,9 @@ class BorrowerProfileRequest extends FormRequest
      */
     public function messages(): array
     {
-        $type = 'Choose whether you are borrowing as an individual or as a business (SME).';
         $years = 'Enter how many whole years the business has been operating, from 0 to 100.';
 
         return [
-            'borrower_type.required' => $type,
-            'borrower_type.string' => $type,
-            'borrower_type.in' => $type,
             ...$this->personalMessages(),
             'business_name.required' => 'Enter your business name.',
             'business_name.string' => 'Enter your business name.',
@@ -79,7 +76,7 @@ class BorrowerProfileRequest extends FormRequest
 
     /**
      * The validated values, ready to save: phone in one format, and the business fields NULL
-     * for an individual (so switching from SME to individual clears them).
+     * for an Individual.
      *
      * @return array<string, mixed>
      */
@@ -88,7 +85,7 @@ class BorrowerProfileRequest extends FormRequest
         $data = $this->validated();
         $data['phone'] = self::formatPhone($data['phone']);
 
-        if ($data['borrower_type'] !== 'sme') {
+        if (! $this->user()->isSme()) {
             $data = [...$data, ...array_fill_keys(BorrowerProfile::BUSINESS_FIELDS, null)];
         }
 

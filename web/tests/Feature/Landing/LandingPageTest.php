@@ -34,8 +34,8 @@ class LandingPageTest extends TestCase
     public static function roles(): array
     {
         return [
-            'borrower' => ['borrower', '/borrower'],
-            'investor' => ['investor', '/investor'],
+            'SME' => ['sme', '/borrower'],
+            'Individual' => ['investor', '/individual'],
             'admin' => ['admin', '/admin'],
         ];
     }

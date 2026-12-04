@@ -88,13 +88,17 @@ erDiagram
 
     roles {
         bigint id PK
-        varchar name UK "borrower | investor | admin"
+        varchar name UK "borrower | investor | admin; no longer read since ACCOUNTS-1, dropped in ACCOUNTS-2"
         varchar label "display name"
     }
 
     users {
         bigint id PK
-        bigint role_id FK
+        bigint role_id FK "nullable, no longer read since ACCOUNTS-1, dropped in ACCOUNTS-2"
+        enum account_type "individual | sme | admin (ACCOUNTS-1): picks the portal"
+        timestamp investing_enabled_at "nullable; NULL = investing off. Set by Start investing (ACCOUNTS-1)"
+        timestamp borrowing_enabled_at "nullable; NULL = borrowing off. An SME from sign-up; an Individual when the financing application is approved (ACCOUNTS-1)"
+        varchar signup_intent "nullable: financing when an Individual came from Apply for financing (ACCOUNTS-1)"
         varchar name
         varchar email UK
         timestamp email_verified_at "nullable"
@@ -105,7 +109,7 @@ erDiagram
         enum theme "nullable: light | dark; NULL = follow the device (PB-55, PB-57)"
         enum theme_system_at_choice "nullable: the device's light | dark when the choice was made (PB-57)"
         timestamp verification_submitted_at "nullable, set by Submit at the end of onboarding (PB-53)"
-        timestamp kyc_reviewed_at "nullable, last verified or confirmed; review due 90 days later (borrowers) or 365 (investors) (PB-62)"
+        timestamp kyc_reviewed_at "nullable, last verified or confirmed; review due 90 days later once borrowing is on, otherwise 365 (PB-62, ACCOUNTS-1)"
         timestamp kyc_due_soon_notified_at "nullable, the due-soon reminder this period (PB-62)"
         timestamp kyc_overdue_notified_at "nullable, the overdue reminder this period (PB-62)"
     }
@@ -113,7 +117,7 @@ erDiagram
     borrower_profiles {
         bigint id PK
         bigint user_id FK, UK
-        enum borrower_type "individual | sme"
+        enum borrower_type "individual | sme, follows users.account_type; the identity of every Individual and SME (ACCOUNTS-1)"
         varchar phone
         text national_id_no "encrypted cast"
         varchar address_house "nullable until the address step (PB-53)"
@@ -140,7 +144,7 @@ erDiagram
     kyc_updates {
         bigint id PK
         bigint user_id FK "the verified user"
-        enum kind "update | confirmation (an SME's quarterly statements)"
+        enum kind "update | confirmation (an SME's quarterly statements) | financing (an Individual's financing application, ACCOUNTS-1)"
         enum status "pending | approved | rejected"
         bigint pending_user_id "generated: user_id while pending, else NULL; UK, one pending per user"
         text proposed_changes "nullable, encrypted JSON {field: {old, new}}"
@@ -154,8 +158,8 @@ erDiagram
     investor_profiles {
         bigint id PK
         bigint user_id FK, UK
-        varchar phone
-        text national_id_no "encrypted cast"
+        varchar phone "nullable, no longer read since ACCOUNTS-1 (identity is on borrower_profiles)"
+        text national_id_no "nullable, encrypted cast, no longer read since ACCOUNTS-1"
         varchar address_house "nullable until the address step (PB-53)"
         varchar address_road "nullable, the magu"
         bigint island_id FK "nullable, islands.id (implies the atoll)"
@@ -454,7 +458,7 @@ values listed in the models. They are not ENUMs because the lists may grow witho
 | `borrower_profiles.sector` | `agriculture`, `alcohol_tobacco`, `construction`, `conventional_finance`, `education`, `fisheries`, `food_and_beverage`, `gambling_adult_entertainment`, `health`, `manufacturing`, `retail`, `technology`, `tourism`, `transport`, `other_services` (NULL for individuals). PB-32 added the three non-compliant sectors, prohibited for Shariah contracts from rules version 1 | `BorrowerProfile::SECTORS` |
 | `shariah_rule_versions.prohibited_sectors`, `allowed_contracts` | Keys of `BorrowerProfile::SECTORS`; `murabahah` and `mudarabah` (PB-32) | `ShariahRulesRequest` |
 | `borrower_profiles.phone`, `investor_profiles.phone` | Stored as `+960 NNNNNNN` | `ValidatesPersonalDetails` |
-| `kyc_documents.document_type` | Fixed slots, every one required (PB-53). Individual borrower: `national_id`, `proof_of_address`. SME borrower: `national_id`, `business_registration`, `proof_of_address`, `financial_statement`. Investor: `national_id`, `proof_of_address`. (`other` is never offered.) One current document per slot: `UNIQUE (user_id, current_slot)`. | `DocumentSlots` |
+| `kyc_documents.document_type` | Fixed slots, every one required (PB-53). Individual: `national_id`, `proof_of_address` in onboarding, and `salary_slip` with Apply for financing (ACCOUNTS-1). SME: `national_id`, `business_registration`, `proof_of_address`, `financial_statement`, `bank_statement`. (`other` is never offered.) One current document per slot: `UNIQUE (user_id, current_slot)`. | `DocumentSlots` |
 | `borrower_profiles.postcode`, `investor_profiles.postcode` | Exactly 5 digits (`CHECK ... REGEXP '^[0-9]{5}$'`) | `AddressRequest` |
 | `islands` | 21 atolls (20 administrative atolls and Malé City) and 188 inhabited islands, loaded by the migration from `database/data/maldives_islands.php` (sources cited there) | `Atoll::options()` |
 | `kyc_documents.storage_path` | `{user_id}/{40 random characters}.{pdf,png,jpg}` on the private `kyc` disk; the file is encrypted with APP_KEY | `KycDocumentStore` |

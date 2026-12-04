@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\KycDocument;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -16,7 +15,7 @@ class KycDocumentPolicy
 {
     public function view(User $user, KycDocument $document): Response
     {
-        if ($user->id === $document->user_id || $user->hasRole(Role::ADMIN)) {
+        if ($user->id === $document->user_id || $user->isAdmin()) {
             return Response::allow();
         }
 

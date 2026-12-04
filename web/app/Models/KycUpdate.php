@@ -37,6 +37,18 @@ class KycUpdate extends Model
     public const KIND_CONFIRMATION = 'confirmation';
 
     /**
+     * ACCOUNTS-1: an Individual's financing application, their finances and salary slips.
+     * Approving it switches borrowing on.
+     */
+    public const KIND_FINANCING = 'financing';
+
+    public const KIND_LABELS = [
+        self::KIND_UPDATE => 'Changed details',
+        self::KIND_CONFIRMATION => 'Quarterly confirmation',
+        self::KIND_FINANCING => 'Financing application',
+    ];
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [

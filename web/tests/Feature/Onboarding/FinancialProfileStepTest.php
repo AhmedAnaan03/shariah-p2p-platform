@@ -12,9 +12,9 @@ use Tests\Concerns\CreatesOnboardedUsers;
 use Tests\TestCase;
 
 /**
- * PB-58: the borrower's financial profile, an onboarding step verified by the administrator with
- * KYC. Monthly income is asked (annual = × 12 for the model); a verified borrower who changes it
- * goes back into verification.
+ * PB-58: the financial profile, an onboarding step verified by the administrator with KYC.
+ * Monthly income is asked (annual = × 12 for the model). ACCOUNTS-1: an SME's step only; an
+ * Individual gives the same figures with "Apply for financing" (FinancingApplicationTest).
  */
 class FinancialProfileStepTest extends TestCase
 {
@@ -35,17 +35,21 @@ class FinancialProfileStepTest extends TestCase
             'open_credit_lines' => '3',
             'late_payments_2y' => '1',
             'public_records' => '0',
+            // An SME's business figures, asked in the same step (PB-62).
+            'monthly_profit' => '20000',
+            'revenue_latest_year' => '900000',
+            'revenue_previous_year' => '800000',
+            'monthly_business_commitments' => '0',
         ], $overrides);
     }
 
     /**
-     * A borrower at the finance step: details and address saved, finances not yet.
+     * An SME at the finance step: details and address saved, finances not yet.
      */
-    private function borrowerAtFinances(string $type = 'individual'): User
+    private function borrowerAtFinances(): User
     {
-        $borrower = User::factory()->borrower()->create();
-        ($type === 'sme' ? BorrowerProfile::factory() : BorrowerProfile::factory()->individual())
-            ->withoutFinances()->for($borrower)->create();
+        $borrower = User::factory()->sme()->create();
+        BorrowerProfile::factory()->withoutFinances()->withoutBusinessFigures()->for($borrower)->create();
 
         return $borrower;
     }
@@ -65,7 +69,7 @@ class FinancialProfileStepTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Onboarding/Finances')
                 ->where('finances.monthly_income', '')
-                ->where('isSme', false)
+                ->where('isSme', true)
                 ->has('housing', 4)
                 ->has('employmentYears', 11)
                 ->where('wizard.steps.2.key', 'finances')
@@ -167,7 +171,7 @@ class FinancialProfileStepTest extends TestCase
     {
         // PB-62 replaces PB-58's rule (a change sent the whole account back to pending): the
         // finance step locks like the others, and changes go to Update KYC as a reviewed update.
-        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()]);
+        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()], sme: true);
         // Compared with the value before, not with 55000: the factory's random income is
         // sometimes exactly 55,000, which made this test fail about once in 106 runs.
         $before = $borrower->borrowerProfile->monthly_income;
@@ -183,7 +187,7 @@ class FinancialProfileStepTest extends TestCase
 
     public function test_a_verified_borrower_still_cannot_change_their_other_details(): void
     {
-        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()]);
+        $borrower = $this->onboardedBorrower(['status' => 'verified', 'kyc_reviewed_at' => now()], sme: true);
 
         $this->actingAs($borrower)->get('/borrower/onboarding/profile')->assertRedirect('/borrower/kyc');
         $this->actingAs($borrower)->put('/borrower/onboarding/profile', [])->assertForbidden();
@@ -191,7 +195,7 @@ class FinancialProfileStepTest extends TestCase
 
     public function test_a_rejected_borrower_stays_rejected_until_they_submit_again(): void
     {
-        $borrower = $this->onboardedBorrower(['status' => 'rejected', 'status_reason' => 'Salary slip unreadable.']);
+        $borrower = $this->onboardedBorrower(['status' => 'rejected', 'status_reason' => 'Financial statement unreadable.'], sme: true);
 
         $this->save($borrower, $this->input(['monthly_income' => '30000']))->assertSessionHasNoErrors();
 
@@ -200,14 +204,14 @@ class FinancialProfileStepTest extends TestCase
 
     public function test_a_suspended_borrower_cannot_change_it(): void
     {
-        $borrower = $this->onboardedBorrower(['status' => 'suspended']);
+        $borrower = $this->onboardedBorrower(['status' => 'suspended'], sme: true);
 
         $this->save($borrower, $this->input(['monthly_income' => '30000']))->assertForbidden();
     }
 
     public function test_the_administrator_sees_the_financial_profile_on_the_verification_record(): void
     {
-        $borrower = $this->onboardedBorrower();
+        $borrower = $this->onboardedBorrower(sme: true);
         $borrower->borrowerProfile->update(['monthly_income' => 25_000]);
 
         $this->actingAs(User::factory()->admin()->create())->get("/admin/verifications/{$borrower->id}")
@@ -220,28 +224,26 @@ class FinancialProfileStepTest extends TestCase
             );
     }
 
-    public function test_an_sme_is_asked_for_average_monthly_revenue(): void
+    public function test_an_individuals_wizard_has_no_finance_step(): void
     {
-        $this->actingAs($this->borrowerAtFinances('sme'))->get('/borrower/onboarding/finances')
-            ->assertInertia(fn (Assert $page) => $page->where('isSme', true));
+        // ACCOUNTS-1: an Individual is verified on identity only.
+        $this->actingAs(User::factory()->individual()->create())->get('/individual/onboarding/finances')->assertNotFound();
     }
 
     /**
      * @return array<string, array{0: string}>
      */
-    public static function otherRoles(): array
+    public static function otherAccounts(): array
     {
-        return ['investor' => ['investor'], 'admin' => ['admin']];
+        return ['an Individual' => ['borrower'], 'admin' => ['admin']];
     }
 
-    #[DataProvider('otherRoles')]
-    public function test_only_borrowers_have_a_financial_profile(string $role): void
+    #[DataProvider('otherAccounts')]
+    public function test_only_an_sme_has_the_finance_step(string $state): void
     {
-        $user = User::factory()->{$role}()->create();
+        $user = User::factory()->{$state}()->create();
 
-        $this->actingAs($user)->get('/borrower/onboarding/finances')->assertForbidden();
         $this->actingAs($user)->put('/borrower/onboarding/finances', $this->input())->assertForbidden();
-        $this->actingAs(User::factory()->investor()->create())->get('/investor/onboarding/finances')->assertNotFound();
     }
 
     public function test_guests_are_sent_to_sign_in(): void

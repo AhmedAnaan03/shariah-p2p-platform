@@ -5,26 +5,25 @@ import { PASSWORD_HINT } from '../../components/PasswordHint';
 import RadioCards from '../../components/RadioCards';
 import TextLink from '../../components/TextLink';
 
-const ROLE_DESCRIPTIONS = {
-    borrower: 'Raise financing for your business or a personal need.',
-    investor: 'Fund campaigns and track your returns.',
-};
-
-const ROLE_ICONS = { borrower: 'briefcase', investor: 'hand-coins' };
+/** Shown when the visitor came from "Apply for financing", where either type can apply. */
+export const FINANCING_HINT = 'Individuals can also invest; SMEs can only borrow.';
 
 /**
- * Registration form (PB-06). `roles` comes from RegisterController: borrower and investor only.
- * `initialRole` pre-selects one when the visitor came from the landing page's "Start investing"
- * or "Apply for financing" (PB-64); they can still pick the other.
+ * Registration form (PB-06; ACCOUNTS-1: Individual or SME). `accountTypes` comes from
+ * RegisterController, each with its description and icon. `initialType` pre-selects Individual
+ * when the visitor came from the landing page's "Start investing" (PB-64); they can still pick
+ * SME. `intent` is "financing" from "Apply for financing": nothing is pre-selected, the hint
+ * explains the choice, and an Individual is taken to Apply for financing once verified.
  */
-export default function Register({ roles, initialRole = null }) {
+export default function Register({ accountTypes, initialType = null, intent = null }) {
     // useForm keeps the field values, the server's errors and a "processing" flag.
     const form = useForm({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
-        role: initialRole ?? '',
+        account_type: initialType ?? '',
+        intent: intent ?? '',
     });
 
     function submit(event) {
@@ -40,17 +39,13 @@ export default function Register({ roles, initialRole = null }) {
             {/* noValidate: the server's messages are the ones shown, not the browser's. */}
             <form onSubmit={submit} noValidate className="space-y-5">
                 <RadioCards
-                    name="role"
-                    legend="I want to register as"
-                    options={roles.map((role) => ({
-                        value: role.name,
-                        label: role.label,
-                        description: ROLE_DESCRIPTIONS[role.name],
-                        icon: ROLE_ICONS[role.name],
-                    }))}
-                    value={form.data.role}
-                    onChange={(value) => form.setData('role', value)}
-                    error={form.errors.role}
+                    name="account_type"
+                    legend="I am registering as"
+                    helper={intent === 'financing' ? FINANCING_HINT : undefined}
+                    options={accountTypes}
+                    value={form.data.account_type}
+                    onChange={(value) => form.setData('account_type', value)}
+                    error={form.errors.account_type ?? form.errors.intent}
                 />
 
                 <Input

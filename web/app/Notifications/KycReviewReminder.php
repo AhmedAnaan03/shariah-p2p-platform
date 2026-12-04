@@ -42,7 +42,7 @@ class KycReviewReminder extends Notification
                 ->line('Everything you already have on the platform carries on as usual: payments, top-ups, withdrawals and existing financing.');
         }
 
-        return $mail->action('Go to Update KYC', route($notifiable->role->name.'.kyc.show'));
+        return $mail->action('Go to Update KYC', route($notifiable->portalPrefix().'.kyc.show'));
     }
 
     /**

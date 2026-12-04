@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Wallet\TopUpRequest;
 use App\Http\Requests\Wallet\WithdrawRequest;
 use App\Models\Pledge;
-use App\Models\Role;
 use App\Models\WalletAccount;
 use App\Models\WalletTransaction;
 use App\Services\WalletLedger;
@@ -21,9 +20,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The simulated wallet page for investors and borrowers (PB-18): the balance, the money held in
+ * The simulated wallet page, one per user whatever sides they use (PB-18; ACCOUNTS-1): the balance, the money held in
  * pledges, simulated top-ups and withdrawals, and the transaction history. Registered inside each
- * role's route group, so it always shows the signed-in user's own wallet (no id in the URL).
+ * portal's route group, so it always shows the signed-in user's own wallet (no id in the URL).
  */
 class WalletController extends Controller
 {
@@ -32,7 +31,7 @@ class WalletController extends Controller
     public function show(Request $request, WalletLedger $ledger): Response
     {
         $user = $request->user();
-        $role = $user->role->name;
+        $portal = $user->portalPrefix();
         $account = WalletAccount::where('user_id', $user->id)->first();
         $movement = Gate::inspect('move-money');
 
@@ -41,7 +40,12 @@ class WalletController extends Controller
             ->when($filters->get('type'), fn ($q, $type) => $q->where('type', $type));
         $filters->applySearch($query, ['description']);
         $page = $query->with('pledge:id,campaign_id')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
-        $investor = $user->hasRole(Role::INVESTOR);
+        $investor = $user->canInvest();
+        $borrower = $user->canBorrow();
+        // ACCOUNTS-1: money held in the user's own pledges. Shown when investing is on or
+        // something is still held (investing switched off later can't happen, but a figure that
+        // is there is never hidden); an SME or an Individual who only borrows has no such line.
+        $heldCents = Money::fromDatabase(Pledge::where('investor_id', $user->id)->where('status', 'held')->sum('amount'));
         // PB-34: a disbursement has no pledge; its campaign is the escrow on the other leg.
         $paidOutFrom = WalletTransaction::whereIn('transfer_ref', $page->getCollection()->where('type', WalletTransaction::DISBURSEMENT)->pluck('transfer_ref'))
             ->where('direction', WalletTransaction::DEBIT)->join('wallet_accounts', 'wallet_accounts.id', '=', 'wallet_transactions.wallet_account_id')
@@ -49,7 +53,7 @@ class WalletController extends Controller
 
         return Inertia::render('Wallet/Show', [
             'available' => Money::fromCents($ledger->balanceFor($user)),
-            'held' => Money::fromCents(Money::fromDatabase(Pledge::where('investor_id', $user->id)->where('status', 'held')->sum('amount'))),
+            'held' => $investor || $heldCents > 0 ? Money::fromCents($heldCents) : null,
             'transactions' => [
                 'data' => $page->getCollection()->map(fn (WalletTransaction $entry) => [
                     'id' => $entry->id,
@@ -61,7 +65,7 @@ class WalletController extends Controller
                     // A disbursement links the borrower to the request it paid out.
                     'campaign_url' => match (true) {
                         $investor && $entry->pledge !== null => route('investor.campaigns.show', $entry->pledge->campaign_id),
-                        ! $investor && isset($paidOutFrom[$entry->transfer_ref]) => route('borrower.campaigns.show', $paidOutFrom[$entry->transfer_ref]),
+                        $borrower && isset($paidOutFrom[$entry->transfer_ref]) => route('borrower.campaigns.show', $paidOutFrom[$entry->transfer_ref]),
                         default => null,
                     },
                     // Money into the wallet is positive, out of it negative.
@@ -90,8 +94,8 @@ class WalletController extends Controller
                 'minWithdrawal' => Money::fromCents(WithdrawRequest::MIN_CENTS),
             ],
             'urls' => [
-                'topUp' => route("{$role}.wallet.top-up"),
-                'withdraw' => route("{$role}.wallet.withdraw"),
+                'topUp' => route("{$portal}.wallet.top-up"),
+                'withdraw' => route("{$portal}.wallet.withdraw"),
             ],
         ]);
     }

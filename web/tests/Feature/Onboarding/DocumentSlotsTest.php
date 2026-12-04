@@ -3,7 +3,6 @@
 namespace Tests\Feature\Onboarding;
 
 use App\Models\BorrowerProfile;
-use App\Models\InvestorProfile;
 use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\KycDocumentStore;
@@ -32,28 +31,31 @@ class DocumentSlotsTest extends TestCase
         Storage::fake(KycDocumentStore::DISK);
     }
 
+    /**
+     * ACCOUNTS-1: 'individual' (identity only, whichever sides they will use) or 'sme'.
+     */
     private function userAtDocuments(string $kind): User
     {
-        if ($kind === 'investor') {
-            $user = User::factory()->investor()->create();
-            InvestorProfile::factory()->for($user)->create();
+        if ($kind === 'sme') {
+            $user = User::factory()->sme()->create();
+            BorrowerProfile::factory()->for($user)->create();
 
             return $user;
         }
 
-        $user = User::factory()->borrower()->create();
-        ($kind === 'sme' ? BorrowerProfile::factory() : BorrowerProfile::factory()->individual())->for($user)->create();
+        $user = User::factory()->individual()->create();
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create();
 
         return $user;
     }
 
     private function upload(User $user, string $type, ?string $name = null)
     {
-        $role = $user->role->name;
+        $portal = $user->portalPrefix();
 
         return $this->actingAs($user)
-            ->from("/{$role}/onboarding/documents")
-            ->post("/{$role}/onboarding/documents", ['document_type' => $type, 'file' => $this->pdfFile($name ?? "{$type}.pdf")]);
+            ->from("/{$portal}/onboarding/documents")
+            ->post("/{$portal}/onboarding/documents", ['document_type' => $type, 'file' => $this->pdfFile($name ?? "{$type}.pdf")]);
     }
 
     /**
@@ -64,9 +66,9 @@ class DocumentSlotsTest extends TestCase
     public static function slotsByKind(): array
     {
         return [
-            'individual borrower' => ['individual', 'borrower', ['national_id', 'proof_of_address', 'salary_slip'], 'National ID card'],
-            'SME borrower' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], 'National ID card'],
-            'investor' => ['investor', 'investor', ['national_id', 'proof_of_address'], 'National ID card'],
+            // The salary slip comes with Apply for financing, after verification (ACCOUNTS-1).
+            'Individual' => ['individual', 'individual', ['national_id', 'proof_of_address'], 'National ID card'],
+            'SME' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], 'National ID card'],
         ];
     }
 
@@ -105,7 +107,7 @@ class DocumentSlotsTest extends TestCase
         return [
             'individual uploads a business registration' => ['individual', 'business_registration'],
             'individual uploads a financial statement' => ['individual', 'financial_statement'],
-            'investor uploads a financial statement' => ['investor', 'financial_statement'],
+            'individual uploads a salary slip in onboarding' => ['individual', 'salary_slip'],
             "anyone uploads 'other'" => ['sme', 'other'],
             'anyone uploads a credit report' => ['sme', 'credit_report'],
             'an unknown type' => ['individual', 'passport'],
@@ -128,11 +130,11 @@ class DocumentSlotsTest extends TestCase
     {
         $user = $this->userAtDocuments('individual');
         $this->upload($user, 'national_id', 'my-id.pdf')
-            ->assertRedirect('/borrower/onboarding/documents')
+            ->assertRedirect('/individual/onboarding/documents')
             ->assertSessionHas('status', 'National ID card uploaded.');
 
         $document = KycDocument::sole();
-        $this->actingAs($user)->get('/borrower/onboarding/documents')
+        $this->actingAs($user)->get('/individual/onboarding/documents')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('slots.0.document.id', $document->id)
                 ->where('slots.0.document.original_name', 'my-id.pdf')
@@ -177,7 +179,7 @@ class DocumentSlotsTest extends TestCase
 
     public function test_the_replacement_is_encrypted_on_disk_like_every_upload(): void
     {
-        $user = $this->userAtDocuments('investor');
+        $user = $this->userAtDocuments('individual');
         $this->upload($user, 'proof_of_address');
         $this->upload($user, 'proof_of_address');
 
@@ -213,29 +215,26 @@ class DocumentSlotsTest extends TestCase
         $user = $this->userAtDocuments('individual');
         $this->upload($user, 'national_id');
 
-        $this->actingAs($user)->from('/borrower/onboarding/documents')->put('/borrower/onboarding/documents')
-            ->assertRedirect('/borrower/onboarding/documents')
-            ->assertSessionHasErrors(['documents' => 'Upload every document before you continue. Still needed: Proof of address, Salary slip.']);
+        $this->actingAs($user)->from('/individual/onboarding/documents')->put('/individual/onboarding/documents')
+            ->assertRedirect('/individual/onboarding/documents')
+            ->assertSessionHasErrors(['documents' => 'Upload every document before you continue. Still needed: Proof of address.']);
 
         $this->upload($user, 'proof_of_address');
-        $this->upload($user, 'salary_slip');
-        $this->actingAs($user)->put('/borrower/onboarding/documents')->assertRedirect('/borrower/onboarding/review');
+        $this->actingAs($user)->put('/individual/onboarding/documents')->assertRedirect('/individual/onboarding/review');
     }
 
-    public function test_switching_to_sme_adds_the_business_slots_and_sends_the_user_back_to_documents(): void
+    public function test_an_sme_that_has_not_declared_its_business_figures_goes_back_to_the_finance_step(): void
     {
-        $user = $this->onboardedBorrower(submitted: false);
-        $user->borrowerProfile->update([
-            'borrower_type' => 'sme', 'business_name' => 'Reef Catch', 'business_registration_no' => 'C-1/2020',
-            'sector' => 'fisheries', 'years_operating' => 3,
-        ]);
+        // ACCOUNTS-1: the type can no longer be switched in the wizard (it is the account type),
+        // but an SME without its business figures still can't pass the finance step (PB-62).
+        $user = $this->onboardedBorrower(submitted: false, sme: true);
+        $user->borrowerProfile->update(array_fill_keys(BorrowerProfile::BUSINESS_FIGURE_FIELDS, null));
 
-        // PB-62: an SME declares its business figures in the finance step first.
         $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/finances');
         $user->borrowerProfile->update(['monthly_profit' => 20_000, 'revenue_latest_year' => 500_000, 'revenue_previous_year' => 450_000, 'monthly_business_commitments' => 0]);
 
-        $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/documents');
+        $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/review');
         $this->actingAs($user)->get('/borrower/onboarding/documents')
-            ->assertInertia(fn (Assert $page) => $page->has('slots', 5)->where('slots.1.document', null));
+            ->assertInertia(fn (Assert $page) => $page->has('slots', 5));
     }
 }

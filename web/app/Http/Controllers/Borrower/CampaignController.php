@@ -98,8 +98,8 @@ class CampaignController extends Controller
             'blockedReason' => $permission->message(),
             // PB-62: a refusal Update KYC can fix (overdue review, missing figures) links there.
             'blockedAction' => $permission->code() === CampaignPolicy::NEEDS_KYC
-                ? ['label' => 'Go to Update KYC', 'href' => route('borrower.kyc.show')]
-                : ['label' => 'See your verification steps', 'href' => route('borrower.portal')],
+                ? ['label' => 'Go to Update KYC', 'href' => route($user->portalPrefix().'.kyc.show')]
+                : ['label' => 'See your verification steps', 'href' => route($user->portalRoute())],
             'isSme' => $profile?->isSme() ?? false,
             // PB-61 / PB-62: an SME's verified business figures, read-only; the health check runs
             // on them at submission. Changing them is a reviewed KYC update.
@@ -109,7 +109,7 @@ class CampaignController extends Controller
                     ['Years trading', KycFields::display('years_operating', $profile->years_operating), false],
                     ['Sector', BorrowerProfile::SECTORS[$profile->sector] ?? $profile->sector, false],
                 ],
-                'editUrl' => route('borrower.kyc.edit', KycFields::BUSINESS).'?'.http_build_query($returnHere),
+                'editUrl' => route($user->portalPrefix().'.kyc.edit', KycFields::BUSINESS).'?'.http_build_query($returnHere),
             ] : null,
             // PB-58: the verified financial profile, shown read-only; it is copied into the
             // request when it is submitted. Changing it is done in the profile.
@@ -117,7 +117,7 @@ class CampaignController extends Controller
             'creditHistory' => $profile?->hasFinancialProfile() ? CampaignPresenter::creditHistory($profile) : null,
             // PB-17: what investors will see on the campaign page, and what they never see.
             'investorDisclosure' => InvestorDisclosure::forBorrower($profile?->isSme() ?? false),
-            'financesUrl' => route('borrower.kyc.edit', KycFields::FINANCES).'?'.http_build_query($returnHere),
+            'financesUrl' => route($user->portalPrefix().'.kyc.edit', KycFields::FINANCES).'?'.http_build_query($returnHere),
             // PB-32: Shariah contracts the rules in force refuse for this borrower, with the
             // reason, so the picker disables them. StoreCampaignRequest checks again on submit.
             'unavailableContracts' => (object) ShariahRuleVersion::current()->unavailableContractsFor($profile),
