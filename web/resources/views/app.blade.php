@@ -7,10 +7,15 @@
      before anything is painted: no choice, or a device setting that has changed since the choice
      → follow the device; otherwise keep the choice. The server writes the choice (or light) so a
      page without JavaScript still has a theme. --}}
+{{-- PB-65: Reduce motion (data-motion="reduce" for on, "full" for off, none to follow the
+     device) and the rail's default on desktop (data-rail), from the user's settings, so neither
+     the motion nor the rail's width changes once the page has loaded. --}}
 @php
     $theme = $page['props']['theme'] ?? ['choice' => null, 'systemAtChoice' => null];
+    $preferences = $page['props']['preferences'] ?? ['reduceMotion' => 'system', 'sidebar' => 'collapsed'];
+    $motion = ['on' => 'reduce', 'off' => 'full'][$preferences['reduceMotion']] ?? null;
 @endphp
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-mode="{{ $page['props']['mode'] ?? 'conventional' }}" data-theme="{{ $theme['choice'] ?? 'light' }}" data-theme-choice="{{ $theme['choice'] }}" data-theme-system-at-choice="{{ $theme['systemAtChoice'] }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-mode="{{ $page['props']['mode'] ?? 'conventional' }}" data-theme="{{ $theme['choice'] ?? 'light' }}" data-theme-choice="{{ $theme['choice'] }}" data-theme-system-at-choice="{{ $theme['systemAtChoice'] }}" @if ($motion) data-motion="{{ $motion }}" @endif data-rail="{{ $preferences['sidebar'] }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

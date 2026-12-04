@@ -33,7 +33,7 @@ createInertiaApp({
         if (name.startsWith('Auth/')) {
             return [AppRoot, AuthLayout];
         }
-        if (name === 'Landing' || name.startsWith('Dev/')) {
+        if (name === 'Landing' || name.startsWith('Dev/') || name.startsWith('Legal/')) {
             return AppRoot;
         }
         return [AppRoot, PortalLayout];

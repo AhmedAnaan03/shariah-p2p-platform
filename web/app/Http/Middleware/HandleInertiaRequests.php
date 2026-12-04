@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\AccountType;
 use App\Support\GuestTheme;
 use App\Support\KycReview;
+use App\Support\Legal\LegalDocuments;
 use App\Support\PlatformMode;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -87,6 +88,18 @@ class HandleInertiaRequests extends Middleware
             'theme' => $user
                 ? ['choice' => $user->theme, 'systemAtChoice' => $user->theme_system_at_choice]
                 : GuestTheme::fromCookies($request),
+
+            // PB-65: Reduce motion (system, on, off) and the rail's default on desktop. Not lazy:
+            // app.blade.php puts both on <html> (data-motion, data-rail) for the first paint, so
+            // neither the motion nor the rail's width jumps once the page loads. Guests follow
+            // their device, with the rail collapsed.
+            'preferences' => [
+                'reduceMotion' => $user?->reduce_motion ?? 'system',
+                'sidebar' => $user?->sidebar ?? 'collapsed',
+            ],
+
+            // PB-65: the legal documents in force, for the account menu and footers.
+            'legal' => LegalDocuments::links(),
 
             // PB-34: the demo time tool's sidebar link, for administrators on a developer's
             // machine only (its routes exist only when APP_ENV is local).

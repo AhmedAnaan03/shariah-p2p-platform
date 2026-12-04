@@ -7,8 +7,11 @@ use App\Models\User;
 use App\Policies\CampaignPolicy;
 use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -38,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole
+        // record, decrypted ID number included.
+        RateLimiter::for('data-export', fn (Request $request) => Limit::perHour(3)->by('data-export:'.$request->user()?->id));
+
         // One password policy for registration, reset and change password. Each form uses
         // Password::defaults(), so the rule can never drift between them.
         // uncompromised() is left out on purpose: it calls the external Have I Been Pwned API,

@@ -95,7 +95,7 @@ describe('Accordion', () => {
         const markup = html(<Accordion items={ITEMS} defaultValue="escrow" />);
         expect(markup).toContain('data-[state=open]:animate-[accordion-open_var(--duration-spring-smooth)_var(--easing-spring-smooth)]');
         expect(markup).toContain('data-[state=closed]:animate-[accordion-close_var(--duration-fast)_var(--easing-in)]');
-        expect(markup).toContain('motion-reduce:animate-none');
+        expect(markup).toContain('reduce-motion:animate-none');
         expect(markup).toContain('overflow-hidden');
     });
 });

@@ -4,6 +4,7 @@ import BulletList from '../../components/BulletList';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Checkbox from '../../components/Checkbox';
+import TextLink from '../../components/TextLink';
 
 /**
  * ACCOUNTS-1, "Start investing": the capital-at-risk acknowledgement (PB-10; the text comes from
@@ -11,7 +12,7 @@ import Checkbox from '../../components/Checkbox';
  * Shariah-only choice (PB-31), pre-ticked when the visitor chose Shariah on the landing page
  * (PB-64). Accepting switches investing on at once: it is self-declared suitability.
  */
-export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl }) {
+export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl, riskDisclosure }) {
     const form = useForm({ accepted: false, shariah_only: shariahOnly });
 
     function submit(event) {
@@ -26,6 +27,17 @@ export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl
                 <Card title={acknowledgement.title}>
                     <div className="space-y-6">
                         <BulletList items={acknowledgement.points} />
+                        {/* PB-65: accepting records the Risk Disclosure version too. */}
+                        {riskDisclosure && (
+                            <p className="text-body text-ink-muted">
+                                The full{' '}
+                                <TextLink href={riskDisclosure.path} external target="_blank" rel="noopener">
+                                    Risk Disclosure
+                                    <span className="sr-only"> (opens in a new tab)</span>
+                                </TextLink>{' '}
+                                (version {riskDisclosure.version}) explains each of these. Accepting below accepts it too.
+                            </p>
+                        )}
                         <Checkbox
                             id="accepted"
                             label={acknowledgement.confirmation}

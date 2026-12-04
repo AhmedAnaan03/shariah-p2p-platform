@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\BorrowerProfile;
 use App\Models\User;
+use App\Support\Legal\LegalAcceptances;
 use App\Services\RiskServiceClient;
 use Database\Seeders\Demo\Cast;
 use Database\Seeders\Demo\SampleRiskClient;
@@ -84,5 +85,8 @@ class ScreenshotSeeder extends Seeder
             DemoData::documents($user);
         }
         $account('individual', 'Still Registering', 'still-registering@example.com');
+
+        // PB-65: the accounts added here get their legal acceptance records too.
+        LegalAcceptances::backfill();
     }
 }

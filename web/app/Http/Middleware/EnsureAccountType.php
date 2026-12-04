@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureAccountType
 {
     /** The route-name suffixes every non-admin portal registers. */
-    public const SHARED_PAGES = ['portal', 'wallet.show', 'cash-flow', 'onboarding', 'onboarding.show', 'kyc.show', 'kyc.edit', 'profile.edit', 'documents.index'];
+    public const SHARED_PAGES = ['portal', 'wallet.show', 'cash-flow', 'onboarding', 'onboarding.show', 'kyc.show', 'kyc.edit', 'profile.edit', 'documents.index', 'settings'];
 
     public function handle(Request $request, Closure $next, string ...$types): Response
     {

@@ -9,12 +9,15 @@ use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\AuditLog;
 use App\Models\CampaignFinancials;
 use App\Models\KycDocument;
+use App\Models\LegalAcceptance;
 use App\Models\User;
 use App\Services\KycUpdateService;
 use App\Support\AccountType;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
 use App\Support\LandingMode;
+use App\Support\Legal\LegalAcceptances;
+use App\Support\Legal\LegalDocuments;
 use App\Support\RiskAcknowledgement;
 use App\Support\SideStart;
 use Illuminate\Http\RedirectResponse;
@@ -55,6 +58,7 @@ class SideController extends Controller
             // earlier choice. They can untick it.
             'shariahOnly' => $user->investorProfile !== null ? (bool) $user->investorProfile->shariah_only : LandingMode::prefersShariah($request),
             'submitUrl' => route('individual.start-investing.store'),
+            'riskDisclosure' => LegalDocuments::meta(LegalDocuments::RISK),
         ]);
     }
 
@@ -78,6 +82,8 @@ class SideController extends Controller
 
             AuditLog::record('investor.risk_acknowledged', $profile, ['text_version' => RiskAcknowledgement::VERSION]);
             AuditLog::record('account.investing_enabled', $user, ['shariah_only' => $profile->shariah_only]);
+            // PB-65: the Risk Disclosure version accepted with the acknowledgement.
+            LegalAcceptances::record($user, [LegalDocuments::RISK], LegalAcceptance::SOURCE_START_INVESTING, $request->ip());
         });
 
         // The Individual has now made their own Shariah-only choice (PB-64).

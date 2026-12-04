@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Services\RepaymentService;
+use App\Support\Legal\LegalAcceptances;
 use Database\Seeders\Demo\Cast;
 use Database\Seeders\Demo\Environment;
 use Database\Seeders\Demo\Story;
@@ -60,5 +61,9 @@ class DatabaseSeeder extends Seeder
         Testers::create($cast);
 
         RepaymentService::refreshLateStatus();
+
+        // PB-65: every account has a record of the legal documents in force (backfilled, as the
+        // migration does for accounts that existed before consent was recorded).
+        LegalAcceptances::backfill();
     }
 }

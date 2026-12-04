@@ -86,7 +86,15 @@ export function buildTheme(tk) {
     css.push('}', '');
 
     // 5. Reduced motion: CSS animations end at once. Transitions (the colour cross-fade) stay.
-    css.push('@media (prefers-reduced-motion: reduce) {', '  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }', '}');
+    // PB-65: the user's setting overrides the device: <html data-motion="reduce"> always reduces,
+    // data-motion="full" never does, and with neither the device's setting decides.
+    const stop = '{ animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }';
+    css.push(
+        '@media (prefers-reduced-motion: reduce) {',
+        `  :root:not([data-motion="full"]) *, :root:not([data-motion="full"]) *::before, :root:not([data-motion="full"]) *::after ${stop}`,
+        '}',
+        `:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after ${stop}`,
+    );
 
     return css.join('\n') + '\n';
 }

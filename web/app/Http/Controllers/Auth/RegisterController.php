@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\LegalAcceptance;
 use App\Models\User;
 use App\Support\AccountType;
 use App\Support\IntendedUrl;
 use App\Support\LandingMode;
+use App\Support\Legal\LegalAcceptances;
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -51,6 +55,8 @@ class RegisterController extends Controller
             ], AccountType::SELF_REGISTER),
             'initialType' => $intent === null && in_array($type, AccountType::SELF_REGISTER, true) ? $type : null,
             'intent' => $intent,
+            // PB-65: the documents agreed to by ticking the consent box, linked beside it.
+            'legal' => array_values(array_filter(LegalDocuments::links(), fn (array $link) => in_array($link['slug'], LegalDocuments::AT_REGISTRATION, true))),
         ]);
     }
 
@@ -71,7 +77,11 @@ class RegisterController extends Controller
         } elseif ($request->validated('intent') === User::INTENT_FINANCING) {
             $user->signup_intent = User::INTENT_FINANCING;
         }
-        $user->save();
+        DB::transaction(function () use ($user, $request) {
+            $user->save();
+            // PB-65: the versions agreed to, when, and from which IP address (proof of consent).
+            LegalAcceptances::record($user, LegalDocuments::AT_REGISTRATION, LegalAcceptance::SOURCE_REGISTRATION, $request->ip());
+        });
 
         // In case the visitor changed the landing page's mode after opening this form.
         LandingMode::carry($request);

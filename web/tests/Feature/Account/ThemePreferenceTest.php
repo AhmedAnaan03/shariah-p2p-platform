@@ -115,7 +115,7 @@ class ThemePreferenceTest extends TestCase
         $this->post('/register', [
             'name' => 'Aishath Rasheed', 'email' => 'aishath@example.com', 'account_type' => 'individual',
             'password' => 'Correct-Horse-9', 'password_confirmation' => 'Correct-Horse-9',
-            'theme' => 'dark', 'theme_system_at_choice' => 'dark',
+            'theme' => 'dark', 'theme_system_at_choice' => 'dark', 'terms' => '1',
         ]);
 
         $user = User::where('email', 'aishath@example.com')->sole();

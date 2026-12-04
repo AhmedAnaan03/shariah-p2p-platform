@@ -30,6 +30,7 @@ class RegistrationTest extends TestCase
             'password' => 'Secure#2026',
             'password_confirmation' => 'Secure#2026',
             'account_type' => AccountType::INDIVIDUAL,
+            'terms' => '1',
         ], $overrides);
     }
 

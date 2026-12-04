@@ -116,7 +116,7 @@ export default function FileDropzone({ id, label, hint, error, accept, maxBytes,
                                 className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-chart-track"
                             >
                                 <div
-                                    className="h-full rounded-pill bg-accent-strong transition-[width] duration-(--duration-spring-smooth) ease-spring-smooth motion-reduce:transition-none"
+                                    className="h-full rounded-pill bg-accent-strong transition-[width] duration-(--duration-spring-smooth) ease-spring-smooth reduce-motion:transition-none"
                                     style={{ width: `${progress}%` }}
                                 />
                             </div>
