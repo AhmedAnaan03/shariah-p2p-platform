@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EndSuspendedSessions;
 use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureCapability;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -24,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // PB-65: a session whose password hash no longer matches the user's (after "Sign out
             // of other devices") is signed out on its next request. A no-op for guests.
             AuthenticateSession::class,
+            // PB-43: a suspended or closed account is signed out on its next request.
+            EndSuspendedSessions::class,
             HandleInertiaRequests::class,
             // PB-65: a newer version of a legal document the user accepted must be accepted
             // before anything else (after Inertia, so its redirects are Inertia redirects).

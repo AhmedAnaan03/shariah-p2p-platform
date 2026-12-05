@@ -189,6 +189,10 @@ const PAGES = [
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],
     ['admin', 'admin-shariah-rules', '/admin/shariah-rules'], // PB-32
+    ['admin', 'admin-users', '/admin/users'], // PB-43
+    ['admin', 'admin-user', null], // PB-43: an investor's account page, with its actions
+    ['admin', 'admin-audit-log', '/admin/audit-log'], // PB-41
+    ['admin', 'admin-audit-entry', null], // PB-41: the newest entry
     ['guest', 'design-preview', '/dev/design'],
 ];
 
@@ -205,6 +209,8 @@ const FIRST_LINK = {
     'borrower-report-form': ['/borrower/campaigns?status=repaying&search=kiosk', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])', '/reports/create'],
     'admin-report-review': ['/admin/reports?status=submitted', 'a[href*="/admin/reports/"]'],
     'admin-kyc-update-review': ['/admin/kyc-updates', 'a[href*="/admin/kyc-updates/"]'],
+    'admin-user': ['/admin/users?type=individual&status=verified', 'a[href*="/admin/users/"]'],
+    'admin-audit-entry': ['/admin/audit-log', 'a[href*="/admin/audit-log/"]'],
 };
 
 const failures = [];
@@ -571,6 +577,9 @@ async function checkWidth(page, name, path, width) {
     await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
     await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
     await page.evaluate(() => document.fonts.ready);
+    // Chrome restores the scroll position when the same URL is opened again (checkRowClick
+    // scrolls, opens a record and comes back): every width starts at the top.
+    await page.evaluate(() => window.scrollTo(0, 0));
     if (LAZY_SECTIONS[name]) {
         await page.waitForSelector(LAZY_SECTIONS[name]);
         if (FULL_MOTION) await scrollThrough(page);

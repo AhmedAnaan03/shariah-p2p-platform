@@ -149,6 +149,9 @@ final class IntendedUrl
             'individual.kyc.edit' => fn (User $user, Route $route) => self::kycSection($user, $route->parameter('section')),
             // account:admin is all it needs.
             'admin.kyc-updates.show' => fn () => true,
+            // PB-43 and PB-41: account:admin is all they need (an admin's own account page is shown too).
+            'admin.users.show' => fn () => true,
+            'admin.audit-log.show' => fn () => true,
             // ACCOUNTS-1: the investor portal's old addresses only redirect; the portal is the place.
             'legacy.investor.onboarding.show' => fn () => false,
             'legacy.investor.kyc.edit' => fn () => false,

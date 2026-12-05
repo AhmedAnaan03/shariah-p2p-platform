@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -64,7 +65,21 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // PB-43: a suspended or closed account is refused, but only once the password is right,
+        // so the message never tells a stranger anything about an account.
+        $refused = null;
+        $active = function (User $user) use (&$refused): bool {
+            $refused = $user->isSuspended() ? $user : null;
+
+            return $refused === null;
+        };
+
+        if (! Auth::attemptWhen($this->only('email', 'password'), $active, $this->boolean('remember'))) {
+            if ($refused !== null) {
+                RateLimiter::clear($this->throttleKey());
+                throw ValidationException::withMessages(['email' => self::refusal($refused)]);
+            }
+
             // Count the failure. After MAX_ATTEMPTS the key is locked for DECAY_SECONDS.
             RateLimiter::hit($this->throttleKey(), self::DECAY_SECONDS);
 
@@ -76,6 +91,16 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /** PB-43: why a suspended or closed account can't sign in, in the user's own words. */
+    public static function refusal(User $user): string
+    {
+        if ($user->isClosed()) {
+            return 'This account was closed at your request on '.$user->closed_at->format('j M Y').'. To open it again, contact the platform administrator.';
+        }
+
+        return 'This account is suspended'.($user->status_reason ? ': '.rtrim($user->status_reason, '.').'.' : '.').' To ask about it, contact the platform administrator.';
     }
 
     /**

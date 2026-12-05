@@ -85,6 +85,9 @@ class User extends Authenticatable
             'notification_preferences' => 'array',
             // PB-65: Shariah mode, changed only by the toggle (PlatformMode).
             'shariah_mode' => 'boolean',
+            // PB-43: suspended or closed by an administrator (App\Services\AccountSuspension).
+            'suspended_at' => 'datetime',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -189,6 +192,18 @@ class User extends Authenticatable
     /**
      * Whether an administrator still has to verify this account.
      */
+    /** PB-43: suspended or closed by an administrator: can't sign in. */
+    public function isSuspended(): bool
+    {
+        return $this->status === 'suspended';
+    }
+
+    /** PB-43: closed at the user's request (a suspension that says so). */
+    public function isClosed(): bool
+    {
+        return $this->isSuspended() && $this->closed_at !== null;
+    }
+
     public function isPending(): bool
     {
         return $this->status === 'pending_verification';

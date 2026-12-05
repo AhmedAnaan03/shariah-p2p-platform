@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use LogicException;
 
 #[Fillable(['actor_id', 'action', 'subject_type', 'subject_id', 'details', 'ip_address'])]
 class AuditLog extends Model
@@ -25,6 +26,17 @@ class AuditLog extends Model
         return [
             'details' => 'array',
         ];
+    }
+
+    /**
+     * PB-41: entries are read-only once written. Saving a changed entry or deleting one through
+     * the model fails; the viewer has no write routes either (AuditLogViewerTest). The PB-68
+     * backfill fills old rows' references with a query, before this rule matters to them.
+     */
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new LogicException('Audit entries are read-only.'));
+        static::deleting(fn () => throw new LogicException('Audit entries are read-only.'));
     }
 
     /**
