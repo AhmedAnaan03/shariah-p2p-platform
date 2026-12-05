@@ -205,8 +205,12 @@ class FinancialProfileStepTest extends TestCase
     public function test_a_suspended_borrower_cannot_change_it(): void
     {
         $borrower = $this->onboardedBorrower(['status' => 'suspended'], sme: true);
+        $income = $borrower->borrowerProfile->monthly_income;
 
-        $this->save($borrower, $this->input(['monthly_income' => '30000']))->assertForbidden();
+        // PB-43: a suspended account is signed out before the request reaches the step.
+        $this->save($borrower, $this->input(['monthly_income' => '30000']))->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertEquals($income, $borrower->borrowerProfile->fresh()->monthly_income);
     }
 
     public function test_the_administrator_sees_the_financial_profile_on_the_verification_record(): void

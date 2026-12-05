@@ -63,28 +63,28 @@ class AdminSearchTest extends TestCase
         app(VerificationService::class)->approve($applicant, $this->admin);
 
         $pages = [
-            [User::where('id', $applicant->id)->value('ref'), "/admin/verifications/{$applicant->id}"],
+            // PB-43: a person opens their account page.
+            [User::where('id', $applicant->id)->value('ref'), "/admin/users/{$applicant->id}"],
             [$campaign->ref, "/admin/campaigns/{$campaign->id}"],
             [Pledge::first()->ref, "/admin/campaigns/{$campaign->id}"],
             [RepaymentSchedule::first()->ref, "/admin/campaigns/{$campaign->id}"],
             [$report->ref, "/admin/reports/{$report->id}"],
             [$update->ref, "/admin/kyc-updates/{$update->id}"],
-            [VerificationDecision::sole()->ref, "/admin/verifications/{$applicant->id}"],
+            [VerificationDecision::sole()->ref, "/admin/users/{$applicant->id}"],
             [$note->ref, "/admin/campaigns/{$campaign->id}#reviewer-notes"],
         ];
         foreach ($pages as [$ref, $url]) {
             $this->search($ref)->assertRedirect($url);
         }
 
-        // A transfer and an audit entry have no page of their own yet: shown on the search page.
+        // A transfer has no page of its own: shown on the search page.
         $transfer = WalletTransaction::where('type', WalletTransaction::TOP_UP)->orderByDesc('id')->value('transfer_ref');
         $this->search($transfer)->assertOk()->assertInertia(fn (Assert $page) => $page->component('Admin/Search')
             ->has('results', 1)->where('results.0.ref', $transfer)->where('results.0.type', 'Wallet transaction')
             ->where('results.0.title', 'Top-up of MVR 2,000.00')->where('results.0.url', null));
+        // PB-41: an audit entry opens in the audit log viewer.
         $entry = AuditLog::where('action', 'user.verified')->sole();
-        $this->search($entry->ref)->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('results.0.ref', $entry->ref)->where('results.0.title', 'user.verified')
-            ->where('results.0.detail', fn ($detail) => str_contains($detail, $entry->subject_ref)));
+        $this->search($entry->ref)->assertRedirect("/admin/audit-log/{$entry->id}");
     }
 
     public function test_tc_68_s02_a_reference_is_found_however_it_is_typed(): void
@@ -106,7 +106,7 @@ class AdminSearchTest extends TestCase
         $aishath = User::factory()->individual()->create(['name' => 'Aishath Nuha', 'email' => 'nuha@example.com']);
         User::factory()->individual()->create(['name' => 'Aishath Rasheed', 'email' => 'rasheed@example.com']);
 
-        $this->search('nuha@example.com')->assertRedirect("/admin/verifications/{$aishath->id}");
+        $this->search('nuha@example.com')->assertRedirect("/admin/users/{$aishath->id}");
         $this->search('aishath')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->has('results', 2)->where('results.0.type', 'User')->where('results.0.ref', fn ($ref) => str_starts_with($ref, 'USR-')));
         $this->search('nobody-like-this')->assertOk()->assertInertia(fn (Assert $page) => $page->has('results', 0));

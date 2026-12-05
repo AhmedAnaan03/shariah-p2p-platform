@@ -29,6 +29,8 @@ class SchemaMatchesErdTest extends TestCase
             'account_type' => false, 'investing_enabled_at' => true, 'borrowing_enabled_at' => true, 'signup_intent' => true,
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true,
+            // PB-43: suspension and closure.
+            'suspended_at' => true, 'status_before_suspension' => true, 'closed_at' => true,
             // PB-65: the Settings page's stored choices.
             'reduce_motion' => false, 'sidebar' => false, 'notification_preferences' => true, 'shariah_mode' => false, 'verification_submitted_at' => true, 'remember_token' => true,
             // PB-62: the periodic KYC review and its reminders.

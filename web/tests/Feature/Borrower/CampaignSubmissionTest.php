@@ -112,8 +112,18 @@ class CampaignSubmissionTest extends TestCase
         return [
             'pending verification' => ['pending_verification'],
             'rejected' => ['rejected'],
-            'suspended' => ['suspended'],
         ];
+    }
+
+    public function test_a_suspended_borrower_is_signed_out_before_reaching_the_form(): void
+    {
+        // PB-43: a suspended account is signed out on its next request (EndSuspendedSessions).
+        $this->borrower->forceFill(['status' => 'suspended'])->save();
+
+        $this->submit(self::validInput())->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertSame(0, Campaign::count());
+        $this->actingAs($this->borrower)->get('/borrower/campaigns/create')->assertRedirect('/login');
     }
 
     #[DataProvider('blockedStatuses')]

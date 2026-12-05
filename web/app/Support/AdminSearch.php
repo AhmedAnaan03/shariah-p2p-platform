@@ -76,7 +76,7 @@ final class AdminSearch
                 ? $result("Reviewer note on {$note->campaign->title}", $note->author->name.' · '.$note->created_at->toDateString(), route('admin.campaigns.show', $note->campaign).'#reviewer-notes') : null,
             'TXN' => self::transfer($ref, $result),
             'AUD' => ($entry = AuditLog::with('actor')->where('ref', $ref)->first())
-                ? $result($entry->action, trim(($entry->actor?->name ?? 'The platform').' · '.$entry->created_at?->toDateTimeString().($entry->subject_ref ? " · {$entry->subject_ref}" : '')), null) : null,
+                ? $result($entry->action, trim(($entry->actor?->name ?? 'The platform').' · '.$entry->created_at?->toDateTimeString().($entry->subject_ref ? " · {$entry->subject_ref}" : '')), route('admin.audit-log.show', $entry)) : null,
             default => null,
         };
     }
@@ -111,7 +111,8 @@ final class AdminSearch
      */
     private static function userUrl(User $user): string
     {
-        return route('admin.verifications.show', $user);
+        // PB-43: a person's account page, which links to their verification record.
+        return route('admin.users.show', $user);
     }
 
     private static function transfer(string $ref, callable $result): ?array

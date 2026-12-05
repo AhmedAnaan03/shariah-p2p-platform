@@ -6,6 +6,7 @@ use App\Http\Controllers\Account\OtherDevicesController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\ShariahModeController;
 use App\Http\Controllers\Account\ThemePreferenceController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DemoControlsController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Admin\KycUpdateController;
 use App\Http\Controllers\Admin\RiskNoteController;
 use App\Http\Controllers\Admin\SearchController as AdminSearchController;
 use App\Http\Controllers\Admin\ShariahRuleController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\ConfirmPasswordController;
@@ -298,6 +300,17 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
     Route::get('/reports', [AdminBusinessReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/{report}', [AdminBusinessReportController::class, 'show'])->name('reports.show');
     Route::post('/reports/{report}/decision', [AdminBusinessReportController::class, 'decide'])->name('reports.decide');
+
+    // PB-43: every account; suspend (with a reason), reinstate, or close at the user's request.
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+    Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
+    Route::post('/users/{user}/reinstate', [AdminUserController::class, 'reinstate'])->name('users.reinstate');
+    Route::post('/users/{user}/close', [AdminUserController::class, 'close'])->name('users.close');
+
+    // PB-41: the audit log, read-only: GET routes only (AuditLogViewerTest).
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+    Route::get('/audit-log/{auditLog}', [AuditLogController::class, 'show'])->name('audit-log.show');
 
     // PB-32: the Shariah rules (prohibited sectors, allowed contracts), saved as versions.
     Route::get('/shariah-rules', [ShariahRuleController::class, 'index'])->name('shariah-rules.index');

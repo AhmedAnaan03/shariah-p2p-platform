@@ -64,6 +64,9 @@ export const NAVIGATION = {
                     // PB-32. `bar: false`: like an Individual's Cash flow, a sixth item doesn't fit
                     // the 390 px bottom bar, so on phones it is in the account menu.
                     { href: '/admin/shariah-rules', label: 'Shariah rules', icon: 'shield-check', bar: false },
+                    // PB-43 and PB-41, also in the account menu on phones.
+                    { href: '/admin/users', label: 'Users', icon: 'users', bar: false },
+                    { href: '/admin/audit-log', label: 'Audit log', icon: 'clock-counter-clockwise', bar: false },
                 ],
             },
         ],
@@ -92,9 +95,7 @@ export function navigationFor(portal, url, { demoTools = false, verified = false
     const config = demoTools && portal === 'admin' ? { ...base, groups: [...base.groups, { label: 'Demo', items: [DEMO_CONTROLS] }] } : base;
     const path = url.split('?')[0];
     const all = config.groups.flatMap((group) => group.items);
-    const current = all
-        .filter((item) => path === item.href || path.startsWith(`${item.href}/`))
-        .sort((a, b) => b.href.length - a.href.length)[0];
+    const current = all.filter((item) => path === item.href || path.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
 
     return {
         portal: config.portal,
