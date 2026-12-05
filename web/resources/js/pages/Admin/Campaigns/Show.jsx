@@ -9,6 +9,7 @@ import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
 import EmptyState from '../../../components/EmptyState';
 import Money from '../../../components/Money';
+import NoteList from '../../../components/NoteList';
 import RadioCards from '../../../components/RadioCards';
 import RiskAssessment from '../../../components/RiskAssessment';
 import StatusBadge from '../../../components/StatusBadge';
@@ -39,7 +40,7 @@ const BUTTONS = {
  * out-of-range flags, stated as advisory, and for an SME the business health check and the
  * figures behind it. Approval waits until the latest score is in (PB-25).
  */
-export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back, shariahRuleVersion = null }) {
+export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back, shariahRuleVersion = null, pledgeBlocked = null, riskNotes = [], riskNoteUrl }) {
     const { url } = usePage();
     const [retrying, setRetrying] = useState(false);
     // While the score is on its way, reload only the risk props, including whether approval is
@@ -88,6 +89,12 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                 }
             >
                 {campaign.status === 'live' && <Alert tone="info">Open to investors until {campaign.funding_deadline_label}.</Alert>}
+                {/* PB-30: the business's sector was prohibited after approval. */}
+                {pledgeBlocked && (
+                    <Alert tone="warning" role="note" title="Not taking new pledges">
+                        {pledgeBlocked} Suspend the campaign below if it should leave the marketplace.
+                    </Alert>
+                )}
                 {campaign.status_reason && (
                     <Alert tone="danger" role="note">
                         Reason given: {campaign.status_reason}
@@ -106,6 +113,8 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                     )}
                 </div>
             </Card>
+
+            <RiskNotes notes={riskNotes} url={riskNoteUrl} />
 
             {business && (
                 <Card title="Business figures" description="What the business declared on this request. Years trading and sector were copied from its verified profile when it was submitted.">
@@ -252,6 +261,51 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                 </Card>
             )}
         </>
+    );
+}
+
+/**
+ * PB-27: administrators' notes on the risk assessment, newest first, and a form to add one.
+ * Append-only: a correction is a new note. Never shown to the borrower or investors.
+ */
+function RiskNotes({ notes, url }) {
+    const form = useForm({ body: '' });
+
+    function submit(event) {
+        event.preventDefault();
+        form.post(url, { preserveScroll: true, onSuccess: () => form.reset() });
+    }
+
+    return (
+        <Card title="Reviewer notes" description="Your judgement next to the model’s. Visible to administrators only, and kept as written: add a new note to correct one.">
+            <div className="space-y-6">
+                {notes.length > 0 ? (
+                    <NoteList
+                        label="Reviewer notes"
+                        notes={notes.map((note) => ({ ...note, tag: note.grade ? `Grade ${note.grade} · model ${note.model_version}` : 'Before scoring' }))}
+                    />
+                ) : (
+                    <EmptyState kind="documents" title="No notes yet" compact>
+                        Record anything the model can’t see, such as what you checked in the documents.
+                    </EmptyState>
+                )}
+                <form onSubmit={submit} noValidate className="space-y-4">
+                    <Textarea
+                        id="risk-note"
+                        label="Add a note"
+                        hint="Up to 2,000 characters. Saved with your name and the time."
+                        rows={4}
+                        maxLength={2000}
+                        value={form.data.body}
+                        onChange={(e) => form.setData('body', e.target.value)}
+                        error={form.errors.body}
+                    />
+                    <Button type="submit" variant="secondary" loading={form.processing}>
+                        Add note
+                    </Button>
+                </form>
+            </div>
+        </Card>
     );
 }
 

@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CampaignDecisionRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
+use App\Models\RiskNote;
 use App\Models\RiskScore;
 use App\Services\CampaignReviewService;
 use App\Services\RiskScorer;
+use App\Services\ShariahCompliance;
 use App\Support\CampaignPresenter;
 use App\Support\ListFilters;
 use App\Support\ReturnUrl;
@@ -101,6 +103,20 @@ class CampaignController extends Controller
             // PB-32: the Shariah rules version a Murabahah or Mudarabah request was checked
             // against (null for conventional, and for requests made before rules were versioned).
             'shariahRuleVersion' => $campaign->isShariah() ? $campaign->shariahRuleVersion?->version : null,
+            // PB-30: a live Murabahah or Mudarabah whose business is now in a prohibited sector
+            // takes no new pledges; the administrator decides whether to suspend it.
+            'pledgeBlocked' => $campaign->status === Campaign::STATUS_LIVE ? ShariahCompliance::pledgeRefusal($campaign) : null,
+            // PB-27: administrators' notes on the risk assessment, newest first.
+            'riskNotes' => $campaign->riskNotes()->with(['author:id,name', 'riskScore:id,grade,model_version'])->get()
+                ->map(fn (RiskNote $note) => [
+                    'id' => $note->id,
+                    'body' => $note->body,
+                    'author' => $note->author->name,
+                    'created_at' => $note->created_at->toIso8601String(),
+                    'grade' => $note->riskScore?->grade,
+                    'model_version' => $note->riskScore?->model_version,
+                ]),
+            'riskNoteUrl' => route('admin.campaigns.risk-notes.store', $campaign),
             'fundingDays' => Campaign::FUNDING_DAYS,
             // For the approve confirmation: the deadline if approved now, as a Maldives date.
             'deadlineIfApproved' => Campaign::localDate(Campaign::fundingDeadlineFrom(now())),

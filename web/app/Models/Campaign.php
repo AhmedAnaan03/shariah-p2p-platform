@@ -498,6 +498,14 @@ class Campaign extends Model
     }
 
     /**
+     * PB-27: administrators' notes on the risk assessment, newest first.
+     */
+    public function riskNotes(): HasMany
+    {
+        return $this->hasMany(RiskNote::class)->latest('created_at')->latest('id');
+    }
+
+    /**
      * The latest successful risk score, if any (PB-16 filters on its grade; PB-25 creates
      * scores and PB-26 shows the explanation). Pending and failed attempts don't count.
      */

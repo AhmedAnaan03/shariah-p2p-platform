@@ -452,6 +452,17 @@ describe('the contract deck', () => {
         }
     });
 
+    it('TC-33-JS05 the Murabahah and Mudarabah details say the check is rule-based, not a formal certification, in both modes', () => {
+        for (const mode of ['conventional', 'shariah']) {
+            const markup = render(<ContractDeck />, { mode });
+            const details = [...markup.matchAll(/data-contract="(\w+)"[\s\S]*?(?=data-contract="|$)/g)].map(([text, contract]) => [contract, text]);
+            expect(details.map(([contract]) => contract)).toEqual(['conventional', 'murabahah', 'mudarabah']);
+            for (const [contract, text] of details) {
+                expect(text.includes('not a formal Shariah certification'), `${mode} ${contract}`).toBe(contract !== 'conventional');
+            }
+        }
+    });
+
     it('TC-64-JS38 the closed details are inert, so only the open one is reachable', () => {
         const markup = render(<ContractDeck />);
         expect(markup.match(/<div class="lp-detail-slot"[^>]*inert=""/g)).toHaveLength(2);

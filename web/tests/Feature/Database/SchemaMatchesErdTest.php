@@ -91,6 +91,11 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'version' => false, 'prohibited_sectors' => false, 'allowed_contracts' => false,
             'reason' => false, 'created_by' => true, 'created_at' => false,
         ],
+        // PB-27: append-only administrators' notes on a risk assessment.
+        'risk_notes' => [
+            'id' => false, 'campaign_id' => false, 'risk_score_id' => true, 'author_id' => false,
+            'body' => false, 'created_at' => false,
+        ],
         'campaign_financials' => [
             'id' => false, 'campaign_id' => false, 'monthly_income' => false,
             'monthly_debt_repayments' => false, 'platform_monthly_commitments' => false, 'employment_years' => false, 'housing' => false,
@@ -243,6 +248,9 @@ class SchemaMatchesErdTest extends TestCase
             'pledges.investor_id' => 'users.id',
             'repayment_schedules.campaign_id' => 'campaigns.id',
             'repayments.repayment_schedule_id' => 'repayment_schedules.id',
+            'risk_notes.author_id' => 'users.id',
+            'risk_notes.campaign_id' => 'campaigns.id',
+            'risk_notes.risk_score_id' => 'risk_scores.id',
             'risk_scores.campaign_id' => 'campaigns.id',
             'shariah_rule_versions.created_by' => 'users.id',
             'wallet_accounts.campaign_id' => 'campaigns.id',

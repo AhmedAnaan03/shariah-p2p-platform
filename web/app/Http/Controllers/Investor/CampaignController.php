@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Policies\CampaignPolicy;
 use App\Services\PledgeService;
+use App\Services\ShariahCompliance;
 use App\Services\WalletLedger;
 use App\Support\CampaignPresenter;
 use App\Support\ListFilters;
@@ -16,6 +17,7 @@ use App\Support\RepaymentHistory;
 use App\Support\ReturnUrl;
 use App\Support\RiskPresenter;
 use App\Support\SchedulePresenter;
+use Illuminate\Auth\Access\Response as AccessResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -96,6 +98,11 @@ class CampaignController extends Controller
             ->firstOrFail();
         $user = $request->user();
         $pledge = Gate::inspect('pledge', $campaign);
+        // PB-30: a campaign in a sector prohibited since it went live takes no new pledges. Said
+        // in place of the form; PledgeService refuses (and logs) a pledge sent anyway.
+        if ($pledge->allowed() && ($refusal = ShariahCompliance::pledgeRefusal($campaign)) !== null) {
+            $pledge = AccessResponse::deny($refusal);
+        }
         $myPledges = $campaign->pledges()->where('investor_id', $user->id)->orderBy('id')->get();
 
         return Inertia::render('Investor/Campaigns/Show', [
@@ -174,7 +181,7 @@ class CampaignController extends Controller
      *
      * @return array{allowed: bool, reason: ?string, actionUrl: ?string}
      */
-    private static function pledgeProps(\Illuminate\Auth\Access\Response $pledge): array
+    private static function pledgeProps(AccessResponse $pledge): array
     {
         return [
             'allowed' => $pledge->allowed(),

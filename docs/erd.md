@@ -81,6 +81,9 @@ erDiagram
     pledges ||--o{ investor_payouts : "share of"
     users ||--o{ investor_payouts : "received by (investor)"
     campaigns ||--o{ risk_scores : "scored by"
+    campaigns ||--o{ risk_notes : "annotated by (PB-27)"
+    risk_scores |o--o{ risk_notes : "written against (PB-27)"
+    users ||--o{ risk_notes : "writes (admin, PB-27)"
     users ||--o{ notifications : "receives (polymorphic)"
     users |o--o{ audit_logs : "performs"
     users |o--o{ shariah_rule_versions : "saves (PB-32)"
@@ -356,6 +359,15 @@ erDiagram
         timestamp scored_at "nullable"
     }
 
+    risk_notes {
+        bigint id PK
+        bigint campaign_id FK
+        bigint risk_score_id FK "nullable, the scored row in force when written; NULL = not scored yet (PB-27)"
+        bigint author_id FK "the administrator"
+        text body "3 to 2,000 characters; administrators only"
+        timestamp created_at
+    }
+
     notifications {
         uuid id PK
         varchar type "notification class"
@@ -442,6 +454,7 @@ rules that depend on a related row live in the Eloquent model and are covered by
 | Model | Rule | Why |
 |---|---|---|
 | `Campaign` | Once `funded_at` is stored, the agreed terms (`amount_requested`, `tenure_months`, `contract_type`, `interest_rate_percent`, `markup_amount`, `asset_description`, `investor_profit_share_percent`) can't change; a save that changes one throws `ContractRuleViolation` (PB-28). | A Murabahah's markup is disclosed and fixed when the contract is agreed, so the sale price repaid is always the one investors and the borrower saw. The rule compares with the stored row, which a CHECK can't do. |
+| `RiskNote` | Append-only: updating or deleting a note through Eloquent throws `ContractRuleViolation`; a correction is a new note (PB-27). | The notes are the record of human judgement next to the model's grade, so who wrote what, and when, must not change afterwards. |
 | `ShariahRuleVersion` | Append-only: updating or deleting a row through Eloquent throws `ContractRuleViolation`; new rules are always a new row with the next `version` (PB-32). | A request's `shariah_rule_version_id` must keep pointing at the rules it was really checked against, and the history must show every version that was in force. |
 | `RepaymentSchedule` | Two-way `return_due` rule, checked on every save (insert and update) through Eloquent; a violation throws `ContractRuleViolation`. **Mudarabah:** `return_due` must be NULL; any value, including 0, is rejected. **Conventional and Murabahah:** `return_due` is required (NULL rejected) and must be zero or more (negative rejected). | A Mudarabah return depends on reported profit (PB-29), so a predetermined figure, even zero, would be a guaranteed return. Conventional and Murabahah instalments always carry an interest or markup share, which can be 0 but never negative. |
 

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportCo
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DemoControlsController;
 use App\Http\Controllers\Admin\KycUpdateController;
+use App\Http\Controllers\Admin\RiskNoteController;
 use App\Http\Controllers\Admin\ShariahRuleController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -287,6 +288,8 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
     Route::post('/campaigns/{campaign}/decision', [AdminCampaignController::class, 'decide'])->name('campaigns.decide');
     // PB-25: start a failed or missing risk score again.
     Route::post('/campaigns/{campaign}/rescore', [AdminCampaignController::class, 'rescore'])->name('campaigns.rescore');
+    // PB-27: notes on the risk assessment, append-only.
+    Route::post('/campaigns/{campaign}/risk-notes', [RiskNoteController::class, 'store'])->name('campaigns.risk-notes.store');
 
     // PB-29: Mudarabah business reports, approved (with the loss's cause) or rejected.
     Route::get('/reports', [AdminBusinessReportController::class, 'index'])->name('reports.index');

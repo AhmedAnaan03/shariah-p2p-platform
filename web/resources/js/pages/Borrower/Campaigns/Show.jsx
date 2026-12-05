@@ -16,9 +16,11 @@ import Money from '../../../components/Money';
 import RepaymentScheduleChart from '../../../components/RepaymentScheduleChart';
 import RepaymentTimeline from '../../../components/RepaymentTimeline';
 import RiskAssessment from '../../../components/RiskAssessment';
+import ShariahDisclaimer from '../../../components/ShariahDisclaimer';
 import StatusBadge from '../../../components/StatusBadge';
 import TextLink from '../../../components/TextLink';
 import { investorsText } from '../../../lib/campaigns';
+import { isShariahContract } from '../../../lib/contracts';
 import { formatDate, formatMoney } from '../../../lib/format';
 import useScorePolling from '../../../lib/useScorePolling';
 import { chartData, chartLegend, chartTable, isCapitalReturn, SCHEDULE_STATES, scheduleTakeaway, timelineItems } from '../../../lib/schedule';
@@ -103,6 +105,11 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                             ...campaign.terms.map((term) => [term.label, term.value, term.mono]),
                         ]}
                     />
+                    {isShariahContract(campaign.contract_type) && (
+                        <div className="mt-5">
+                            <ShariahDisclaimer />
+                        </div>
+                    )}
                 </Card>
 
                 <Card title="Your finances">

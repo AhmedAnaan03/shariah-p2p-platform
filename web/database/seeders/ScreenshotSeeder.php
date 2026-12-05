@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\BorrowerProfile;
+use App\Models\Campaign;
+use App\Models\RiskNote;
 use App\Models\User;
 use App\Services\RiskServiceClient;
 use App\Support\Legal\LegalAcceptances;
@@ -88,5 +90,17 @@ class ScreenshotSeeder extends Seeder
 
         // PB-65: the accounts added here get their legal acceptance records too.
         LegalAcceptances::backfill();
+
+        // PB-27: a reviewer note on the request the admin review check opens (the oldest one
+        // waiting), so the notes list is checked as well as the empty state.
+        $waiting = Campaign::where('status', Campaign::STATUS_SUBMITTED)->oldest('submitted_at')->oldest('id')->first();
+        if ($waiting !== null) {
+            $note = new RiskNote;
+            $note->body = "Checked the bank statements against the declared income: they match.\nThe credit report shows one late payment in 2025, already settled.";
+            $note->campaign()->associate($waiting);
+            $note->riskScore()->associate($waiting->currentRiskScore);
+            $note->author()->associate(User::where('account_type', 'admin')->orderBy('id')->firstOrFail());
+            $note->save();
+        }
     }
 }
