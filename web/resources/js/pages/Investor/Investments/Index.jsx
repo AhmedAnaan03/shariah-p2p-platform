@@ -25,18 +25,17 @@ export default function InvestmentsIndex({ investments, hasAny, filters, filterO
     const open = (row) => withReturn(row.url, url);
     const columns = [
         {
-            key: 'pledges',
-            label: 'Your pledges',
-            nowrap: true,
+            key: 'title',
+            label: 'Campaign and your pledges',
             render: (row) => (
-                <span className="flex flex-col items-start">
+                <span className="flex flex-col items-start gap-1">
+                    <TextLink href={open(row)}>{row.title}</TextLink>
                     {row.pledgeRefs.map((ref) => (
                         <Reference key={ref} value={ref} size="sm" />
                     ))}
                 </span>
             ),
         },
-        { key: 'title', label: 'Campaign', render: (row) => <TextLink href={open(row)}>{row.title}</TextLink> },
         { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
         { key: 'grade', label: 'Grade', render: (row) => (row.grade ? <RiskGrade grade={row.grade} size="sm" /> : EMPTY) },
         { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },

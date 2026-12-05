@@ -167,6 +167,8 @@ const PAGES = [
     ['investor', 'pledged-campaign', null], // PB-19, PB-20: a campaign the investor funded, from the wallet history's link
     ['verifiedBorrower', 'borrower-wallet', '/borrower/wallet'],
     ['admin', 'admin-campaigns', '/admin/campaigns'],
+    ['admin', 'admin-campaigns-live', '/admin/campaigns?tab=live'], // PB-68: another status tab of the dense table
+    ['admin', 'admin-search', '/admin/search?q=a'], // PB-68: global search with several matches
     ['admin', 'admin-campaign-review', null],
     ['admin', 'admin-reports', '/admin/reports'], // PB-29
     ['admin', 'admin-report-review', null], // PB-29: a report waiting for a decision
