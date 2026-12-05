@@ -1,14 +1,18 @@
+import Button from '../../components/Button';
 import Card from '../../components/Card';
 import DescriptionList from '../../components/DescriptionList';
 import EmptyState from '../../components/EmptyState';
+import ExpandableTable, { CellStack } from '../../components/ExpandableTable';
 import Reference from '../../components/Reference';
-import Table from '../../components/Table';
-import TextLink from '../../components/TextLink';
+import TruncatedLink from '../../components/TruncatedLink';
 
 /**
  * The administrator's search results (PB-68). A single match with a page of its own never gets
  * here (the server opens it); this page lists several people, shows a transfer or an audit entry
  * that has no page of its own yet, or says nothing matched.
+ *
+ * Several matches are thin rows (ExpandableTable), like the admin lists: the reference, the record
+ * (its link) and its type; a click on the row opens it, and the chevron opens its details.
  */
 export default function AdminSearch({ query, results }) {
     if (results.length === 0) {
@@ -32,22 +36,39 @@ export default function AdminSearch({ query, results }) {
     }
 
     return (
-        <Card title={`${results.length} matches for “${query}”`} description="Open a record from its reference, or click anywhere on its row.">
-            <Table
+        <Card title={`${results.length} matches for “${query}”`} description="Open a record from its name, or click anywhere on its row. The arrow shows its details.">
+            <ExpandableTable
                 caption={`Search results for ${query}`}
-                density="compact"
                 rowKey={(row) => row.ref}
                 rowHref={(row) => row.url}
+                rowLabel={(row) => row.title}
                 columns={[
-                    { key: 'ref', label: 'Ref', nowrap: true, render: (row) => <Reference value={row.ref} href={row.url} size="sm" /> },
+                    {
+                        key: 'record',
+                        label: 'Record',
+                        show: 'phone',
+                        grow: true,
+                        render: (row) => <CellStack secondary={<Reference value={row.ref} size="sm" />}>{title(row)}</CellStack>,
+                    },
+                    { key: 'ref', label: 'Ref', show: 'wide', render: (row) => <Reference value={row.ref} size="sm" /> },
+                    { key: 'title', label: 'Record', show: 'wide', grow: true, render: title },
                     { key: 'type', label: 'Type' },
-                    { key: 'title', label: 'Record', render: (row) => (row.url ? <TextLink href={row.url}>{row.title}</TextLink> : row.title) },
-                    { key: 'detail', label: 'Details' },
                 ]}
+                details={(row) => ({
+                    items: [{ label: 'Details', value: row.detail ?? '—' }],
+                    action: row.url ? (
+                        <Button href={row.url} size="sm" variant="secondary" iconRight="arrow-right">
+                            Open
+                        </Button>
+                    ) : null,
+                })}
                 rows={results}
             />
         </Card>
     );
 }
+
+/** The record's name: its link when it has a page of its own. */
+const title = (row) => (row.url ? <TruncatedLink href={row.url}>{row.title}</TruncatedLink> : row.title);
 
 AdminSearch.layout = { title: 'Search' };
