@@ -13,10 +13,13 @@ use App\Models\RiskNote;
 use App\Models\User;
 use App\Models\VerificationDecision;
 use App\Models\WalletTransaction;
+use App\Services\BusinessReportService;
+use App\Services\WalletLedger;
 use App\Support\Reference;
 use App\Support\ReferenceBackfill;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesWallets;
@@ -168,7 +171,19 @@ class ReferenceNumbersTest extends TestCase
 
     public function test_tc_68_09_the_backfill_fills_what_is_missing_and_a_second_run_changes_nothing(): void
     {
+        Carbon::setTestNow('2026-11-26 10:00:00');
         [$campaign] = $this->paidOutCampaign('murabahah', 10_000, 3, [6_000, 4_000]);
+        // At least one row in every table that carries a reference: a Mudarabah's report too.
+        [$business] = $this->paidOutCampaign('mudarabah', 10_000, 3, [6_000, 4_000]);
+        app(WalletLedger::class)->topUp($business->borrower, 2_000_00);
+        Carbon::setTestNow('2026-12-26 10:00:00');
+        app(BusinessReportService::class)->submit($business->borrower, $business, ['revenue' => 5_000_00, 'costs' => 3_000_00, 'capital_returned' => 3_333_33]);
+        KycUpdate::factory()->create();
+        $note = new RiskNote;
+        $note->body = 'Statements checked.';
+        $note->campaign()->associate($campaign);
+        $note->author()->associate(User::factory()->admin()->create());
+        $note->save();
         $applicant = User::factory()->investor()->create();
         $admin = User::factory()->admin()->create();
         // A verification decided before PB-68: only its audit entry exists.
@@ -176,7 +191,8 @@ class ReferenceNumbersTest extends TestCase
 
         // Wipe the references as rows from before PB-68 would have none (placeholders that
         // aren't references, as the columns are required), including a transfer's.
-        foreach (['users', 'campaigns', 'pledges', 'repayment_schedules', 'audit_logs'] as $table) {
+        $plain = ['users', 'campaigns', 'pledges', 'repayment_schedules', 'business_reports', 'kyc_updates', 'risk_notes', 'audit_logs'];
+        foreach ($plain as $table) {
             DB::table($table)->update(['ref' => DB::raw("CONCAT('X', LPAD(id, 9, '0'))")]);
         }
         DB::table('audit_logs')->update(['subject_ref' => null]);
@@ -190,7 +206,8 @@ class ReferenceNumbersTest extends TestCase
         $this->assertGreaterThan(0, $filled['USR']);
         $this->assertSame(1, $filled['TXN']);
         $this->assertSame(1, $filled['VER']);
-        foreach (['users', 'campaigns', 'pledges', 'repayment_schedules', 'audit_logs', 'verification_decisions'] as $table) {
+        foreach ([...$plain, 'verification_decisions'] as $table) {
+            $this->assertGreaterThan(0, DB::table($table)->count(), "{$table} has a row to check");
             foreach (DB::table($table)->pluck('ref') as $ref) {
                 $this->assertTrue(Reference::isValid($ref), "{$table}: {$ref}");
             }
@@ -209,6 +226,17 @@ class ReferenceNumbersTest extends TestCase
         $this->assertSame(0, array_sum($second), 'a second run fills nothing');
         $this->assertSame($snapshot, $this->allReferences(), 'and changes nothing');
         $this->artisan('refs:backfill')->expectsOutput('Every row already has a reference.')->assertSuccessful();
+    }
+
+    public function test_tc_68_10_reading_a_reference_that_was_not_loaded_fails_loudly(): void
+    {
+        Campaign::factory()->create();
+
+        // A database the PB-68 migration hasn't reached looks like this: no ref column loaded.
+        $partial = Campaign::query()->select('id', 'title')->first();
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('run php artisan migrate');
+        $partial->ref;
     }
 
     /**
