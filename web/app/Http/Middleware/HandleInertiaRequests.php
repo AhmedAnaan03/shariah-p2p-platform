@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Support\AccountType;
 use App\Support\GuestTheme;
 use App\Support\KycReview;
+use App\Support\Legal\LegalDocuments;
+use App\Support\NotificationFeed;
 use App\Support\PlatformMode;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -77,8 +79,8 @@ class HandleInertiaRequests extends Middleware
 
             // The platform-wide palette (PB-51). Not lazy: app.blade.php also reads it to put
             // data-mode on <html>, so the first paint is already in the right colours.
-            // ACCOUNTS-1: worked out for this page's side of the account (PlatformMode).
-            'mode' => PlatformMode::forRequest($request),
+            // PB-65: the user's own setting, changed only by the toggle (PlatformMode).
+            'mode' => PlatformMode::for($user),
 
             // The theme choice (PB-55, PB-57): light, dark or null (follow the device), and the
             // device's setting when it was chosen. Not lazy: app.blade.php puts both on <html>
@@ -88,16 +90,30 @@ class HandleInertiaRequests extends Middleware
                 ? ['choice' => $user->theme, 'systemAtChoice' => $user->theme_system_at_choice]
                 : GuestTheme::fromCookies($request),
 
+            // PB-65: Reduce motion (system, on, off) and the rail's default on desktop. Not lazy:
+            // app.blade.php puts both on <html> (data-motion, data-rail) for the first paint, so
+            // neither the motion nor the rail's width jumps once the page loads. Guests follow
+            // their device, with the rail collapsed.
+            'preferences' => [
+                'reduceMotion' => $user?->reduce_motion ?? 'system',
+                'sidebar' => $user?->sidebar ?? 'collapsed',
+            ],
+
+            // PB-65: the bell's recent notifications and unread count. Lazy: worked out only when a
+            // page asks for it (every portal page's header does).
+            'notifications' => fn () => $user ? NotificationFeed::for($user) : null,
+
+            // PB-65: the legal documents in force, for the account menu and footers.
+            'legal' => LegalDocuments::links(),
+
             // PB-34: the demo time tool's sidebar link, for administrators on a developer's
             // machine only (its routes exist only when APP_ENV is local).
             'demoTools' => app()->environment('local') && $user?->isAdmin(),
 
-            // The top bar's Shariah-only switch, once investing is switched on. It sets the
-            // investing side's preference (ACCOUNTS-1), so the investing pages follow it at once
-            // and the shared pages when the borrowing side (if any) is Shariah too.
-            'modeSwitch' => $user?->canInvest() ? [
-                'available' => $user->investorProfile !== null,
-                'url' => route('investor.preferences.shariah-only'),
+            // PB-65: the top bar's Shariah mode toggle, for every Individual and SME (never an
+            // administrator). It is the only way the mode changes after sign-up.
+            'modeSwitch' => $user !== null && ! $user->isAdmin() ? [
+                'url' => route('account.shariah-mode'),
             ] : null,
         ];
     }

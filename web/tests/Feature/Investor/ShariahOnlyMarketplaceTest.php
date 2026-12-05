@@ -39,8 +39,8 @@ class ShariahOnlyMarketplaceTest extends TestCase
 
     private static function investor(bool $shariahOnly): User
     {
-        $user = User::factory()->investor()->verified()->create();
-        InvestorProfile::factory()->for($user)->create(['shariah_only' => $shariahOnly, 'risk_acknowledged_at' => now()]);
+        $user = User::factory()->investor()->verified()->shariahMode($shariahOnly)->create();
+        InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now()]);
 
         return $user;
     }
@@ -94,11 +94,11 @@ class ShariahOnlyMarketplaceTest extends TestCase
     {
         $investor = self::investor(false);
 
-        $this->actingAs($investor)->patch('/investor/preferences/shariah-only', ['shariah_only' => true])->assertRedirect();
-        $this->assertTrue($investor->investorProfile->fresh()->shariah_only);
+        $this->actingAs($investor)->patch('/account/shariah-mode', ['shariah_mode' => true])->assertRedirect();
+        $this->assertTrue($investor->fresh()->shariah_mode);
         $this->assertSame(['Murabahah', 'Mudarabah'], $this->titles($investor->fresh()));
 
-        $this->actingAs($investor)->patch('/investor/preferences/shariah-only', ['shariah_only' => false])->assertRedirect();
+        $this->actingAs($investor)->patch('/account/shariah-mode', ['shariah_mode' => false])->assertRedirect();
         $this->assertSame(['Conventional', 'Murabahah', 'Mudarabah'], $this->titles($investor->fresh()));
     }
 
@@ -132,12 +132,12 @@ class ShariahOnlyMarketplaceTest extends TestCase
         $page = "/investor/campaigns/{$this->conventional->id}";
 
         $this->actingAs($investor)->from($page)->followingRedirects()
-            ->patch('/investor/preferences/shariah-only', ['shariah_only' => true])
+            ->patch('/account/shariah-mode', ['shariah_mode' => true])
             ->assertOk()
             ->assertInertia(fn (Assert $p) => $p
                 ->component('Investor/Campaigns/Index')
                 ->where('flash.notice', CampaignPolicy::SHARIAH_ONLY_HIDDEN)
-                ->where('flash.status', 'Shariah-only mode is on.'));
+                ->where('flash.status', 'Shariah mode is on.'));
     }
 
     // ----- Pledging -----

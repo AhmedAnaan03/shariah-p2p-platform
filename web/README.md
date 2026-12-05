@@ -239,6 +239,15 @@ Tests run against the separate `shariah_p2p_testing` MySQL database (set in `php
 which is wiped and re-migrated by tests that use `RefreshDatabase`. The development database
 is never touched by tests.
 
+Copy `.env.testing.example` to `.env.testing` (git-ignored) and fill in `APP_KEY` and
+`DB_PASSWORD`. Laravel loads it instead of `.env` whenever `APP_ENV` is `testing`, so a command
+run with `--env=testing` also uses the testing database. Without it, `--env=testing` falls back
+to `.env` and the development database (the 5 Dec 2026 incident, `docs/decisions.md`).
+
+`migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe` and `db:seed` are refused on any
+database whose name doesn't end in `_testing`: always in the testing environment, and without
+`--force` anywhere else (`App\Support\DestructiveCommandGuard`). `demo:reset` asks first instead.
+
 ```sh
 npm test                 # Vitest: the JS helpers in resources/js/lib (formatting, mode, motion tokens, contract wording)
 npm run check:contrast   # every colour pair design system v2 promises (read from resources/design/tokens.json), all four combinations, WCAG AA
@@ -271,7 +280,7 @@ a fixed rule (`SampleRiskClient`), not the model:
 
 ```sh
 mysql -u root -e "CREATE DATABASE IF NOT EXISTS shariah_p2p_screenshots; GRANT ALL ON shariah_p2p_screenshots.* TO 'shariah_p2p'@'localhost';"
-DB_DATABASE=shariah_p2p_screenshots php artisan migrate:fresh --seed --seeder=ScreenshotSeeder
+DB_DATABASE=shariah_p2p_screenshots php artisan migrate:fresh --seed --seeder=ScreenshotSeeder --force
 DB_DATABASE=shariah_p2p_screenshots php artisan serve --port=8010    # terminal 1
 npm run build                                                         # terminal 2, then:
 

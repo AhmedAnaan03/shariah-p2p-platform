@@ -82,7 +82,7 @@ export default function RadioCards({
                                 aria-hidden="true"
                                 className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-control-border bg-surface group-data-[state=checked]:border-accent-strong"
                             >
-                                <span className="size-2.5 scale-0 rounded-full bg-accent-strong transition-transform duration-(--duration-spring-snappy) ease-spring-snappy group-data-[state=checked]:scale-100 motion-reduce:transition-none" />
+                                <span className="size-2.5 scale-0 rounded-full bg-accent-strong transition-transform duration-(--duration-spring-snappy) ease-spring-snappy group-data-[state=checked]:scale-100 reduce-motion:transition-none" />
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="flex items-center gap-2 text-body-strong text-ink group-data-[state=checked]:text-on-accent">

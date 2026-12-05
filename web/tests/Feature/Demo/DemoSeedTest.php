@@ -204,7 +204,7 @@ class DemoSeedTest extends TestCase
             $this->assertSame(0, Pledge::where('investor_id', $tester->id)->count(), $email);
             $this->assertTrue($tester->isIndividual() && $tester->canInvest(), $email);
             $this->assertTrue($tester->can('pledge'), $email);
-            $this->assertFalse((bool) $tester->investorProfile->shariah_only, $email);
+            $this->assertFalse((bool) $tester->shariah_mode, $email);
         }
         foreach ([...Testers::BOTH, ...Testers::BORROWERS, ...Testers::SMES] as [$email]) {
             $tester = User::where('email', $email)->sole();

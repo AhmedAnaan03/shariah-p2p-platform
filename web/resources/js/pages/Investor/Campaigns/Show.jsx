@@ -20,7 +20,6 @@ import TextLink from '../../../components/TextLink';
 import { CAMPAIGN_PAGE_TEXT as TEXT, investorsText } from '../../../lib/campaigns';
 import { DEFINITIONS, isShariahContract, MURABAHAH, SHARIAH_DISCLAIMER } from '../../../lib/contracts';
 import { daysLeft, daysLeftText, EMPTY, formatDate, formatMoney } from '../../../lib/format';
-import { useModePreview } from '../../../lib/mode';
 import { REPORT_TEXT } from '../../../lib/mudarabah';
 import { isCapitalReturn, SCHEDULE_STATES } from '../../../lib/schedule';
 import { pledgeConsequence, pledgeLabel, pledgeProblem, toCents } from '../../../lib/wallet';
@@ -34,10 +33,11 @@ import { pledgeConsequence, pledgeLabel, pledgeProblem, toCents } from '../../..
  * PB-26 / PB-61: the risk grade with the general groups of factors behind it, and for an SME the
  * business health check. Never the borrower's own credit history answers or figures: those are
  * for the administrator (data minimisation, reversing PB-17's choice to show them).
- * A Shariah-only investor can't reach a conventional campaign's page: the server sends them
+ * A Shariah mode investor can't reach a conventional campaign's page: the server sends them
  * back to the marketplace (PB-31). The exception is a campaign they pledged to before turning
- * Shariah-only on: it is their own investment, so it stays open to them with a note, shown in
- * conventional mode because its terms name an interest rate.
+ * Shariah mode on: it is their own investment, so it stays open to them with a note. PB-65: the
+ * page stays in the user's mode (nothing switches it); the contract's own terms, interest rate
+ * included, are scoped to this contract and carry its ContractBadge.
  *
  * Once a campaign is no longer open (funded, not funded, repaying, ...), only investors who
  * pledged to it can open it, and its status replaces the pledge form (`standing`).
@@ -46,7 +46,6 @@ import { pledgeConsequence, pledgeLabel, pledgeProblem, toCents } from '../../..
  * row. A Mudarabah's schedule is planned capital returns, not a debt (labels from the server).
  */
 export default function CampaignShow({ campaign, repaymentHistory, risk, health, pledge, pledging, standing, schedule, mudarabah, myPledges, shariahOnlyNote, back }) {
-    useModePreview(shariahOnlyNote ? 'conventional' : null);
     const shariah = isShariahContract(campaign.contract_type);
     const days = daysLeft(campaign.funding_deadline);
     const { borrower, projected_return: projected } = campaign;

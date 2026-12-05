@@ -130,7 +130,7 @@ final class IntendedUrl
     {
         return [
             // CampaignPolicy::browse: open campaigns, and any campaign the investor pledged to.
-            // A conventional one hidden by Shariah-only is refused too (it redirects away).
+            // A conventional one hidden by Shariah mode is refused too (it redirects away).
             'investor.campaigns.show' => fn (User $user, Route $route) => Gate::forUser($user)->inspect('browse', $route->parameter('campaign'))->allowed(),
             // CampaignPolicy::view: a borrower's own requests only.
             'borrower.campaigns.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('campaign')),
@@ -153,6 +153,8 @@ final class IntendedUrl
             'legacy.investor.onboarding.show' => fn () => false,
             'legacy.investor.kyc.edit' => fn () => false,
             // KycDocumentPolicy::view (the owner or an administrator), and the file is still there.
+            // PB-65: a notification from the bell: only the user's own.
+            'notifications.open' => fn (User $user, Route $route) => $user->notifications()->whereKey($route->parameter('id'))->exists(),
             'documents.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('document'))
                 && app(KycDocumentStore::class)->exists($route->parameter('document')),
         ];

@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\AccountType;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\NotificationPreferences;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -50,6 +51,12 @@ class User extends Authenticatable
      */
     public const INTENT_FINANCING = 'financing';
 
+    /** PB-65: Reduce motion in Settings: follow the device, or always on or off. */
+    public const REDUCE_MOTION = ['system', 'on', 'off'];
+
+    /** PB-65: the rail's default on desktop. */
+    public const SIDEBAR = ['collapsed', 'expanded'];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -68,7 +75,33 @@ class User extends Authenticatable
             // ACCOUNTS-1: when each side was switched on (NULL: off).
             'investing_enabled_at' => 'datetime',
             'borrowing_enabled_at' => 'datetime',
+            // PB-65: email on/off per notification category (NotificationPreferences).
+            'notification_preferences' => 'array',
+            // PB-65: Shariah mode, changed only by the toggle (PlatformMode).
+            'shariah_mode' => 'boolean',
         ];
+    }
+
+    /** PB-65: the legal document versions this user accepted. */
+    public function legalAcceptances(): HasMany
+    {
+        return $this->hasMany(LegalAcceptance::class);
+    }
+
+    /**
+     * PB-65: whether this user's pages are in Shariah mode. One setting per user, changed only by
+     * the toggle (pre-set once from the landing page's choice at sign-up). Administrators are always
+     * conventional: their pages show both kinds of contract side by side.
+     */
+    public function shariahMode(): bool
+    {
+        return ! $this->isAdmin() && (bool) $this->shariah_mode;
+    }
+
+    /** PB-65: whether this user wants emails of a notification category (in-app is always on). */
+    public function wantsEmail(string $category): bool
+    {
+        return NotificationPreferences::wantsEmail($this, $category);
     }
 
     public function isIndividual(): bool
@@ -244,7 +277,7 @@ class User extends Authenticatable
     }
 
     /**
-     * The investing side only: the Shariah-only preference and the risk acknowledgement.
+     * The investing side only: the Shariah mode preference and the risk acknowledgement.
      * Created by "Start investing".
      */
     public function investorProfile(): HasOne

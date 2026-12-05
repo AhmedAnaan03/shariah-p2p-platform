@@ -72,7 +72,7 @@ class LandingPageTest extends TestCase
 
     public function test_tc_64_f05_with_no_choice_a_signed_in_user_starts_in_their_own_mode(): void
     {
-        $profile = InvestorProfile::factory()->create(['shariah_only' => true]);
+        $profile = InvestorProfile::factory()->for(User::factory()->investor()->shariahMode())->create();
 
         $this->actingAs($profile->user)->get('/')
             ->assertInertia(fn (Assert $page) => $page->where('mode', 'shariah'));

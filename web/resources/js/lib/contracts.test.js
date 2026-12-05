@@ -4,7 +4,6 @@ import {
     contractLabel,
     fillLimits,
     isShariahContract,
-    modeForContract,
     SHARIAH_FORBIDDEN_WORDS,
     shariahScreenText,
     TERM_FIELDS,
@@ -22,13 +21,6 @@ describe('contract types', () => {
         expect(isShariahContract('conventional')).toBe(false);
         expect(isShariahContract('')).toBe(false);
         expect(isShariahContract(undefined)).toBe(false);
-    });
-
-    it('puts the page in Shariah mode for a Shariah contract, conventional otherwise', () => {
-        expect(modeForContract('murabahah')).toBe('shariah');
-        expect(modeForContract('mudarabah')).toBe('shariah');
-        expect(modeForContract('conventional')).toBe('conventional');
-        expect(modeForContract('')).toBe('conventional');
     });
 
     it('labels each contract', () => {

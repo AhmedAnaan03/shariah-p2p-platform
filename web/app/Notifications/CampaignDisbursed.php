@@ -4,7 +4,9 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\Money;
+use App\Support\NotificationPreferences;
 use App\Support\SchedulePresenter;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -20,6 +22,8 @@ use Illuminate\Notifications\Notification;
  */
 class CampaignDisbursed extends Notification
 {
+    use RespectsEmailPreferences;
+
     public const BORROWER = 'borrower';
 
     public const INVESTOR = 'investor';
@@ -36,12 +40,10 @@ class CampaignDisbursed extends Notification
         public readonly ?int $pledgedCents = null,
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    /** PB-65: the Settings switch that controls this email; in-app is always sent. */
+    protected function emailCategory(): string
     {
-        return ['database', 'mail'];
+        return $this->audience === self::INVESTOR ? NotificationPreferences::INVESTMENTS : NotificationPreferences::PAYMENTS;
     }
 
     public function toMail(User $notifiable): MailMessage

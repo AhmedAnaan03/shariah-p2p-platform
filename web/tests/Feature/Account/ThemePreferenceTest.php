@@ -115,7 +115,7 @@ class ThemePreferenceTest extends TestCase
         $this->post('/register', [
             'name' => 'Aishath Rasheed', 'email' => 'aishath@example.com', 'account_type' => 'individual',
             'password' => 'Correct-Horse-9', 'password_confirmation' => 'Correct-Horse-9',
-            'theme' => 'dark', 'theme_system_at_choice' => 'dark',
+            'theme' => 'dark', 'theme_system_at_choice' => 'dark', 'terms' => '1',
         ]);
 
         $user = User::where('email', 'aishath@example.com')->sole();
@@ -174,7 +174,7 @@ class ThemePreferenceTest extends TestCase
     #[DataProvider('fourPalettes')]
     public function test_the_theme_combines_with_the_shariah_mode(bool $shariahOnly, string $theme, string $mode, string $dataTheme): void
     {
-        $profile = InvestorProfile::factory()->create(['shariah_only' => $shariahOnly]);
+        $profile = InvestorProfile::factory()->for(User::factory()->investor()->shariahMode($shariahOnly))->create();
         $profile->user->forceFill(['theme' => $theme, 'theme_system_at_choice' => $theme])->save();
 
         $this->actingAs($profile->user)->get('/individual')

@@ -27,7 +27,7 @@ use Inertia\Response;
  * The marketplace (PB-15, extended in PB-16) and a campaign's page (PB-17).
  *
  * The marketplace starts from Campaign::visibleTo(), which lists only open campaigns and, while
- * the investor has Shariah-only on, only Murabahah and Mudarabah (PB-31). The campaign page
+ * the investor has Shariah mode on, only Murabahah and Mudarabah (PB-31). The campaign page
  * checks the 'browse' policy, so a hidden campaign can't be opened by typing its address, but an
  * investor can always open a campaign they pledged to, whatever has happened to it since.
  */
@@ -36,7 +36,7 @@ class CampaignController extends Controller
     public function index(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
-        $shariahOnly = (bool) $user->investorProfile?->shariah_only;
+        $shariahOnly = $user->shariahMode();
 
         $filters = MarketplaceFilters::normalise(
             ListFilters::from($request, MarketplaceFilters::allowed($shariahOnly), MarketplaceFilters::numbers()),
@@ -80,11 +80,11 @@ class CampaignController extends Controller
         }
 
         $access = Gate::inspect('browse', $campaign);
-        // PB-31: a conventional campaign while Shariah-only is on. Back to the marketplace with
+        // PB-31: a conventional campaign while Shariah mode is on. Back to the marketplace with
         // the reason, rather than an error page (also where the mode switch lands, if it is
         // turned on while this page is open).
         if ($access->code() === CampaignPolicy::HIDDEN_BY_SHARIAH_ONLY) {
-            // Keep a message from the request before (the switch's "Shariah-only mode is on.").
+            // Keep a message from the request before (the switch's "Shariah mode is on.").
             $request->session()->reflash();
 
             return to_route('investor.campaigns.index')->with('notice', $access->message());
@@ -129,10 +129,10 @@ class CampaignController extends Controller
                 'status' => $pledge->status,
                 'created_at' => $pledge->created_at?->toIso8601String(),
             ])->values(),
-            // A conventional campaign they pledged to before turning Shariah-only on: shown, with
+            // A conventional campaign they pledged to before turning Shariah mode on: shown, with
             // a note, rather than sending them away from their own investment (the policy lets
             // only pledgers through in this case).
-            'shariahOnlyNote' => $user->investorProfile?->shariah_only && ! $campaign->isShariah()
+            'shariahOnlyNote' => $user->shariahMode() && ! $campaign->isShariah()
                 ? CampaignPolicy::SHARIAH_ONLY_PLEDGED
                 : null,
             // PB-54: back to the marketplace with its filters and page.

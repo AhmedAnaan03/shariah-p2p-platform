@@ -4,7 +4,9 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\Money;
+use App\Support\NotificationPreferences;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -21,6 +23,8 @@ use Illuminate\Notifications\Notification;
  */
 class FundingOutcome extends Notification
 {
+    use RespectsEmailPreferences;
+
     public const FAILED_BORROWER = 'failed_borrower';
 
     public const REFUNDED_INVESTOR = 'refunded_investor';
@@ -36,12 +40,10 @@ class FundingOutcome extends Notification
         public readonly ?int $cents = null,
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    /** PB-65: the Settings switch that controls this email; in-app is always sent. */
+    protected function emailCategory(): string
     {
-        return ['database', 'mail'];
+        return $this->outcome === self::REFUNDED_INVESTOR ? NotificationPreferences::INVESTMENTS : NotificationPreferences::PAYMENTS;
     }
 
     public function toMail(User $notifiable): MailMessage

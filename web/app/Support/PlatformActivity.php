@@ -90,7 +90,7 @@ final class PlatformActivity
     {
         $contracts = $borrower->campaigns()->whereIn('status', self::PAYING)->distinct()->pluck('contract_type')->all();
 
-        return OutstandingWording::note($contracts, PlatformMode::for($borrower, AccountType::BORROW));
+        return OutstandingWording::note($contracts, PlatformMode::for($borrower));
     }
 
     /**

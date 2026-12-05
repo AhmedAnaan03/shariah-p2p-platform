@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import Button from '../../components/Button';
+import Checkbox from '../../components/Checkbox';
 import Input from '../../components/Input';
 import { PASSWORD_HINT } from '../../components/PasswordHint';
 import RadioCards from '../../components/RadioCards';
@@ -14,8 +15,9 @@ export const FINANCING_HINT = 'Individuals can also invest; SMEs can only borrow
  * when the visitor came from the landing page's "Start investing" (PB-64); they can still pick
  * SME. `intent` is "financing" from "Apply for financing": nothing is pre-selected, the hint
  * explains the choice, and an Individual is taken to Apply for financing once verified.
+ * PB-65: the Terms of Use and Privacy Policy must be agreed to (`legal` links them).
  */
-export default function Register({ accountTypes, initialType = null, intent = null }) {
+export default function Register({ accountTypes, initialType = null, intent = null, legal = [] }) {
     // useForm keeps the field values, the server's errors and a "processing" flag.
     const form = useForm({
         name: '',
@@ -24,6 +26,7 @@ export default function Register({ accountTypes, initialType = null, intent = nu
         password_confirmation: '',
         account_type: initialType ?? '',
         intent: intent ?? '',
+        terms: false,
     });
 
     function submit(event) {
@@ -86,6 +89,30 @@ export default function Register({ accountTypes, initialType = null, intent = nu
                     value={form.data.password_confirmation}
                     onChange={(e) => form.setData('password_confirmation', e.target.value)}
                     error={form.errors.password_confirmation}
+                />
+
+                {/* PB-65: consent, recorded with the versions in force, the time and the IP address. */}
+                <Checkbox
+                    id="terms"
+                    label="I’m 18 or over and agree to the Terms and Privacy Policy"
+                    description={
+                        <>
+                            Read the{' '}
+                            {legal.map((doc, index) => (
+                                <span key={doc.slug}>
+                                    {index > 0 && ' and the '}
+                                    <TextLink href={doc.url} external target="_blank" rel="noopener">
+                                        {doc.title}
+                                        <span className="sr-only"> (opens in a new tab)</span>
+                                    </TextLink>
+                                </span>
+                            ))}{' '}
+                            (version {legal[0]?.version}).
+                        </>
+                    }
+                    checked={form.data.terms}
+                    onChange={(checked) => form.setData('terms', checked)}
+                    error={form.errors.terms}
                 />
 
                 <Button type="submit" loading={form.processing} fullWidth>

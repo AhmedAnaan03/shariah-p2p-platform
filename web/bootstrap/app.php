@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureCapability;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireCurrentLegalAcceptance;
 use App\Support\GuestTheme;
 use App\Support\LandingMode;
 use Illuminate\Auth\AuthenticationException;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,7 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            // PB-65: a session whose password hash no longer matches the user's (after "Sign out
+            // of other devices") is signed out on its next request. A no-op for guests.
+            AuthenticateSession::class,
             HandleInertiaRequests::class,
+            // PB-65: a newer version of a legal document the user accepted must be accepted
+            // before anything else (after Inertia, so its redirects are Inertia redirects).
+            RequireCurrentLegalAcceptance::class,
         ]);
 
         // Cookies the browser writes itself (PB-64): the landing page's mode for the visit and a

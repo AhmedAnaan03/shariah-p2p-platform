@@ -101,7 +101,7 @@ class AccountAccessTest extends TestCase
         // Borrowing off: no new request.
         $this->actingAs(self::make('investor'))->post('/borrower/campaigns', [])->assertForbidden();
         // An SME can never invest.
-        $this->actingAs(self::make('sme'))->patch('/investor/preferences/shariah-only', ['shariah_only' => true])->assertForbidden();
+        $this->actingAs(self::make('admin'))->patch('/account/shariah-mode', ['shariah_mode' => true])->assertForbidden();
     }
 
     /**
@@ -151,7 +151,8 @@ class AccountAccessTest extends TestCase
      * Pages anyone may open without signing in. Every other application route must need
      * 'auth', and every portal route its account gate.
      */
-    private const PUBLIC_URIS = ['/', 'register', 'login', 'forgot-password', 'reset-password/{token}', 'reset-password'];
+    // PB-65: the legal documents are public too.
+    private const PUBLIC_URIS = ['/', 'register', 'login', 'forgot-password', 'reset-password/{token}', 'reset-password', 'terms', 'privacy', 'risk-disclosure'];
 
     public function test_every_application_route_outside_the_public_list_requires_sign_in(): void
     {

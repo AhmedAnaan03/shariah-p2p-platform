@@ -185,7 +185,8 @@ class PledgeTest extends TestCase
             }, fn () => Campaign::factory()->live()->create()],
             'Shariah-only, conventional campaign' => [function () {
                 $user = User::factory()->investor()->verified()->create();
-                InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now(), 'shariah_only' => true]);
+                $user->forceFill(['shariah_mode' => true])->save();
+                InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now()]);
 
                 return $user;
             }, fn () => Campaign::factory()->conventional()->live()->create()],

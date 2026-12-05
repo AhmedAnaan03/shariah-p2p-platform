@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Account\DataExportController;
+use App\Http\Controllers\Account\NotificationController;
+use App\Http\Controllers\Account\OtherDevicesController;
+use App\Http\Controllers\Account\SettingsController;
+use App\Http\Controllers\Account\ShariahModeController;
 use App\Http\Controllers\Account\ThemePreferenceController;
 use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
@@ -8,6 +13,7 @@ use App\Http\Controllers\Admin\KycUpdateController;
 use App\Http\Controllers\Admin\ShariahRuleController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\ChangePasswordController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
@@ -21,10 +27,11 @@ use App\Http\Controllers\Individual\SideController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
 use App\Http\Controllers\Investor\InvestmentController;
 use App\Http\Controllers\Investor\PledgeController;
-use App\Http\Controllers\Investor\ShariahPreferenceController;
 use App\Http\Controllers\KycController;
 use App\Http\Controllers\KycDocumentController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Legal\AcceptUpdatesController;
+use App\Http\Controllers\Legal\LegalDocumentController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Wallet\WalletController;
@@ -35,6 +42,11 @@ use Inertia\Inertia;
 
 // The public landing page (PB-64): guests and signed-in users alike.
 Route::get('/', LandingController::class)->name('home');
+
+// PB-65: the legal documents, public, the version in force.
+Route::get('/terms', [LegalDocumentController::class, 'terms'])->name('legal.terms');
+Route::get('/privacy', [LegalDocumentController::class, 'privacy'])->name('legal.privacy');
+Route::get('/risk-disclosure', [LegalDocumentController::class, 'risk'])->name('legal.risk');
 
 /*
 | Guest-only pages. 'guest' sends a signed-in user to their own portal instead.
@@ -65,8 +77,34 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 
-    Route::get('/account/password', [ChangePasswordController::class, 'edit'])->name('password.edit');
+    // PB-65: Change password lives in Settings, Security now; the old address opens it there.
+    Route::get('/account/password', fn () => redirect(route(request()->user()->portalPrefix().'.settings').'#security'))->name('password.edit');
     Route::put('/account/password', [ChangePasswordController::class, 'update'])->name('password.update');
+
+    // PB-65: the Settings page's saves. No user id in any URL: always the signed-in user's own.
+    Route::patch('/account/phone', [SettingsController::class, 'phone'])->name('account.phone');
+    Route::patch('/account/appearance', [SettingsController::class, 'appearance'])->name('account.appearance');
+    Route::patch('/account/notifications', [SettingsController::class, 'notifications'])->name('account.notifications');
+    Route::delete('/account/other-devices', OtherDevicesController::class)->name('account.other-devices');
+    // The Shariah mode toggle (top bar and Settings): the only way the mode changes after sign-up.
+    Route::patch('/account/shariah-mode', ShariahModeController::class)->name('account.shariah-mode');
+    // Download my data: the password first (within the last 5 minutes), and at most 3 an hour.
+    Route::get('/account/data-export', DataExportController::class)
+        ->middleware(['password.confirm:password.confirm,300', 'throttle:data-export'])
+        ->name('account.data-export');
+
+    // PB-65: "We've updated our documents", where RequireCurrentLegalAcceptance sends a user who
+    // accepted an earlier version of a legal document than the one in force.
+    Route::get('/legal/accept', [AcceptUpdatesController::class, 'show'])->name('legal.accept');
+    Route::post('/legal/accept', [AcceptUpdatesController::class, 'store'])->name('legal.accept.store');
+
+    // PB-65: the notifications bell: open one (marks it read) or mark all as read.
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+
+    // Laravel's "confirm your password" step (password.confirm sends the user here).
+    Route::get('/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
+    Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:6,1');
 
     // The sidebar's light / dark / system toggle (PB-55). No user id in the URL: it always
     // changes the signed-in user's own setting.
@@ -135,6 +173,7 @@ $walletRoutes = function (): void {
 */
 Route::middleware(['auth', 'account:'.AccountType::INDIVIDUAL])->prefix('individual')->name('individual.')->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
     Route::get('/', [PortalController::class, 'individual'])->name('portal');
+    Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
 
     $walletRoutes();
 
@@ -160,6 +199,7 @@ Route::middleware('auth')->prefix('borrower')->name('borrower.')->group(function
     // The SME portal: an SME's own pages.
     Route::middleware('account:'.AccountType::SME)->group(function () use ($onboardingRoutes, $walletRoutes, $kycRoutes) {
         Route::get('/', [PortalController::class, 'borrower'])->name('portal');
+        Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
 
         $walletRoutes();
 
@@ -196,13 +236,9 @@ Route::middleware('auth')->prefix('borrower')->name('borrower.')->group(function
 
 // The investing pages, for an Individual with investing on.
 Route::middleware(['auth', 'account:'.AccountType::INDIVIDUAL, 'capability:'.AccountType::INVEST])->prefix('investor')->name('investor.')->group(function () {
-    // The top bar's Shariah-only switch (PB-51). No user id in the URL: it always changes the
-    // signed-in investor's own profile.
-    Route::patch('/preferences/shariah-only', ShariahPreferenceController::class)->name('preferences.shariah-only');
-
     // The marketplace (PB-15, PB-16) and a campaign's page (PB-17). Both list only what the
     // investor may see: open campaigns, never their own requests, and only Shariah ones while
-    // Shariah-only is on (PB-31).
+    // Shariah mode is on (PB-31).
     Route::get('/campaigns', [InvestorCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}', [InvestorCampaignController::class, 'show'])->whereNumber('campaign')->name('campaigns.show');
     // PB-19: pledge from the wallet into the campaign's escrow.
@@ -234,6 +270,7 @@ Route::middleware('auth')->prefix('investor')->group(function () {
 
 Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [PortalController::class, 'admin'])->name('portal');
+    Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
 
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
     Route::get('/verifications/{user}', [VerificationController::class, 'show'])->name('verifications.show');

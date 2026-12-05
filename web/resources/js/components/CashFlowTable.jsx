@@ -2,6 +2,7 @@ import cx from '../lib/cx';
 import { DIRECTIONS, MARKER_ICONS, STATES, longDate } from '../lib/cashFlow';
 import { withReturn } from '../lib/returnUrl';
 import Badge from './Badge';
+import ContractBadge from './ContractBadge';
 import Icon from './Icon';
 import Money from './Money';
 import Table from './Table';
@@ -10,7 +11,7 @@ import TextLink, { linkClasses } from './TextLink';
 /**
  * Cash flow items as a compact table (ACCOUNTS-2), for the dashboard's Upcoming cash flow and the
  * phone agenda of the calendar: the date ("5 Dec"), what it's for (its type and the campaign as a
- * link on one line, the server's note under it in small muted text), its state as a pill, and the
+ * link on one line, the server's note under it in small muted text, and the contract's badge), its state as a pill, and the
  * amount, right-aligned with an arrow for money in or out. Overdue rows come first; the rest keep
  * the server's order (by date). It stays a real table on a phone: below 30rem the state column is
  * dropped and its pill moves under the words, and dates and amounts never wrap.
@@ -74,7 +75,13 @@ function What({ item, returnTo }) {
                 )}
             </p>
             {item.note && <p className="text-small text-ink-muted">{item.note}</p>}
-            {/* Below 30rem the state column is dropped, so its pill shows here instead. */}
+            {/* PB-65: the row is about one contract, so it carries that contract's badge in either
+                mode. Below 30rem the state column is dropped, so its pill shows here too. */}
+            {item.contract_type && (
+                <div className="pt-0.5">
+                    <ContractBadge type={item.contract_type} size="sm" />
+                </div>
+            )}
             <div className="@min-[30rem]:hidden">
                 <StatePill item={item} />
             </div>

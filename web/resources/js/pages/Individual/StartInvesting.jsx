@@ -4,15 +4,18 @@ import BulletList from '../../components/BulletList';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Checkbox from '../../components/Checkbox';
+import TextLink from '../../components/TextLink';
 
 /**
  * ACCOUNTS-1, "Start investing": the capital-at-risk acknowledgement (PB-10; the text comes from
- * App\Support\RiskAcknowledgement, so the audit log records the version shown) and the
- * Shariah-only choice (PB-31), pre-ticked when the visitor chose Shariah on the landing page
- * (PB-64). Accepting switches investing on at once: it is self-declared suitability.
+ * App\Support\RiskAcknowledgement, so the audit log records the version shown). Accepting
+ * switches investing on at once: it is self-declared suitability.
+ *
+ * PB-65: no Shariah choice here any more. The mode is the account's own setting, changed only by
+ * the toggle, so this page just says what the marketplace will show in the current mode.
  */
-export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl }) {
-    const form = useForm({ accepted: false, shariah_only: shariahOnly });
+export default function StartInvesting({ acknowledgement, shariahMode, submitUrl, riskDisclosure }) {
+    const form = useForm({ accepted: false });
 
     function submit(event) {
         event.preventDefault();
@@ -26,6 +29,17 @@ export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl
                 <Card title={acknowledgement.title}>
                     <div className="space-y-6">
                         <BulletList items={acknowledgement.points} />
+                        {/* PB-65: accepting records the Risk Disclosure version too. */}
+                        {riskDisclosure && (
+                            <p className="text-body text-ink-muted">
+                                The full{' '}
+                                <TextLink href={riskDisclosure.path} external target="_blank" rel="noopener">
+                                    Risk Disclosure
+                                    <span className="sr-only"> (opens in a new tab)</span>
+                                </TextLink>{' '}
+                                (version {riskDisclosure.version}) explains each of these. Accepting below accepts it too.
+                            </p>
+                        )}
                         <Checkbox
                             id="accepted"
                             label={acknowledgement.confirmation}
@@ -36,15 +50,12 @@ export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl
                     </div>
                 </Card>
 
-                <Card title="How you invest">
-                    <Checkbox
-                        id="shariah_only"
-                        label="Shariah-only"
-                        description="Show only Murabahah and Mudarabah campaigns, in Shariah wording. You can change this later with the switch at the top of the page."
-                        checked={form.data.shariah_only}
-                        onChange={(checked) => form.setData('shariah_only', checked)}
-                        error={form.errors.shariah_only}
-                    />
+                <Card title="What you'll see">
+                    <p className="text-body text-ink-muted">
+                        {shariahMode
+                            ? 'Shariah mode is on, so the marketplace will show only Murabahah and Mudarabah campaigns. To see every campaign, turn Shariah mode off with the switch at the top of the page.'
+                            : 'The marketplace will show every open campaign. To see only Murabahah and Mudarabah campaigns, turn on Shariah mode with the switch at the top of the page.'}
+                    </p>
                 </Card>
             </div>
 
@@ -61,5 +72,5 @@ export default function StartInvesting({ acknowledgement, shariahOnly, submitUrl
 
 StartInvesting.layout = {
     title: 'Start investing',
-    description: 'Read the risks, choose how you invest, and you can invest straight away.',
+    description: 'Read the risks, accept them, and you can invest straight away.',
 };

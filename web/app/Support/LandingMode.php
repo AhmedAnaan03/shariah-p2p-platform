@@ -10,9 +10,8 @@ use Illuminate\Http\Request;
  * The page writes it to a session cookie in the browser (`landing_mode`, left unencrypted so
  * JavaScript can write it), so it lasts for the visit and the server can paint the next visit to
  * `/` in the same mode with no flash. When the visitor opens the registration form, the choice is
- * copied into the server session: that survives signing up, so the investor onboarding step can
- * pre-tick Shariah-only from it. Nothing is stored in the database until the investor saves that
- * step.
+ * copied into the server session, and on sign-up it becomes the account's Shariah mode setting
+ * (PB-65): the one time it is set by anything but the toggle.
  */
 final class LandingMode
 {
@@ -44,7 +43,7 @@ final class LandingMode
         return $request->session()->get(self::SESSION_KEY) === PlatformMode::SHARIAH;
     }
 
-    /** Once the investor has saved their own choice, the landing page's one no longer applies. */
+    /** Once the account has its own setting, the landing page's choice no longer applies. */
     public static function forget(Request $request): void
     {
         $request->session()->forget(self::SESSION_KEY);

@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
-import { spring } from '../lib/motion';
+import { MOTION_CONFIG, applyMotion, spring } from '../lib/motion';
 import { applyTheme, onSystemThemeChange, resolveTheme, systemTheme } from '../lib/theme';
 import ModeScope from './ModeScope';
 import { ToastProvider } from './Toast';
@@ -13,11 +13,11 @@ import { TooltipProvider } from './Tooltip';
  * HandleInertiaRequests. It puts the app in that mode and theme and provides tooltips and toasts
  * to everything inside.
  *
- * MotionConfig (REDESIGN-3, 2-Motion.md): `reducedMotion="user"` follows the OS's Reduce motion
- * setting everywhere, so every transform and layout animation jumps while opacity and colour
- * still change; spring.smooth is the default for anything that doesn't name its own.
+ * MotionConfig (REDESIGN-3, 2-Motion.md): with Reduce motion on, every transform and layout
+ * animation jumps while opacity and colour still change; spring.smooth is the default for anything
+ * that doesn't name its own. PB-65: the user's setting decides (system follows the device).
  */
-export default function AppRoot({ mode, theme, children }) {
+export default function AppRoot({ mode, theme, preferences, children }) {
     // The page URL: ModeScope re-applies the server's mode whenever it changes.
     const { url } = usePage();
 
@@ -31,8 +31,13 @@ export default function AppRoot({ mode, theme, children }) {
         return onSystemThemeChange((system) => applyTheme(system));
     }, [choice, systemAtChoice]);
 
+    // PB-65: Reduce motion (system, on, off). The server painted <html data-motion>; keep it in
+    // step when the setting changes.
+    const reduceMotion = preferences?.reduceMotion ?? 'system';
+    useEffect(() => applyMotion(reduceMotion), [reduceMotion]);
+
     return (
-        <MotionConfig reducedMotion="user" transition={spring.smooth}>
+        <MotionConfig reducedMotion={MOTION_CONFIG[reduceMotion] ?? 'user'} transition={spring.smooth}>
             <ModeScope mode={mode} pageKey={url}>
                 {/* v2: tooltips appear after a 250 ms hover. */}
                 <TooltipProvider delayDuration={250}>

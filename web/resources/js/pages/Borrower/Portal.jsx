@@ -123,9 +123,12 @@ function BorrowerDashboard({ dashboard, kyc }) {
                 <StatCard label="Wallet balance" value={stats.walletBalance} format="money" icon="wallet" action={<TextLink variant="action" href="/borrower/wallet">Go to wallet</TextLink>} />
             </StatGrid>
 
-            <div className="grid gap-6 @bp-lg/shell:grid-cols-12">
+            {/* PB-65: the row stretches; the right-hand column's last card (KYC) takes the rest of
+                its height, so both sides end level. */}
+            <div className="grid items-stretch gap-6 @bp-lg/shell:grid-cols-12">
                 <Card
                     title="Requests in progress"
+                    fill
                     className="@bp-lg/shell:col-span-7"
                     actions={
                         <TextLink variant="action" href="/borrower/campaigns">
@@ -142,7 +145,7 @@ function BorrowerDashboard({ dashboard, kyc }) {
                     )}
                 </Card>
 
-                <div className="space-y-6 @bp-lg/shell:col-span-5">
+                <div className="flex flex-col gap-6 @bp-lg/shell:col-span-5">
                     <UpcomingCashFlow items={cashFlow} href="/borrower/cash-flow" returnTo={url} />
                     {assessment && (
                         <Card
@@ -157,7 +160,7 @@ function BorrowerDashboard({ dashboard, kyc }) {
                             <AssessmentSummary risk={assessment.risk} health={assessment.health} />
                         </Card>
                     )}
-                    <KycReviewCard kyc={kyc} />
+                    <KycReviewCard kyc={kyc} fill className="flex-1" />
                 </div>
             </div>
         </div>

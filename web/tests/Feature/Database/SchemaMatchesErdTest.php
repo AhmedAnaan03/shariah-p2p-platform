@@ -28,7 +28,9 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'name' => false, 'email' => false,
             'account_type' => false, 'investing_enabled_at' => true, 'borrowing_enabled_at' => true, 'signup_intent' => true,
             'email_verified_at' => true, 'password' => false, 'status' => false,
-            'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true, 'verification_submitted_at' => true, 'remember_token' => true,
+            'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true,
+            // PB-65: the Settings page's stored choices.
+            'reduce_motion' => false, 'sidebar' => false, 'notification_preferences' => true, 'shariah_mode' => false, 'verification_submitted_at' => true, 'remember_token' => true,
             // PB-62: the periodic KYC review and its reminders.
             'kyc_reviewed_at' => true, 'kyc_due_soon_notified_at' => true, 'kyc_overdue_notified_at' => true,
             'created_at' => true, 'updated_at' => true,
@@ -55,7 +57,7 @@ class SchemaMatchesErdTest extends TestCase
             // borrower profile for every account), so they are nullable now.
             'id' => false, 'user_id' => false, 'phone' => true, 'national_id_no' => true,
             'address_house' => true, 'address_road' => true, 'island_id' => true, 'postcode' => true,
-            'risk_acknowledged_at' => true, 'shariah_only' => false,
+            'risk_acknowledged_at' => true,
             'created_at' => true, 'updated_at' => true,
         ],
         'kyc_documents' => [
@@ -158,6 +160,11 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'actor_id' => true, 'action' => false, 'subject_type' => true,
             'subject_id' => true, 'details' => true, 'ip_address' => true, 'created_at' => false,
         ],
+        // PB-65: append-only, so no updated_at.
+        'legal_acceptances' => [
+            'id' => false, 'user_id' => false, 'document' => false, 'version' => false,
+            'accepted_at' => false, 'ip_address' => true, 'source' => false, 'created_at' => false,
+        ],
     ];
 
     public static function erdTables(): array
@@ -231,6 +238,7 @@ class SchemaMatchesErdTest extends TestCase
             'kyc_documents.user_id' => 'users.id',
             'kyc_updates.reviewed_by' => 'users.id',
             'kyc_updates.user_id' => 'users.id',
+            'legal_acceptances.user_id' => 'users.id',
             'pledges.campaign_id' => 'campaigns.id',
             'pledges.investor_id' => 'users.id',
             'repayment_schedules.campaign_id' => 'campaigns.id',

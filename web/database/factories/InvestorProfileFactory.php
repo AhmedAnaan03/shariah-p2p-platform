@@ -21,7 +21,6 @@ class InvestorProfileFactory extends Factory
         return [
             'user_id' => User::factory()->investor(),
             'risk_acknowledged_at' => null,
-            'shariah_only' => false,
         ];
     }
 

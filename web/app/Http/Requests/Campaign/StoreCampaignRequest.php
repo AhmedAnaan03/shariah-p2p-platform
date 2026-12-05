@@ -27,6 +27,9 @@ use Illuminate\Validation\Rule;
  */
 class StoreCampaignRequest extends FormRequest
 {
+    /** PB-65: why conventional financing is not offered in Shariah mode (the form says the same). */
+    public const CONVENTIONAL_NEEDS_TOGGLE = 'Shariah mode offers only Murabahah and Mudarabah. To request conventional financing, turn Shariah mode off with the switch at the top of the page.';
+
     /**
      * Only a verified borrower (CampaignPolicy::create); anyone else gets 403 with the reason.
      */
@@ -57,6 +60,13 @@ class StoreCampaignRequest extends FormRequest
                 // PB-32: the Shariah rules in force now. A Murabahah or Mudarabah switched off, or
                 // an SME in a prohibited sector, is refused with the reason.
                 function (string $attribute, mixed $value, Closure $fail) {
+                    // PB-65: Shariah mode offers only Murabahah and Mudarabah. The form leaves the
+                    // conventional card out; this covers a request sent some other way.
+                    if ($value === Campaign::CONTRACT_CONVENTIONAL && $this->user()->shariahMode()) {
+                        $fail(self::CONVENTIONAL_NEEDS_TOGGLE);
+
+                        return;
+                    }
                     $refusal = ShariahRuleVersion::current()->refusalFor((string) $value, $this->user()->borrowerProfile);
                     if ($refusal !== null) {
                         $fail($refusal);

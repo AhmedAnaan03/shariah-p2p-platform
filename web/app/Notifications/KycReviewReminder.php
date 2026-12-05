@@ -3,7 +3,9 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\KycReview;
+use App\Support\NotificationPreferences;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -14,18 +16,18 @@ use Illuminate\Notifications\Notification;
  */
 class KycReviewReminder extends Notification
 {
+    use RespectsEmailPreferences;
+
     public const DUE_SOON = 'due_soon';
 
     public const OVERDUE = 'overdue';
 
     public function __construct(public readonly string $kind) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    /** PB-65: the Settings switch that controls this email; in-app is always sent. */
+    protected function emailCategory(): string
     {
-        return ['database', 'mail'];
+        return NotificationPreferences::KYC;
     }
 
     public function toMail(User $notifiable): MailMessage

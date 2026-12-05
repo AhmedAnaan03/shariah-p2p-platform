@@ -7,6 +7,7 @@ const KINDS = {
     queue: 'user-list',
     search: 'magnifying-glass',
     notifications: 'bell',
+    calendar: 'calendar-blank',
 };
 
 /**

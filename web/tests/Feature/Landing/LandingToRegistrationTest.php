@@ -68,81 +68,80 @@ class LandingToRegistrationTest extends TestCase
         $this->withUnencryptedCookie('landing_mode', 'nonsense')->get('/register')->assertSessionMissing(LandingMode::SESSION_KEY);
     }
 
-    public function test_tc_64_r04_a_shariah_visitor_finds_shariah_only_ticked_on_start_investing(): void
+    /** PB-65: the account starts in the landing page's mode; afterwards only the toggle changes it. */
+    private function newAccount(): User
     {
-        $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/register?type=individual');
-        $this->post('/register', $this->registration())->assertRedirect('/individual');
-        $this->verifyNewAccount();
-
-        $this->get('/individual/start-investing')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Individual/StartInvesting')->where('shariahOnly', true));
+        return User::where('email', 'aishath@example.com')->sole();
     }
 
-    public function test_tc_64_r05_a_conventional_visitor_finds_it_unticked(): void
+    public function test_tc_64_r04_a_shariah_visitors_account_starts_in_shariah_mode(): void
+    {
+        $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/register?type=individual');
+        $this->post('/register', $this->registration())->assertRedirect('/individual')->assertSessionMissing(LandingMode::SESSION_KEY);
+
+        $this->assertTrue($this->newAccount()->shariah_mode);
+        $this->get('/individual')->assertSee('data-mode="shariah"', false);
+    }
+
+    public function test_tc_64_r05_a_conventional_visitors_account_starts_conventional(): void
     {
         $this->withUnencryptedCookie('landing_mode', 'conventional')->get('/register?type=individual');
         $this->post('/register', $this->registration());
-        $this->verifyNewAccount();
 
-        $this->get('/individual/start-investing')->assertInertia(fn (Assert $page) => $page->where('shariahOnly', false));
+        $this->assertFalse($this->newAccount()->shariah_mode);
     }
 
     public function test_tc_64_r06_a_mode_changed_after_the_form_opened_is_picked_up_at_registration(): void
     {
         $this->get('/register?type=individual');
         $this->withUnencryptedCookie('landing_mode', 'shariah')->post('/register', $this->registration());
-        $this->verifyNewAccount();
 
-        $this->get('/individual/start-investing')->assertInertia(fn (Assert $page) => $page->where('shariahOnly', true));
+        $this->assertTrue($this->newAccount()->shariah_mode);
     }
 
-    public function test_tc_64_r07_the_ticked_box_is_saved_on_the_investor_profile_and_starts_shariah_mode_on_investing_pages(): void
+    public function test_tc_64_r07_start_investing_shows_the_mode_but_never_changes_it(): void
     {
         $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/register?type=individual');
         $this->post('/register', $this->registration());
         $this->verifyNewAccount();
 
-        $this->post('/individual/start-investing', ['accepted' => true, 'shariah_only' => true])
-            ->assertSessionHasNoErrors()
-            ->assertSessionMissing(LandingMode::SESSION_KEY);
-
-        $user = User::where('email', 'aishath@example.com')->sole();
-        $this->assertTrue($user->investorProfile->shariah_only);
-        $this->actingAs($user);
-        $this->get('/investor/campaigns')->assertInertia(fn (Assert $page) => $page->where('mode', 'shariah'));
-    }
-
-    public function test_tc_64_r08_the_individual_can_untick_it(): void
-    {
-        $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/register?type=individual');
-        $this->post('/register', $this->registration());
-        $this->verifyNewAccount();
-
+        $this->get('/individual/start-investing')->assertInertia(fn (Assert $page) => $page->component('Individual/StartInvesting')->where('shariahMode', true)->missing('shariahOnly'));
+        // A shariah_only sent anyway is ignored: the toggle is the only way to change the mode.
         $this->post('/individual/start-investing', ['accepted' => true, 'shariah_only' => false])->assertSessionHasNoErrors();
 
-        $user = User::where('email', 'aishath@example.com')->sole();
-        $this->assertFalse($user->investorProfile->shariah_only);
-        $this->actingAs($user);
-        $this->get('/investor/campaigns')->assertInertia(fn (Assert $page) => $page->where('mode', 'conventional'));
+        $user = $this->newAccount();
+        $this->assertTrue($user->shariah_mode);
+        $this->actingAs($user)->get('/investor/campaigns')->assertInertia(fn (Assert $page) => $page->where('mode', 'shariah'));
     }
 
-    public function test_tc_64_r09_shariah_only_must_be_on_or_off(): void
+    public function test_tc_64_r08_the_toggle_changes_it_afterwards(): void
     {
-        $user = User::factory()->individual()->verified()->create();
+        $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/register?type=individual');
+        $this->post('/register', $this->registration());
 
-        $this->actingAs($user)->from('/individual/start-investing')
-            ->post('/individual/start-investing', ['accepted' => true, 'shariah_only' => 'maybe'])
-            ->assertSessionHasErrors(['shariah_only' => 'Shariah-only can only be on or off.']);
+        $this->patch('/account/shariah-mode', ['shariah_mode' => false])->assertSessionHasNoErrors();
+
+        $this->assertFalse($this->newAccount()->shariah_mode);
     }
 
-    public function test_tc_64_r10_an_sme_gets_no_shariah_only_choice_anywhere(): void
+    public function test_tc_64_r09_a_later_landing_visit_does_not_change_an_existing_accounts_mode(): void
+    {
+        $this->withUnencryptedCookie('landing_mode', 'conventional')->get('/register?type=individual');
+        $this->post('/register', $this->registration());
+
+        $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/')->assertOk();
+        $this->get('/individual')->assertSee('data-mode="conventional"', false);
+        $this->assertFalse($this->newAccount()->shariah_mode);
+    }
+
+    public function test_tc_64_r10_an_sme_starts_in_the_landing_mode_too_and_has_no_investing_pages(): void
     {
         $this->withUnencryptedCookie('landing_mode', 'shariah')->get('/register?type=sme');
         $this->post('/register', [...$this->registration(), 'account_type' => 'sme']);
 
+        $this->assertTrue($this->newAccount()->shariah_mode);
         $this->get('/borrower/onboarding/profile')
-            ->assertInertia(fn (Assert $page) => $page->component('Onboarding/Profile')->missing('shariahOnly'));
+            ->assertInertia(fn (Assert $page) => $page->component('Onboarding/Profile')->where('mode', 'shariah')->missing('shariahOnly'));
         $this->get('/individual/start-investing')->assertForbidden();
         $this->get('/investor/campaigns')->assertForbidden();
     }
@@ -178,6 +177,7 @@ class LandingToRegistrationTest extends TestCase
             'password' => 'Secret#2026',
             'password_confirmation' => 'Secret#2026',
             'account_type' => 'individual',
+            'terms' => '1',
         ];
     }
 

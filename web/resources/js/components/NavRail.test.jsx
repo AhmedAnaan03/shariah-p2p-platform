@@ -46,7 +46,7 @@ describe('NavRail', () => {
     it('TC-R1-N03 renders the rail from 768 px and the bar below it (auto layout)', () => {
         const html = render('borrower', '/borrower');
 
-        expect(html).toContain('w-(--rail)');
+        expect(html).toContain('nav-rail-width'); // PB-65: 88 px collapsed, 240 px expanded (app.css)
         expect(html).toContain('hidden @bp-md/shell:flex');
         expect(html).toContain('fixed inset-x-3 bottom-3');
         expect(html).toContain('@bp-md/shell:hidden');

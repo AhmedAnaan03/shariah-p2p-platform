@@ -57,6 +57,7 @@ erDiagram
     campaigns ||--o| campaign_business_details : "SME business figures (PB-61)"
     users |o--o{ kyc_documents : "reviews"
     users ||--o{ kyc_updates : "sends (PB-62)"
+    users ||--o{ legal_acceptances : "accepts (PB-65)"
     users |o--o{ kyc_updates : "decides (PB-62)"
     kyc_updates |o--o{ kyc_documents : "new documents waiting (PB-62)"
     kyc_documents |o--o{ campaign_business_details : "bank statements counted (PB-62)"
@@ -100,6 +101,10 @@ erDiagram
         varchar status_reason "nullable, why rejected or suspended"
         enum theme "nullable: light | dark; NULL = follow the device (PB-55, PB-57)"
         enum theme_system_at_choice "nullable: the device's light | dark when the choice was made (PB-57)"
+        enum reduce_motion "system | on | off; overrides the device (PB-65)"
+        enum sidebar "collapsed | expanded; the rail's default on desktop (PB-65)"
+        json notification_preferences "nullable: email on/off per category; NULL = all on (PB-65)"
+        boolean shariah_mode "default false; set at sign-up from the landing page, then only by the toggle (PB-65)"
         timestamp verification_submitted_at "nullable, set by Submit at the end of onboarding (PB-53)"
         timestamp kyc_reviewed_at "nullable, last verified or confirmed; review due 90 days later once borrowing is on, otherwise 365 (PB-62, ACCOUNTS-1)"
         timestamp kyc_due_soon_notified_at "nullable, the due-soon reminder this period (PB-62)"
@@ -157,7 +162,6 @@ erDiagram
         bigint island_id FK "nullable, islands.id (implies the atoll)"
         char postcode "nullable, 5 digits (CHECK)"
         timestamp risk_acknowledged_at "nullable, set when accepted"
-        boolean shariah_only "default false"
     }
 
     kyc_documents {
@@ -379,6 +383,17 @@ erDiagram
         bigint subject_id "nullable, polymorphic"
         json details "nullable, reason, before and after"
         varchar ip_address "nullable"
+        timestamp created_at
+    }
+
+    legal_acceptances {
+        bigint id PK
+        bigint user_id FK
+        enum document "terms | privacy | risk_disclosure (PB-65)"
+        varchar version "the document version accepted, e.g. 1.0"
+        timestamp accepted_at
+        varchar ip_address "nullable: proof of consent; NULL for a backfilled row"
+        enum source "registration | start_investing | backfill"
         timestamp created_at
     }
 ```

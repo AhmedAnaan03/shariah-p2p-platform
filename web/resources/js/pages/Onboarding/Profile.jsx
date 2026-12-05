@@ -9,7 +9,7 @@ import { BusinessDetailsFields, PersonalFields } from '../../components/ProfileF
  * first saved.
  *
  * ACCOUNTS-1: the account type chosen at registration decides the form: an SME also gives its
- * business details; an Individual only their own. The Shariah-only choice moved to "Start
+ * business details; an Individual only their own. The Shariah mode choice moved to "Start
  * investing", where it belongs to the investing side.
  */
 export default function OnboardingProfile({ wizard, profile, isSme, sectors }) {

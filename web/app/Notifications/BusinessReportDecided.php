@@ -4,7 +4,9 @@ namespace App\Notifications;
 
 use App\Models\BusinessReport;
 use App\Models\User;
+use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\Money;
+use App\Support\NotificationPreferences;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -20,6 +22,8 @@ use Illuminate\Notifications\Notification;
  */
 class BusinessReportDecided extends Notification
 {
+    use RespectsEmailPreferences;
+
     public const BORROWER = 'borrower';
 
     public const INVESTOR = 'investor';
@@ -33,12 +37,10 @@ class BusinessReportDecided extends Notification
         public readonly array $parts = [],
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    /** PB-65: the Settings switch that controls this email; in-app is always sent. */
+    protected function emailCategory(): string
     {
-        return ['database', 'mail'];
+        return NotificationPreferences::REPORTS;
     }
 
     public function toMail(User $notifiable): MailMessage

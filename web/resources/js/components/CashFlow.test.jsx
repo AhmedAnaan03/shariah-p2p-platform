@@ -6,6 +6,7 @@ import CashFlowChip from './CashFlowChip';
 import CashFlowGrid, { CHIPS_PER_DAY, startDay } from './CashFlowGrid';
 import CashFlowItem from './CashFlowItem';
 import CashFlowTable, { overdueFirst } from './CashFlowTable';
+import EmptyState from './EmptyState';
 import UpcomingCashFlow from './UpcomingCashFlow';
 
 const html = (element) => renderToStaticMarkup(element);
@@ -143,6 +144,21 @@ describe('UpcomingCashFlow (dashboards)', () => {
 
     it('TC-63-V16 with nothing (blank) shows the empty state', () => {
         expect(html(<UpcomingCashFlow items={[]} href="/investor/cash-flow" returnTo="/investor" />)).toContain('Nothing scheduled in the next 14 days');
+    });
+
+    it('TC-65-V19 the empty state has the calendar icon and the View calendar link, once, like the other empty states', () => {
+        const markup = html(<UpcomingCashFlow items={[]} href="/individual/cash-flow" returnTo="/individual" />);
+        const empty = markup.slice(markup.indexOf('Nothing scheduled'));
+        expect(markup).toContain(html(<EmptyState kind="calendar" compact title="x" />).match(/<svg[\s\S]*?<\/svg>/)[0]);
+        expect(empty).toMatch(/<a[^>]*href="\/individual\/cash-flow"[^>]*>View calendar/);
+        expect(markup.match(/View calendar/g)).toHaveLength(1);
+        expect(markup).not.toContain('<table');
+    });
+
+    it('TC-65-V20 with `fill` the card is as tall as its row, content top-aligned', () => {
+        const markup = html(<UpcomingCashFlow items={[]} href="/x" fill />);
+        expect(markup).toMatch(/<section class="[^"]*flex h-full flex-col/);
+        expect(html(<UpcomingCashFlow items={[]} href="/x" />)).not.toContain('h-full');
     });
 });
 

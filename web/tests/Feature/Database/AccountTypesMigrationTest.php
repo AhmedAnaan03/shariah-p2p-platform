@@ -109,7 +109,8 @@ class AccountTypesMigrationTest extends TestCase
         $this->assertSame("cipher-{$investor}", $copied->national_id_no);
         $this->assertSame(['H. Sea Breeze', 'Nirolhu Magu', '23000'], [$copied->address_house, $copied->address_road, $copied->postcode]);
         $this->assertNull($copied->monthly_income);
-        $this->assertSame(1, (int) DB::table('investor_profiles')->where('user_id', $investor)->value('shariah_only'));
+        // PB-65: the later migration moves the Shariah-only choice onto the user as Shariah mode.
+        $this->assertSame(1, (int) DB::table('users')->where('id', $investor)->value('shariah_mode'));
         // Nothing to copy for an investor who never saved a profile; borrowers keep theirs.
         $this->assertSame(0, DB::table('borrower_profiles')->where('user_id', $newInvestor)->count());
         $this->assertSame(1, DB::table('borrower_profiles')->where('user_id', $individual)->count());

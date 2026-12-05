@@ -66,7 +66,7 @@ export default function ThemeToggle({ vertical = false, save = true }) {
             <span
                 aria-hidden="true"
                 className={cx(
-                    'relative flex size-6 items-center justify-center rounded-full bg-accent text-on-accent shadow-pill transition-transform duration-(--duration-spring-snappy) ease-spring-snappy motion-reduce:transition-none',
+                    'relative flex size-6 items-center justify-center rounded-full bg-accent text-on-accent shadow-pill transition-transform duration-(--duration-spring-snappy) ease-spring-snappy reduce-motion:transition-none',
                     dark && (vertical ? 'translate-y-6' : 'translate-x-6'),
                 )}
             >

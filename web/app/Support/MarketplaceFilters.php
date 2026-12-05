@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
  * any whole number, clamps it to MVR 10,000 – 2,000,000 (the request limits) and puts a reversed
  * pair the right way round; the slider itself moves along AMOUNT_STEPS.
  *
- * While the investor has Shariah-only on (PB-31), the contract filter only offers Murabahah
+ * While the investor has Shariah mode on (PB-31), the contract filter only offers Murabahah
  * and Mudarabah. The rows themselves are restricted by Campaign::scopeVisibleTo, not here.
  */
 final class MarketplaceFilters

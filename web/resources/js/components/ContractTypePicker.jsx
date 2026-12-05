@@ -15,21 +15,26 @@ import ShariahBadge from './ShariahBadge';
  *
  * PB-32: `unavailable` maps a contract the Shariah rules refuse to the reason (from the server).
  * Its card is disabled and says it is not available; the page shows the reason beside the picker.
+ *
+ * PB-65: `shariahOnly` (Shariah mode) leaves the conventional card out, so only Murabahah and
+ * Mudarabah are offered; the page says how to get conventional financing.
  */
 export const UNAVAILABLE_NOTE = 'Not available under the platform’s Shariah rules.';
 
-export default function ContractTypePicker({ name = 'contract_type', legend = 'Contract type', value, defaultValue, onChange, error, disabled, unavailable = {} }) {
+export default function ContractTypePicker({ name = 'contract_type', legend = 'Contract type', value, defaultValue, onChange, error, disabled, unavailable = {}, shariahOnly = false }) {
+    const contracts = shariahOnly ? CONTRACTS.filter((contract) => contract.shariah) : CONTRACTS;
+
     return (
         <RadioCards
             name={name}
             legend={legend}
-            columns={3}
+            columns={contracts.length}
             value={value}
             defaultValue={defaultValue}
             onChange={onChange}
             error={error}
             disabled={disabled}
-            options={CONTRACTS.map((contract) => ({
+            options={contracts.map((contract) => ({
                 value: contract.value,
                 label: contract.label,
                 icon: contract.icon,

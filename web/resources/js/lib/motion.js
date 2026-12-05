@@ -8,15 +8,35 @@
  *   <motion.span layoutId="nav-pill" transition={spring.snappy} />
  *   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: exit }} />
  *
- * The app is wrapped once in <MotionConfig reducedMotion="user"> (AppRoot): with the OS's Reduce
- * motion on, Motion drops every transform and layout animation (they jump) and keeps opacity and
- * colour. That is the v2 fallback, so most patterns need no extra code; the helpers below spell it
- * out where a pattern asks for more (a fade at duration-fast, a number set at once).
+ * The app is wrapped once in <MotionConfig> (AppRoot): with Reduce motion on, Motion drops every
+ * transform and layout animation (they jump) and keeps opacity and colour. That is the v2
+ * fallback, so most patterns need no extra code; the helpers below spell it out where a pattern
+ * asks for more (a fade at duration-fast, a number set at once).
+ *
+ * PB-65: Reduce motion is a setting (system, on or off) that overrides the device. AppRoot passes
+ * it to MotionConfig ('user', 'always' or 'never'), and useReducedMotion below reads MotionConfig
+ * rather than the device alone, so every component follows the setting.
  */
-import { useInView, useReducedMotion } from 'motion/react';
+import { useInView, useReducedMotionConfig } from 'motion/react';
 import { useRef } from 'react';
 
-export { useReducedMotion };
+/** Whether to reduce motion here: the user's setting, or the device's when it is "system". */
+export function useReducedMotion() {
+    return Boolean(useReducedMotionConfig());
+}
+
+/** The setting (users.reduce_motion) as MotionConfig's reducedMotion. */
+export const MOTION_CONFIG = { system: 'user', on: 'always', off: 'never' };
+
+/** The setting as <html data-motion>, which the CSS reads (absent: follow the device). */
+export const MOTION_ATTRIBUTE = { system: null, on: 'reduce', off: 'full' };
+
+/** Put the setting on <html> at once (Settings, before the save returns). */
+export function applyMotion(setting, doc = document) {
+    const value = MOTION_ATTRIBUTE[setting] ?? null;
+    if (value) doc.documentElement.dataset.motion = value;
+    else delete doc.documentElement.dataset.motion;
+}
 
 /** Seconds (tokens.json duration-*). */
 export const duration = {

@@ -124,7 +124,8 @@ class ShariahWordingTest extends TestCase
         $campaign = Campaign::factory()->{$contract}()->live()->create(['title' => 'Dive compressor', 'description' => 'A compressor for the dive shop.', 'business_background' => 'A dive shop since 2019.']);
         // A Shariah-only investor sees only Shariah campaigns, so the whole page is in Shariah mode.
         $investor = User::factory()->investor()->verified()->create();
-        InvestorProfile::factory()->for($investor)->create(['shariah_only' => true, 'risk_acknowledged_at' => now()]);
+        $investor->forceFill(['shariah_mode' => true])->save();
+        InvestorProfile::factory()->for($investor)->create(['risk_acknowledged_at' => now()]);
 
         foreach (['/investor/campaigns', "/investor/campaigns/{$campaign->id}"] as $url) {
             $props = json_encode($this->actingAs($investor)->get($url)->assertOk()->viewData('page')['props']);
@@ -157,7 +158,7 @@ class ShariahWordingTest extends TestCase
     {
         Notification::fake();
         [$campaign, [$investor]] = $this->paidOutCampaign($contract, 10_000, 3, [10_000]);
-        $investor->investorProfile->forceFill(['shariah_only' => true])->save();
+        $investor->forceFill(['shariah_mode' => true])->save();
         Carbon::setTestNow(now()->addMonths(2)); // some rows past their date
 
         foreach ([[$campaign->borrower, "/borrower/campaigns/{$campaign->id}"], [$investor, "/investor/campaigns/{$campaign->id}"]] as [$user, $url]) {

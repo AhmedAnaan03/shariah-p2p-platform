@@ -8,14 +8,14 @@ import { useToasts } from './Toast';
 import Tooltip from './Tooltip';
 
 /**
- * The platform-wide Shariah-only toggle for investors (README, "Modes"): the khatam, a label
- * (hidden on phones, still read by screen readers) and a switch.
+ * The Shariah mode toggle (README, "Modes"; PB-65): the khatam, a label (hidden on phones, still
+ * read by screen readers) and a switch.
  *
  *   <ModeSwitch mode={mode} onChange={setMode} />
  *
  * `disabledReason` disables it and explains why in a tooltip.
  */
-export default function ModeSwitch({ mode, onChange, label = 'Shariah-only', disabledReason, compactLabel = true }) {
+export default function ModeSwitch({ mode, onChange, label = 'Shariah mode', disabledReason, compactLabel = true }) {
     const id = useId();
     const on = mode === 'shariah';
     const disabled = Boolean(disabledReason);
@@ -51,11 +51,11 @@ export default function ModeSwitch({ mode, onChange, label = 'Shariah-only', dis
 }
 
 /**
- * The investor's mode switch wired to the server. Switching it:
+ * The Shariah mode toggle wired to the server (PB-65), for every Individual and SME. Switching it:
  *   1. changes <html data-mode> straight away, so the 320 ms colour cross-fade plays;
- *   2. saves the choice with PATCH /investor/preferences/shariah-only.
- * If the save fails, the palette goes back and a toast says so. Returns null for anyone who
- * isn't an investor (the server sends modeSwitch: null).
+ *   2. saves the choice with PATCH /account/shariah-mode.
+ * If the save fails, the palette goes back and a toast says so. Returns null for administrators
+ * and guests (the server sends modeSwitch: null). It is the only thing that changes the mode.
  */
 export function useShariahSwitch() {
     const { modeSwitch } = usePage().props;
@@ -72,25 +72,23 @@ export function useShariahSwitch() {
 
         const fail = (message) => {
             setMode(previous);
-            push({ tone: 'danger', title: "We couldn't save Shariah-only mode", children: message });
+            push({ tone: 'danger', title: "We couldn't save Shariah mode", children: message });
         };
 
         router.patch(
             modeSwitch.url,
-            { shariah_only: next === 'shariah' },
+            { shariah_mode: next === 'shariah' },
             {
                 preserveScroll: true,
+                // The page's props still come back for the new mode (the marketplace's list, the
+                // request form's contracts); only what the user typed is kept.
                 preserveState: true,
-                onError: (errors) => fail(errors.shariah_only ?? 'Please try again.'),
+                onError: (errors) => fail(errors.shariah_mode ?? 'Please try again.'),
                 onHttpException: () => fail('Please try again.'),
                 onNetworkError: () => fail('Check your connection and try again.'),
             },
         );
     }
 
-    return {
-        mode,
-        change,
-        disabledReason: modeSwitch.available ? undefined : 'Complete your profile to choose Shariah-only mode.',
-    };
+    return { mode, change };
 }

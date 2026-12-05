@@ -10,6 +10,7 @@ import PageHeader from './PageHeader';
 import PageTransition from './PageTransition';
 import { useToasts } from './Toast';
 import ThemeToggle from './ThemeToggle';
+import { useRail } from '../lib/rail';
 
 /**
  * The app shell for every portal page (design system v2, AppShell; README, "Layout"): the
@@ -31,6 +32,8 @@ import ThemeToggle from './ThemeToggle';
 export default function PortalLayout({ title, description, breadcrumbs, children }) {
     const page = usePage();
     const user = page.props.auth?.user;
+    // PB-65: the bell's recent notifications (NotificationFeed).
+    const notifications = page.props.notifications;
     const navigation = navigationFor(user?.portal, page.url, { demoTools: page.props.demoTools, verified: user?.status === 'verified' });
     const shariahSwitch = useShariahSwitch();
     // Links the bottom bar has no room for (all groups after the first, and any item marked
@@ -38,6 +41,8 @@ export default function PortalLayout({ title, description, breadcrumbs, children
     const extraItems = navigation.groups.flatMap((group, index) => group.items.filter((item) => index > 0 || item.bar === false));
 
     useFlashToasts();
+    // PB-65: the rail expanded or collapsed (lib/rail.js), with the "[" shortcut.
+    const rail = useRail();
 
     return (
         <>
@@ -50,9 +55,27 @@ export default function PortalLayout({ title, description, breadcrumbs, children
             </a>
 
             <div className="@container/shell min-h-dvh">
-                <div className="grid min-h-dvh grid-cols-1 px-4 pt-4 pb-28 @bp-md/shell:grid-cols-[var(--rail)_minmax(0,1fr)] @bp-md/shell:gap-8 @bp-md/shell:pt-6 @bp-md/shell:pr-10 @bp-md/shell:pb-10 @bp-md/shell:pl-6">
+                <div className="grid min-h-dvh grid-cols-1 px-4 pt-4 pb-28 @bp-md/shell:grid-cols-[auto_minmax(0,1fr)] @bp-md/shell:gap-8 @bp-md/shell:pt-6 @bp-md/shell:pr-10 @bp-md/shell:pb-10 @bp-md/shell:pl-6">
                     <div className="z-(--z-nav) @bp-md/shell:sticky @bp-md/shell:top-6 @bp-md/shell:h-(--rail-height) @bp-md/shell:self-start">
-                        <NavRail portal={navigation.portal} groups={navigation.groups} footer={<ThemeToggle vertical />} />
+                        <NavRail
+                            portal={navigation.portal}
+                            groups={navigation.groups}
+                            expanded={rail.expanded}
+                            onToggle={rail.toggle}
+                            footer={(expanded) =>
+                                expanded ? (
+                                    // PB-65: expanded, the theme switch shows its label too.
+                                    <span className="flex items-center justify-between gap-3 px-5">
+                                        <span aria-hidden="true" className="text-body text-ink-muted">
+                                            Theme
+                                        </span>
+                                        <ThemeToggle />
+                                    </span>
+                                ) : (
+                                    <ThemeToggle vertical />
+                                )
+                            }
+                        />
                     </div>
 
                     <div className="min-w-0">
@@ -63,6 +86,7 @@ export default function PortalLayout({ title, description, breadcrumbs, children
                                 breadcrumb={breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
                                 modeSwitch={shariahSwitch}
                                 user={user}
+                                notifications={notifications}
                                 extraItems={extraItems}
                             />
 

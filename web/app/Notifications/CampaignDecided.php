@@ -4,7 +4,9 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Services\CampaignReviewService;
+use App\Support\NotificationPreferences;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -18,18 +20,18 @@ use Illuminate\Notifications\Notification;
  */
 class CampaignDecided extends Notification
 {
+    use RespectsEmailPreferences;
+
     public function __construct(
         public readonly Campaign $campaign,
         public readonly string $decision,
         public readonly ?string $reason = null,
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    /** PB-65: the Settings switch that controls this email; in-app is always sent. */
+    protected function emailCategory(): string
     {
-        return ['database', 'mail'];
+        return NotificationPreferences::REQUESTS;
     }
 
     public function toMail(User $notifiable): MailMessage

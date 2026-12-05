@@ -1,0 +1,84 @@
+**Amanah P2P is an academic prototype.** It was built for a university final-year project and is not a licensed platform. This policy describes what the prototype actually does with personal data. It has not been reviewed by a lawyer.
+
+## At a glance
+
+- We do not sell your data or share it with anyone else. If the prototype were hosted, the hosting and email providers would process it on our behalf.
+- Investors never see your personal details. An individual borrower is shown as "Individual borrower", never by name.
+- Your ID card number and your documents are encrypted, and only you and administrators can open your documents.
+- A machine-learning model gives each financing request a risk grade, but an administrator makes every decision.
+- You can download a copy of your data and choose most of your emails in Settings.
+
+## What we collect
+
+- **Account details:** your name, email address and password (stored only as a one-way hash), and your account type.
+- **Identity:** your phone number, national ID card number, and address. For an SME, also the business name, registration number, sector and years operating.
+- **Documents:** the files you upload for verification and Update KYC, such as your ID card, proof of address, salary slips, bank statements, financial statements, business registration and credit reports.
+- **Finances:** for borrowing, your monthly income and debt repayments, years employed, housing, and your answers about your credit history (open credit lines, late payments, public records). For an SME, also its business figures.
+- **Activity on the platform:** your financing requests, pledges, wallet movements, payments, business reports, notifications, and the choices you make in Settings (including Shariah mode, theme, motion, sidebar and emails).
+- **Records kept for security and proof:** the IP address and time with each legal document you accept, an audit log of important actions (with the IP address they came from), and your active sign-in sessions (IP address and browser).
+
+## Why we use it
+
+- **Verification and KYC:** an administrator uses your identity and documents to check that you are who you say you are, and to review your details again periodically.
+- **Risk scoring:** when you submit a financing request, your finances and the request's amount, term and purpose are turned into a set of figures (such as income ratios and your credit history counts) and sent to the platform's risk-scoring service. The service never receives your name, contact details, ID number or documents.
+- **Shariah screening:** a Murabahah or Mudarabah request's contract is checked against the platform's Shariah rules, and for an SME its business sector too.
+- **Running the platform:** your wallet, pledges, payments and notifications.
+- **Proof of consent:** the IP address and time stored with each acceptance show when, and from where, you agreed to a document.
+
+## Automated risk grades
+
+Every financing request gets a risk grade (A to E) worked out automatically by a machine-learning model, with the main factors behind it. The grade is **advisory**. An administrator reviews every request, and decides whether to approve or reject it; no request is approved or rejected by the model alone. You can see your own grade and its factors on your request.
+
+## Who sees what
+
+- **Administrators** see what they need to verify accounts and review requests: your identity, documents, finances and the risk assessment.
+- **Investors** see an approved request's campaign page: its title, purpose and description, any business background you wrote, the amount, term, contract and its terms, the expected return, how much has been pledged and by how many investors, the funding deadline, the risk grade with the general groups of factors behind it, and your repayment record on this platform. An individual borrower is shown as "Individual borrower". For an SME, investors also see the business name, sector and years operating, and the business health check as plain sentences, without the figures behind it.
+- **Investors never see a borrower's personal details:** not your own name, your income or business figures, your address, your ID card number, your credit history answers or your documents.
+- **Other users** see nothing about you.
+- We do not sell your data or share it with anyone else. If the prototype were hosted, the hosting and email providers would process data on our behalf.
+
+## How we protect it
+
+- Passwords are stored only as a one-way hash, never in a form that can be read back.
+- National ID card numbers, and details waiting in a KYC update, are encrypted in the database.
+- Uploaded documents are encrypted with the platform's secret key before they are stored, kept on private storage that is never served directly, and only opened for you and administrators.
+- Every page that shows personal data requires you to be signed in, and checks that the data is yours or that you are an administrator.
+
+## How long we keep it
+
+This is a prototype, and it does not delete data on a schedule.
+
+- Your account, profile, documents and activity are kept while the prototype runs. The demonstration data is rebuilt from scratch before demonstrations and testing sessions, which removes everything.
+- Wallet transactions, the audit log and legal acceptances are append-only records: they are kept for as long as your account is, so the ledger and your consent can always be checked. The IP address stored with each acceptance is kept for the same time, as proof of consent.
+- Sign-in sessions end after 120 minutes without activity, and expired sessions are deleted from the database over time.
+- Closing an account is handled by the administrator by hand, on request (the prototype has no closure tool); nothing is deleted automatically.
+
+## Your rights
+
+- **See your data:** Settings, Privacy & data, Download my data gives you a copy of your profile, KYC history, a list of your documents, your requests, pledges, wallet transactions, settings and legal acceptances, in one file. You confirm your password first.
+- **Correct it:** change your phone number in Settings, and anything else through Update KYC, which an administrator checks.
+- **Close your account:** see Settings for when this is possible and how to ask.
+- **Choose your emails:** Settings, Notifications lets you turn most emails off. Messages about your account's verification and KYC decisions are always sent.
+
+## Cookies
+
+Amanah P2P uses only the cookies below. They are all needed for the platform to work or to remember a choice you made; there are no tracking or advertising cookies.
+
+| Cookie | What it is for | How long it lasts |
+|---|---|---|
+| `amanah-p2p-session` | Keeps you signed in and remembers your session | 120 minutes after the last page you opened, or until you sign out |
+| `XSRF-TOKEN` | Security: protects your forms from being sent by another website | 120 minutes, renewed with each page |
+| `remember_web_…` (followed by a fixed code) | Signs you back in automatically, only if you tick Remember me | 400 days, or until you sign out; Sign out of other devices also stops it working |
+| `landing_mode` | Remembers whether you were viewing the home page in conventional or Shariah mode, and starts a new account in that mode | Until you close the browser |
+| `theme_choice` | Remembers a visitor's light or dark choice before signing in | 1 year |
+| `theme_system_at_choice` | Remembers whether your device was set to light or dark when you made that choice, so a later change on the device wins | 1 year |
+
+When you are signed in, your theme, motion, sidebar and Shariah mode choices are saved to your account instead.
+
+## Changes to this policy
+
+If this policy changes, the new version gets a new number and date. If you accepted an earlier version, the next page you open asks you to accept the new one before you carry on; until then you can still read the documents or sign out. Settings shows the version you accepted and when.
+
+## Contact
+
+Questions about your data go to the platform administrator.

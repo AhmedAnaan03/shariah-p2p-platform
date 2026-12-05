@@ -73,7 +73,7 @@ export default function Accordion({ items, type = 'single', defaultValue, headin
                             </RadixAccordion.Trigger>
                         </Heading>
                     </RadixAccordion.Header>
-                    <RadixAccordion.Content className="overflow-hidden data-[state=closed]:animate-[accordion-close_var(--duration-fast)_var(--easing-in)] data-[state=open]:animate-[accordion-open_var(--duration-spring-smooth)_var(--easing-spring-smooth)] motion-reduce:animate-none">
+                    <RadixAccordion.Content className="overflow-hidden data-[state=closed]:animate-[accordion-close_var(--duration-fast)_var(--easing-in)] data-[state=open]:animate-[accordion-open_var(--duration-spring-smooth)_var(--easing-spring-smooth)] reduce-motion:animate-none">
                         <div className={cx('max-w-prose text-body-lg text-ink-muted', look.content)}>{item.content}</div>
                     </RadixAccordion.Content>
                 </RadixAccordion.Item>

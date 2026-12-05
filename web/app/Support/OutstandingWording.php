@@ -12,8 +12,10 @@ use App\Models\Campaign;
  *
  * - A conventional contract in conventional mode: the amount includes the interest still to
  *   pay, said plainly.
- * - Shariah mode never says "interest" (CLAUDE.md), so a conventional contract shown there keeps
- *   the neutral "agreed profit" wording.
+ * - Shariah mode never says "interest" (CLAUDE.md), and must not misdescribe a conventional
+ *   contract's interest as profit or markup either (PB-65), so a figure that includes one says
+ *   what is true of every contract: it includes the return agreed for investors, and each
+ *   contract's own page shows its terms (NEUTRAL).
  * - A Murabahah: the agreed markup, in either mode.
  * - A Mudarabah: only the planned capital return, since the profit share depends on what the
  *   business earns. Never "owed" or "repay": a Mudarabah is not a debt.
@@ -21,6 +23,9 @@ use App\Models\Campaign;
 final class OutstandingWording
 {
     public const NOTHING = 'Nothing is being paid back on this platform yet.';
+
+    /** PB-65: Shariah mode, when a conventional contract is among those being paid back. */
+    public const NEUTRAL = 'Includes the return agreed for investors that is still to pay, so it is higher than the amount financed. Each contract’s page shows its own terms.';
 
     public const MUDARABAH = 'For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.';
 
@@ -40,11 +45,13 @@ final class OutstandingWording
 
         $shariah = $mode === PlatformMode::SHARIAH;
         $parts = [];
-        if ($murabahah || $conventional) {
+        if ($conventional && $shariah) {
+            $parts[] = self::NEUTRAL;
+        } elseif ($murabahah || $conventional) {
             $what = match (true) {
-                $murabahah && $conventional => $shariah ? 'the agreed markup or profit' : 'the agreed markup and the interest',
+                $murabahah && $conventional => 'the agreed markup and the interest',
                 $murabahah => 'the agreed markup',
-                default => $shariah ? 'the agreed profit' : 'the interest',
+                default => 'the interest',
             };
             $parts[] = "Includes {$what} still to pay, so it is higher than the amount financed.";
         }

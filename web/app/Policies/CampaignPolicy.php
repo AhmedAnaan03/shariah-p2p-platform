@@ -22,12 +22,12 @@ class CampaignPolicy
     /** PB-62: the response code for a refusal Update KYC can fix, so the page links there. */
     public const NEEDS_KYC = 'needs_kyc';
 
-    /** The response code browse() uses for a campaign hidden by Shariah-only mode (PB-31). */
+    /** The response code browse() uses for a campaign hidden by Shariah mode (PB-31). */
     public const HIDDEN_BY_SHARIAH_ONLY = 'hidden_by_shariah_only';
 
-    public const SHARIAH_ONLY_HIDDEN = 'That campaign uses a conventional contract, so it is hidden while Shariah-only mode is on. Turn Shariah-only off at the top of the page to see it.';
+    public const SHARIAH_ONLY_HIDDEN = 'That campaign uses a conventional contract, so it is hidden while Shariah mode is on. Turn Shariah mode off at the top of the page to see it.';
 
-    public const SHARIAH_ONLY_PLEDGED = 'This campaign uses a conventional contract. You can still see it because you pledged to it, but it stays hidden from the marketplace while Shariah-only mode is on, and you can’t pledge to it again.';
+    public const SHARIAH_ONLY_PLEDGED = 'This campaign uses a conventional contract. You can still see it because you pledged to it, but it stays hidden from the marketplace while Shariah mode is on, and you can’t pledge to it again.';
 
     /**
      * Only a verified account with borrowing on may submit a request (PB-13 acceptance
@@ -79,11 +79,11 @@ class CampaignPolicy
      *   through the investor view.
      * - Their own investment: an investor who has pledged to a campaign can always open it,
      *   whatever its status (live, funded, failed, repaying, completed, defaulted) and even if
-     *   Shariah-only mode now hides it. The page then says where the campaign stands.
+     *   Shariah mode now hides it. The page then says where the campaign stands.
      * - Anyone else, not open (draft, waiting, rejected, suspended, funded, failed, past its
      *   deadline): 404, as if it didn't exist, so unpublished requests can't be found by trying
      *   ids.
-     * - Conventional while Shariah-only is on: refused with its own code, so the controller
+     * - Conventional while Shariah mode is on: refused with its own code, so the controller
      *   can send the investor back to the marketplace with an explanation instead of an error.
      *
      * The marketplace itself still lists open campaigns only (Campaign::visibleTo()).
@@ -102,7 +102,7 @@ class CampaignPolicy
             return Response::denyAsNotFound();
         }
 
-        if ($user->investorProfile?->shariah_only && ! $campaign->isShariah()) {
+        if ($user->shariahMode() && ! $campaign->isShariah()) {
             return Response::deny(self::SHARIAH_ONLY_HIDDEN, self::HIDDEN_BY_SHARIAH_ONLY);
         }
 

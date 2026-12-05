@@ -7,6 +7,7 @@ use App\Models\KycDocument;
 use App\Models\RiskScore;
 use App\Services\KycDocumentStore;
 use App\Services\RiskServiceClient;
+use App\Support\DestructiveCommandGuard;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Demo\Environment;
 use Database\Seeders\Demo\Testers;
@@ -54,6 +55,10 @@ class ResetDemo extends Command
 
             return self::SUCCESS;
         }
+
+        // PB-65: confirmed (or --force), so the destructive command guard may let migrate:fresh
+        // and db:seed run on this database.
+        DestructiveCommandGuard::allow();
 
         $health = $risk->health();
         if ($health === null) {

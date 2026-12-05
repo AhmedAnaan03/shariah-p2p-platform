@@ -12,6 +12,20 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant shariah (&:where([data-mode="shariah"], [data-mode="shariah"] *));
 
+/* PB-65: Reduce motion is a setting (system, on, off) that overrides the device. <html> carries
+   data-motion="reduce" (on) or "full" (off), or nothing (follow the device). Use reduce-motion:
+   (not Tailwind's motion-reduce:, which only reads the device); every rule below uses it too. */
+@custom-variant reduce-motion {
+    &:where([data-motion='reduce'], [data-motion='reduce'] *) {
+        @slot;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &:where(:not([data-motion='full'], [data-motion='full'] *)) {
+            @slot;
+        }
+    }
+}
+
 /* App additions the tokens don't have. Container sizes let the app shell respond to its own
    width: `@container/shell` on the shell, then `@bp-md/shell:` etc. Below bp-md (768 px, v2's
    one layout breakpoint) the nav rail becomes the bottom bar. `table-stack` is where a table
@@ -36,6 +50,8 @@
     --row-compact: 40px;
     /* v2 AppShell: the floating 88 px nav rail, its 56 px items, and the mobile bottom bar. */
     --rail: 88px;
+    /* PB-65: the rail expanded, icon and label. */
+    --rail-expanded: 240px;
     --rail-item: 56px;
     /* Sticky rail height: the viewport less the 24 px margins above and below, at most 860 px. */
     --rail-height: min(calc(100dvh - 48px), 860px);
@@ -92,6 +108,43 @@
     --control-border-hover: var(--danger);
     --control-border-focus: var(--danger);
     --control-halo: var(--danger-soft);
+}
+
+/* PB-65: the nav rail's width. Collapsed (88 px, icons) unless <html data-rail="expanded"> on a
+   desktop shell (1280 px and up: the saved choice), or data-rail-open (a tablet's rail opened for
+   this view only, not saved). Set by the server and read by CSS, so the first paint is already
+   the right width. The width moves on spring.smooth (its CSS form) and the content column, an
+   `auto` grid track, reflows with it; with reduced motion it jumps. */
+@utility nav-rail-width {
+    width: var(--rail);
+    transition: width var(--duration-spring-smooth) var(--easing-spring-smooth);
+    @container shell (min-width: 1280px) {
+        :root[data-rail='expanded'] & {
+            width: var(--rail-expanded);
+        }
+    }
+    :root[data-rail-open] & {
+        width: var(--rail-expanded);
+    }
+    @variant reduce-motion {
+        transition: none;
+    }
+}
+
+/* PB-65: the rail's icon tooltips (v2): a surface-raised pill sliding 4 px out from the rail on
+   spring.snappy's CSS form; with reduced motion, a fade only. */
+@utility animate-rail-tooltip {
+    --tooltip-from: -4px 0;
+    &[data-state='delayed-open'],
+    &[data-state='instant-open'] {
+        animation: tooltip-in var(--duration-spring-snappy) var(--easing-spring-snappy);
+    }
+    &[data-state='closed'] {
+        animation: fade-out var(--duration-fast) var(--easing-in);
+    }
+    @variant reduce-motion {
+        --tooltip-from: 0 0;
+    }
 }
 
 /* ACCOUNTS-2: a row of a record list (wallet movements, documents, health checks): every other
@@ -217,7 +270,7 @@
     &[data-state='closed'] {
         animation: pop-out var(--duration-fast) var(--easing-in);
     }
-    @media (prefers-reduced-motion: reduce) {
+    @variant reduce-motion {
         &[data-state='open'],
         &[data-state='delayed-open'],
         &[data-state='instant-open'] {
@@ -250,14 +303,14 @@
     &[data-state='closed'] {
         animation: fade-out var(--duration-fast) var(--easing-in);
     }
-    @media (prefers-reduced-motion: reduce) {
+    @variant reduce-motion {
         --tooltip-from: 0 0;
     }
 }
 
 @utility animate-error {
     animation: error-in var(--duration-fast) var(--easing-out);
-    @media (prefers-reduced-motion: reduce) {
+    @variant reduce-motion {
         animation: fade-in var(--duration-fast) var(--easing-out);
     }
 }
@@ -266,7 +319,7 @@
     background-image: linear-gradient(90deg, var(--skeleton) 35%, var(--skeleton-shine) 50%, var(--skeleton) 65%);
     background-size: 300% 100%;
     animation: skeleton-shimmer var(--duration-shimmer) var(--easing-standard) infinite;
-    @media (prefers-reduced-motion: reduce) {
+    @variant reduce-motion {
         animation: none;
         background-image: none;
     }

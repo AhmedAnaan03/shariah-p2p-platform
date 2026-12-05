@@ -182,9 +182,9 @@ final class Cast
             $this->startInvesting($this->people[$key], $since);
         }
 
-        foreach (self::INVESTORS as $key => [$name, $email, $joined, $kyc, $address, $shariahOnly]) {
+        foreach (self::INVESTORS as $key => [$name, $email, $joined, $kyc, $address, $shariahMode]) {
             $user = $this->user('investor', $name, $email, $joined, $kyc);
-            $this->investorProfile($user, $address, $joined, $shariahOnly);
+            $this->investorProfile($user, $address, $joined, $shariahMode);
             $this->documents($user, $joined, null);
             $this->people[$key] = $user;
         }
@@ -261,15 +261,16 @@ final class Cast
      * ACCOUNTS-1: an Individual's identity lives on the borrower profile (with no finances until
      * they apply for financing); the investor profile holds only the investing side.
      */
-    public function investorProfile(User $user, string $address, int $joined, bool $shariahOnly = false): InvestorProfile
+    public function investorProfile(User $user, string $address, int $joined, bool $shariahMode = false): InvestorProfile
     {
         if ($user->borrowerProfile()->doesntExist()) {
             $this->identityProfile($user, $address);
         }
+        // PB-65: Shariah mode is the account's own setting, as if chosen with the toggle.
+        $user->forceFill(['shariah_mode' => $shariahMode])->save();
 
         return InvestorProfile::factory()->for($user)->create([
             'risk_acknowledged_at' => $this->timeline->daysAgo($joined, '18:10'),
-            'shariah_only' => $shariahOnly,
         ]);
     }
 

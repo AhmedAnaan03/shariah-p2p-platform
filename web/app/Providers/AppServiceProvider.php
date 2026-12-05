@@ -5,10 +5,14 @@ namespace App\Providers;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
+use App\Support\DestructiveCommandGuard;
 use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -17,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     /** Pledge gate refusals for a particular campaign (PB-31). */
     public const PLEDGE_CLOSED = 'This campaign is not open for pledges.';
 
-    public const PLEDGE_SHARIAH_ONLY = 'Shariah-only mode is on, so you can only pledge to Murabahah and Mudarabah campaigns.';
+    public const PLEDGE_SHARIAH_ONLY = 'Shariah mode is on, so you can only pledge to Murabahah and Mudarabah campaigns.';
 
     /** ACCOUNTS-1: an Individual can't invest in their own financing request. */
     public const PLEDGE_OWN_REQUEST = 'This is your own financing request, so you can’t invest in it.';
@@ -38,6 +42,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // PB-65 (the 5 Dec 2026 incident): never wipe or reseed a database that isn't a testing
+        // database by mistake (DestructiveCommandGuard).
+        if ($this->app->runningInConsole()) {
+            $connection = config('database.default');
+            DestructiveCommandGuard::apply($this->app->environment(), config("database.connections.{$connection}.database"), $_SERVER['argv'] ?? []);
+        }
+
+        // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole
+        // record, decrypted ID number included.
+        RateLimiter::for('data-export', fn (Request $request) => Limit::perHour(3)->by('data-export:'.$request->user()?->id));
+
         // One password policy for registration, reset and change password. Each form uses
         // Password::defaults(), so the rule can never drift between them.
         // uncompromised() is left out on purpose: it calls the external Have I Been Pwned API,
@@ -70,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
      * show whether pledging is unlocked. Each refusal says what is missing.
      *
      * Without a campaign it answers "may this investor pledge at all?". With one it also checks
-     * that campaign (PB-31): it must be open, and a Shariah-only investor can only pledge to a
+     * that campaign (PB-31): it must be open, and a Shariah mode investor can only pledge to a
      * Murabahah or Mudarabah, so hiding a card is never the only protection.
      */
     private function definePledgeGate(): void
@@ -112,7 +127,7 @@ class AppServiceProvider extends ServiceProvider
                 return Response::deny(self::PLEDGE_CLOSED);
             }
 
-            if ($campaign !== null && $user->investorProfile?->shariah_only && ! $campaign->isShariah()) {
+            if ($campaign !== null && $user->shariahMode() && ! $campaign->isShariah()) {
                 return Response::deny(self::PLEDGE_SHARIAH_ONLY);
             }
 
