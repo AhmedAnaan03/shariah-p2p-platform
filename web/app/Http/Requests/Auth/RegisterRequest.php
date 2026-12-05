@@ -78,7 +78,7 @@ class RegisterRequest extends FormRequest
             'account_type.in' => self::CHOOSE_TYPE,
             'intent.string' => 'Something went wrong with this form. Open it again from the home page.',
             'intent.in' => 'Something went wrong with this form. Open it again from the home page.',
-            'terms.accepted' => 'To create an account, agree to the Terms of Use and the Privacy Policy.',
+            'terms.accepted' => 'To create an account, confirm you’re 18 or over and agree to the Terms and Privacy Policy.',
         ];
     }
 }

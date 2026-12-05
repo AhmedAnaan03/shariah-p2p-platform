@@ -30,6 +30,7 @@ use App\Http\Controllers\Investor\PledgeController;
 use App\Http\Controllers\KycController;
 use App\Http\Controllers\KycDocumentController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Legal\AcceptUpdatesController;
 use App\Http\Controllers\Legal\LegalDocumentController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
@@ -91,6 +92,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/data-export', DataExportController::class)
         ->middleware(['password.confirm:password.confirm,300', 'throttle:data-export'])
         ->name('account.data-export');
+
+    // PB-65: "We've updated our documents", where RequireCurrentLegalAcceptance sends a user who
+    // accepted an earlier version of a legal document than the one in force.
+    Route::get('/legal/accept', [AcceptUpdatesController::class, 'show'])->name('legal.accept');
+    Route::post('/legal/accept', [AcceptUpdatesController::class, 'store'])->name('legal.accept.store');
 
     // PB-65: the notifications bell: open one (marks it read) or mark all as read.
     Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');

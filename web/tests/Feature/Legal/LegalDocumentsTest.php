@@ -3,15 +3,18 @@
 namespace Tests\Feature\Legal;
 
 use App\Models\BorrowerProfile;
+use App\Models\Campaign;
 use App\Models\LegalAcceptance;
+use App\Models\InvestorProfile;
+use App\Models\ShariahRuleVersion;
 use App\Models\User;
 use App\Support\Legal\LegalAcceptances;
 use App\Support\Legal\LegalDocuments;
+use App\Support\MudarabahPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\ShariahWording;
 use Tests\TestCase;
 
 /**
@@ -44,14 +47,15 @@ class LegalDocumentsTest extends TestCase
             ->where('document.version', '1.0')
             ->where('document.effective', '2026-12-05')
             ->where('document.contents', fn ($contents) => collect($contents)->pluck('title')->contains($section))
-            ->where('document.html', fn ($html) => str_contains($html, 'academic prototype') && str_contains($html, '<h2 id='))
+            ->where('document.notice.title', 'Amanah P2P is an academic prototype.')
+            ->where('document.sections', fn ($sections) => collect($sections)->every(fn ($section) => $section['id'] !== '' && $section['html'] !== ''))
             ->has('others', 2));
     }
 
     public function test_tc_65_l04_every_document_says_it_is_a_prototype_not_reviewed_by_a_lawyer_and_never_promises(): void
     {
         foreach (array_keys(LegalDocuments::CURRENT) as $slug) {
-            $text = strip_tags(LegalDocuments::render($slug)['html']);
+            $text = LegalDocuments::render($slug)['text'];
             $this->assertStringContainsString('academic prototype', $text, $slug);
             $this->assertStringContainsString('not been reviewed by a lawyer', $text, $slug);
             $this->assertDoesNotMatchRegularExpression('/guarantee/i', $text, $slug);
@@ -60,11 +64,13 @@ class LegalDocumentsTest extends TestCase
 
     public function test_tc_65_l05_the_privacy_policy_covers_what_the_code_does(): void
     {
-        $text = strip_tags(LegalDocuments::render(LegalDocuments::PRIVACY)['html']);
+        $text = LegalDocuments::render(LegalDocuments::PRIVACY)['text'];
         foreach ([
             'one-way hash', 'encrypted', 'never receives your name', 'advisory', 'An administrator reviews every request',
             'Investors never see a borrower\'s personal details', 'IP address', 'proof of consent', 'Download my data',
-            'Update KYC', 'only essential cookies', 'no tracking', 'landing mode', 'theme',
+            'Update KYC', 'no tracking or advertising cookies', 'landing_mode', 'theme_choice', 'Individual borrower',
+            'If the prototype were hosted, the hosting and email providers would process data on our behalf.',
+            'encrypted with the platform\'s secret key before they are stored',
         ] as $claim) {
             $this->assertStringContainsString($claim, $text, "The Privacy Policy should say: {$claim}");
         }
@@ -75,7 +81,7 @@ class LegalDocumentsTest extends TestCase
         Carbon::setTestNow('2026-12-05 09:00:00');
         $input = ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => 'Secure#2026', 'password_confirmation' => 'Secure#2026', 'account_type' => 'individual'];
 
-        $this->post('/register', $input)->assertSessionHasErrors(['terms' => 'To create an account, agree to the Terms of Use and the Privacy Policy.']);
+        $this->post('/register', $input)->assertSessionHasErrors(['terms' => 'To create an account, confirm you’re 18 or over and agree to the Terms and Privacy Policy.']);
         $this->assertSame(0, User::count());
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/individual');
@@ -129,12 +135,121 @@ class LegalDocumentsTest extends TestCase
             ->where('legal.1.accepted', null));
     }
 
-    public function test_tc_65_l11_no_document_says_interest_or_guaranteed_about_shariah_contracts_outside_the_conventional_explanation(): void
+    public function test_tc_65_l11_interest_is_only_ever_named_for_conventional_financing(): void
     {
-        // The Risk Disclosure names conventional interest once, to explain the difference; the
-        // Shariah parts and the other documents never promise or guarantee anything.
-        $terms = strip_tags(LegalDocuments::render(LegalDocuments::TERMS)['html']);
-        $this->assertStringContainsString('never charges or shows interest', $terms);
-        $this->assertDoesNotMatchRegularExpression(ShariahWording::FORBIDDEN, str_replace('never charges or shows interest', '', $terms));
+        // PB-65 review: "interest" only appears in a sentence about conventional financing, or to
+        // say Murabahah and Mudarabah never involve it; nothing is ever "guaranteed".
+        foreach (array_keys(LegalDocuments::all()) as $slug) {
+            $text = LegalDocuments::render($slug)['text'];
+            $this->assertDoesNotMatchRegularExpression('/\bguaranteed\b/i', $text, $slug);
+            foreach (preg_split('/(?<=[.!?:])\s+/', $text) as $sentence) {
+                if (preg_match('/\binterest\b/i', $sentence)) {
+                    $this->assertMatchesRegularExpression('/conventional|never involve interest/i', $sentence, "{$slug}: {$sentence}");
+                }
+            }
+        }
+        $this->assertStringContainsString('Murabahah and Mudarabah contracts never involve interest.', LegalDocuments::render(LegalDocuments::TERMS)['text']);
+    }
+
+    // ---- PB-65 review, item 3: the corrections, each checked against the code -----------------------
+
+    public function test_tc_65_l12_shariah_mode_is_described_as_the_users_own_view(): void
+    {
+        $terms = LegalDocuments::render(LegalDocuments::TERMS)['text'];
+
+        $this->assertStringContainsString('Shariah mode is a view you choose', $terms);
+        $this->assertStringContainsString('a new financing request can only use one of those two contracts', $terms);
+        $this->assertStringContainsString('Contracts you already have keep their own terms', $terms);
+        $this->assertStringNotContainsString('never charges or shows interest', $terms);
+        $this->assertStringNotContainsString('It allows only Murabahah and Mudarabah contracts', $terms);
+    }
+
+    public function test_tc_65_l13_sector_screening_is_for_sme_requests_only_as_in_the_rules(): void
+    {
+        foreach ([LegalDocuments::TERMS, LegalDocuments::RISK] as $slug) {
+            $this->assertMatchesRegularExpression('/Individuals have no business sector/', LegalDocuments::render($slug)['text'], $slug);
+        }
+        // The code: ShariahRuleVersion::refusalFor checks the sector only for an SME.
+        $rules = ShariahRuleVersion::current();
+        $individual = BorrowerProfile::factory()->individual()->make();
+        $this->assertNull($rules->refusalFor('murabahah', $individual));
+    }
+
+    public function test_tc_65_l14_mudarabah_losses_negligence_and_restoration_are_described_as_the_settlement_does_them(): void
+    {
+        foreach ([LegalDocuments::TERMS, LegalDocuments::RISK] as $slug) {
+            $text = LegalDocuments::render($slug)['text'];
+            $this->assertStringContainsString('negligence or misconduct', $text, $slug);
+            $this->assertStringContainsString('the business is liable for it instead', $text, $slug);
+            $this->assertMatchesRegularExpression('/first restores .*earlier genuine losses|first restores any genuine losses/', $text, $slug);
+        }
+        $this->assertStringContainsString('A profit first restores any genuine losses the investors bore earlier', MudarabahPresenter::RULES_NOTE);
+    }
+
+    public function test_tc_65_l15_the_longest_term_matches_the_tenures_the_form_allows(): void
+    {
+        $years = intdiv(max(Campaign::TENURES), 12);
+        $this->assertSame(5, $years);
+        $this->assertStringContainsString('up to five years', LegalDocuments::render(LegalDocuments::RISK)['text']);
+    }
+
+    public function test_tc_65_l16_the_age_requirement_is_in_the_terms_and_on_the_checkbox(): void
+    {
+        $this->assertStringContainsString('You must be 18 or over to register.', LegalDocuments::render(LegalDocuments::TERMS)['text']);
+        $this->assertStringContainsString('I’m 18 or over and agree to the Terms and Privacy Policy', file_get_contents(resource_path('js/pages/Auth/Register.jsx')));
+    }
+
+    public function test_tc_65_l17_the_terms_and_privacy_policy_describe_the_reacceptance_that_is_built(): void
+    {
+        foreach ([LegalDocuments::TERMS, LegalDocuments::PRIVACY] as $slug) {
+            $this->assertStringContainsString('the next page you open asks you to accept the new one before you carry on', LegalDocuments::render($slug)['text'], $slug);
+        }
+    }
+
+    public function test_tc_65_l18_the_at_a_glance_summaries_are_on_the_privacy_policy_and_risk_disclosure_only(): void
+    {
+        $this->assertSame([], LegalDocuments::render(LegalDocuments::TERMS)['glance']);
+        foreach ([LegalDocuments::PRIVACY, LegalDocuments::RISK] as $slug) {
+            $document = LegalDocuments::render($slug);
+            $this->assertGreaterThanOrEqual(4, count($document['glance']), $slug);
+            $this->assertLessThanOrEqual(5, count($document['glance']), $slug);
+            $this->assertNotContains('at-a-glance', array_column($document['contents'], 'id'), 'The summary is not a section of the document.');
+        }
+    }
+
+    public function test_tc_65_l19_what_the_privacy_policy_says_investors_see_matches_the_investor_campaign_page(): void
+    {
+        $privacy = LegalDocuments::render(LegalDocuments::PRIVACY)['text'];
+        $investor = User::factory()->investor()->verified()->create();
+        InvestorProfile::factory()->for($investor)->create(['risk_acknowledged_at' => now()]);
+
+        // An individual borrower: shown as "Individual borrower", never by name.
+        $individual = BorrowerProfile::factory()->individual()->create();
+        $individual->user->forceFill(['name' => 'Aishath Nuha'])->save();
+        $campaign = Campaign::factory()->murabahah()->live()->for($individual->user, 'borrower')->create();
+        $props = $this->actingAs($investor)->get("/investor/campaigns/{$campaign->id}")->assertOk()->viewData('page')['props'];
+        $json = json_encode($props['campaign']).json_encode($props['repaymentHistory']).json_encode($props['risk']);
+        $this->assertStringNotContainsString('Aishath Nuha', $json);
+        $this->assertSame('Individual borrower', $props['campaign']['sector_label']);
+        $this->assertNull($props['campaign']['borrower']['business_name']);
+        $this->assertStringContainsString('An individual borrower is shown as "Individual borrower".', $privacy);
+
+        // An SME: business name, sector and years operating; the health check without figures.
+        $sme = BorrowerProfile::factory()->create(['business_name' => 'Lagoon Bites Cafe', 'years_operating' => 6]);
+        $campaign = Campaign::factory()->mudarabah()->live()->for($sme->user, 'borrower')->create();
+        $props = $this->actingAs($investor)->get("/investor/campaigns/{$campaign->id}")->assertOk()->viewData('page')['props'];
+        $this->assertSame('Lagoon Bites Cafe', $props['campaign']['borrower']['business_name']);
+        $this->assertSame(6, $props['campaign']['borrower']['years_operating']);
+        $this->assertNotNull($props['campaign']['borrower']['sector_label']);
+        $this->assertStringNotContainsString($sme->user->name, json_encode($props['campaign']));
+        $this->assertStringContainsString('For an SME, investors also see the business name, sector and years operating, and the business health check as plain sentences, without the figures behind it.', $privacy);
+
+        // Every field the page sends about the request is one the policy names.
+        foreach (['title', 'purpose_label', 'description', 'business_background', 'amount_requested', 'tenure_months', 'contract_label', 'terms', 'projected_return', 'raised', 'investors', 'funding_deadline', 'grade'] as $field) {
+            $this->assertArrayHasKey($field, $props['campaign']);
+        }
+        foreach (['title, purpose and description', 'business background you wrote', 'the amount, term, contract and its terms', 'the expected return', 'how much has been pledged and by how many investors', 'the funding deadline', 'the risk grade with the general groups of factors', 'your repayment record on this platform'] as $claim) {
+            $this->assertStringContainsString($claim, $privacy);
+        }
     }
 }

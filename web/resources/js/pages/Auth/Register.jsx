@@ -94,7 +94,7 @@ export default function Register({ accountTypes, initialType = null, intent = nu
                 {/* PB-65: consent, recorded with the versions in force, the time and the IP address. */}
                 <Checkbox
                     id="terms"
-                    label="I agree to the Terms of Use and the Privacy Policy"
+                    label="I’m 18 or over and agree to the Terms and Privacy Policy"
                     description={
                         <>
                             Read the{' '}

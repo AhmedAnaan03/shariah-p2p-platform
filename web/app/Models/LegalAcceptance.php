@@ -21,6 +21,9 @@ class LegalAcceptance extends Model
 
     public const SOURCE_BACKFILL = 'backfill';
 
+    /** Accepted a newer version on the "We've updated our documents" screen. */
+    public const SOURCE_UPDATE = 'update';
+
     protected function casts(): array
     {
         return ['accepted_at' => 'datetime'];

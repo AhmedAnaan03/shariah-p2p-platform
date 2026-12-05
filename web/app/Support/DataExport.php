@@ -100,7 +100,7 @@ final class DataExport
             ])->all(),
             'wallet_transactions' => self::wallet($user),
             'legal_acceptances' => LegalAcceptance::where('user_id', $user->id)->orderBy('accepted_at')->get()->map(fn (LegalAcceptance $row) => [
-                'document' => LegalDocuments::CURRENT[$row->document]['title'] ?? $row->document,
+                'document' => LegalDocuments::all()[$row->document]['title'] ?? $row->document,
                 'version' => $row->version,
                 'accepted_at' => $row->accepted_at->toIso8601String(),
                 'ip_address' => $row->ip_address,

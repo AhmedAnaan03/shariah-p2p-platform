@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
  *
  *   registration     ticked "I agree to the Terms and Privacy Policy" when registering
  *   start_investing  accepted the Risk Disclosure with the risk acknowledgement
+ *   update           accepted a newer version on the "We've updated our documents" screen
  *   backfill         the account existed before consent was recorded; the migration (and the
  *                    demo seeders) add a row so Settings can show the version in force, marked
  *                    as backfilled rather than as a consent given through a form
@@ -67,6 +68,23 @@ final class LegalAcceptances
                 }
             });
         });
+    }
+
+    /**
+     * The documents this user accepted an earlier version of, but not the version in force: they
+     * must accept these before going on (RequireCurrentLegalAcceptance). A document they never
+     * accepted is not asked for here (the Risk Disclosure until they start investing).
+     *
+     * @return list<string>
+     */
+    public static function outdated(User $user): array
+    {
+        $accepted = LegalAcceptance::where('user_id', $user->id)->get(['document', 'version'])->groupBy('document');
+
+        return array_values(array_filter(
+            array_keys(LegalDocuments::all()),
+            fn (string $slug) => isset($accepted[$slug]) && ! $accepted[$slug]->contains('version', LegalDocuments::version($slug)),
+        ));
     }
 
     /**

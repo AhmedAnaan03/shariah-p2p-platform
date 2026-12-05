@@ -1,5 +1,13 @@
 **Amanah P2P is an academic prototype.** All money on it is simulated. This disclosure explains the risks that investing through a platform like this would carry, so you can understand them while you use the prototype. It has not been reviewed by a lawyer.
 
+## At a glance
+
+- Your capital is at risk: you can lose some or all of the money you invest.
+- Returns are not promised. A Mudarabah has no fixed return, and in a genuine loss you bear your share.
+- Your money is tied up for the whole term, up to five years, and you cannot withdraw it early or sell your investment.
+- The risk grade comes from a model trained on US loan data. It is a guide, and it can be wrong.
+- Pledges are not bank deposits, and no protection scheme covers them.
+
 ## Your capital is at risk
 
 When you pledge to a campaign, you are funding a person or a business. If they cannot pay, you can lose some or all of the money you put in. A risk grade, a health check or an administrator's approval does not remove this risk.
@@ -7,7 +15,10 @@ When you pledge to a campaign, you are funding a person or a business. If they c
 ## Returns are not promised
 
 - **Murabahah and conventional financing:** the expected return is the markup (or, for conventional financing, the interest) on the payment schedule. You only receive it if the borrower makes the payments.
-- **Mudarabah:** there is no fixed return. You share in the business's profit for each period, as shown in its approved business report, and in a genuine loss you bear your share of it, which reduces your capital.
+- **Mudarabah:** there is no fixed return. For each period, the business reports its results and an administrator approves the report.
+    - A profit first restores any genuine losses you bore in earlier periods; you share in what is left, at the agreed ratio.
+    - A genuine business loss is borne by the investors, in proportion to their capital, and reduces your capital.
+    - If an administrator finds that a loss was caused by the business's negligence or misconduct, the business is liable for it instead, and your capital stays to be returned to you in full. Whether it actually is returned still depends on the business being able to pay.
 - Figures described as "expected" assume every payment is made on time. They are not a promise.
 
 ## No deposit protection
@@ -28,7 +39,7 @@ Each request's grade (A to E) is worked out automatically by a machine-learning 
 
 ## Shariah screening
 
-Shariah mode checks the contract type and the business sector against rules an administrator maintains. It is rule-based and sector-level, it is not a formal Shariah certification, and no Shariah board has reviewed the platform.
+In Shariah mode, which you choose, the marketplace lists only Murabahah and Mudarabah campaigns. Each Murabahah or Mudarabah request is checked against the contracts the platform's Shariah rules currently allow, and an SME's request against a list of prohibited business sectors. Individuals have no business sector, so an individual borrower's request is not screened by sector. The screening is rule-based, it is not a formal Shariah certification, and no Shariah board has reviewed the platform.
 
 ## Spread your risk
 
