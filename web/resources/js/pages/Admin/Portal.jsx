@@ -1,6 +1,4 @@
 import { Deferred } from '@inertiajs/react';
-import Alert from '../../components/Alert';
-import BulletList from '../../components/BulletList';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import ChartFrame from '../../components/ChartFrame';
@@ -8,32 +6,44 @@ import DescriptionList from '../../components/DescriptionList';
 import DonutChart from '../../components/DonutChart';
 import EmptyState from '../../components/EmptyState';
 import HorizontalBarChart from '../../components/HorizontalBarChart';
+import LedgerHealthStrip from '../../components/LedgerHealthStrip';
+import LegendLinks from '../../components/LegendLinks';
 import Money from '../../components/Money';
 import SectionHeading from '../../components/SectionHeading';
-import Skeleton from '../../components/Skeleton';
 import StatCard, { StatGrid } from '../../components/StatCard';
-import StatusBadge from '../../components/StatusBadge';
-import TextLink from '../../components/TextLink';
-import { CONTRACT_COLORS } from '../../lib/dashboard';
-import { formatAmount, formatMoney, formatPercent, formatTime, toNumber } from '../../lib/format';
+import { CONTRACT_COLORS, GRADE_COLORS } from '../../lib/dashboard';
+import { formatAmount, formatMoney, formatPercent, toNumber } from '../../lib/format';
 
 const count = (value) => formatAmount(value, { decimals: 0 });
 const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many}`;
 
+/** How the instalments already due were paid, for the repayment ring. Never colour alone: each is named in the legend with its count. */
+const PAID_STATES = [
+    { key: 'paidOnTime', label: 'Paid on time', color: 'var(--color-success)' },
+    { key: 'paidLate', label: 'Paid late', color: 'var(--color-warning)' },
+    { key: 'overdue', label: 'Late, not yet paid', color: 'var(--color-danger)' },
+];
+
 /**
- * PB-40: the administrator's overview (App\Support\Dashboard\AdminDashboard), in four rows:
+ * PB-40: the administrator's overview (App\Support\Dashboard\AdminDashboard), in four rows of
+ * equal-height cards:
  *
- *   1. the work waiting, each tile opening its queue;
- *   2. platform totals: accounts, campaigns, amount funded and returned to investors, with a CSV
- *      export of every figure on the page;
- *   3. two charts: campaigns by status (bars, each status linking to its tab) and the amount
- *      funded by contract (a donut);
- *   4. payments needing attention, and the ledger's health (deferred: it reads every entry).
+ *   1. the work waiting: compact tiles, each opening its queue; an empty queue is muted;
+ *   2. platform totals (accounts, amount funded, outstanding, held in escrow), then a slim
+ *      ledger health strip (a deferred prop: it reads every entry) with the summary CSV export;
+ *   3. three charts: campaigns by status (each bar opens its tab), amount funded by contract (a
+ *      donut with a linked legend) and by risk grade;
+ *   4. repayment performance (two thirds) and the payments needing attention (one third).
  *
  * Every figure comes from the server; this page only lays it out.
  */
 export default function AdminPortal({ overview, ledger, exportUrl }) {
     const { queues, totals } = overview;
+    const exportButton = (
+        <Button href={exportUrl} external download variant="secondary" size="sm" iconLeft="download-simple">
+            Export summary (CSV)
+        </Button>
+    );
 
     return (
         <div className="space-y-8">
@@ -41,121 +51,144 @@ export default function AdminPortal({ overview, ledger, exportUrl }) {
                 <SectionHeading as="h2" id="queues-heading" title="Waiting for you" />
                 <StatGrid>
                     {queues.map((queue) => (
-                        <StatCard
-                            key={queue.key}
-                            label={queue.label}
-                            value={queue.count}
-                            icon={queue.icon}
-                            action={
-                                <TextLink href={queue.href} variant="action">
-                                    Open<span className="sr-only">: {queue.label}</span>
-                                </TextLink>
-                            }
-                        />
+                        <StatCard key={queue.key} compact label={queue.label} value={queue.count} icon={queue.icon} href={queue.href} emptyLabel="Nothing waiting" />
                     ))}
                 </StatGrid>
             </section>
 
             <section aria-labelledby="totals-heading" className="space-y-4">
-                <SectionHeading
-                    as="h2"
-                    id="totals-heading"
-                    title="Platform totals"
-                    description="Worked out from the records each time the page opens."
-                    actions={
-                        <Button href={exportUrl} external download variant="secondary" size="sm" iconLeft="download-simple">
-                            Export summary (CSV)
-                        </Button>
-                    }
-                />
+                <SectionHeading as="h2" id="totals-heading" title="Platform totals" description="Worked out from the ledger and the schedules each time the page opens." />
                 <StatGrid>
                     <StatCard label="Customer accounts" value={totals.customers} icon="users">
                         {count(totals.verified)} verified · {totals.byType.map((type) => `${count(type.count)} ${type.label}`).join(', ')}
                     </StatCard>
-                    <StatCard label="Campaigns" value={totals.campaigns} icon="briefcase">
-                        {count(totals.live)} live now
-                    </StatCard>
                     <StatCard label="Amount funded" value={totals.funded} format="money" icon="hand-coins">
-                        Paid out to borrowers across {plural(totals.fundedCampaigns, 'campaign', 'campaigns')}. {formatMoney(totals.raising)} held for live campaigns.
+                        Paid out to borrowers across {plural(totals.fundedCampaigns, 'campaign', 'campaigns')}.
                     </StatCard>
-                    <StatCard label="Returned to investors" value={totals.returned} format="money" icon="trend-up">
-                        Capital and returns, from {plural(totals.paidInstalments, 'paid instalment or period', 'paid instalments and periods')}.
+                    <StatCard label="Outstanding" value={totals.outstanding} format="money" icon="calendar-blank">
+                        Still to be paid by borrowers on {plural(totals.repaying, 'campaign', 'campaigns')}: capital plus the agreed return.
+                    </StatCard>
+                    <StatCard label="Held in escrow" value={totals.escrow} format="money" icon="lock">
+                        Pledges held for {plural(totals.live, 'live campaign', 'live campaigns')}.
                     </StatCard>
                 </StatGrid>
+                <Deferred data="ledger" fallback={<LedgerHealthStrip action={exportButton} />}>
+                    <LedgerHealthStrip ledger={ledger} action={exportButton} />
+                </Deferred>
             </section>
 
-            <div className="grid gap-6 @bp-lg/shell:grid-cols-2">
-                <StatusChart rows={overview.campaignsByStatus} total={totals.campaigns} />
+            <div className="grid items-stretch gap-6 @bp-lg/shell:grid-cols-3">
+                <StatusChart rows={overview.campaignsByStatus} />
                 <ContractChart rows={overview.fundedByContract} total={totals.funded} />
+                <GradeChart rows={overview.gradeMix} total={totals.funded} />
             </div>
 
-            <div className="grid items-start gap-6 @bp-lg/shell:grid-cols-2">
-                <Payments payments={overview.payments} totals={totals} />
-                <Deferred data="ledger" fallback={<LedgerLoading />}>
-                    <LedgerHealth ledger={ledger} />
-                </Deferred>
+            <div className="grid items-stretch gap-6 @bp-lg/shell:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <RepaymentPerformance repayment={overview.repayment} />
+                <Payments items={overview.payments} />
             </div>
         </div>
     );
 }
 
-/** Campaigns by status, as bars in the campaign list's tab order; the legend links to each tab. */
-export function StatusChart({ rows, total }) {
+/** Campaigns by status, as bars in the campaign list's tab order; each bar row opens its tab. */
+export function StatusChart({ rows }) {
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
     const busiest = [...rows].sort((a, b) => b.count - a.count)[0];
 
     return (
-        <Card>
-            <div className="space-y-5">
+        <Card fill>
+            <ChartFrame
+                interactive
+                fill
+                title="Campaigns by status"
+                takeaway={total > 0 ? `${plural(total, 'campaign', 'campaigns')}, most of them ${busiest.label.toLowerCase()} (${count(busiest.count)}).` : 'No campaigns yet.'}
+                table={{ columns: ['Status', 'Campaigns'], rows: rows.map((row) => [row.label, count(row.count)]) }}
+            >
+                <HorizontalBarChart
+                    data={rows.map((row) => ({
+                        label: row.label,
+                        value: row.count,
+                        color: 'var(--color-chart-1)',
+                        href: row.href,
+                        srSuffix: row.count === 1 ? 'campaign' : 'campaigns',
+                    }))}
+                    format={count}
+                    fill
+                />
+            </ChartFrame>
+        </Card>
+    );
+}
+
+/** The amount paid out to borrowers, by contract: a donut, then a legend linking to each contract's campaigns. */
+export function ContractChart({ rows, total }) {
+    const funded = toNumber(total) > 0;
+    const top = [...rows].sort((a, b) => toNumber(b.amount) - toNumber(a.amount))[0];
+
+    return (
+        <Card fill>
+            <div className="flex h-full flex-col gap-5">
                 <ChartFrame
-                    title="Campaigns by status"
-                    takeaway={total > 0 ? `${plural(total, 'campaign', 'campaigns')}, most of them ${busiest.label.toLowerCase()} (${count(busiest.count)}).` : 'No campaigns yet.'}
-                    table={{ columns: ['Status', 'Campaigns'], rows: rows.map((row) => [row.label, count(row.count)]) }}
+                    fill
+                    title="Amount funded by contract"
+                    takeaway={funded ? `${formatMoney(total)} paid out, ${formatPercent(top.percent)} of it as ${top.label}.` : 'Nothing has been paid out yet.'}
+                    table={
+                        funded ? { columns: ['Contract', 'Share', 'Funded'], rows: rows.map((row) => [row.label, formatPercent(row.percent), formatMoney(row.amount)]) } : undefined
+                    }
                 >
-                    {total > 0 ? (
-                        <HorizontalBarChart data={rows.map((row) => ({ label: row.label, value: row.count, color: 'var(--color-chart-1)' }))} format={count} />
+                    {funded ? (
+                        <div className="flex justify-center">
+                            <DonutChart
+                                data={rows.map((row) => ({ label: row.label, value: toNumber(row.amount), color: CONTRACT_COLORS[row.contract] }))}
+                                size={216}
+                                thickness={20}
+                                centerLabel={formatMoney(total)}
+                                centerCaption="funded"
+                            />
+                        </div>
                     ) : (
-                        <EmptyState kind="search" compact title="No campaigns yet" />
+                        <EmptyState kind="search" compact title="Nothing paid out yet" />
                     )}
                 </ChartFrame>
-                <ul aria-label="Open the campaigns with each status" className="flex flex-wrap gap-x-5 gap-y-2">
-                    {rows.map((row) => (
-                        <li key={row.status}>
-                            <TextLink href={row.href}>
-                                {row.label}
-                                <span className="sr-only">: {plural(row.count, 'campaign', 'campaigns')}</span>
-                            </TextLink>
-                        </li>
-                    ))}
-                </ul>
+                {funded && (
+                    <LegendLinks
+                        label="Contracts, each opening its campaigns"
+                        items={rows.map((row) => ({
+                            key: row.contract,
+                            label: row.label,
+                            color: CONTRACT_COLORS[row.contract],
+                            percent: row.percent,
+                            value: row.amount,
+                            href: row.href,
+                        }))}
+                    />
+                )}
             </div>
         </Card>
     );
 }
 
-/** The amount paid out to borrowers, by contract, as a donut with the total in the centre. */
-export function ContractChart({ rows, total }) {
-    const amount = toNumber(total);
-    const share = (row) => (amount > 0 ? (toNumber(row.amount) / amount) * 100 : 0);
+/** The amount paid out by risk grade, A to E: each bar named with its letter and amount. */
+export function GradeChart({ rows, total }) {
+    const funded = toNumber(total) > 0;
     const top = [...rows].sort((a, b) => toNumber(b.amount) - toNumber(a.amount))[0];
+    const share = (row) => (funded ? (toNumber(row.amount) / toNumber(total)) * 100 : 0);
 
     return (
-        <Card>
+        <Card fill>
             <ChartFrame
-                title="Amount funded by contract"
-                takeaway={amount > 0 ? `${formatMoney(total)} paid out, ${formatPercent(share(top))} of it as ${top.label}.` : 'Nothing has been paid out yet.'}
-                legend={amount > 0 ? rows.map((row) => ({ label: `${row.label} ${formatPercent(share(row))}`, color: CONTRACT_COLORS[row.contract] })) : []}
-                table={
-                    amount > 0 ? { columns: ['Contract', 'Share', 'Funded'], rows: rows.map((row) => [row.label, formatPercent(share(row)), formatMoney(row.amount)]) } : undefined
+                fill
+                title="Grade mix"
+                takeaway={
+                    funded
+                        ? `The largest share, ${formatPercent(share(top))}, went to ${top.grade ? `grade ${top.grade}` : 'campaigns not graded'}.`
+                        : 'Nothing has been paid out yet.'
                 }
+                table={funded ? { columns: ['Grade', 'Share', 'Funded'], rows: rows.map((row) => [row.label, formatPercent(share(row)), formatMoney(row.amount)]) } : undefined}
             >
-                {amount > 0 ? (
-                    <div className="flex justify-center">
-                        <DonutChart
-                            data={rows.map((row) => ({ label: row.label, value: toNumber(row.amount), color: CONTRACT_COLORS[row.contract] }))}
-                            centerLabel={formatMoney(total)}
-                            centerCaption="funded"
-                        />
-                    </div>
+                {funded ? (
+                    <HorizontalBarChart data={rows.map((row) => ({ label: row.label, value: toNumber(row.amount), color: GRADE_COLORS[row.grade ?? 'none'] }))} fill />
                 ) : (
                     <EmptyState kind="search" compact title="Nothing paid out yet" />
                 )}
@@ -164,72 +197,70 @@ export function ContractChart({ rows, total }) {
     );
 }
 
-/** Late instalments and Mudarabah reports waiting or missing, each linking to the filtered list. */
-export function Payments({ payments, totals }) {
-    const waiting = payments.reduce((sum, kind) => sum + kind.count, 0);
+/** Instalments already due, paid on time against late (a ring), completed campaigns, and what was returned to investors. */
+export function RepaymentPerformance({ repayment }) {
+    const due = repayment.paidOnTime + repayment.paidLate + repayment.overdue;
+    const onTime = due > 0 ? (repayment.paidOnTime / due) * 100 : 0;
 
     return (
         <Card
-            title="Payments needing attention"
-            description="Late payments have no fee or extra charge. A Mudarabah’s planned capital return is never late: its business report is waiting or not yet in."
-            footer={
-                <Button href="/admin/payments" variant="secondary" size="sm" iconRight="arrow-right">
-                    Open payments
-                </Button>
-            }
+            fill
+            title="Repayment performance"
+            description="Conventional and Murabahah instalments already due. A Mudarabah’s capital returns follow its business reports, so they aren’t counted as on time or late."
         >
-            <DescriptionList
-                items={[
-                    ...payments.map((kind) => [
-                        <TextLink key={kind.kind} href={kind.href}>
-                            {kind.label}
-                        </TextLink>,
-                        count(kind.count),
-                        true,
-                    ]),
-                    ['Late instalments: amount', <Money key="late" value={totals.lateAmount} />],
-                    ['Losses borne by Mudarabah investors', <Money key="loss" value={totals.lossesBorne} />],
-                ]}
-            />
-            {waiting === 0 && <p className="mt-4 text-small text-ink-muted">Every payment is on schedule.</p>}
-        </Card>
-    );
-}
-
-/** PB-18's checks over the whole ledger: it reconciles, or the first problems found. */
-export function LedgerHealth({ ledger }) {
-    return (
-        <Card
-            title="Ledger health"
-            actions={<StatusBadge status={ledger.ok ? 'verified' : 'failed'}>{ledger.ok ? 'Reconciles' : `${plural(ledger.count, 'problem', 'problems')}`}</StatusBadge>}
-        >
-            <div className="space-y-4">
-                {ledger.ok ? (
-                    <p className="text-body text-ink">
-                        Every check passes over {plural(ledger.transfers, 'transfer', 'transfers')}: double entry, unbroken balances, no wallet below zero, money conserved, escrow
-                        matching held pledges, and every payout matching its repayment or report.
-                    </p>
-                ) : (
-                    <Alert tone="danger" role="alert" title="The ledger doesn’t reconcile">
-                        <BulletList items={ledger.problems} />
-                        {ledger.count > ledger.problems.length && (
-                            <p className="mt-2">And {count(ledger.count - ledger.problems.length)} more. Run php artisan wallet:reconcile for the full list.</p>
+            <div className="@container h-full">
+                <div className="grid h-full items-center gap-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                    <DescriptionList
+                        columns={1}
+                        items={[
+                            ['Returned to investors: capital and returns', <Money key="returned" value={repayment.returned} size="figure-xl" />],
+                            ['Instalments paid on time', due > 0 ? `${count(repayment.paidOnTime)} of ${count(due)} due` : 'None due yet', true],
+                            ['Completed campaigns', count(repayment.completedCampaigns), true],
+                        ]}
+                    />
+                    <ChartFrame
+                        title="Instalments already due"
+                        takeaway={due > 0 ? `${formatPercent(onTime)} paid on time: ${count(repayment.paidOnTime)} of ${count(due)}.` : 'No instalment has been due yet.'}
+                        legend={due > 0 ? PAID_STATES.map((state) => ({ label: `${state.label} ${count(repayment[state.key])}`, color: state.color })) : []}
+                        table={due > 0 ? { columns: ['Instalments', 'Count'], rows: PAID_STATES.map((state) => [state.label, count(repayment[state.key])]) } : undefined}
+                    >
+                        {due > 0 ? (
+                            <div className="flex justify-center">
+                                <DonutChart
+                                    data={PAID_STATES.map((state) => ({ label: state.label, value: repayment[state.key], color: state.color }))}
+                                    centerLabel={formatPercent(onTime, { decimals: 0 })}
+                                    centerCaption="on time"
+                                />
+                            </div>
+                        ) : (
+                            <EmptyState kind="calendar" compact title="No instalments due yet" />
                         )}
-                    </Alert>
-                )}
-                <p className="text-small text-ink-muted">Checked at {formatTime(ledger.checkedAt)}, when this page opened. Simulated wallet, no real money.</p>
+                    </ChartFrame>
+                </div>
             </div>
         </Card>
     );
 }
 
-function LedgerLoading() {
+/** Late instalments, Mudarabah reports waiting or not yet in, and losses borne: compact tiles, each opening its list. */
+export function Payments({ items }) {
+    const [late, waiting, missing, losses] = items;
+
     return (
-        <Card title="Ledger health">
-            <div className="space-y-3" aria-busy="true" aria-label="Checking the ledger">
-                <Skeleton height={16} />
-                <Skeleton height={16} width="80%" />
-                <Skeleton height={16} width="60%" />
+        <Card
+            fill
+            title="Payments needing attention"
+            description="Late payments carry no fee or extra charge. A Mudarabah’s planned capital return is never late: its report is waiting or not yet in."
+        >
+            <div className="@container">
+                <div className="grid h-full gap-3 @[15rem]:grid-cols-2">
+                    <StatCard compact nested label={late.label} value={late.count} href={late.href} emptyLabel="None late">
+                        <Money value={late.amount} /> due
+                    </StatCard>
+                    <StatCard compact nested label={waiting.label} value={waiting.count} href={waiting.href} emptyLabel="Nothing waiting" />
+                    <StatCard compact nested label={missing.label} value={missing.count} href={missing.href} emptyLabel="None missing" />
+                    <StatCard compact nested label={losses.label} value={losses.amount} format="money" href={losses.href} emptyLabel="None" />
+                </div>
             </div>
         </Card>
     );

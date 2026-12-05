@@ -16,13 +16,17 @@ import Table from './Table';
  *
  * The chart itself is hidden from screen readers (its takeaway is its accessible name); the
  * table is the way to read every figure.
+ *
+ * PB-40: `interactive` for a chart whose rows are links (HorizontalBarChart with `href`): the
+ * chart is not an image, so its links can be reached, and each link says its label and value.
+ * `fill` lets the chart take the rest of a stretched card's height, centred.
  */
-export default function ChartFrame({ title, takeaway, legend = [], table, actions, children }) {
+export default function ChartFrame({ title, takeaway, legend = [], table, actions, interactive = false, fill = false, children }) {
     const [showTable, setShowTable] = useState(false);
     const titleId = useId();
 
     return (
-        <figure aria-labelledby={titleId} className="space-y-4">
+        <figure aria-labelledby={titleId} className={cx('space-y-4', fill && 'flex h-full flex-col')}>
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 max-w-prose">
                     <h3 id={titleId} className="text-heading text-ink">
@@ -62,7 +66,11 @@ export default function ChartFrame({ title, takeaway, legend = [], table, action
                     rows={table.rows.map((cells, r) => ({ id: r, ...Object.fromEntries(cells.map((cell, i) => [String(i), cell])) }))}
                 />
             ) : (
-                <div role="img" aria-label={typeof takeaway === 'string' ? takeaway : undefined}>
+                <div
+                    role={interactive ? undefined : 'img'}
+                    aria-label={!interactive && typeof takeaway === 'string' ? takeaway : undefined}
+                    className={cx(fill && 'flex flex-1 flex-col justify-center')}
+                >
                     {children}
                 </div>
             )}

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { motion } from 'motion/react';
 import cx from '../lib/cx';
 import { EMPTY, formatAmount, formatPercent } from '../lib/format';
@@ -21,33 +22,77 @@ import Money from './Money';
  *
  * A tile of the page entry (REDESIGN-3). A money figure rolls when it changes while the page is
  * open (Money `roll`), never on the first render.
+ *
+ * PB-40, for the admin overview:
+ *   - `compact`: a shorter tile (less padding, no gap above the line under the figure);
+ *   - `href`: the whole tile is one link (its label, figure and line are the link's name), with
+ *     a hover surface and the focus ring around the tile;
+ *   - `emptyLabel`: when the value is 0, the tile is muted and shows this text ("Nothing waiting")
+ *     instead of the figure, and is not a link;
+ *   - `nested`: a sunken tile with no shadow, for tiles inside a Card.
+ *
+ *   <StatCard compact label="Reports to review" value={0} emptyLabel="Nothing waiting" href="/admin/reports" />
  */
-export default function StatCard({ label, value, format = 'count', icon, children, action, className = '' }) {
+export default function StatCard({ label, value, format = 'count', icon, children, action, compact = false, href, emptyLabel, nested = false, className = '' }) {
     const empty = value === null || value === undefined;
     const reduced = useReducedMotion();
+    const quiet = emptyLabel !== undefined && !empty && Number(value) === 0;
+    const link = href && !quiet ? href : null;
 
-    return (
-        <motion.section
-            variants={tileVariants(reduced)}
-            className={cx('@container flex min-w-0 flex-col gap-3 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:px-7 @bp-sm/shell:py-6', className)}
-        >
-            <div className="flex min-h-8 items-center justify-between gap-2">
+    const body = (
+        <>
+            <div className={cx('flex items-center justify-between gap-2', compact ? 'min-h-6' : 'min-h-8')}>
                 <h2 className="min-w-0 text-small text-ink-muted">{label}</h2>
                 {icon && (
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-sunken text-ink-muted">
-                        <Icon name={icon} size={18} />
+                    <span
+                        className={cx(
+                            'grid',
+                            compact ? 'size-6' : 'size-8',
+                            'shrink-0 place-items-center rounded-full',
+                            nested ? 'bg-surface' : 'bg-surface-sunken',
+                            'text-ink-muted',
+                        )}
+                    >
+                        <Icon name={icon} size={compact ? 14 : 18} />
                     </span>
                 )}
             </div>
-            {empty ? (
+            {quiet ? (
+                <p className="text-body text-ink-muted">{emptyLabel}</p>
+            ) : empty ? (
                 <p className="tabular-nums text-figure-fit text-ink-muted">{EMPTY}</p>
             ) : format === 'money' ? (
                 <Money value={value} size="fit" roll />
             ) : (
                 <p className="whitespace-nowrap tabular-nums text-figure-fit text-ink">{format === 'pct' ? formatPercent(value) : formatAmount(value, { decimals: 0 })}</p>
             )}
-            {children && <div className="text-small text-ink-muted">{children}</div>}
-            {action && <div className="mt-1">{action}</div>}
+            {children && !quiet && <div className="text-small text-ink-muted">{children}</div>}
+            {action && !quiet && <div className="mt-1">{action}</div>}
+        </>
+    );
+    const padding = compact ? 'p-4 @bp-sm/shell:px-5 @bp-sm/shell:py-4' : 'p-5 @bp-sm/shell:px-7 @bp-sm/shell:py-6';
+    const layout = cx('flex min-w-0 flex-col', compact ? 'gap-1.5' : 'gap-3');
+
+    return (
+        <motion.section
+            variants={tileVariants(reduced)}
+            className={cx('@container min-w-0 rounded-xl', nested ? 'bg-surface-sunken' : 'bg-surface shadow-card', link ? 'flex flex-col' : cx(layout, padding), className)}
+        >
+            {link ? (
+                <Link
+                    href={link}
+                    className={cx(
+                        layout,
+                        padding,
+                        'flex-1 rounded-xl transition-colors duration-(--duration-fast) ease-out',
+                        nested ? 'hover:bg-surface-hover-strong' : 'hover:bg-surface-hover',
+                    )}
+                >
+                    {body}
+                </Link>
+            ) : (
+                body
+            )}
         </motion.section>
     );
 }

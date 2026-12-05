@@ -5,11 +5,16 @@ namespace Tests\Feature\Admin;
 use App\Models\BusinessReport;
 use App\Models\Campaign;
 use App\Models\KycUpdate;
+use App\Models\Pledge;
+use App\Models\RepaymentSchedule;
 use App\Models\User;
+use App\Models\WalletAccount;
+use App\Models\WalletTransaction;
 use App\Services\BusinessReportService;
 use App\Services\RepaymentService;
 use App\Services\WalletLedger;
 use App\Support\Csv;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -75,11 +80,15 @@ class AdminOverviewTest extends TestCase
             ->where('overview.totals.live', 1)
             ->where('overview.totals.funded', '30000.00')        // 10,000 + 20,000 paid out
             ->where('overview.totals.fundedCampaigns', 2)
-            ->where('overview.totals.raising', '0.00')
-            ->where('overview.totals.returned', '0.00')          // nothing paid back yet
-            ->where('overview.totals.lateCount', 1)              // the Murabahah's first instalment
-            ->where('overview.totals.lateAmount', '3666.66')
-            ->where('overview.totals.lossesBorne', '0.00')
+            ->where('overview.totals.outstanding', '31000.00')   // 11,000 Murabahah sale price + 20,000 Mudarabah capital
+            ->where('overview.totals.repaying', 2)
+            ->where('overview.totals.escrow', '0.00')            // the live campaign has no pledges yet
+            ->where('overview.repayment.returned', '0.00')       // nothing paid back yet
+            ->where('overview.repayment.overdue', 1)             // the Murabahah's first instalment
+            ->where('overview.repayment.paidOnTime', 0)
+            ->where('overview.payments.0.count', 1)
+            ->where('overview.payments.0.amount', '3666.66')
+            ->where('overview.payments.3.amount', '0.00')        // losses borne
             ->where('exportUrl', '/admin/overview/export')
             ->missing('ledger'));                                  // deferred: loaded after the page
     }
@@ -90,9 +99,17 @@ class AdminOverviewTest extends TestCase
         $byStatus = collect($page->inertiaProps('overview.campaignsByStatus'))->pluck('count', 'status')->all();
         $byContract = collect($page->inertiaProps('overview.fundedByContract'))->pluck('amount', 'contract')->all();
 
-        $this->assertSame(['submitted' => 1, 'live' => 1, 'funded' => 0, 'repaying' => 2, 'completed' => 0, 'rejected' => 0, 'failed' => 0, 'suspended' => 0], $byStatus);
+        // Funded is left out: a campaign is paid out the moment its funding completes.
+        $this->assertSame(['submitted' => 1, 'live' => 1, 'repaying' => 2, 'completed' => 0, 'rejected' => 0, 'failed' => 0, 'suspended' => 0], $byStatus);
         $this->assertSame(['conventional' => '0.00', 'murabahah' => '10000.00', 'mudarabah' => '20000.00'], $byContract);
-        $this->assertSame('/admin/campaigns?tab=repaying', $page->inertiaProps('overview.campaignsByStatus.3.href'));
+        $this->assertEquals([0, 33.3, 66.7], array_column($page->inertiaProps('overview.fundedByContract'), 'percent'));
+        $this->assertSame('/admin/campaigns?tab=repaying&contract=murabahah', $page->inertiaProps('overview.fundedByContract.1.href'));
+        $this->assertSame('/admin/campaigns?tab=repaying', $page->inertiaProps('overview.campaignsByStatus.2.href'));
+
+        // The grade mix: every grade A to E, from each campaign's latest score.
+        $grades = collect($page->inertiaProps('overview.gradeMix'));
+        $this->assertSame(['Grade A', 'Grade B', 'Grade C', 'Grade D', 'Grade E'], $grades->take(5)->pluck('label')->all());
+        $this->assertSame('30000.00', Money::fromCents($grades->sum(fn ($row) => Money::fromDatabase($row['amount']))));
     }
 
     public function test_tc_40_04_the_work_waiting_and_the_payments_needing_attention(): void
@@ -101,8 +118,8 @@ class AdminOverviewTest extends TestCase
         $page = $this->actingAs($this->admin)->get('/admin');
 
         $this->assertSame(['verifications' => 0, 'campaigns' => 1, 'kyc' => KycUpdate::where('status', 'pending')->count(), 'reports' => 0], collect($page->inertiaProps('overview.queues'))->pluck('count', 'key')->all());
-        $this->assertSame(['late' => 1, 'awaiting_review' => 0, 'report_missing' => 1], collect($page->inertiaProps('overview.payments'))->pluck('count', 'kind')->all());
-        $this->assertSame('/admin/payments?kind=late', $page->inertiaProps('overview.payments.0.href'));
+        $this->assertSame(['late' => 1, 'awaiting_review' => 0, 'report_missing' => 1, 'losses' => null], collect($page->inertiaProps('overview.payments'))->pluck('count', 'key')->all());
+        $this->assertSame(['/admin/payments?kind=late', '/admin/payments?kind=awaiting_review', '/admin/payments?kind=report_missing', '/admin/reports?status=approved'], array_column($page->inertiaProps('overview.payments'), 'href'));
     }
 
     public function test_tc_40_05_the_ledger_card_reconciles_and_reports_a_broken_ledger(): void
@@ -135,7 +152,9 @@ class AdminOverviewTest extends TestCase
         $this->assertStringContainsString("Campaigns,\"All campaigns\",4\n", $csv);
         $this->assertStringContainsString("\"Money (MVR)\",\"Funded: pledges paid out to borrowers\",30000.00\n", $csv);
         $this->assertStringContainsString("Payments,\"Late instalments\",1\n", $csv);
-        $this->assertStringContainsString("Payments,\"Report not yet submitted\",1\n", $csv);
+        $this->assertStringContainsString("Payments,\"Reports not yet submitted\",1\n", $csv);
+        $this->assertStringContainsString("\"Money (MVR)\",\"Outstanding: still to be paid by borrowers\",31000.00\n", $csv);
+        $this->assertStringContainsString("\"Money (MVR)\",\"Held in escrow\",0.00\n", $csv);
     }
 
     public function test_tc_40_07_returned_and_losses_follow_the_payouts(): void
@@ -149,9 +168,11 @@ class AdminOverviewTest extends TestCase
         app(BusinessReportService::class)->approve($this->admin, $report, BusinessReport::CAUSE_BUSINESS, 'A slow month after the monsoon.');
 
         $this->actingAs($this->admin)->get('/admin')->assertInertia(fn (Assert $page) => $page
-            ->where('overview.totals.returned', '3666.66')
-            ->where('overview.totals.lossesBorne', fn ($loss) => (float) $loss > 0)
-            ->where('overview.totals.lateCount', 0));
+            ->where('overview.repayment.returned', '3666.66')
+            ->where('overview.repayment.paidLate', 1)
+            ->where('overview.repayment.overdue', 0)
+            ->where('overview.payments.3.amount', fn ($loss) => (float) $loss > 0)
+            ->where('overview.payments.0.count', 0));
         $this->assertLedgerReconciles();
     }
 
@@ -165,5 +186,38 @@ class AdminOverviewTest extends TestCase
         $this->assertSame('', Csv::cell(null));
         $this->assertSame(-5, Csv::cell(-5));
         $this->assertSame('1250.00', Csv::cell('1250.00'));
+    }
+
+    public function test_tc_40_17_outstanding_is_the_sum_of_every_unpaid_schedule_row(): void
+    {
+        $unpaid = fn () => Money::fromCents(RepaymentSchedule::where('status', '!=', 'paid')->get()
+            ->sum(fn (RepaymentSchedule $row) => Money::fromDatabase($row->capital_due) + Money::fromDatabase($row->return_due)));
+        $outstanding = fn () => $this->actingAs($this->admin)->get('/admin')->inertiaProps('overview.totals.outstanding');
+
+        $this->assertSame('31000.00', $unpaid());
+        $this->assertSame($unpaid(), $outstanding());
+
+        // Paying an instalment takes exactly its amount off.
+        app(WalletLedger::class)->topUp($this->murabahah->borrower, 4_000_00);
+        $row = $this->murabahah->repaymentSchedules()->where('instalment_no', 1)->first();
+        app(RepaymentService::class)->payNext($this->murabahah->borrower, $this->murabahah, $row->id);
+        $this->assertSame('27333.34', $outstanding());
+        $this->assertSame($unpaid(), $outstanding());
+    }
+
+    public function test_tc_40_18_held_in_escrow_is_the_escrow_accounts_balance_in_the_ledger(): void
+    {
+        $live = Campaign::where('status', Campaign::STATUS_LIVE)->sole();
+        $this->heldPledge($this->investor(topUpCents: 3_000_00), $live, 2_500_00);
+        $this->heldPledge($this->investor(topUpCents: 1_000_00), $live, 750_00);
+
+        $escrows = WalletAccount::where('type', WalletAccount::TYPE_ESCROW)->get();
+        $balance = $escrows->sum(fn (WalletAccount $escrow) => Money::fromDatabase(WalletTransaction::where('wallet_account_id', $escrow->id)->latest('id')->value('balance_after')));
+
+        $escrow = $this->actingAs($this->admin)->get('/admin')->inertiaProps('overview.totals.escrow');
+        $this->assertSame('3250.00', $escrow);
+        $this->assertSame(Money::fromCents($balance), $escrow);
+        $this->assertSame(Money::fromCents(Money::fromDatabase(Pledge::where('status', 'held')->sum('amount'))), $escrow);
+        $this->assertLedgerReconciles();
     }
 }

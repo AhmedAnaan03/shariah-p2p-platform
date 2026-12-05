@@ -81,6 +81,7 @@ class PortalController extends Controller
     {
         $overview = AdminDashboard::figures();
         $totals = $overview['totals'];
+        $repayment = $overview['repayment'];
         $rows = [
             ['Accounts', 'Customer accounts', $totals['customers']],
             ['Accounts', 'Verified customer accounts', $totals['verified']],
@@ -90,13 +91,18 @@ class PortalController extends Controller
             ...array_map(fn (array $status) => ['Campaigns', $status['label'], $status['count']], $overview['campaignsByStatus']),
             ['Money (MVR)', 'Funded: pledges paid out to borrowers', $totals['funded']],
             ...array_map(fn (array $contract) => ['Money (MVR)', "Funded: {$contract['label']}", $contract['amount']], $overview['fundedByContract']),
-            ['Money (MVR)', 'Held in escrow for live campaigns', $totals['raising']],
-            ['Money (MVR)', 'Returned to investors: capital and returns', $totals['returned']],
-            ['Money (MVR)', 'Losses borne by Mudarabah investors', $totals['lossesBorne']],
-            ['Payments', 'Instalments paid', $totals['paidInstalments']],
-            ['Payments', 'Late instalments', $totals['lateCount']],
-            ['Money (MVR)', 'Late instalments: amount', $totals['lateAmount']],
-            ...array_map(fn (array $kind) => ['Payments', $kind['label'], $kind['count']], $overview['payments']),
+            ...array_map(fn (array $grade) => ['Money (MVR)', "Funded: {$grade['label']}", $grade['amount']], $overview['gradeMix']),
+            ['Money (MVR)', 'Outstanding: still to be paid by borrowers', $totals['outstanding']],
+            ['Money (MVR)', 'Held in escrow', $totals['escrow']],
+            ['Money (MVR)', 'Returned to investors: capital and returns', $repayment['returned']],
+            ['Repayments', 'Instalments paid on time', $repayment['paidOnTime']],
+            ['Repayments', 'Instalments paid late', $repayment['paidLate']],
+            ['Repayments', 'Instalments late, not yet paid', $repayment['overdue']],
+            ['Repayments', 'Completed campaigns', $repayment['completedCampaigns']],
+            ...array_map(fn (array $item) => $item['count'] === null
+                ? ['Money (MVR)', $item['label'], $item['amount']]
+                : ['Payments', $item['label'], $item['count']], $overview['payments']),
+            ['Money (MVR)', 'Late instalments: amount', $overview['payments'][0]['amount']],
         ];
 
         return Csv::download('platform-summary-'.Campaign::today().'.csv', ['Area', 'Figure', 'Value'], $rows);
