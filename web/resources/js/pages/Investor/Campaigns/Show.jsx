@@ -13,12 +13,13 @@ import FundingRing from '../../../components/FundingRing';
 import Money from '../../../components/Money';
 import MoneyInput from '../../../components/MoneyInput';
 import RiskAssessment from '../../../components/RiskAssessment';
+import ShariahDisclaimer from '../../../components/ShariahDisclaimer';
 import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
 import Term from '../../../components/Term';
 import TextLink from '../../../components/TextLink';
 import { CAMPAIGN_PAGE_TEXT as TEXT, investorsText } from '../../../lib/campaigns';
-import { DEFINITIONS, isShariahContract, MURABAHAH, SHARIAH_DISCLAIMER } from '../../../lib/contracts';
+import { DEFINITIONS, isShariahContract, MURABAHAH } from '../../../lib/contracts';
 import { daysLeft, daysLeftText, EMPTY, formatDate, formatMoney } from '../../../lib/format';
 import { REPORT_TEXT } from '../../../lib/mudarabah';
 import { isCapitalReturn, SCHEDULE_STATES } from '../../../lib/schedule';
@@ -164,11 +165,7 @@ export default function CampaignShow({ campaign, repaymentHistory, risk, health,
                             <Alert tone="info" role="note">
                                 {projected.note}
                             </Alert>
-                            {shariah && (
-                                <Alert tone="info" role="note">
-                                    {SHARIAH_DISCLAIMER}
-                                </Alert>
-                            )}
+                            {shariah && <ShariahDisclaimer />}
                             <Alert tone="warning" role="note" title="Your money is at risk">
                                 {TEXT.riskWarning}
                             </Alert>

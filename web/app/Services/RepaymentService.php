@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientFunds;
 use App\Exceptions\RepaymentRefused;
+use App\Exceptions\ShariahViolation;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\InvestorPayout;
@@ -58,7 +59,7 @@ class RepaymentService
      */
     public function payNext(User $borrower, Campaign $campaign, int $scheduleId): Repayment
     {
-        [$repayment, $completed] = WalletLedger::run(function () use ($borrower, $campaign, $scheduleId) {
+        [$repayment, $completed] = $this->guarded($borrower, fn () => WalletLedger::run(function () use ($borrower, $campaign, $scheduleId) {
             $campaign = $this->lockRepayable($borrower, $campaign);
             $unpaid = $this->lockUnpaid($campaign);
             $next = $unpaid->first();
@@ -76,7 +77,7 @@ class RepaymentService
             $repayment = $this->payRow($campaign, $next, Money::fromDatabase($next->capital_due), Money::fromDatabase($next->return_due), Repayment::KIND_INSTALMENT);
 
             return [$repayment, $this->completeIfFinished($campaign)];
-        });
+        }));
 
         if ($completed) {
             $this->notifier->completed($campaign->fresh());
@@ -95,7 +96,7 @@ class RepaymentService
      */
     public function payOff(User $borrower, Campaign $campaign, int $quotedCents): int
     {
-        $count = WalletLedger::run(function () use ($borrower, $campaign, $quotedCents) {
+        $count = $this->guarded($borrower, fn () => WalletLedger::run(function () use ($borrower, $campaign, $quotedCents) {
             $campaign = $this->lockRepayable($borrower, $campaign);
             $unpaid = $this->lockUnpaid($campaign);
             if ($unpaid->isEmpty()) {
@@ -118,7 +119,7 @@ class RepaymentService
             $this->completeIfFinished($campaign);
 
             return count($quote['rows']);
-        });
+        }));
 
         $this->notifier->completed($campaign->fresh());
 
@@ -178,6 +179,28 @@ class RepaymentService
     }
 
     /**
+     * Runs a payment's transaction. PB-30: a Shariah violation found inside it is logged once it
+     * has rolled back, then refused like any other problem with the payment.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $transaction
+     * @return T
+     *
+     * @throws RepaymentRefused|InsufficientFunds
+     */
+    private function guarded(User $borrower, callable $transaction): mixed
+    {
+        try {
+            return $transaction();
+        } catch (ShariahViolation $violation) {
+            ShariahCompliance::log($violation, $borrower);
+
+            throw new RepaymentRefused($violation->getMessage(), previous: $violation);
+        }
+    }
+
+    /**
      * The campaign, locked, if this borrower can repay it now.
      */
     private function lockRepayable(User $borrower, Campaign $campaign): Campaign
@@ -186,15 +209,15 @@ class RepaymentService
         if ($campaign->borrower_id !== $borrower->id) {
             throw new RepaymentRefused('Only the borrower can repay this campaign.');
         }
-        if ($campaign->isMudarabah()) {
-            throw new RepaymentRefused('A Mudarabah has no instalments: capital is returned through business reports.');
-        }
+        // PB-30: the compliance engine's repayment checks. A violation is logged by guarded().
+        ShariahCompliance::assertNoFixedPayments($campaign);
         if ($campaign->status === Campaign::STATUS_COMPLETED) {
             throw new RepaymentRefused('This campaign is already paid off. Nothing more was taken from your wallet.');
         }
         if ($campaign->status !== Campaign::STATUS_REPAYING) {
             throw new RepaymentRefused('This campaign has no instalments to pay yet.');
         }
+        ShariahCompliance::assertScheduleAsAgreed($campaign);
 
         return $campaign;
     }
@@ -213,6 +236,8 @@ class RepaymentService
      */
     private function payRow(Campaign $campaign, RepaymentSchedule $schedule, int $capital, int $return, string $kind): Repayment
     {
+        // PB-30: a Murabahah payment is exactly the row's capital and markup, late or not.
+        ShariahCompliance::assertPaymentAsScheduled($campaign, $schedule, $capital, $return);
         $total = $capital + $return;
         $repayment = new Repayment([
             'amount' => Money::fromCents($total),

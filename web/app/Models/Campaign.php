@@ -436,7 +436,9 @@ class Campaign extends Model
     }
 
     /**
-     * The bank statements for the last 6 months an SME attached to this request (PB-61).
+     * Bank statements an SME attached to this request itself, before PB-62 moved them to the
+     * profile (PB-61). Pages show BusinessHealthInput::bankStatementFor(), the ones the health
+     * check counted, rather than this.
      */
     public function bankStatement(): HasOne
     {
@@ -495,6 +497,14 @@ class Campaign extends Model
     public function riskScores(): HasMany
     {
         return $this->hasMany(RiskScore::class);
+    }
+
+    /**
+     * PB-27: administrators' notes on the risk assessment, newest first.
+     */
+    public function riskNotes(): HasMany
+    {
+        return $this->hasMany(RiskNote::class)->latest('created_at')->latest('id');
     }
 
     /**

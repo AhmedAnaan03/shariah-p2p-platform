@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ShariahViolation;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\KycDocument;
@@ -54,9 +55,11 @@ class CampaignSubmissionService
                 $rules = null;
                 if ($campaign->isShariah()) {
                     $rules = ShariahRuleVersion::current('shared');
-                    $refusal = $rules->refusalFor($campaign->contract_type, $borrower->borrowerProfile);
-                    if ($refusal !== null) {
-                        throw ValidationException::withMessages(['contract_type' => $refusal]);
+                    // PB-30: the compliance engine's creation check, thrown so it is logged
+                    // after this transaction has rolled back.
+                    $violation = ShariahCompliance::contractRefusal($borrower, $campaign->contract_type, $rules);
+                    if ($violation !== null) {
+                        throw $violation;
                     }
                     $campaign->shariahRuleVersion()->associate($rules);
                 }
@@ -106,6 +109,12 @@ class CampaignSubmissionService
         } catch (Throwable $e) {
             foreach ($stored as $document) {
                 $this->documents->discard($document);
+            }
+
+            if ($e instanceof ShariahViolation) {
+                ShariahCompliance::log($e, $borrower);
+
+                throw ValidationException::withMessages(['contract_type' => $e->getMessage()]);
             }
 
             throw $e;

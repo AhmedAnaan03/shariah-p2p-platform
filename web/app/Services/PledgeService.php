@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientFunds;
 use App\Exceptions\PledgeRefused;
+use App\Exceptions\ShariahViolation;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\Pledge;
@@ -38,7 +39,33 @@ class PledgeService
      */
     public function pledge(User $investor, Campaign $campaign, int $cents): Pledge
     {
-        [$pledge, $funded] = WalletLedger::run(function () use ($investor, $campaign, $cents) {
+        try {
+            [$pledge, $funded] = $this->pledgeLocked($investor, $campaign, $cents);
+        } catch (ShariahViolation $violation) {
+            // PB-30: logged now the transaction has rolled back, then shown like any refusal.
+            ShariahCompliance::log($violation, $investor);
+
+            throw new PledgeRefused($violation->getMessage(), previous: $violation);
+        }
+
+        // PB-34: the pledge that funds a campaign also pays it out, in its own transaction after
+        // this one has committed, so a payout problem can never undo the pledge (the deadline
+        // job retries it). The payout tells the borrower and the investors.
+        if ($funded) {
+            $this->disbursement->disburseAfterFunding($funded);
+        }
+
+        return $pledge;
+    }
+
+    /**
+     * @return array{0: Pledge, 1: ?Campaign} the pledge, and the campaign if this pledge funded it
+     *
+     * @throws PledgeRefused|InsufficientFunds|ShariahViolation
+     */
+    private function pledgeLocked(User $investor, Campaign $campaign, int $cents): array
+    {
+        return WalletLedger::run(function () use ($investor, $campaign, $cents) {
             $campaign = Campaign::whereKey($campaign->id)->lockForUpdate()->firstOrFail();
 
             // Checked again under the lock: the campaign may have closed or filled up, or the
@@ -47,6 +74,10 @@ class PledgeService
             if ($access->denied()) {
                 throw new PledgeRefused($access->message());
             }
+
+            // PB-30: the compliance engine's pledge check, under the same lock: a Murabahah or
+            // Mudarabah whose business is now in a prohibited sector takes no new pledges.
+            ShariahCompliance::assertPledgeAllowed($campaign);
 
             $remaining = self::remainingCents($campaign);
             if ($cents > $remaining) {
@@ -79,15 +110,6 @@ class PledgeService
 
             return [$pledge, $funded ? $campaign : null];
         });
-
-        // PB-34: the pledge that funds a campaign also pays it out, in its own transaction after
-        // this one has committed, so a payout problem can never undo the pledge (the deadline
-        // job retries it). The payout tells the borrower and the investors.
-        if ($funded) {
-            $this->disbursement->disburseAfterFunding($funded);
-        }
-
-        return $pledge;
     }
 
     /**

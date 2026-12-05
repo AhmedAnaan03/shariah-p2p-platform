@@ -13,10 +13,11 @@ import MoneyInput from '../../../components/MoneyInput';
 import PercentInput from '../../../components/PercentInput';
 import RadioCards from '../../../components/RadioCards';
 import Select from '../../../components/Select';
+import ShariahDisclaimer from '../../../components/ShariahDisclaimer';
 import Term from '../../../components/Term';
 import TextLink from '../../../components/TextLink';
 import Textarea from '../../../components/Textarea';
-import { CONVENTIONAL, DEFINITIONS, fillLimits, isShariahContract, MUDARABAH, MURABAHAH, SHARIAH_DISCLAIMER, TERM_FIELDS } from '../../../lib/contracts';
+import { CONVENTIONAL, DEFINITIONS, fillLimits, isShariahContract, MUDARABAH, MURABAHAH, TERM_FIELDS } from '../../../lib/contracts';
 import { formatPercent, toNumber } from '../../../lib/format';
 
 const PURPOSE_ICONS = { start_up: 'rocket-launch', growth: 'trend-up', education: 'graduation-cap', personal: 'user' };
@@ -232,11 +233,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                         </div>
                     )}
 
-                    {isShariahContract(contract) && (
-                        <Alert tone="info" role="note">
-                            {SHARIAH_DISCLAIMER}
-                        </Alert>
-                    )}
+                    {isShariahContract(contract) && <ShariahDisclaimer />}
                 </div>
             </Card>
 

@@ -207,6 +207,7 @@
     "contracts": {
         "eyebrow": "Contract types",
         "title": "Three ways to finance. One clear deck.",
+        "disclaimer": "Murabahah and Mudarabah requests are checked against the platform’s own Shariah rules. This is a rule-based check, not a formal Shariah certification, and no Shariah board has reviewed the platform.",
         "lead": {
             "conventional": "Pick the structure that fits. Open a card to see how the money moves.",
             "shariah": "In the Shariah view, Murabahah and Mudarabah are open to you. Open a card to see how the money moves."

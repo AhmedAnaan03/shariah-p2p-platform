@@ -6,9 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CampaignDecisionRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
+use App\Models\RiskNote;
 use App\Models\RiskScore;
+use App\Models\ShariahRuleVersion;
 use App\Services\CampaignReviewService;
 use App\Services\RiskScorer;
+use App\Services\ShariahCompliance;
+use App\Support\AccountType;
+use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
 use App\Support\ListFilters;
 use App\Support\ReturnUrl;
@@ -64,7 +69,7 @@ class CampaignController extends Controller
 
     public function show(Request $request, Campaign $campaign): Response
     {
-        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'latestRiskScore', 'businessDetails', 'bankStatement']);
+        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement']);
         $borrower = $campaign->borrower;
         $profile = $borrower->borrowerProfile;
         $features = RiskFeatures::for($campaign);
@@ -75,8 +80,13 @@ class CampaignController extends Controller
                 'name' => $borrower->name,
                 'email' => $borrower->email,
                 'status' => $borrower->status,
+                'verified' => $borrower->status === 'verified',
+                'account_label' => AccountType::label($borrower->account_type),
                 'borrowing_as' => $profile ? BorrowerProfile::TYPES[$profile->borrower_type] : null,
                 'business_name' => $profile?->business_name,
+                // The business's sector now, and whether the Shariah rules in force allow it
+                // (PB-30, PB-32). An individual has no sector.
+                'sector' => self::sector($profile),
                 'verification_url' => route('admin.verifications.show', $borrower),
             ],
             'finances' => CampaignPresenter::finances($campaign->financials),
@@ -93,7 +103,9 @@ class CampaignController extends Controller
             // check. The grade is advisory: it never decides the request.
             ...RiskPresenter::forAdmin($campaign),
             'business' => CampaignPresenter::businessDetails($campaign),
-            'bankStatement' => $campaign->bankStatement?->toListItem(),
+            // The statements the health check counted (PB-62: the profile's, last 3 months), so this
+            // card and the documents check always agree.
+            'bankStatement' => BusinessHealthInput::bankStatementFor($campaign)?->toListItem(),
             // PB-25: approval waits for the latest score; a failed one can be started again.
             'scored' => CampaignReviewService::hasScore($campaign),
             'rescoreUrl' => self::canRescore($campaign) ? route('admin.campaigns.rescore', $campaign) : null,
@@ -101,6 +113,20 @@ class CampaignController extends Controller
             // PB-32: the Shariah rules version a Murabahah or Mudarabah request was checked
             // against (null for conventional, and for requests made before rules were versioned).
             'shariahRuleVersion' => $campaign->isShariah() ? $campaign->shariahRuleVersion?->version : null,
+            // PB-30: a live Murabahah or Mudarabah whose business is now in a prohibited sector
+            // takes no new pledges; the administrator decides whether to suspend it.
+            'pledgeBlocked' => $campaign->status === Campaign::STATUS_LIVE ? ShariahCompliance::pledgeRefusal($campaign) : null,
+            // PB-27: administrators' notes on the risk assessment, newest first.
+            'riskNotes' => $campaign->riskNotes()->with(['author:id,name', 'riskScore:id,grade,model_version'])->get()
+                ->map(fn (RiskNote $note) => [
+                    'id' => $note->id,
+                    'body' => $note->body,
+                    'author' => $note->author->name,
+                    'created_at' => $note->created_at->toIso8601String(),
+                    'grade' => $note->riskScore?->grade,
+                    'model_version' => $note->riskScore?->model_version,
+                ]),
+            'riskNoteUrl' => route('admin.campaigns.risk-notes.store', $campaign),
             'fundingDays' => Campaign::FUNDING_DAYS,
             // For the approve confirmation: the deadline if approved now, as a Maldives date.
             'deadlineIfApproved' => Campaign::localDate(Campaign::fundingDeadlineFrom(now())),
@@ -108,6 +134,36 @@ class CampaignController extends Controller
             // PB-54: back to the (filtered) list or page the admin came from.
             'back' => ReturnUrl::back($request, 'admin.campaigns.index'),
         ]);
+    }
+
+    /**
+     * The business's current verified sector and its status under the Shariah rules in force:
+     * "Allowed", or "Prohibited since rules vN". An individual has no sector; null when there
+     * is no profile at all.
+     *
+     * @return array{label: string, status: string|null, prohibited: bool}|null
+     */
+    private static function sector(?BorrowerProfile $profile): ?array
+    {
+        if ($profile === null) {
+            return null;
+        }
+
+        if (! $profile->isSme()) {
+            return ['label' => 'Individual: no sector', 'status' => null, 'prohibited' => false];
+        }
+
+        if ($profile->sector === null) {
+            return ['label' => 'Not recorded', 'status' => null, 'prohibited' => false];
+        }
+
+        $since = ShariahRuleVersion::sectorProhibitedSince($profile->sector);
+
+        return [
+            'label' => BorrowerProfile::SECTORS[$profile->sector] ?? $profile->sector,
+            'status' => $since === null ? 'Allowed' : "Prohibited since rules v{$since}",
+            'prohibited' => $since !== null,
+        ];
     }
 
     /**

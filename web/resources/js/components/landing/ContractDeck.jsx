@@ -183,7 +183,7 @@ function DeckCard({ index, words, muted, expanded, progress, still, onToggle }) 
  * and above it on phones.
  */
 function Detail({ contract, words, active, onModeChange }) {
-    const { mode } = useLanding();
+    const { copy, mode } = useLanding();
     const switchView = contract === 'conventional' && mode === 'shariah' ? words.switchView : null;
 
     return (
@@ -216,6 +216,15 @@ function Detail({ contract, words, active, onModeChange }) {
                     </ul>
                 )}
             </div>
+            {/* PB-33: rule-based, not a formal certification, wherever a Shariah contract is explained. */}
+            {contract !== 'conventional' && (
+                <p className="mt-6 flex items-start gap-2.5 text-body text-ink-muted">
+                    <span className="mt-0.5 flex">
+                        <Icon name="info" size={18} />
+                    </span>
+                    <span>{copy.contracts.disclaimer}</span>
+                </p>
+            )}
         </>
     );
 }

@@ -6,10 +6,12 @@ use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Models\ShariahRuleVersion;
+use App\Services\ShariahCompliance;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Validates a new financing request (PB-13) and its optional MMA credit report (PB-14). The
@@ -24,6 +26,9 @@ use Illuminate\Validation\Rule;
  * PB-32: a Shariah contract must also be allowed by the Shariah rules in force when the request
  * is sent (ShariahRuleVersion::refusalFor). CampaignSubmissionService checks again inside its
  * transaction, in case an administrator saved new rules in between.
+ *
+ * PB-30: these are the compliance engine's creation checks (ShariahCompliance). Each one a
+ * request fails is logged as a `shariah.violation` once validation has run (after()).
  */
 class StoreCampaignRequest extends FormRequest
 {
@@ -38,6 +43,31 @@ class StoreCampaignRequest extends FormRequest
         Gate::authorize('create', Campaign::class);
 
         return true;
+    }
+
+    /** The Shariah rules read for this request, so the check and its log use the same version. */
+    private ?ShariahRuleVersion $shariahRules = null;
+
+    /**
+     * PB-30: log every Shariah violation this request carries, whether or not other fields also
+     * failed. Nothing has been saved, so the borrower is the audit entry's subject.
+     *
+     * @return list<Closure>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $rate = $this->input('interest_rate_percent');
+            $violations = ShariahCompliance::creationViolations(
+                $this->user(),
+                is_string($this->input('contract_type')) ? $this->input('contract_type') : null,
+                $rate !== null && $rate !== '',
+                $this->shariahRules ??= ShariahRuleVersion::current(),
+            );
+            foreach ($violations as $violation) {
+                ShariahCompliance::log($violation, $this->user());
+            }
+        }];
     }
 
     /**
@@ -67,9 +97,9 @@ class StoreCampaignRequest extends FormRequest
 
                         return;
                     }
-                    $refusal = ShariahRuleVersion::current()->refusalFor((string) $value, $this->user()->borrowerProfile);
+                    $refusal = ShariahCompliance::contractRefusal($this->user(), (string) $value, $this->shariahRules ??= ShariahRuleVersion::current());
                     if ($refusal !== null) {
-                        $fail($refusal);
+                        $fail($refusal->getMessage());
                     }
                 },
             ],
@@ -137,7 +167,7 @@ class StoreCampaignRequest extends FormRequest
             'contract_type.in' => 'Choose a contract type from the list.',
 
             'interest_rate_percent.required_if' => 'Enter the yearly interest rate you are offering.',
-            'interest_rate_percent.prohibited_unless' => 'Only a conventional request can carry a rate. Remove it for a Murabahah or Mudarabah contract.',
+            'interest_rate_percent.prohibited_unless' => ShariahCompliance::RATE_MESSAGE,
             'interest_rate_percent.numeric' => 'Enter the rate as a number, like 8.5.',
             'interest_rate_percent.decimal' => 'Enter the rate with at most 2 decimal places.',
             'interest_rate_percent.min' => 'The rate can\'t be negative.',
