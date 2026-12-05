@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReference;
+use App\Support\Reference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +12,11 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 #[Fillable(['actor_id', 'action', 'subject_type', 'subject_id', 'details', 'ip_address'])]
 class AuditLog extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. AUD-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'AUD';
+
     // Append-only table: it has created_at but no updated_at column.
     public const UPDATED_AT = null;
 
@@ -39,8 +46,10 @@ class AuditLog extends Model
         ]);
 
         if ($subject !== null) {
-            // Fills subject_type (the model's class) and subject_id.
+            // Fills subject_type (the model's class) and subject_id, and (PB-68) the subject's
+            // reference, so the log can be read and searched by it.
             $entry->subject()->associate($subject);
+            $entry->subject_ref = Reference::of($subject);
         }
 
         $entry->save();

@@ -67,6 +67,16 @@ final class ListFilters
     }
 
     /**
+     * Just a search, from text that didn't come with a request's filters (PB-68's admin search).
+     */
+    public static function fromSearch(string $text): self
+    {
+        $search = Str::limit(trim($text), self::MAX_SEARCH_LENGTH, '');
+
+        return new self($search === '' ? null : $search, []);
+    }
+
+    /**
      * "250000" → 250000. Anything that isn't a plain whole number (blank, "abc", "-5", "2.5",
      * "1e6", an array) → null. Very long digit strings are capped rather than overflowing.
      */

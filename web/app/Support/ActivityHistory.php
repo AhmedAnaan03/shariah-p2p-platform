@@ -124,7 +124,7 @@ final class ActivityHistory
     }
 
     /**
-     * Rows whose activity or campaign contains the search text (case-insensitive, literal).
+     * Rows whose activity, campaign or reference contains the search text (case-insensitive, literal).
      *
      * @param  Collection<int, array<string, mixed>>  $rows
      * @return Collection<int, array<string, mixed>>
@@ -136,7 +136,7 @@ final class ActivityHistory
         }
         $needle = mb_strtolower($search);
 
-        return $rows->filter(fn (array $row) => str_contains(mb_strtolower($row['activity'].' '.($row['campaign'] ?? '')), $needle))->values();
+        return $rows->filter(fn (array $row) => str_contains(mb_strtolower($row['activity'].' '.($row['campaign'] ?? '').' '.($row['ref'] ?? '')), $needle))->values();
     }
 
     /**
@@ -149,6 +149,8 @@ final class ActivityHistory
     {
         return [
             'id' => $row['id'],
+            // PB-68: the user's own reference for the row: the transfer, or their own request.
+            'ref' => $row['ref'] ?? null,
             'date' => $row['at']->toIso8601String(),
             'dateLabel' => $row['at']->copy()->setTimezone(Campaign::LOCAL_TIMEZONE)->format('j M Y'),
             'side' => $row['side'],
@@ -191,6 +193,7 @@ final class ActivityHistory
 
             return [
                 'id' => "ledger-{$entry->id}",
+                'ref' => $entry->transfer_ref,
                 'at' => $entry->created_at,
                 'rank' => 0,
                 'order' => $entry->id,
@@ -212,7 +215,7 @@ final class ActivityHistory
      */
     private static function eventRows(User $user): Collection
     {
-        $campaigns = Campaign::where('borrower_id', $user->id)->get(['id', 'title', 'borrower_id', 'contract_type'])->keyBy('id');
+        $campaigns = Campaign::where('borrower_id', $user->id)->get(['id', 'ref', 'title', 'borrower_id', 'contract_type'])->keyBy('id');
         if ($campaigns->isEmpty()) {
             return collect();
         }
@@ -231,6 +234,7 @@ final class ActivityHistory
 
                 return [
                     'id' => "event-{$log->id}",
+                    'ref' => $campaign->ref,
                     'at' => $log->created_at,
                     'rank' => 1,
                     'order' => $log->id,

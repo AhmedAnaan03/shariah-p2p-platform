@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\BusinessReport;
 use App\Models\User;
+use App\Notifications\Concerns\CarriesReferences;
 use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\Money;
 use App\Support\NotificationPreferences;
@@ -22,6 +23,7 @@ use Illuminate\Notifications\Notification;
  */
 class BusinessReportDecided extends Notification
 {
+    use CarriesReferences;
     use RespectsEmailPreferences;
 
     public const BORROWER = 'borrower';
@@ -44,6 +46,11 @@ class BusinessReportDecided extends Notification
     }
 
     public function toMail(User $notifiable): MailMessage
+    {
+        return $this->withReference($this->buildMail($notifiable), $notifiable);
+    }
+
+    private function buildMail(User $notifiable): MailMessage
     {
         $mail = (new MailMessage)->subject($this->subject())->greeting("Hello {$notifiable->name},");
         foreach ($this->lines() as $line) {
@@ -120,12 +127,19 @@ class BusinessReportDecided extends Notification
             : ['It was a genuine business loss, so you bear your share, '.Money::format($this->parts['loss'] ?? 0).', which reduces your capital. Later profit restores it before any profit is shared.'];
     }
 
+    /** PB-68: the borrower's report, or the investor's own pledges in the campaign. */
+    protected function references(User $notifiable): array
+    {
+        return $this->audience === self::BORROWER ? [$this->report->ref] : self::pledgeRefs($this->report->campaign, $notifiable);
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
+            'refs' => $this->references($notifiable),
             'campaign_id' => $this->report->campaign_id,
             'business_report_id' => $this->report->id,
             'audience' => $this->audience,

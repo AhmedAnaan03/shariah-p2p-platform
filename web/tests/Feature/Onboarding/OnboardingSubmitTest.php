@@ -52,7 +52,7 @@ class OnboardingSubmitTest extends TestCase
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get('/admin/verifications')
-            ->assertInertia(fn (Assert $page) => $page->has('applicants', 1)->where('applicants.0.id', $borrower->id));
+            ->assertInertia(fn (Assert $page) => $page->has('applicants.data', 1)->where('applicants.data.0.id', $borrower->id));
     }
 
     public function test_an_incomplete_account_cannot_be_submitted(): void

@@ -4,6 +4,7 @@ import { SCHEDULE_STATES } from '../lib/schedule';
 import Button from './Button';
 import Icon from './Icon';
 import Money from './Money';
+import Reference from './Reference';
 
 // Static class names, so Tailwind can find them. The marker's tone matches Badge.
 const MARKER = {
@@ -31,11 +32,17 @@ const STATE_TEXT = {
  *
  *   <RepaymentTimeline items={timelineItems(schedule.rows)} />
  *
+ * A row with a `ref` (the borrower's own schedule, PB-68) shows it with its copy button under the
+ * state; an investor's rows have none.
+ *
  * Long schedules show `limit` rows from the one before the next unpaid row, with "Show all".
  */
 export default function RepaymentTimeline({ items, limit = 6, label = 'Schedule' }) {
     const [expanded, setExpanded] = useState(false);
-    const next = Math.max(0, items.findIndex((item) => item.state !== 'paid'));
+    const next = Math.max(
+        0,
+        items.findIndex((item) => item.state !== 'paid'),
+    );
     const start = expanded ? 0 : Math.max(0, Math.min(next - 1, items.length - limit));
     const shown = expanded ? items : items.slice(start, start + limit);
 
@@ -57,6 +64,7 @@ export default function RepaymentTimeline({ items, limit = 6, label = 'Schedule'
                                 <div className="min-w-0">
                                     <p className="text-small-strong text-ink">{item.label}</p>
                                     <p className={cx('text-small', STATE_TEXT[tone])}>{item.stateLabel}</p>
+                                    {item.ref && <Reference value={item.ref} size="sm" />}
                                 </div>
                                 <Money value={item.amount} />
                             </div>

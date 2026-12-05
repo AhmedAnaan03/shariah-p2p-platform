@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Notifications\Concerns\CarriesReferences;
 use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\Money;
 use App\Support\NotificationPreferences;
@@ -22,6 +23,7 @@ use Illuminate\Notifications\Notification;
  */
 class CampaignDisbursed extends Notification
 {
+    use CarriesReferences;
     use RespectsEmailPreferences;
 
     public const BORROWER = 'borrower';
@@ -47,6 +49,11 @@ class CampaignDisbursed extends Notification
     }
 
     public function toMail(User $notifiable): MailMessage
+    {
+        return $this->withReference($this->buildMail($notifiable), $notifiable);
+    }
+
+    private function buildMail(User $notifiable): MailMessage
     {
         $mail = (new MailMessage)->subject($this->subject())->greeting("Hello {$notifiable->name},");
         foreach ($this->lines() as $line) {
@@ -107,12 +114,19 @@ class CampaignDisbursed extends Notification
         };
     }
 
+    /** PB-68: the borrower's request, or the investor's own pledges. */
+    protected function references(User $notifiable): array
+    {
+        return $this->audience === self::BORROWER ? [$this->campaign->ref] : self::pledgeRefs($this->campaign, $notifiable);
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
+            'refs' => $this->references($notifiable),
             'campaign_id' => $this->campaign->id,
             'audience' => $this->audience,
             'first_date' => $this->firstDateLabel,

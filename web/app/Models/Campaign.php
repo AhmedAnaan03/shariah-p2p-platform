@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ContractRuleViolation;
+use App\Models\Concerns\HasReference;
 use App\Observers\RescoreOnChange;
 use App\Support\Money;
 use App\Support\RiskFeatures;
@@ -29,6 +30,11 @@ use Illuminate\Support\Facades\DB;
 ])]
 class Campaign extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. CMP-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'CMP';
+
     /** @use HasFactory<CampaignFactory> */
     use HasFactory;
 

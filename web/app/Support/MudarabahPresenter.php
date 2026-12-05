@@ -152,9 +152,11 @@ final class MudarabahPresenter
         $loss = $report->isLoss();
 
         return [
-            'report' => self::reportRow($report),
+            // PB-68: the report's and the campaign's references, for the administrator.
+            'report' => [...self::reportRow($report), 'ref' => $report->ref],
             'campaign' => [
                 'id' => $campaign->id,
+                'ref' => $campaign->ref,
                 'title' => $campaign->title,
                 'business' => $campaign->borrower->borrowerProfile?->business_name ?? $campaign->borrower->name,
                 'ratio' => self::ratio($campaign),

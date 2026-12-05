@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ContractRuleViolation;
+use App\Models\Concerns\HasReference;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RiskNote extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. NTE-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'NTE';
+
     // Append-only table: it has created_at but no updated_at column.
     public const UPDATED_AT = null;
 

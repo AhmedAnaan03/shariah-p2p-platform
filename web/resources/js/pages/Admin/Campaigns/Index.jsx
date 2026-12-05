@@ -1,104 +1,153 @@
 import { router, usePage } from '@inertiajs/react';
+import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ContractBadge from '../../../components/ContractBadge';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable, { CellNote, CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
-import Table from '../../../components/Table';
+import Pagination from '../../../components/Pagination';
+import Reference from '../../../components/Reference';
+import RiskGrade from '../../../components/RiskGrade';
+import StatusBadge from '../../../components/StatusBadge';
 import Tabs from '../../../components/Tabs';
+import TruncatedLink from '../../../components/TruncatedLink';
 import { filterParams } from '../../../lib/filters';
-import { formatDate } from '../../../lib/format';
+import { formatDate, formatPercent } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
+import { tableControls } from '../../../lib/tableQuery';
+
+const ONLY = ['campaigns', 'tabs'];
+
+const EMPTY = {
+    review: ['No requests are waiting for review', 'Requests appear here as soon as a verified borrower submits them.'],
+    live: ['No campaigns are live', 'Approved requests appear here until their funding deadline.'],
+};
 
 /**
- * Campaign review (PB-15): requests waiting for a decision (oldest first) and live campaigns
- * (soonest deadline first), which can be suspended from their review page. The shared
- * search-and-filter bar (PB-54) filters both tabs; the open tab is kept in the URL too, so the
- * review page's back link returns to the same tab and filters.
+ * Campaigns (PB-15; PB-68): one tab per status with its count, each a sortable, paginated list of
+ * thin rows (ExpandableTable). A row identifies the campaign (ref, title, borrower, contract,
+ * amount, status); its other details open underneath (the chevron), and a click on the row or its title opens the review page. The shared search and
+ * filters (PB-54) apply to every tab; the tab, sort and page size are kept in the URL too, so the
+ * review page's back link returns to exactly this view.
  */
-export default function AdminCampaignsIndex({ toReview, live, filters, filterOptions }) {
+export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, filterOptions }) {
     const { url } = usePage();
     const tab = filters.tab ?? 'review';
     const filtered = Object.keys(filters).some((key) => key !== 'tab');
+    const controls = tableControls(table, ONLY);
+    const open = (row) => withReturn(row.url, url);
 
     function changeTab(value) {
-        router.get(window.location.pathname, filterParams(window.location.search, { tab: value === 'review' ? '' : value }), {
-            only: ['filters'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        // A new tab starts from its own default order.
+        const params = filterParams(window.location.search, { tab: value === 'review' ? '' : value, sort: '', dir: '' });
+        router.get(window.location.pathname, params, { only: [...ONLY, 'filters', 'table'], preserveState: true, preserveScroll: true, replace: true });
     }
 
-    const noMatch = (
-        <EmptyState kind="search" title="No campaigns match these filters">
-            Try other words, or clear the filters.
-        </EmptyState>
-    );
-    const columns = (dateColumn) => [
-        { key: 'title', label: 'Request' },
-        { key: 'borrower_name', label: 'Borrower' },
-        { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
-        { key: 'amount_requested', label: 'Amount', align: 'right', render: (row) => <Money value={row.amount_requested} /> },
-        { key: 'tenure_months', label: 'Tenure', align: 'right', mono: true, render: (row) => `${row.tenure_months} months` },
-        dateColumn,
+    const columns = [
+        // Phones: the title with its reference under it, then the amount with its status.
         {
-            key: 'review',
-            label: <span className="sr-only">Actions</span>,
+            key: 'campaign',
+            label: 'Campaign',
+            show: 'phone',
+            grow: true,
+            sortable: true,
+            sortKey: 'title',
             render: (row) => (
-                <Button href={withReturn(row.url, url)} size="sm" variant="secondary" iconRight="arrow-right">
-                    Review<span className="sr-only"> {row.title}</span>
-                </Button>
+                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                    <TruncatedLink href={open(row)}>{row.title}</TruncatedLink>
+                </CellStack>
+            ),
+        },
+        { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
+        { key: 'title', label: 'Title', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.title}</TruncatedLink> },
+        { key: 'borrower', label: 'Borrower', show: 'wider', nowrap: true, sortable: true, render: (row) => <Borrower row={row} /> },
+        { key: 'contract', label: 'Contract', show: 'wider', nowrap: true, render: (row) => <Contract row={row} /> },
+        { key: 'amount', label: 'Amount', show: 'wide', align: 'right', sortable: true, render: (row) => <Money value={row.amount_requested} /> },
+        { key: 'status', label: 'Status', show: 'wide', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
+        {
+            key: 'figure',
+            label: 'Amount',
+            show: 'phone',
+            align: 'right',
+            sortable: true,
+            sortKey: 'amount',
+            render: (row) => (
+                <CellStack align="right" secondary={<StatusBadge status={row.badge_status} size="sm" />}>
+                    <Money value={row.amount_requested} />
+                </CellStack>
             ),
         },
     ];
 
-    const submittedColumn = { key: 'submitted_at', label: 'Submitted', mono: true, render: (row) => formatDate(row.submitted_at) };
-    const deadlineColumn = { key: 'funding_deadline', label: 'Funding deadline', mono: true, render: (row) => row.funding_deadline_label };
+    const details = (row) => ({
+        notice: row.compliance_warning && (
+            <Alert tone="warning" role="note" title="New pledges are blocked">
+                {row.compliance_warning}
+            </Alert>
+        ),
+        items: [
+            { label: 'Borrower', value: <Borrower row={row} />, hideFrom: 'wider' },
+            { label: 'Contract', value: <ContractBadge type={row.contract_type} size="sm" />, hideFrom: 'wider' },
+            { label: 'Raised', value: formatPercent(row.raised_percent), mono: true },
+            { label: 'Grade', value: row.grade ? <RiskGrade grade={row.grade} size="sm" /> : 'Not scored' },
+            { label: 'Tenure', value: `${row.tenure_months} months`, mono: true },
+            { label: 'Submitted', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
+            { label: 'Funding deadline', value: row.funding_deadline_label ?? '—', mono: true },
+            { label: 'Shariah rules', value: rulesLabel(row) },
+        ],
+        action: (
+            <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
+                Open review<span className="sr-only">: {row.title}</span>
+            </Button>
+        ),
+    });
+
+    const [emptyTitle, emptyText] = EMPTY[tab] ?? ['No campaigns here', 'Campaigns with this status appear here.'];
 
     return (
         <Card>
             <div className="mb-5">
                 <ListFilters
                     filters={filters}
-                    only={['toReview', 'live']}
+                    only={ONLY}
                     searchLabel="Search campaigns"
-                    searchPlaceholder="Title or borrower name"
+                    searchPlaceholder="Reference, title or borrower name"
+                    resultCount={campaigns.total}
+                    resultNoun={['campaign', 'campaigns']}
                     fields={[
                         { name: 'contract', label: 'Contract', allLabel: 'All contracts', options: filterOptions.contract },
                         { name: 'purpose', label: 'Purpose', allLabel: 'All purposes', options: filterOptions.purpose },
                     ]}
                 />
             </div>
-            <Tabs
-                aria-label="Campaigns"
-                defaultValue={tab}
-                onChange={changeTab}
-                tabs={[
-                    { value: 'review', label: 'To review', count: toReview.length },
-                    { value: 'live', label: 'Live', count: live.length },
-                ]}
-            >
-                {(active) =>
-                    active === 'review' ? (
-                        toReview.length === 0 && filtered ? (
-                            noMatch
-                        ) : toReview.length === 0 ? (
-                            <EmptyState kind="queue" title="No requests are waiting for review">
-                                Requests appear here as soon as a verified borrower submits them.
+            <Tabs aria-label="Campaigns by status" defaultValue={tab} onChange={changeTab} tabs={tabs}>
+                {() =>
+                    campaigns.data.length === 0 ? (
+                        filtered ? (
+                            <EmptyState kind="search" title="No campaigns match these filters">
+                                Try other words, or clear the filters.
                             </EmptyState>
                         ) : (
-                            <Table columns={columns(submittedColumn)} rows={toReview} caption="Requests waiting for review" stack="wide" />
+                            <EmptyState kind="campaigns" title={emptyTitle}>
+                                {emptyText}
+                            </EmptyState>
                         )
-                    ) : live.length === 0 && filtered ? (
-                        noMatch
-                    ) : live.length === 0 ? (
-                        <EmptyState kind="campaigns" title="No campaigns are live">
-                            Approved requests appear here until their funding deadline.
-                        </EmptyState>
                     ) : (
-                        <Table columns={columns(deadlineColumn)} rows={live} caption="Live campaigns" stack="wide" />
+                        <div className="space-y-4">
+                            <ExpandableTable
+                                columns={columns}
+                                rows={campaigns.data}
+                                details={details}
+                                rowHref={open}
+                                caption={`${tabs.find((t) => t.value === tab)?.label ?? ''} campaigns`}
+                                stickyHeader
+                                sort={controls.sort}
+                                onSort={controls.onSort}
+                            />
+                            <Pagination page={campaigns} only={ONLY} noun={['campaign', 'campaigns']} onPerPage={controls.onPerPage} />
+                        </div>
                     )
                 }
             </Tabs>
@@ -106,7 +155,23 @@ export default function AdminCampaignsIndex({ toReview, live, filters, filterOpt
     );
 }
 
+/** The borrower's name with their account type as a small label. */
+function Borrower({ row }) {
+    return <CellNote note={row.borrower_account}>{row.borrower_name}</CellNote>;
+}
+
+/** The contract's badge, which brings the one Shariah badge for a Murabahah or Mudarabah. */
+function Contract({ row }) {
+    return <ContractBadge type={row.contract_type} size="sm" compact="auto" />;
+}
+
+/** The PB-32 rules version a Shariah request was checked against. */
+function rulesLabel(row) {
+    if (!row.is_shariah) return 'Not a Shariah contract';
+    return row.rules_version ? `Version ${row.rules_version}` : 'Before versioned rules';
+}
+
 AdminCampaignsIndex.layout = {
     title: 'Campaigns',
-    description: 'Approve, reject or suspend financing campaigns, so only suitable ones reach investors.',
+    description: 'Every campaign by status. Approve, reject or suspend them so only suitable ones reach investors.',
 };

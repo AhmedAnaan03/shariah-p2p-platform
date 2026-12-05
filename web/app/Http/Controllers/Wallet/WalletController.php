@@ -38,7 +38,7 @@ class WalletController extends Controller
         $filters = ListFilters::from($request, ['type' => array_keys(WalletTransaction::LABELS)]);
         $query = WalletTransaction::where('wallet_account_id', $account?->id ?? 0)
             ->when($filters->get('type'), fn ($q, $type) => $q->where('type', $type));
-        $filters->applySearch($query, ['description']);
+        $filters->applySearch($query, ['transfer_ref', 'description']);
         $page = $query->with('pledge:id,campaign_id')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
         $investor = $user->canInvest();
         $borrower = $user->canBorrow();
@@ -57,6 +57,8 @@ class WalletController extends Controller
             'transactions' => [
                 'data' => $page->getCollection()->map(fn (WalletTransaction $entry) => [
                     'id' => $entry->id,
+                    // PB-68: the transfer's reference, the same on both of its legs.
+                    'ref' => $entry->transfer_ref,
                     'type' => $entry->type,
                     'type_label' => WalletTransaction::LABELS[$entry->type] ?? $entry->type,
                     'description' => $entry->description,

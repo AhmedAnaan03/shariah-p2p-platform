@@ -1,6 +1,8 @@
+import { router } from '@inertiajs/react';
 import { AnimatePresence, motion } from 'motion/react';
 import cx from '../lib/cx';
 import { rowExit, useReducedMotion } from '../lib/motion';
+import Icon from './Icon';
 
 /**
  * A data table that turns into stacked cards when its container is narrower than 720 px
@@ -26,6 +28,16 @@ import { rowExit, useReducedMotion } from '../lib/motion';
  *
  * A row that disappears from `rows` (an approved user leaving the queue) closes up and fades out,
  * an exit at duration-fast with easing-in; with reduced motion it only fades.
+ *
+ * PB-68, dense tables (the admin lists and the user's own long lists):
+ * - `sort` ({ key, dir }) and `onSort(key)`: a column with `sortable: true` has a button in its
+ *   header that sorts by it (the server sorts; lib/tableQuery.js), and the header cell carries
+ *   aria-sort, so a screen reader hears "sorted ascending".
+ * - `rowHref(row)`: the whole row opens the record. The real, keyboard-reachable link is in the
+ *   first column (the page renders it, e.g. <Reference href>); a click anywhere else on the row
+ *   follows the same address, except on a link, a button or while selecting text.
+ * - `stickyHeader`: the header row stays at the top of the window while the rows scroll. The
+ *   table is then not wrapped in its own sideways scroll, so it must fit; give it `stack="wide"`.
  */
 // Static class names, so Tailwind can find them.
 const STACK = {
@@ -42,7 +54,7 @@ const HIDE_NARROW = 'hidden @min-[30rem]:table-cell';
 // on one line, like any column marked `nowrap`.
 const nowrap = (column) => column.nowrap || column.mono || column.align === 'right';
 
-export default function Table({ columns, rows, caption, stack = 'default', density = 'default', rowKey = (row) => row.id }) {
+export default function Table({ columns, rows, caption, stack = 'default', density = 'default', rowKey = (row) => row.id, sort, onSort, rowHref, stickyHeader = false }) {
     const breakpoint = STACK[stack] ?? STACK.default;
     const compact = density === 'compact';
     const reduced = useReducedMotion();
@@ -55,7 +67,7 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
         <div className="@container">
             {/* Wide: a real table. `relative` keeps the sr-only header text inside the clip; if a
                 table is still too wide for its space it scrolls inside its own border, never the page. */}
-            <div className={cx('relative hidden overflow-x-auto', breakpoint.table)}>
+            <div className={cx('relative hidden', !stickyHeader && 'overflow-x-auto', breakpoint.table)}>
                 <table className="w-full border-separate border-spacing-0 text-left">
                     {caption && <caption className="sr-only">{caption}</caption>}
                     <thead>
@@ -64,15 +76,17 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
                                 <th
                                     key={column.key}
                                     scope="col"
+                                    aria-sort={column.sortable && sort?.key === column.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                                     className={cx(
                                         'bg-surface-sunken px-4 align-middle text-small font-normal text-ink-muted first:rounded-l-lg first:pl-5 last:rounded-r-lg last:pr-5',
                                         compact ? 'h-10' : 'h-12',
+                                        stickyHeader && 'sticky top-0 z-1',
                                         column.align === 'right' && 'text-right',
                                         nowrap(column) && 'whitespace-nowrap',
                                         column.narrow === 'hide' && HIDE_NARROW,
                                     )}
                                 >
-                                    {column.label}
+                                    {column.sortable && onSort ? <SortButton column={column} sort={sort} onSort={onSort} /> : column.label}
                                 </th>
                             ))}
                         </tr>
@@ -80,7 +94,12 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
                     <tbody>
                         <AnimatePresence initial={false}>
                             {rows.map((row) => (
-                                <motion.tr key={rowKey(row)} exit="exit" className="group">
+                                <motion.tr
+                                    key={rowKey(row)}
+                                    exit="exit"
+                                    className={cx('group', rowHref && 'cursor-pointer')}
+                                    onClick={rowHref ? (event) => openRow(event, rowHref(row)) : undefined}
+                                >
                                     {columns.map((column) => (
                                         <td
                                             key={column.key}
@@ -117,7 +136,12 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
                 <ul aria-label={caption} className={cx('space-y-3', breakpoint.list)}>
                     <AnimatePresence initial={false}>
                         {rows.map((row) => (
-                            <motion.li key={rowKey(row)} exit={exit} className="overflow-hidden rounded-lg bg-surface-sunken p-4">
+                            <motion.li
+                                key={rowKey(row)}
+                                exit={exit}
+                                className={cx('overflow-hidden rounded-lg bg-surface-sunken', compact ? 'p-3' : 'p-4', rowHref && 'cursor-pointer')}
+                                onClick={rowHref ? (event) => openRow(event, rowHref(row)) : undefined}
+                            >
                                 <dl className="space-y-2">
                                     {columns
                                         .filter((column) => column !== actionColumn)
@@ -137,5 +161,37 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
                 </ul>
             )}
         </div>
+    );
+}
+
+/**
+ * A click on a row opens its record, unless it landed on something interactive of its own (the
+ * first column's link, a copy button) or the user is selecting text to copy. Ctrl/Cmd-click opens
+ * a new tab, as on a link.
+ */
+export function openRow(event, href) {
+    if (!href || event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+    if (window.getSelection()?.toString()) return;
+    if (event.metaKey || event.ctrlKey) {
+        window.open(href, '_blank', 'noopener');
+        return;
+    }
+    router.visit(href);
+}
+
+/** A sortable column's header: its label and an arrow showing the order, as one button. */
+export function SortButton({ column, sort, onSort }) {
+    const active = sort?.key === column.key;
+    const icon = active ? (sort.dir === 'asc' ? 'caret-up' : 'caret-down') : 'caret-up-down';
+
+    return (
+        <button
+            type="button"
+            onClick={() => onSort(column.key)}
+            className={cx('-mx-1 inline-flex items-center gap-1 rounded-xs px-1 hover:text-ink', active && 'text-ink', column.align === 'right' && 'flex-row-reverse')}
+        >
+            {column.label}
+            <Icon name={icon} size={12} />
+        </button>
     );
 }

@@ -17,14 +17,17 @@ export default function History({ history, hasAny, walletBalance, filters, filte
     const only = ['history', 'walletBalance'];
 
     return (
-        <Card title={TEXT.individual.historyTitle} description={`${TEXT.individual.historyDescription} Taken together, the amounts in your whole history add up to your wallet balance, ${formatMoney(walletBalance)}.`}>
+        <Card
+            title={TEXT.individual.historyTitle}
+            description={`${TEXT.individual.historyDescription} Taken together, the amounts in your whole history add up to your wallet balance, ${formatMoney(walletBalance)}.`}
+        >
             {hasAny && (
                 <div className="mb-5">
                     <ListFilters
                         filters={filters}
                         only={only}
                         searchLabel="Search your history"
-                        searchPlaceholder="Activity or campaign"
+                        searchPlaceholder="Reference, activity or campaign"
                         fields={[{ name: 'side', label: 'Side', allLabel: 'Both sides', options: filterOptions.side }]}
                         resultCount={history.total}
                         resultNoun={['entry', 'entries']}
@@ -41,7 +44,7 @@ export default function History({ history, hasAny, walletBalance, filters, filte
                 </EmptyState>
             ) : (
                 <div className="space-y-5">
-                    <ActivityTable rows={history.data} caption="Your activity history" />
+                    <ActivityTable rows={history.data} caption="Your activity history" dense />
                     <Pagination page={history} only={only} noun={['entry', 'entries']} />
                 </div>
             )}

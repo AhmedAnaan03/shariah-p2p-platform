@@ -59,6 +59,9 @@ final class PortfolioPositions
             ->selectRaw('campaign_id, SUM(capital_amount) as capital, SUM(loss_restored_amount) as restored, SUM(return_amount) as ret, SUM(loss_amount) as loss')
             ->groupBy('campaign_id')->get()->keyBy('campaign_id');
 
+        // PB-68: the investor's own pledge references for each campaign, newest first.
+        $pledgeRefs = Pledge::where('investor_id', $investor->id)->whereIn('campaign_id', $list->keys())
+            ->orderByDesc('id')->get(['campaign_id', 'ref'])->groupBy('campaign_id');
         $latestPledge = [];
         $byStatus = [];
         foreach ($pledges as $row) {
@@ -78,6 +81,7 @@ final class PortfolioPositions
 
             $positions[] = [
                 'campaign' => $campaign,
+                'pledgeRefs' => ($pledgeRefs[$id] ?? collect())->pluck('ref')->all(),
                 'investedCents' => $held + $settled,
                 'heldCents' => $held,
                 'settledCents' => $settled,
@@ -137,6 +141,8 @@ final class PortfolioPositions
 
         return [
             'id' => $campaign->id,
+            // PB-68: the investor's own pledges' references (never the campaign's).
+            'pledgeRefs' => $position['pledgeRefs'] ?? [],
             'title' => $campaign->title,
             'contract_type' => $campaign->contract_type,
             'contract_label' => CampaignPresenter::CONTRACT_LABELS[$campaign->contract_type],

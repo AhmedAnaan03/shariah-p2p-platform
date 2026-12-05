@@ -86,11 +86,15 @@ erDiagram
     users ||--o{ risk_notes : "writes (admin, PB-27)"
     users ||--o{ notifications : "receives (polymorphic)"
     users |o--o{ audit_logs : "performs"
+    users ||--o{ verification_decisions : "decided on (PB-68)"
+    users |o--o{ verification_decisions : "decides (admin)"
+    audit_logs |o--o| verification_decisions : "recorded by"
     users |o--o{ shariah_rule_versions : "saves (PB-32)"
     shariah_rule_versions |o--o{ campaigns : "checked against (PB-32)"
 
     users {
         bigint id PK
+        char ref UK "USR-XXXXXX, random Crockford base32 (PB-68)"
         enum account_type "individual | sme | admin (ACCOUNTS-1): picks the portal"
         timestamp investing_enabled_at "nullable; NULL = investing off. Set by Start investing (ACCOUNTS-1)"
         timestamp borrowing_enabled_at "nullable; NULL = borrowing off. An SME from sign-up; an Individual when the financing application is approved (ACCOUNTS-1)"
@@ -143,6 +147,7 @@ erDiagram
 
     kyc_updates {
         bigint id PK
+        char ref UK "KYC-XXXXXX, random Crockford base32 (PB-68)"
         bigint user_id FK "the verified user"
         enum kind "update | confirmation (an SME's quarterly statements) | financing (an Individual's financing application, ACCOUNTS-1)"
         enum status "pending | approved | rejected"
@@ -200,6 +205,7 @@ erDiagram
 
     campaigns {
         bigint id PK
+        char ref UK "CMP-XXXXXX, random Crockford base32 (PB-68)"
         bigint borrower_id FK "users.id"
         varchar title
         enum purpose "start_up | growth | education | personal"
@@ -253,6 +259,7 @@ erDiagram
 
     pledges {
         bigint id PK
+        char ref UK "PLG-XXXXXX, random Crockford base32 (PB-68)"
         bigint campaign_id FK
         bigint investor_id FK "users.id"
         decimal amount
@@ -271,7 +278,7 @@ erDiagram
         bigint id PK
         bigint wallet_account_id FK
         enum wallet_type "the account's type, for the CHECK below (PB-18)"
-        char transfer_ref "uuid shared by both legs of one movement"
+        char transfer_ref "TXN-XXXXXX shared by both legs of one movement (PB-68; was a UUID)"
         enum type "top_up | withdrawal | pledge | pledge_refund | disbursement | repayment | return_payout | mudarabah_payment | mudarabah_payout"
         enum direction "credit | debit"
         decimal amount "always positive"
@@ -285,6 +292,7 @@ erDiagram
 
     repayment_schedules {
         bigint id PK
+        char ref UK "INS-XXXXXX, random Crockford base32 (PB-68)"
         bigint campaign_id FK
         smallint instalment_no
         date due_date
@@ -306,6 +314,7 @@ erDiagram
 
     business_reports {
         bigint id PK
+        char ref UK "RPT-XXXXXX, random Crockford base32 (PB-68)"
         bigint campaign_id FK
         bigint repayment_schedule_id FK "the period reported"
         bigint submitted_by FK "the business"
@@ -339,7 +348,7 @@ erDiagram
         decimal loss_restored_amount "Mudarabah: earlier loss restored from profit"
         decimal return_amount "interest, markup or profit share"
         decimal loss_amount "Mudarabah: genuine loss allocated, no money"
-        char transfer_ref "nullable, the payout transfer; NULL for a loss only"
+        char transfer_ref "nullable, the payout transfer (TXN-XXXXXX); NULL for a loss only"
         timestamp created_at
     }
 
@@ -361,6 +370,7 @@ erDiagram
 
     risk_notes {
         bigint id PK
+        char ref UK "NTE-XXXXXX, random Crockford base32 (PB-68)"
         bigint campaign_id FK
         bigint risk_score_id FK "nullable, the scored row in force when written; NULL = not scored yet (PB-27)"
         bigint author_id FK "the administrator"
@@ -389,12 +399,25 @@ erDiagram
 
     audit_logs {
         bigint id PK
+        char ref UK "AUD-XXXXXX, random Crockford base32 (PB-68)"
         bigint actor_id FK "nullable, null = system job"
         varchar action "e.g. kyc.approved"
         varchar subject_type "nullable, polymorphic"
         bigint subject_id "nullable, polymorphic"
+        char subject_ref "nullable, the subject's reference at the time (PB-68)"
         json details "nullable, reason, before and after"
         varchar ip_address "nullable"
+        timestamp created_at
+    }
+
+    verification_decisions {
+        bigint id PK
+        char ref UK "VER-XXXXXX (PB-68)"
+        bigint user_id FK "the account decided on"
+        bigint admin_id FK "nullable, the administrator; NULL for a backfilled row whose actor was not recorded"
+        enum decision "approved | rejected"
+        varchar reason "nullable, a rejection's reason"
+        bigint audit_log_id FK "nullable, unique: the user.verified or user.rejected entry"
         timestamp created_at
     }
 
@@ -439,7 +462,10 @@ erDiagram
 | wallet_transactions | CHECK `amount > 0` and (`wallet_type = 'external'` or `balance_after >= 0`) | The database itself refuses a negative user or escrow balance; only the outside world goes below zero (PB-18) |
 | wallet_transactions | FOREIGN KEY `(wallet_account_id, wallet_type)` → `wallet_accounts (id, type)` | An entry can't claim to belong to the external account to dodge the CHECK |
 | wallet_transactions | CHECK `type <> 'return_payout'` or both `pledge_id` and `repayment_id` are NOT NULL | Every payout traces to the investor's pledge and the repayment it came from |
-| wallet_transactions | INDEX `transfer_ref` | Find both legs of one transfer |
+| wallet_transactions | UNIQUE (`transfer_ref`, `direction`) | Both legs of one transfer share its TXN reference, and no transfer has two legs on one side (PB-68) |
+| users, campaigns, pledges, repayment_schedules, business_reports, kyc_updates, risk_notes, audit_logs, verification_decisions | UNIQUE `ref` | Each record's reference is unique in its table (PB-68) |
+| audit_logs | INDEX `subject_ref` | Find an entry by the reference of the record it is about (PB-68) |
+| verification_decisions | UNIQUE `audit_log_id`; INDEX (`user_id`, `created_at`) | One decision per audit entry; a user's decisions in order (PB-68) |
 | repayment_schedules | UNIQUE (`campaign_id`, `instalment_no`) | No duplicate instalments |
 | repayment_schedules | CHECK `capital_due >= 0` and `return_due` NULL or ≥ 0 | No negative amounts owed |
 | risk_scores | CHECK `probability_of_default` between 0 and 1 | It's a probability |
@@ -455,6 +481,8 @@ rules that depend on a related row live in the Eloquent model and are covered by
 |---|---|---|
 | `Campaign` | Once `funded_at` is stored, the agreed terms (`amount_requested`, `tenure_months`, `contract_type`, `interest_rate_percent`, `markup_amount`, `asset_description`, `investor_profit_share_percent`) can't change; a save that changes one throws `ContractRuleViolation` (PB-28). | A Murabahah's markup is disclosed and fixed when the contract is agreed, so the sale price repaid is always the one investors and the borrower saw. The rule compares with the stored row, which a CHECK can't do. |
 | `RiskNote` | Append-only: updating or deleting a note through Eloquent throws `ContractRuleViolation`; a correction is a new note (PB-27). | The notes are the record of human judgement next to the model's grade, so who wrote what, and when, must not change afterwards. |
+| `VerificationDecision` | Append-only: updating or deleting a decision through Eloquent throws `ContractRuleViolation` (PB-68). | Each approve or reject is a record with its own VER reference that support can quote; a later decision is a new row, so the history of an account's reviews never changes. |
+| Every model with `HasReference` | A `ref` is drawn on creation (`creating` event) from the cryptographically secure generator, redrawn on a clash with an existing row (at most 10 tries), and never changed afterwards (PB-68). | The database's UNIQUE index is the final guard; the redraw keeps a clash from ever reaching the user. |
 | `ShariahRuleVersion` | Append-only: updating or deleting a row through Eloquent throws `ContractRuleViolation`; new rules are always a new row with the next `version` (PB-32). | A request's `shariah_rule_version_id` must keep pointing at the rules it was really checked against, and the history must show every version that was in force. |
 | `RepaymentSchedule` | Two-way `return_due` rule, checked on every save (insert and update) through Eloquent; a violation throws `ContractRuleViolation`. **Mudarabah:** `return_due` must be NULL; any value, including 0, is rejected. **Conventional and Murabahah:** `return_due` is required (NULL rejected) and must be zero or more (negative rejected). | A Mudarabah return depends on reported profit (PB-29), so a predetermined figure, even zero, would be a guaranteed return. Conventional and Murabahah instalments always carry an interest or markup share, which can be 0 but never negative. |
 
@@ -518,3 +546,29 @@ A genuine Mudarabah loss moves no money: it is an `investor_payouts` row with on
 A wallet's balance is the `balance_after` of its latest row, and must always equal
 credits minus debits. PB-18 tests that this reconciles; `wallet:reconcile` (LedgerReconciler)
 also checks rules 8 to 10 for repayments, reports, payouts and Mudarabah capital accounts.
+
+## References (PB-68)
+
+Every record a person may need to quote has a reference: a three-letter type prefix and six
+random characters from Crockford's base32 alphabet (digits and letters without I, L, O and U, so
+nothing can be misread), e.g. `CMP-7K2Q9D`. 32⁶ is about 1.07 billion values per prefix.
+
+| Prefix | Record | Column |
+|---|---|---|
+| USR | user account | `users.ref` |
+| CMP | campaign (financing request) | `campaigns.ref` |
+| PLG | pledge | `pledges.ref` |
+| TXN | wallet transfer (both legs) | `wallet_transactions.transfer_ref`, also `investor_payouts.transfer_ref` and audit `details.transfer_ref` |
+| INS | schedule row (instalment or planned capital return) | `repayment_schedules.ref` |
+| RPT | Mudarabah business report | `business_reports.ref` |
+| KYC | KYC update | `kyc_updates.ref` |
+| VER | verification decision | `verification_decisions.ref` |
+| NTE | reviewer note | `risk_notes.ref` |
+| AUD | audit entry | `audit_logs.ref`; `audit_logs.subject_ref` names the record it is about |
+
+References are random, never sequential, so one cannot be guessed from another and they don't
+reveal how many records exist. Users see only their own (an investor sees their pledges' and
+transfers' references, never a campaign's). `refs:backfill` (also run by the migration) gives
+older rows a reference and is safe to run any number of times. Seeding uses a fixed seed, so
+`demo:reset` always produces the same references.
+

@@ -97,12 +97,16 @@ class CampaignReviewTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/campaigns')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Campaigns/Index')
-                ->has('toReview', 2)
-                ->where('toReview.0.id', $older->id)
-                ->where('toReview.1.id', $this->campaign->id)
-                ->has('live', 1)
-                ->where('live.0.id', $live->id)
+                ->has('campaigns.data', 2)
+                ->where('campaigns.data.0.id', $older->id)
+                ->where('campaigns.data.1.id', $this->campaign->id)
+                // PB-68: a tab for every status, each with its count.
+                ->where('tabs', fn ($tabs) => collect($tabs)->pluck('count', 'value')->all() === [
+                    'review' => 2, 'live' => 1, 'funded' => 0, 'repaying' => 0, 'completed' => 0, 'rejected' => 1, 'failed' => 0, 'suspended' => 0,
+                ])
             );
+        $this->actingAs($this->admin)->get('/admin/campaigns?tab=live')
+            ->assertInertia(fn (Assert $page) => $page->has('campaigns.data', 1)->where('campaigns.data.0.id', $live->id));
     }
 
     public function test_the_review_page_shows_the_self_declared_answers_next_to_the_credit_report(): void
@@ -361,7 +365,8 @@ class CampaignReviewTest extends TestCase
         $this->assertSame(route('borrower.campaigns.show', $this->campaign), $mail->actionUrl);
 
         $data = (new CampaignDecided($this->campaign, 'reject', $reason))->toArray($borrower);
-        $this->assertSame(['campaign_id' => $this->campaign->id, 'decision' => 'reject', 'reason' => $reason, 'message' => 'Your financing request was not approved'], $data);
+        // PB-68: the borrower's own request reference comes first.
+        $this->assertSame(['refs' => [$this->campaign->ref], 'campaign_id' => $this->campaign->id, 'decision' => 'reject', 'reason' => $reason, 'message' => 'Your financing request was not approved'], $data);
     }
 
     public function test_the_admin_portal_counts_the_requests_waiting_for_review(): void

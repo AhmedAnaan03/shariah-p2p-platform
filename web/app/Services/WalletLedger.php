@@ -11,8 +11,8 @@ use App\Models\User;
 use App\Models\WalletAccount;
 use App\Models\WalletTransaction;
 use App\Support\Money;
+use App\Support\Reference;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -99,7 +99,8 @@ class WalletLedger
             }
             $toBalance = $this->lockedBalance($to);
 
-            $ref = (string) Str::uuid();
+            // PB-68: one TXN reference for the transfer, shared by its debit and credit.
+            $ref = Reference::generate('TXN');
             $this->entry($from, $ref, $type, WalletTransaction::DEBIT, $cents, $fromBalance - $cents, $links, $description);
             $this->entry($to, $ref, $type, WalletTransaction::CREDIT, $cents, $toBalance + $cents, $links, $description);
 

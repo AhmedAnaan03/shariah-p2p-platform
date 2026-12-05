@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReference;
 use Database\Factories\KycUpdateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['kind'])]
 class KycUpdate extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. KYC-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'KYC';
+
     /** @use HasFactory<KycUpdateFactory> */
     use HasFactory;
 

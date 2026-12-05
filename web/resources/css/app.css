@@ -38,6 +38,11 @@
     --container-bp-xl: 1280px;
     --container-table-stack: 720px;
     --container-table-wide: 960px;
+    /* PB-68: an expandable list (ExpandableTable) shows its phone columns below `list` and every
+       column from `list-full`; between them, the columns marked `wider` wait for more room. */
+    --container-list: 640px;
+    --container-list-full: 896px;
+    --container-list-roomy: 1120px;
 }
 
 /* Plain sizes Tailwind has no namespace for: use as w-(--rail), min-h-(--touch-target). */
@@ -48,6 +53,8 @@
     --touch-target: 44px;
     --row: 52px;
     --row-compact: 40px;
+    /* PB-68: an expandable list's thin row (ExpandableTable). */
+    --row-thin: 56px;
     /* v2 AppShell: the floating 88 px nav rail, its 56 px items, and the mobile bottom bar. */
     --rail: 88px;
     /* PB-65: the rail expanded, icon and label. */

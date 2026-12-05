@@ -17,6 +17,7 @@ import RepaymentScheduleChart from '../../../components/RepaymentScheduleChart';
 import RepaymentTimeline from '../../../components/RepaymentTimeline';
 import RiskAssessment from '../../../components/RiskAssessment';
 import ShariahDisclaimer from '../../../components/ShariahDisclaimer';
+import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
 import TextLink from '../../../components/TextLink';
 import { investorsText } from '../../../lib/campaigns';
@@ -59,6 +60,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                 description={`${campaign.purpose_label} · submitted ${formatDate(campaign.submitted_at)}`}
                 actions={
                     <>
+                        <Reference value={campaign.ref} />
                         <ContractBadge type={campaign.contract_type} />
                         <StatusBadge status={campaign.badge_status} />
                     </>

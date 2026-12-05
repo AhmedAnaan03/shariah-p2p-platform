@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReference;
 use App\Support\AccountType;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\NotificationPreferences;
@@ -25,6 +26,11 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    use HasReference;
+
+    /** PB-68: e.g. USR-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'USR';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

@@ -37,6 +37,7 @@ export function isCapitalReturn(schedule) {
 export function timelineItems(rows) {
     return (rows ?? []).map((row) => ({
         id: row.id,
+        ref: row.ref,
         label: row.label,
         state: row.state,
         stateLabel: row.stateLabel,
@@ -65,12 +66,7 @@ export function chartTable(schedule) {
     const columns = [labels.row, labels.date, labels.capital, ...(labels.return ? [labels.return, 'Total'] : [])];
     return {
         columns,
-        rows: rows.map((row) => [
-            row.label,
-            row.dateLabel,
-            formatMoney(row.capital),
-            ...(labels.return ? [formatMoney(row.return), formatMoney(row.amount)] : []),
-        ]),
+        rows: rows.map((row) => [row.label, row.dateLabel, formatMoney(row.capital), ...(labels.return ? [formatMoney(row.return), formatMoney(row.amount)] : [])]),
     };
 }
 

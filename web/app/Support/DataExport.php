@@ -42,7 +42,9 @@ final class DataExport
                 'generated_at' => now()->toIso8601String(),
                 'note' => 'Everything Amanah P2P holds about your account. Amanah P2P is an academic prototype; all money in it is simulated.',
             ],
+            // PB-68: each record carries its own reference; a pledge never names the campaign's.
             'account' => [
+                'ref' => $user->ref,
                 'name' => $user->name,
                 'email' => $user->email,
                 'account_type' => $user->account_type,
@@ -64,6 +66,7 @@ final class DataExport
                 'email_notifications' => collect(NotificationPreferences::forSettings($user))->mapWithKeys(fn (array $row) => [$row['key'] => $row['email']])->all(),
             ],
             'kyc_updates' => KycUpdate::where('user_id', $user->id)->orderBy('id')->get()->map(fn (KycUpdate $update) => [
+                'ref' => $update->ref,
                 'kind' => $update->kind,
                 'status' => $update->status,
                 'changes' => $update->proposed_changes,
@@ -81,6 +84,7 @@ final class DataExport
                 'reviewed_at' => $document->reviewed_at?->toIso8601String(),
             ])->all(),
             'financing_requests' => Campaign::where('borrower_id', $user->id)->orderBy('id')->get()->map(fn (Campaign $campaign) => [
+                'ref' => $campaign->ref,
                 'title' => $campaign->title,
                 'contract_type' => $campaign->contract_type,
                 'purpose' => $campaign->purpose,
@@ -92,6 +96,7 @@ final class DataExport
                 'funded_at' => $campaign->funded_at?->toIso8601String(),
             ])->all(),
             'pledges' => Pledge::where('investor_id', $user->id)->with('campaign:id,title,contract_type')->orderBy('id')->get()->map(fn (Pledge $pledge) => [
+                'ref' => $pledge->ref,
                 'campaign' => $pledge->campaign?->title,
                 'contract_type' => $pledge->campaign?->contract_type,
                 'amount' => (string) $pledge->amount,
@@ -147,6 +152,7 @@ final class DataExport
         }
 
         return WalletTransaction::where('wallet_account_id', $account->id)->orderBy('id')->get()->map(fn (WalletTransaction $entry) => [
+            'ref' => $entry->transfer_ref,
             'type' => WalletTransaction::LABELS[$entry->type] ?? $entry->type,
             'amount' => ($entry->direction === WalletTransaction::DEBIT ? '-' : '').$entry->amount,
             'balance_after' => (string) $entry->balance_after,

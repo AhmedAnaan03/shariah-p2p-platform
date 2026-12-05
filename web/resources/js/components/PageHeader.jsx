@@ -5,6 +5,7 @@ import { formatDate } from '../lib/format';
 import cx from '../lib/cx';
 import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
 import useMediaQuery, { PHONE } from '../lib/useMediaQuery';
+import AdminSearchBox from './AdminSearchBox';
 import Avatar from './Avatar';
 import DropdownMenu from './DropdownMenu';
 import EmptyState from './EmptyState';
@@ -51,6 +52,8 @@ export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, us
 
             <div className="order-2 flex shrink-0 items-center gap-3">
                 {modeSwitch && <ModeSwitch mode={modeSwitch.mode} onChange={modeSwitch.change} disabledReason={modeSwitch.disabledReason} />}
+                {/* PB-68: administrators search every record by reference, name or email. */}
+                {user?.portal === 'admin' && <AdminSearchBox />}
                 <NotificationsBell feed={notifications} />
                 {user && <SettingsButton href={`/${user.portal}/settings`} />}
                 {user && <ProfileChip user={user} extraItems={extraItems} />}
@@ -111,7 +114,7 @@ function NotificationsBell({ feed: given }) {
                                         {item.unread && <span className="sr-only">Unread: </span>}
                                         {item.message}
                                     </span>
-                                    <span className="block text-small text-ink-muted tabular-nums">{formatDate(item.date)}</span>
+                                    <span className="block text-small text-ink-muted tabular-nums">{[formatDate(item.date), ...(item.refs ?? [])].join(' · ')}</span>
                                 </span>
                             </Link>
                         </li>

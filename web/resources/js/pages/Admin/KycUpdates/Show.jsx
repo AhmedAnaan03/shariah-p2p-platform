@@ -7,6 +7,7 @@ import ConfirmDialog from '../../../components/ConfirmDialog';
 import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
 import RadioCards from '../../../components/RadioCards';
+import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
 import Textarea from '../../../components/Textarea';
@@ -59,7 +60,12 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
             <Card
                 title={applicant.name}
                 description={`${applicant.account_label} · ${applicant.email} · sent ${formatDate(update.submitted_at)}`}
-                actions={<StatusBadge status={update.status} />}
+                actions={
+                    <>
+                        <Reference value={update.ref} />
+                        <StatusBadge status={update.status} />
+                    </>
+                }
             >
                 <div className="space-y-4">
                     <DescriptionList
@@ -68,7 +74,9 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
                             ['KYC review due', applicant.reviewDue ? formatDate(applicant.reviewDue) : '—'],
                         ]}
                     />
-                    <TextLink variant="action" href={applicant.verificationUrl}>See the full verified profile</TextLink>
+                    <TextLink variant="action" href={applicant.verificationUrl}>
+                        See the full verified profile
+                    </TextLink>
                     {update.reason && (
                         <Alert tone="danger" role="note">
                             Reason given: {update.reason}

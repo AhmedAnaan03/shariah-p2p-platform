@@ -25,7 +25,7 @@ class SchemaMatchesErdTest extends TestCase
         'users' => [
             // ACCOUNTS-1: the account type and the dates each side was switched on replace the
             // role; ACCOUNTS-2 dropped role_id and the roles table.
-            'id' => false, 'name' => false, 'email' => false,
+            'id' => false, 'ref' => false, 'name' => false, 'email' => false,
             'account_type' => false, 'investing_enabled_at' => true, 'borrowing_enabled_at' => true, 'signup_intent' => true,
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true,
@@ -48,7 +48,7 @@ class SchemaMatchesErdTest extends TestCase
             'created_at' => true, 'updated_at' => true,
         ],
         'kyc_updates' => [
-            'id' => false, 'user_id' => false, 'kind' => false, 'status' => false, 'pending_user_id' => true,
+            'id' => false, 'ref' => false, 'user_id' => false, 'kind' => false, 'status' => false, 'pending_user_id' => true,
             'proposed_changes' => true, 'document_ids' => true, 'submitted_at' => false, 'reviewed_by' => true,
             'reviewed_at' => true, 'reason' => true, 'created_at' => true, 'updated_at' => true,
         ],
@@ -76,7 +76,7 @@ class SchemaMatchesErdTest extends TestCase
             'created_at' => true, 'updated_at' => true,
         ],
         'campaigns' => [
-            'id' => false, 'borrower_id' => false, 'title' => false, 'purpose' => false,
+            'id' => false, 'ref' => false, 'borrower_id' => false, 'title' => false, 'purpose' => false,
             'description' => false, 'business_background' => true, 'amount_requested' => false,
             'tenure_months' => false, 'contract_type' => false, 'interest_rate_percent' => true,
             'markup_amount' => true, 'asset_description' => true,
@@ -92,8 +92,12 @@ class SchemaMatchesErdTest extends TestCase
             'reason' => false, 'created_by' => true, 'created_at' => false,
         ],
         // PB-27: append-only administrators' notes on a risk assessment.
+        'verification_decisions' => [
+            'id' => false, 'ref' => false, 'user_id' => false, 'admin_id' => true, 'decision' => false,
+            'reason' => true, 'audit_log_id' => true, 'created_at' => false,
+        ],
         'risk_notes' => [
-            'id' => false, 'campaign_id' => false, 'risk_score_id' => true, 'author_id' => false,
+            'id' => false, 'ref' => false, 'campaign_id' => false, 'risk_score_id' => true, 'author_id' => false,
             'body' => false, 'created_at' => false,
         ],
         'campaign_financials' => [
@@ -112,7 +116,7 @@ class SchemaMatchesErdTest extends TestCase
             'created_at' => true, 'updated_at' => true,
         ],
         'pledges' => [
-            'id' => false, 'campaign_id' => false, 'investor_id' => false, 'amount' => false,
+            'id' => false, 'ref' => false, 'campaign_id' => false, 'investor_id' => false, 'amount' => false,
             'status' => false, 'created_at' => true, 'updated_at' => true,
         ],
         'wallet_accounts' => [
@@ -126,7 +130,7 @@ class SchemaMatchesErdTest extends TestCase
             'repayment_id' => true, 'business_report_id' => true, 'description' => true, 'created_at' => false,
         ],
         'repayment_schedules' => [
-            'id' => false, 'campaign_id' => false, 'instalment_no' => false, 'due_date' => false,
+            'id' => false, 'ref' => false, 'campaign_id' => false, 'instalment_no' => false, 'due_date' => false,
             'capital_due' => false, 'return_due' => true, 'status' => false, 'paid_at' => true,
             'created_at' => true, 'updated_at' => true,
         ],
@@ -137,7 +141,7 @@ class SchemaMatchesErdTest extends TestCase
         ],
         // PB-29: a Mudarabah business's period report; the outcome columns are NULL until approved.
         'business_reports' => [
-            'id' => false, 'campaign_id' => false, 'repayment_schedule_id' => false, 'submitted_by' => false,
+            'id' => false, 'ref' => false, 'campaign_id' => false, 'repayment_schedule_id' => false, 'submitted_by' => false,
             'revenue' => false, 'costs' => false, 'profit' => false, 'capital_returned' => false,
             'kyc_document_id' => true, 'status' => false, 'open_slot' => true, 'loss_cause' => true, 'decision_reason' => true,
             'loss_restored' => true, 'investors_profit' => true, 'business_profit' => true, 'loss_borne' => true,
@@ -162,8 +166,8 @@ class SchemaMatchesErdTest extends TestCase
             'data' => false, 'read_at' => true, 'created_at' => true, 'updated_at' => true,
         ],
         'audit_logs' => [
-            'id' => false, 'actor_id' => true, 'action' => false, 'subject_type' => true,
-            'subject_id' => true, 'details' => true, 'ip_address' => true, 'created_at' => false,
+            'id' => false, 'ref' => false, 'actor_id' => true, 'action' => false, 'subject_type' => true,
+            'subject_id' => true, 'subject_ref' => true, 'details' => true, 'ip_address' => true, 'created_at' => false,
         ],
         // PB-65: append-only, so no updated_at.
         'legal_acceptances' => [
@@ -253,6 +257,9 @@ class SchemaMatchesErdTest extends TestCase
             'risk_notes.risk_score_id' => 'risk_scores.id',
             'risk_scores.campaign_id' => 'campaigns.id',
             'shariah_rule_versions.created_by' => 'users.id',
+            'verification_decisions.admin_id' => 'users.id',
+            'verification_decisions.audit_log_id' => 'audit_logs.id',
+            'verification_decisions.user_id' => 'users.id',
             'wallet_accounts.campaign_id' => 'campaigns.id',
             'wallet_accounts.user_id' => 'users.id',
             'wallet_transactions.business_report_id' => 'business_reports.id',

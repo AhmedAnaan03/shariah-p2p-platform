@@ -2,51 +2,72 @@ import { usePage } from '@inertiajs/react';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
+import Pagination from '../../../components/Pagination';
+import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
-import Table from '../../../components/Table';
+import TruncatedLink from '../../../components/TruncatedLink';
 import { formatMoney } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
+import { tableControls } from '../../../lib/tableQuery';
+
+const ONLY = ['reports'];
 
 /**
  * Mudarabah business reports (PB-29): waiting ones first, oldest first, then the decided ones.
  * The shared search-and-filter bar (PB-54) searches the campaign and the business, and filters by
- * status; the review page's back link returns here with the same filters.
+ * status; the review page's back link returns here with the same filters. PB-68: a dense,
+ * sortable, paginated table; each row opens the report.
  */
-export default function AdminReportsIndex({ reports, hasAny, filters, filterOptions }) {
+export default function AdminReportsIndex({ reports, hasAny, filters, filterOptions, table }) {
     const { url } = usePage();
+    const controls = tableControls(table, ONLY);
+    const open = (row) => withReturn(row.url, url);
 
     const columns = [
-        { key: 'campaignTitle', label: 'Campaign' },
-        { key: 'business', label: 'Business' },
-        { key: 'periodLabel', label: 'Period' },
-        { key: 'submittedLabel', label: 'Submitted', mono: true },
-        { key: 'result', label: 'Result', align: 'right', mono: true, render: (row) => `${row.resultLabel}: ${formatMoney(row.result)}` },
-        { key: 'capitalReturned', label: 'Capital returned', align: 'right', render: (row) => <Money value={row.capitalReturned} /> },
         {
-            key: 'status',
-            label: 'Status',
+            key: 'report',
+            label: 'Report',
+            show: 'phone',
+            grow: true,
+            sortable: true,
+            sortKey: 'campaign',
             render: (row) => (
-                <StatusBadge status={row.status} size="sm">
-                    {row.statusLabel}
-                </StatusBadge>
+                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                    <TruncatedLink href={open(row)}>{`${row.campaignTitle}: ${row.periodLabel}`}</TruncatedLink>
+                </CellStack>
             ),
         },
-        {
-            key: 'open',
-            label: <span className="sr-only">Actions</span>,
-            render: (row) => (
-                <Button href={withReturn(row.url, url)} size="sm" variant="secondary" iconRight="arrow-right">
-                    {row.status === 'submitted' ? 'Review' : 'View'}
-                    <span className="sr-only">
-                        {' '}
-                        {row.campaignTitle}, {row.periodLabel}
-                    </span>
-                </Button>
-            ),
-        },
+        { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
+        { key: 'campaign', label: 'Campaign', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.campaignTitle}</TruncatedLink> },
+        { key: 'business', label: 'Business', show: 'wider', nowrap: true },
+        { key: 'period', label: 'Period', show: 'wide', sortable: true, nowrap: true, render: (row) => row.periodLabel },
+        { key: 'submitted', label: 'Submitted', show: 'wider', sortable: true, mono: true, render: (row) => row.submittedLabel },
+        { key: 'status', label: 'Status', sortable: true, nowrap: true, render: (row) => <ReportStatus row={row} /> },
     ];
+
+    const details = (row) => ({
+        items: [
+            { label: 'Business', value: row.business, hideFrom: 'wider' },
+            { label: 'Campaign reference', value: <Reference value={row.campaignRef} size="sm" /> },
+            { label: 'Planned date', value: row.plannedDateLabel, mono: true },
+            { label: 'Submitted', value: row.submittedLabel, mono: true, hideFrom: 'wider' },
+            { label: 'Result', value: `${row.resultLabel}: ${formatMoney(row.result)}`, mono: true },
+            { label: 'Capital returned', value: <Money value={row.capitalReturned} /> },
+            ...(row.causeLabel ? [{ label: 'Cause of the loss', value: row.causeLabel }] : []),
+            ...(row.reviewedLabel ? [{ label: 'Decided', value: row.reviewedLabel, mono: true }] : []),
+        ],
+        action: (
+            <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
+                {row.status === 'submitted' ? 'Open review' : 'Open report'}
+                <span className="sr-only">
+                    : {row.campaignTitle}, {row.periodLabel}
+                </span>
+            </Button>
+        ),
+    });
 
     return (
         <Card>
@@ -54,11 +75,11 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
                 <div className="mb-5">
                     <ListFilters
                         filters={filters}
-                        only={['reports']}
+                        only={ONLY}
                         searchLabel="Search business reports"
-                        searchPlaceholder="Campaign or business name"
+                        searchPlaceholder="Reference, campaign or business name"
                         fields={[{ name: 'status', label: 'Status', allLabel: 'All statuses', options: filterOptions.status }]}
-                        resultCount={reports.length}
+                        resultCount={reports.total}
                         resultNoun={['report', 'reports']}
                     />
                 </div>
@@ -67,14 +88,35 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
                 <EmptyState kind="queue" title="No business reports yet">
                     A Mudarabah business reports each period on its planned capital return date. Its reports appear here for review.
                 </EmptyState>
-            ) : reports.length === 0 ? (
+            ) : reports.data.length === 0 ? (
                 <EmptyState kind="search" title="No reports match these filters">
                     Try other words, or clear the filters.
                 </EmptyState>
             ) : (
-                <Table columns={columns} rows={reports} caption="Business reports" stack="wide" />
+                <div className="space-y-4">
+                    <ExpandableTable
+                        columns={columns}
+                        rows={reports.data}
+                        details={details}
+                        rowHref={open}
+                        rowLabel={(row) => `${row.campaignTitle}, ${row.periodLabel}`}
+                        caption="Business reports"
+                        stickyHeader
+                        sort={controls.sort}
+                        onSort={controls.onSort}
+                    />
+                    <Pagination page={reports} only={ONLY} noun={['report', 'reports']} onPerPage={controls.onPerPage} />
+                </div>
             )}
         </Card>
+    );
+}
+
+function ReportStatus({ row }) {
+    return (
+        <StatusBadge status={row.status} size="sm">
+            {row.statusLabel}
+        </StatusBadge>
     );
 }
 
