@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Alert from '../../components/Alert';
 import BulletList from '../../components/BulletList';
@@ -8,6 +8,7 @@ import ChangePasswordForm from '../../components/ChangePasswordForm';
 import DescriptionList from '../../components/DescriptionList';
 import FormGrid from '../../components/FormGrid';
 import Input from '../../components/Input';
+import { useShariahSwitch } from '../../components/ModeSwitch';
 import SegmentedControl from '../../components/SegmentedControl';
 import Switch from '../../components/Switch';
 import TextLink from '../../components/TextLink';
@@ -38,7 +39,7 @@ const save = (url, data) => router.patch(url, data, { preserveScroll: true, pres
  * with them. After the password is confirmed for Download my data, the server sends the user back
  * here with `download`, and the page starts it.
  */
-export default function Settings({ account, appearance, investing, emails, privacy, legal, urls, download }) {
+export default function Settings({ account, appearance, emails, privacy, legal, urls, download }) {
     useEffect(() => {
         if (download) window.location.assign(download);
     }, [download]);
@@ -53,18 +54,7 @@ export default function Settings({ account, appearance, investing, emails, priva
                 </div>
             </Card>
             <AppearanceSection appearance={appearance} url={urls.appearance} />
-            {investing && (
-                <Card title="Investing">
-                    <Switch
-                        id="shariah_only"
-                        shariah
-                        label="Shariah-only"
-                        description="Show only Murabahah and Mudarabah campaigns, in Shariah wording. The switch at the top of the page does the same."
-                        checked={investing.shariahOnly}
-                        onChange={(on) => save(investing.url, { shariah_only: on })}
-                    />
-                </Card>
-            )}
+            <ShariahModeSection />
             <Card title="Notifications" description={emails.always}>
                 <div className="space-y-5">
                     {emails.categories.map((category) => (
@@ -153,6 +143,39 @@ function OtherDevices({ url }) {
             </Button>
         </form>
     );
+}
+
+/**
+ * PB-65: the same toggle as the top bar's (useShariahSwitch: the palette changes at once, then the
+ * choice is saved). Administrators have none: their pages are always conventional.
+ */
+function ShariahModeSection() {
+    const shariahSwitch = useShariahSwitch();
+    const sme = usePage().props.auth.user?.account_type === 'sme';
+
+    if (!shariahSwitch) {
+        return null;
+    }
+
+    return (
+        <Card title="Shariah mode">
+            <Switch
+                id="shariah_mode"
+                shariah
+                label="Shariah mode"
+                description={shariahModeHelp(sme)}
+                checked={shariahSwitch.mode === 'shariah'}
+                onChange={(on) => shariahSwitch.change(on ? 'shariah' : 'conventional')}
+            />
+        </Card>
+    );
+}
+
+function shariahModeHelp(sme) {
+    const offers = sme
+        ? 'A new financing request offers only Murabahah and Mudarabah.'
+        : 'The marketplace lists only Murabahah and Mudarabah campaigns, and a new financing request offers only those two contracts.';
+    return `Shows the platform in Shariah colours and wording. ${offers} Contracts you already have keep their own terms. The switch at the top of the page does the same. Shariah mode is rule-based and is not a formal Shariah certification.`;
 }
 
 function AppearanceSection({ appearance, url }) {

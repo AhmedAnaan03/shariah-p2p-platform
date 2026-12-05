@@ -42,7 +42,7 @@ class PledgeService
             $campaign = Campaign::whereKey($campaign->id)->lockForUpdate()->firstOrFail();
 
             // Checked again under the lock: the campaign may have closed or filled up, or the
-            // investor turned on Shariah-only, since the page was loaded.
+            // investor turned on Shariah mode, since the page was loaded.
             $access = Gate::forUser($investor)->inspect('pledge', $campaign);
             if ($access->denied()) {
                 throw new PledgeRefused($access->message());

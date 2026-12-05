@@ -23,7 +23,8 @@ trait MakesWallets
     protected function investor(int $topUpCents = 0, bool $shariahOnly = false): User
     {
         $user = User::factory()->investor()->verified()->create();
-        InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now(), 'shariah_only' => $shariahOnly]);
+        $user->forceFill(['shariah_mode' => $shariahOnly])->save();
+        InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now()]);
         if ($topUpCents > 0) {
             app(WalletLedger::class)->topUp($user, $topUpCents);
         }

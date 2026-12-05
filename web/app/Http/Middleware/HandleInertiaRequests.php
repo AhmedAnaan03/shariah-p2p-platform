@@ -79,8 +79,8 @@ class HandleInertiaRequests extends Middleware
 
             // The platform-wide palette (PB-51). Not lazy: app.blade.php also reads it to put
             // data-mode on <html>, so the first paint is already in the right colours.
-            // ACCOUNTS-1: worked out for this page's side of the account (PlatformMode).
-            'mode' => PlatformMode::forRequest($request),
+            // PB-65: the user's own setting, changed only by the toggle (PlatformMode).
+            'mode' => PlatformMode::for($user),
 
             // The theme choice (PB-55, PB-57): light, dark or null (follow the device), and the
             // device's setting when it was chosen. Not lazy: app.blade.php puts both on <html>
@@ -110,12 +110,10 @@ class HandleInertiaRequests extends Middleware
             // machine only (its routes exist only when APP_ENV is local).
             'demoTools' => app()->environment('local') && $user?->isAdmin(),
 
-            // The top bar's Shariah-only switch, once investing is switched on. It sets the
-            // investing side's preference (ACCOUNTS-1), so the investing pages follow it at once
-            // and the shared pages when the borrowing side (if any) is Shariah too.
-            'modeSwitch' => $user?->canInvest() ? [
-                'available' => $user->investorProfile !== null,
-                'url' => route('investor.preferences.shariah-only'),
+            // PB-65: the top bar's Shariah mode toggle, for every Individual and SME (never an
+            // administrator). It is the only way the mode changes after sign-up.
+            'modeSwitch' => $user !== null && ! $user->isAdmin() ? [
+                'url' => route('account.shariah-mode'),
             ] : null,
         ];
     }

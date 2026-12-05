@@ -24,12 +24,12 @@ describe('PageHeader', () => {
         expect(render()).not.toContain('mt-1.5 max-w-prose');
     });
 
-    it('TC-R1-H03 shows the Shariah-only switch only when it is given (investors)', () => {
+    it('TC-R1-H03 shows the Shariah mode switch only when it is given (investors)', () => {
         const withSwitch = render({ modeSwitch: { mode: 'conventional', change: () => {} } });
 
         expect(withSwitch).toContain('role="switch"');
-        expect(withSwitch).toContain('Shariah-only');
-        expect(render()).not.toContain('Shariah-only');
+        expect(withSwitch).toContain('Shariah mode');
+        expect(render()).not.toContain('Shariah mode');
     });
 
     it('TC-R1-H04 shows the profile chip with the name and the uppercase account type, named as the account menu', () => {

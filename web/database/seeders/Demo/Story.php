@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\RepaymentSchedule;
 use App\Models\RiskScore;
 use App\Models\ShariahRuleVersion;
+use App\Models\User;
 use App\Services\BusinessReportService;
 use App\Services\CampaignReviewService;
 use App\Services\CampaignSubmissionService;
@@ -83,6 +84,19 @@ final class Story
 
         // PB-62: an update waiting in the admin's KYC queue: the Shariah investor has moved house.
         $this->t->at($this->t->daysAgo(2, '19:30'), 'KYC update', fn () => KycDemo::movedHouse($this->cast->get('zeena'), 'hulhumale'));
+    }
+
+    /**
+     * PB-65: once the story has played, borrowers who don't invest have Shariah mode on when their
+     * most recent request is a Murabahah or Mudarabah, as if they had turned it on with the toggle
+     * before applying (the same starting point the migration gave existing accounts).
+     */
+    public static function borrowerModes(): void
+    {
+        User::whereNull('investing_enabled_at')->whereHas('campaigns')->get()->each(function (User $user) {
+            $latest = $user->campaigns()->latest('id')->value('contract_type');
+            $user->forceFill(['shariah_mode' => Campaign::isShariahContract($latest)])->save();
+        });
     }
 
     /**

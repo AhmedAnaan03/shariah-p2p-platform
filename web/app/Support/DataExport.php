@@ -54,13 +54,13 @@ final class DataExport
             ],
             'profile' => $profile === null ? null : self::profile($profile),
             'investing' => $user->investorProfile === null ? null : [
-                'shariah_only' => (bool) $user->investorProfile->shariah_only,
                 'risk_acknowledged_at' => $user->investorProfile->risk_acknowledged_at?->toIso8601String(),
             ],
             'settings' => [
                 'theme' => $user->theme ?? 'system',
                 'reduce_motion' => $user->reduce_motion,
                 'sidebar' => $user->sidebar,
+                'shariah_mode' => (bool) $user->shariah_mode,
                 'email_notifications' => collect(NotificationPreferences::forSettings($user))->mapWithKeys(fn (array $row) => [$row['key'] => $row['email']])->all(),
             ],
             'kyc_updates' => KycUpdate::where('user_id', $user->id)->orderBy('id')->get()->map(fn (KycUpdate $update) => [

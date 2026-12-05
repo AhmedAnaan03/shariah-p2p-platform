@@ -121,6 +121,9 @@ class CampaignController extends Controller
             // PB-32: Shariah contracts the rules in force refuse for this borrower, with the
             // reason, so the picker disables them. StoreCampaignRequest checks again on submit.
             'unavailableContracts' => (object) ShariahRuleVersion::current()->unavailableContractsFor($profile),
+            // PB-65: Shariah mode offers only Murabahah and Mudarabah, with a note on how to get
+            // conventional financing. The page itself never switches the mode.
+            'conventionalNote' => $user->shariahMode() ? StoreCampaignRequest::CONVENTIONAL_NEEDS_TOGGLE : null,
             'purposes' => self::options(Campaign::PURPOSES),
             'tenures' => array_map(fn (int $months) => ['value' => (string) $months, 'label' => "{$months} months"], Campaign::TENURES),
             'limits' => [

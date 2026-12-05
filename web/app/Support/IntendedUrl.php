@@ -130,7 +130,7 @@ final class IntendedUrl
     {
         return [
             // CampaignPolicy::browse: open campaigns, and any campaign the investor pledged to.
-            // A conventional one hidden by Shariah-only is refused too (it redirects away).
+            // A conventional one hidden by Shariah mode is refused too (it redirects away).
             'investor.campaigns.show' => fn (User $user, Route $route) => Gate::forUser($user)->inspect('browse', $route->parameter('campaign'))->allowed(),
             // CampaignPolicy::view: a borrower's own requests only.
             'borrower.campaigns.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('campaign')),

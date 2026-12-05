@@ -95,6 +95,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * PB-65: Shariah mode switched on (or off) with the toggle.
+     */
+    public function shariahMode(bool $on = true): static
+    {
+        return $this->state(fn () => ['shariah_mode' => $on]);
+    }
+
+    /**
      * PB-62: the details were last verified or confirmed this many days ago. With the default
      * periods an account with borrowing on is overdue after 90 days, any other after 365.
      */

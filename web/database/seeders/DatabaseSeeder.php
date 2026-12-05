@@ -57,6 +57,7 @@ class DatabaseSeeder extends Seeder
 
         (new Story($timeline, $cast))->tell();
         $timeline->run();
+        Story::borrowerModes();
 
         Testers::create($cast);
 

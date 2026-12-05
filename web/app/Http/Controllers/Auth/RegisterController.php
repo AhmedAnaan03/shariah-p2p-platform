@@ -37,7 +37,7 @@ class RegisterController extends Controller
      * "Apply for financing" with `?intent=financing`, which pre-selects nothing and explains the
      * choice. Links from before account types still work: `?role=investor` pre-selects
      * Individual. `admin` can never be chosen. The mode the visitor picked on the landing page is
-     * copied into the session here, so "Start investing" can pre-tick Shariah-only from it.
+     * copied into the session here, so the account starts in it (PB-65).
      */
     public function create(Request $request): Response
     {
@@ -77,14 +77,17 @@ class RegisterController extends Controller
         } elseif ($request->validated('intent') === User::INTENT_FINANCING) {
             $user->signup_intent = User::INTENT_FINANCING;
         }
+        // PB-65: the account starts in the mode chosen on the landing page (the cookie, or the copy
+        // made when this form opened). This is the only time anything but the toggle sets it.
+        LandingMode::carry($request);
+        $user->shariah_mode = LandingMode::prefersShariah($request);
         DB::transaction(function () use ($user, $request) {
             $user->save();
             // PB-65: the versions agreed to, when, and from which IP address (proof of consent).
             LegalAcceptances::record($user, LegalDocuments::AT_REGISTRATION, LegalAcceptance::SOURCE_REGISTRATION, $request->ip());
         });
 
-        // In case the visitor changed the landing page's mode after opening this form.
-        LandingMode::carry($request);
+        LandingMode::forget($request);
 
         event(new Registered($user));
 

@@ -91,11 +91,6 @@ export function isShariahContract(contract) {
     return contract === MURABAHAH || contract === MUDARABAH;
 }
 
-/** The platform mode a contract puts the page in. */
-export function modeForContract(contract) {
-    return isShariahContract(contract) ? 'shariah' : 'conventional';
-}
-
 export function contractLabel(contract) {
     return CONTRACTS.find((c) => c.value === contract)?.label ?? contract;
 }

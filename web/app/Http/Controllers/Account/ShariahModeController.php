@@ -1,37 +1,27 @@
 <?php
 
-namespace App\Http\Controllers\Investor;
+namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Investor\ShariahPreferenceRequest;
+use App\Http\Requests\Account\ShariahModeRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Saves the investor's Shariah-only choice from the top bar's mode switch (PB-51).
+ * Saves the Shariah mode toggle (PB-65; the top bar's switch and Settings). This is the only
+ * place the setting changes after sign-up: no page, request or contract switches it.
  *
  * The switch has already changed the palette in the browser; this makes it stick, so the next
- * page (and the next sign-in) starts in the same mode. The route has no user id in it: it can
- * only change the signed-in investor's own profile. Hiding non-Shariah campaigns is PB-31.
+ * page (and the next sign-in) starts in the same mode. No user id in the URL: it only ever
+ * changes the signed-in user's own setting.
  */
-class ShariahPreferenceController extends Controller
+class ShariahModeController extends Controller
 {
-    public function __invoke(ShariahPreferenceRequest $request): RedirectResponse
+    public function __invoke(ShariahModeRequest $request): RedirectResponse
     {
-        $profile = $request->user()->investorProfile;
+        $user = $request->user();
+        $user->shariah_mode = $request->boolean('shariah_mode');
+        $user->save();
 
-        // The preference is a column on the profile, so the profile has to exist first. The
-        // switch is disabled until then; this covers a request sent some other way.
-        if ($profile === null) {
-            throw ValidationException::withMessages([
-                'shariah_only' => 'Complete your profile first, then choose Shariah-only mode.',
-            ]);
-        }
-
-        $profile->update(['shariah_only' => $request->boolean('shariah_only')]);
-
-        return back()->with('status', $profile->shariah_only
-            ? 'Shariah-only mode is on.'
-            : 'Shariah-only mode is off.');
+        return back()->with('status', $user->shariah_mode ? 'Shariah mode is on.' : 'Shariah mode is off.');
     }
 }

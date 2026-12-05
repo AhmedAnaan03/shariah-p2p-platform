@@ -22,7 +22,7 @@ use Inertia\Response;
  *   Account        name and email (read-only: they change through KYC), phone (saved at once)
  *   Security       change password, sign out of other devices (OtherDevicesController)
  *   Appearance     theme, Reduce motion, the rail's default (stored on the user, painted first)
- *   Investing      Shariah-only (the existing preference endpoint), only while investing is on
+ *   Investing      Shariah mode (the existing preference endpoint), only while investing is on
  *   Notifications  email on or off per category
  *   Privacy & data Download my data (DataExportController), whether the account can be closed
  *   Legal          the documents, with the versions and dates accepted
@@ -49,10 +49,6 @@ class SettingsController extends Controller
                 'reduceMotion' => $user->reduce_motion,
                 'sidebar' => $user->sidebar,
             ],
-            'investing' => $user->canInvest() ? [
-                'shariahOnly' => (bool) $user->investorProfile?->shariah_only,
-                'url' => route('investor.preferences.shariah-only'),
-            ] : null,
             // Not "notifications": that is the bell's shared prop, which a page prop would replace.
             'emails' => [
                 'categories' => NotificationPreferences::forSettings($user),

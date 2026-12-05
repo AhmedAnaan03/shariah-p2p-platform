@@ -15,7 +15,6 @@ use App\Services\KycUpdateService;
 use App\Support\AccountType;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
-use App\Support\LandingMode;
 use App\Support\Legal\LegalAcceptances;
 use App\Support\Legal\LegalDocuments;
 use App\Support\RiskAcknowledgement;
@@ -30,7 +29,7 @@ use Inertia\Response;
  * ACCOUNTS-1: an Individual switching a side of their account on, after their identity is
  * verified.
  *
- * - Start investing: the risk acknowledgement (PB-10) and the Shariah-only choice (PB-31).
+ * - Start investing: the risk acknowledgement (PB-10) and the Shariah mode choice (PB-31).
  *   Investing switches on at once: it is self-declared suitability, and nobody else's money is
  *   at stake.
  * - Apply for financing: the financial profile (PB-58) and salary slips, sent to an administrator
@@ -54,9 +53,8 @@ class SideController extends Controller
 
         return Inertia::render('Individual/StartInvesting', [
             'acknowledgement' => RiskAcknowledgement::toArray(),
-            // Ticked if the visitor chose Shariah on the landing page (PB-64), or kept from an
-            // earlier choice. They can untick it.
-            'shariahOnly' => $user->investorProfile !== null ? (bool) $user->investorProfile->shariah_only : LandingMode::prefersShariah($request),
+            // PB-65: the account's own mode, for the line saying what the marketplace will show.
+            'shariahMode' => $user->shariahMode(),
             'submitUrl' => route('individual.start-investing.store'),
             'riskDisclosure' => LegalDocuments::meta(LegalDocuments::RISK),
         ]);
@@ -71,7 +69,6 @@ class SideController extends Controller
             }
 
             $profile = $user->investorProfile()->firstOrNew();
-            $profile->shariah_only = $request->boolean('shariah_only');
             // Not mass-assignable: set in code, never from the request. Accepting again keeps
             // the first date, when the Individual first agreed.
             $profile->risk_acknowledged_at ??= now();
@@ -81,13 +78,10 @@ class SideController extends Controller
             $user->save();
 
             AuditLog::record('investor.risk_acknowledged', $profile, ['text_version' => RiskAcknowledgement::VERSION]);
-            AuditLog::record('account.investing_enabled', $user, ['shariah_only' => $profile->shariah_only]);
+            AuditLog::record('account.investing_enabled', $user, ['shariah_mode' => $user->shariah_mode]);
             // PB-65: the Risk Disclosure version accepted with the acknowledgement.
             LegalAcceptances::record($user, [LegalDocuments::RISK], LegalAcceptance::SOURCE_START_INVESTING, $request->ip());
         });
-
-        // The Individual has now made their own Shariah-only choice (PB-64).
-        LandingMode::forget($request);
 
         return to_route('investor.campaigns.index')->with('status', 'Investing is switched on. You can invest in any open campaign from your wallet.');
     }

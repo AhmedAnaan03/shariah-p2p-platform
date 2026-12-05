@@ -1,18 +1,19 @@
 <?php
 
-namespace App\Http\Requests\Investor;
+namespace App\Http\Requests\Account;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates the top bar's Shariah-only switch (PB-51). Only the investor route group reaches
- * this, and it only ever changes the signed-in investor's own profile.
+ * Validates the Shariah mode toggle (PB-65): the top bar's switch and the one in Settings. It
+ * only ever changes the signed-in user's own setting.
  */
-class ShariahPreferenceRequest extends FormRequest
+class ShariahModeRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // The 'capability:invest' route middleware is the gate (ACCOUNTS-1).
+        // Administrators have no toggle: their pages are always conventional.
+        return ! $this->user()->isAdmin();
     }
 
     /**
@@ -22,7 +23,7 @@ class ShariahPreferenceRequest extends FormRequest
     {
         return [
             // 'boolean' accepts true/false, 1/0 and "1"/"0" and nothing else.
-            'shariah_only' => ['required', 'boolean'],
+            'shariah_mode' => ['required', 'boolean'],
         ];
     }
 
@@ -32,8 +33,8 @@ class ShariahPreferenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'shariah_only.required' => 'Choose whether Shariah-only mode is on or off.',
-            'shariah_only.boolean' => 'Shariah-only mode can only be on or off.',
+            'shariah_mode.required' => 'Choose whether Shariah mode is on or off.',
+            'shariah_mode.boolean' => 'Shariah mode can only be on or off.',
         ];
     }
 }

@@ -490,7 +490,7 @@ function Forms() {
                             { value: 'bullet', label: 'At the end', disabled: true },
                         ]}
                     />
-                    <Switch label="Shariah-only" shariah checked={on} onChange={setOn} description="Show only Shariah-compliant campaigns." />
+                    <Switch label="Shariah mode" shariah checked={on} onChange={setOn} description="Show only Shariah-compliant campaigns." />
                     <Switch label="Disabled switch" disabled checked={false} />
                 </div>
             </div>
@@ -820,7 +820,7 @@ function Shell({ mode, setMode }) {
                     </Row>
                     <Row>
                         <ModeSwitch mode={mode} onChange={setMode} compactLabel={false} />
-                        <ModeSwitch mode="conventional" compactLabel={false} disabledReason="Complete your profile to choose Shariah-only mode." />
+                        <ModeSwitch mode="conventional" compactLabel={false} disabledReason="Complete your profile to choose Shariah mode." />
                     </Row>
                     <Row>
                         <KhatamIcon />

@@ -22,7 +22,6 @@ class StartInvestingRequest extends FormRequest
         // 'accepted' passes only for yes / on / 1 / true: an unticked or missing box fails.
         return [
             'accepted' => ['accepted'],
-            'shariah_only' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -33,7 +32,6 @@ class StartInvestingRequest extends FormRequest
     {
         return [
             'accepted.accepted' => 'Tick the box to confirm you have read and understood the risks.',
-            'shariah_only.boolean' => 'Shariah-only can only be on or off.',
         ];
     }
 }

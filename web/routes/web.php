@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\DataExportController;
 use App\Http\Controllers\Account\NotificationController;
 use App\Http\Controllers\Account\OtherDevicesController;
 use App\Http\Controllers\Account\SettingsController;
+use App\Http\Controllers\Account\ShariahModeController;
 use App\Http\Controllers\Account\ThemePreferenceController;
 use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
@@ -26,7 +27,6 @@ use App\Http\Controllers\Individual\SideController;
 use App\Http\Controllers\Investor\CampaignController as InvestorCampaignController;
 use App\Http\Controllers\Investor\InvestmentController;
 use App\Http\Controllers\Investor\PledgeController;
-use App\Http\Controllers\Investor\ShariahPreferenceController;
 use App\Http\Controllers\KycController;
 use App\Http\Controllers\KycDocumentController;
 use App\Http\Controllers\LandingController;
@@ -85,6 +85,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/account/appearance', [SettingsController::class, 'appearance'])->name('account.appearance');
     Route::patch('/account/notifications', [SettingsController::class, 'notifications'])->name('account.notifications');
     Route::delete('/account/other-devices', OtherDevicesController::class)->name('account.other-devices');
+    // The Shariah mode toggle (top bar and Settings): the only way the mode changes after sign-up.
+    Route::patch('/account/shariah-mode', ShariahModeController::class)->name('account.shariah-mode');
     // Download my data: the password first (within the last 5 minutes), and at most 3 an hour.
     Route::get('/account/data-export', DataExportController::class)
         ->middleware(['password.confirm:password.confirm,300', 'throttle:data-export'])
@@ -228,13 +230,9 @@ Route::middleware('auth')->prefix('borrower')->name('borrower.')->group(function
 
 // The investing pages, for an Individual with investing on.
 Route::middleware(['auth', 'account:'.AccountType::INDIVIDUAL, 'capability:'.AccountType::INVEST])->prefix('investor')->name('investor.')->group(function () {
-    // The top bar's Shariah-only switch (PB-51). No user id in the URL: it always changes the
-    // signed-in investor's own profile.
-    Route::patch('/preferences/shariah-only', ShariahPreferenceController::class)->name('preferences.shariah-only');
-
     // The marketplace (PB-15, PB-16) and a campaign's page (PB-17). Both list only what the
     // investor may see: open campaigns, never their own requests, and only Shariah ones while
-    // Shariah-only is on (PB-31).
+    // Shariah mode is on (PB-31).
     Route::get('/campaigns', [InvestorCampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}', [InvestorCampaignController::class, 'show'])->whereNumber('campaign')->name('campaigns.show');
     // PB-19: pledge from the wallet into the campaign's escrow.

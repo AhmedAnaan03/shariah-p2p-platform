@@ -19,7 +19,7 @@ import Wordmark from './Wordmark';
 /**
  * The top of every portal page in design system v2 (index.d.ts, PageHeader; README, "Layout"):
  * the page title large on the canvas, the breadcrumbs above it, and on the right the header
- * chips: the investor's Shariah-only switch, the notifications bell (a 56 px round tile) and the
+ * chips: the investor's Shariah mode switch, the notifications bell (a 56 px round tile) and the
  * profile chip (avatar, name, uppercase role) that opens the account menu.
  *
  *   <PageHeader title="Marketplace" subtitle="..." breadcrumb={<Breadcrumbs .../>} modeSwitch={...} user={user} />

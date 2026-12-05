@@ -77,6 +77,8 @@ class User extends Authenticatable
             'borrowing_enabled_at' => 'datetime',
             // PB-65: email on/off per notification category (NotificationPreferences).
             'notification_preferences' => 'array',
+            // PB-65: Shariah mode, changed only by the toggle (PlatformMode).
+            'shariah_mode' => 'boolean',
         ];
     }
 
@@ -84,6 +86,16 @@ class User extends Authenticatable
     public function legalAcceptances(): HasMany
     {
         return $this->hasMany(LegalAcceptance::class);
+    }
+
+    /**
+     * PB-65: whether this user's pages are in Shariah mode. One setting per user, changed only by
+     * the toggle (pre-set once from the landing page's choice at sign-up). Administrators are always
+     * conventional: their pages show both kinds of contract side by side.
+     */
+    public function shariahMode(): bool
+    {
+        return ! $this->isAdmin() && (bool) $this->shariah_mode;
     }
 
     /** PB-65: whether this user wants emails of a notification category (in-app is always on). */
@@ -265,7 +277,7 @@ class User extends Authenticatable
     }
 
     /**
-     * The investing side only: the Shariah-only preference and the risk acknowledgement.
+     * The investing side only: the Shariah mode preference and the risk acknowledgement.
      * Created by "Start investing".
      */
     public function investorProfile(): HasOne

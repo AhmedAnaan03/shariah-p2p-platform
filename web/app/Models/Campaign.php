@@ -242,7 +242,7 @@ class Campaign extends Model
 
     /**
      * The open campaigns an investor may browse and pledge to (PB-31): listed, and only
-     * Murabahah or Mudarabah while the investor has Shariah-only on. Both the marketplace and
+     * Murabahah or Mudarabah while the investor has Shariah mode on. Both the marketplace and
      * the campaign page go through this, so hiding is enforced on the server, not by the cards.
      *
      * @param  Builder<Campaign>  $query
@@ -251,7 +251,7 @@ class Campaign extends Model
     {
         // ACCOUNTS-1: never the investor's own financing requests.
         $query->listed()->where('borrower_id', '!=', $investor->id)->when(
-            $investor->investorProfile?->shariah_only,
+            $investor->shariahMode(),
             fn (Builder $q) => $q->whereIn('contract_type', self::SHARIAH_CONTRACTS),
         );
     }

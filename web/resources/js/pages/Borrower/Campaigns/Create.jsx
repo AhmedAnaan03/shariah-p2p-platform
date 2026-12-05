@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
@@ -15,9 +16,8 @@ import Select from '../../../components/Select';
 import Term from '../../../components/Term';
 import TextLink from '../../../components/TextLink';
 import Textarea from '../../../components/Textarea';
-import { CONVENTIONAL, DEFINITIONS, fillLimits, isShariahContract, modeForContract, MUDARABAH, MURABAHAH, SHARIAH_DISCLAIMER, TERM_FIELDS } from '../../../lib/contracts';
+import { CONVENTIONAL, DEFINITIONS, fillLimits, isShariahContract, MUDARABAH, MURABAHAH, SHARIAH_DISCLAIMER, TERM_FIELDS } from '../../../lib/contracts';
 import { formatPercent, toNumber } from '../../../lib/format';
-import { useModePreview } from '../../../lib/mode';
 
 const PURPOSE_ICONS = { start_up: 'rocket-launch', growth: 'trend-up', education: 'graduation-cap', personal: 'user' };
 
@@ -35,14 +35,15 @@ const ALL_TERMS = Object.values(TERMS_BY_CONTRACT).flat();
  * credit report (PB-14), sent in one go. Every field the risk model uses is required; the
  * server says what is missing next to each field.
  *
- * Picking Murabahah or Mudarabah puts the page in Shariah mode straight away (README, "Modes").
+ * PB-65: the page stays in the user's own mode whatever contract is picked. In Shariah mode only
+ * Murabahah and Mudarabah are offered (`conventionalNote` says how to get conventional financing).
  *
  * PB-62: an SME's business figures come from its verified business profile (Update KYC), shown
  * here read-only; the business health check runs on them, with the platform's own figures and
  * this request's monthly payment, when the request is submitted. The form itself only asks
  * about this request.
  */
-export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage, unavailableContracts = {} }) {
+export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage, unavailableContracts = {}, conventionalNote = null }) {
     const form = useForm({
         title: '',
         purpose: '',
@@ -59,7 +60,12 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
     });
 
     const contract = form.data.contract_type;
-    useModePreview(contract ? modeForContract(contract) : null);
+    // Shariah mode turned on with the toggle while conventional was picked: that card is gone.
+    useEffect(() => {
+        if (conventionalNote && contract === CONVENTIONAL) {
+            form.setData('contract_type', '');
+        }
+    }, [conventionalNote, contract]);
 
     if (!canSubmit) {
         return (
@@ -170,7 +176,14 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                         onChange={(value) => form.setData('contract_type', value)}
                         error={form.errors.contract_type}
                         unavailable={unavailableContracts}
+                        shariahOnly={Boolean(conventionalNote)}
                     />
+
+                    {conventionalNote && (
+                        <Alert tone="info" role="note">
+                            {conventionalNote}
+                        </Alert>
+                    )}
 
                     {/* PB-32: why a Shariah contract is switched off for this borrower (one line per reason). */}
                     {[...new Set(Object.values(unavailableContracts))].map((reason) => (

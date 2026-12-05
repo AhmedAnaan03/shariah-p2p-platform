@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Pledge to a campaign from the wallet (PB-19). The route is protected by
- * ->can('pledge', 'campaign') (verified, risk acknowledgement, campaign open, Shariah-only);
+ * ->can('pledge', 'campaign') (verified, risk acknowledgement, campaign open, Shariah mode);
  * PledgeService checks it all again under the campaign's lock, where a refusal becomes a message
  * next to the amount.
  */

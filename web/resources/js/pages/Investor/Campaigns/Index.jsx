@@ -15,7 +15,7 @@ import { withReturn } from '../../../lib/returnUrl';
  * filters by sector, purpose, amount (a two-handle slider), tenure, contract and risk grade; all of it happens on the
  * server and stays in the URL, so a filtered page can be bookmarked and returned to.
  *
- * With Shariah-only on (PB-31) the server sends only Murabahah and Mudarabah campaigns and only
+ * With Shariah mode on (PB-31) the server sends only Murabahah and Mudarabah campaigns and only
  * those two contract options; this page just says so.
  */
 export default function MarketplaceIndex({ campaigns, hasAny, shariahOnly, filters, filterOptions, amountSlider, pledge }) {
@@ -42,7 +42,7 @@ export default function MarketplaceIndex({ campaigns, hasAny, shariahOnly, filte
             )}
             {shariahOnly && (
                 <Alert tone="info" role="note" title="Showing Shariah campaigns only">
-                    Shariah-only mode is on, so only Murabahah and Mudarabah campaigns are listed. Turn it off with the switch at the top of the page to see every campaign.
+                    Shariah mode is on, so only Murabahah and Mudarabah campaigns are listed. Turn it off with the switch at the top of the page to see every campaign.
                 </Alert>
             )}
             <Card title="Open campaigns" description="Approved by an administrator and open until their funding deadline. Open one to pledge from your simulated wallet.">
