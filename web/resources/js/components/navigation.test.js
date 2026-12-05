@@ -1,25 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_CONTROLS, navigationFor } from './navigation';
+import { navigationFor } from './navigation';
 
 const labels = (navigation) => navigation.groups.flatMap((group) => group.items.map((item) => item.label));
 
-/** PB-34: the demo tool's link appears only for an administrator when the server says it exists. */
 const hrefs = (navigation) => navigation.groups.flatMap((group) => group.items.map((item) => item.href));
 
+/** PB-40: the demo tooling is not part of the app: no Demo controls link in any portal. */
 describe('navigationFor', () => {
-    it('has no demo link by default, even for an administrator', () => {
-        expect(hrefs(navigationFor('admin', '/admin'))).not.toContain(DEMO_CONTROLS.href);
+    it.each(['admin', 'individual', 'borrower'])('has no demo link in the %s portal', (portal) => {
+        expect(hrefs(navigationFor(portal, `/${portal}`)).some((href) => href.includes('demo'))).toBe(false);
+        expect(labels(navigationFor(portal, `/${portal}`))).not.toContain('Demo controls');
     });
 
-    it('adds Demo controls for an administrator when the demo tools exist', () => {
-        const navigation = navigationFor('admin', '/admin/demo', { demoTools: true });
-        expect(hrefs(navigation)).toContain('/admin/demo');
-        expect(navigation.groups.at(-1).items[0]).toMatchObject({ label: 'Demo controls', active: true });
-    });
-
-    it('never adds it for another portal', () => {
-        expect(hrefs(navigationFor('individual', '/individual', { demoTools: true }))).not.toContain(DEMO_CONTROLS.href);
-        expect(hrefs(navigationFor('borrower', '/borrower', { demoTools: true }))).not.toContain(DEMO_CONTROLS.href);
+    it('puts every admin item after the Overview in a section', () => {
+        const [overview, ...rest] = navigationFor('admin', '/admin').groups[0].items;
+        expect(overview).toMatchObject({ label: 'Overview', active: true });
+        expect(overview.section).toBeUndefined();
+        expect([...new Set(rest.map((item) => item.section))]).toEqual(['Review', 'Oversight', 'Platform']);
     });
 });
 

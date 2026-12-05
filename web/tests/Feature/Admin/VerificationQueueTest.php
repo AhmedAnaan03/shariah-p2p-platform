@@ -93,7 +93,7 @@ class VerificationQueueTest extends TestCase
         User::factory()->borrower()->create(); // incomplete
 
         $this->actingAs($this->admin)->get('/admin')
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Portal')->where('readyForReview', 2));
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Portal')->where('overview.queues.0.key', 'verifications')->where('overview.queues.0.count', 2));
     }
 
     public function test_the_review_page_shows_the_profile_and_documents(): void

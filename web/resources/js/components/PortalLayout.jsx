@@ -34,7 +34,7 @@ export default function PortalLayout({ title, description, breadcrumbs, children
     const user = page.props.auth?.user;
     // PB-65: the bell's recent notifications (NotificationFeed).
     const notifications = page.props.notifications;
-    const navigation = navigationFor(user?.portal, page.url, { demoTools: page.props.demoTools, verified: user?.status === 'verified' });
+    const navigation = navigationFor(user?.portal, page.url, { verified: user?.status === 'verified' });
     const shariahSwitch = useShariahSwitch();
     // Links the bottom bar has no room for (all groups after the first, and any item marked
     // `bar: false`) go in the account menu.

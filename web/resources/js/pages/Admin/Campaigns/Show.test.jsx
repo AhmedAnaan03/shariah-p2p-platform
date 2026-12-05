@@ -14,7 +14,16 @@ vi.mock('@inertiajs/react', () => ({
 
 const { default: AdminCampaignShow, NO_BANK_STATEMENTS } = await import('./Show');
 
-const document = (id, type_label) => ({ id, document_type: 'x', type_label, original_name: `${id}.pdf`, size_bytes: 1000, status: 'approved', uploaded_at: '2026-12-01T10:00:00Z', url: `/documents/${id}` });
+const document = (id, type_label) => ({
+    id,
+    document_type: 'x',
+    type_label,
+    original_name: `${id}.pdf`,
+    size_bytes: 1000,
+    status: 'approved',
+    uploaded_at: '2026-12-01T10:00:00Z',
+    url: `/documents/${id}`,
+});
 
 const PROPS = {
     campaign: {
@@ -55,7 +64,16 @@ const PROPS = {
     creditReport: document(11, 'MMA credit report'),
     ratios: [{ label: 'Loan to income', value: '0.33 × annual income', mono: true }],
     tenureOutsideTrainingRange: false,
-    risk: { state: 'ready', label: 'Owner risk (model)', grade: 'C', meaning: 'Moderate risk', description: 'The model’s view of the owner.', advisory: 'Advisory only.', factors: [], considered: [] },
+    risk: {
+        state: 'ready',
+        label: 'Owner risk (model)',
+        grade: 'C',
+        meaning: 'Moderate risk',
+        description: 'The model’s view of the owner.',
+        advisory: 'Advisory only.',
+        factors: [],
+        considered: [],
+    },
     health: { label: 'Business health (rules)', summary: '6 of 6 checks passed', checks: [{ key: 'documents', label: 'Documents', result: 'pass', sentence: 'All on file.' }] },
     business: [{ label: 'Monthly profit', value: 'MVR 20,000.00', mono: true }],
     bankStatement: document(12, 'Business bank statements'),
@@ -81,7 +99,22 @@ const ascending = (positions) => positions.every((position, i) => position >= 0 
 describe('Admin campaign review page: context, evidence, assessment, then decision', () => {
     it('TC-RV-J01 reads context, then evidence, then assessment, then the notes', () => {
         const html = render();
-        const markers = ['>Second delivery van</h2>', '>What the money is for</h2>', '>Request</h2>', '>Borrower</h2>', '>Evidence</h2>', '>Finances</h3>', '>Business figures</h3>', '>Credit history: check the answers against the report</h3>', '>Documents on file</h3>', '>Assessment</h2>', 'Business health (rules): 6 of 6 checks passed', '>The model’s risk grade</h3>', '>What the risk model sees</h4>', '>Reviewer notes</h2>'];
+        const markers = [
+            '>Second delivery van</h2>',
+            '>What the money is for</h2>',
+            '>Request</h2>',
+            '>Borrower</h2>',
+            '>Evidence</h2>',
+            '>Finances</h3>',
+            '>Business figures</h3>',
+            '>Credit history: check the answers against the report</h3>',
+            '>Documents on file</h3>',
+            '>Assessment</h2>',
+            'Business health (rules): 6 of 6 checks passed',
+            '>The model’s risk grade</h3>',
+            '>What the risk model sees</h4>',
+            '>Reviewer notes</h2>',
+        ];
         expect(order(html, markers)).toSatisfy(ascending);
     });
 
@@ -97,13 +130,26 @@ describe('Admin campaign review page: context, evidence, assessment, then decisi
 
     it('TC-RV-J03 summarises amount, tenure, contract and terms, status, deadline and grade', () => {
         const aside = render().split('<aside')[1];
-        for (const text of ['Asset cost', '120,000.00', '36 months', 'Murabahah', 'Fixed markup', 'Total sale price', 'Status', '2027-01-04 if approved now', 'Risk grade C, moderate risk']) {
+        for (const text of [
+            'Asset cost',
+            '120,000.00',
+            '36 months',
+            'Murabahah',
+            'Fixed markup',
+            'Total sale price',
+            'Status',
+            '2027-01-04 if approved now',
+            'Risk grade C, moderate risk',
+        ]) {
             expect(aside).toContain(text);
         }
     });
 
     it('TC-RV-J04 puts a PB-30 compliance warning first, above the header', () => {
-        const html = render({ pledgeBlocked: 'Businesses in alcohol and tobacco can no longer raise money.', campaign: { ...PROPS.campaign, status: 'live', funding_deadline_label: '2027-01-04' } });
+        const html = render({
+            pledgeBlocked: 'Businesses in alcohol and tobacco can no longer raise money.',
+            campaign: { ...PROPS.campaign, status: 'live', funding_deadline_label: '2027-01-04' },
+        });
         expect(order(html, ['Not taking new pledges', '>Second delivery van</h2>', 'Open to investors until 2027-01-04'])).toSatisfy(ascending);
     });
 
@@ -133,5 +179,34 @@ describe('Admin campaign review page: context, evidence, assessment, then decisi
         const decision = html.slice(html.lastIndexOf('>Decision</h2>'));
         expect(decision).toContain('Record decision');
         expect(decision).not.toContain('@bp-sm:grid-cols-2');
+    });
+
+    it('TC-40-J05 once approved, shows the funding ring and every pledge with its reference and investor', () => {
+        const html = render({
+            campaign: { ...PROPS.campaign, status: 'live', badge_status: 'live', funding_deadline_label: '18 Dec 2026' },
+            funding: { raised: '3500.00', target: '10000.00', remaining: '6500.00', investors: 2, refunded: '0.00', deadline: '18 Dec 2026' },
+            pledges: [
+                {
+                    id: 4,
+                    ref: 'PLG-4K2Q9D',
+                    amount: '2500.00',
+                    status: 'held',
+                    status_label: 'Held in escrow',
+                    created_at: '2026-12-03T10:00:00Z',
+                    investor: { name: 'Aishath Nuha', ref: 'USR-7K2Q9D', account_type: 'individual', url: '/admin/users/9' },
+                },
+            ],
+        });
+        expect(html).toContain('>Funding<');
+        expect(html).toContain('role="progressbar"');
+        expect(html).toContain('PLG-4K2Q9D');
+        expect(html).toContain('href="/admin/users/9?return_to=%2Fadmin%2Fcampaigns%2F7"');
+        expect(html).toContain('Held in escrow');
+        expect(html).toContain('6,500.00');
+        expect(html.indexOf('>Funding<')).toBeLessThan(html.indexOf('What the money is for'));
+    });
+
+    it('TC-40-J06 a request under review has no funding card', () => {
+        expect(render()).not.toContain('>Funding<');
     });
 });

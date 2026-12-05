@@ -134,6 +134,8 @@ class SchemaMatchesErdTest extends TestCase
         'repayment_schedules' => [
             'id' => false, 'ref' => false, 'campaign_id' => false, 'instalment_no' => false, 'due_date' => false,
             'capital_due' => false, 'return_due' => true, 'status' => false, 'paid_at' => true,
+            // PB-39: which payment reminders went out.
+            'due_soon_reminded_at' => true, 'due_reminded_at' => true,
             'created_at' => true, 'updated_at' => true,
         ],
         'repayments' => [

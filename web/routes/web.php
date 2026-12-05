@@ -9,8 +9,8 @@ use App\Http\Controllers\Account\ThemePreferenceController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
-use App\Http\Controllers\Admin\DemoControlsController;
 use App\Http\Controllers\Admin\KycUpdateController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RiskNoteController;
 use App\Http\Controllers\Admin\SearchController as AdminSearchController;
 use App\Http\Controllers\Admin\ShariahRuleController;
@@ -301,6 +301,11 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
     Route::get('/reports/{report}', [AdminBusinessReportController::class, 'show'])->name('reports.show');
     Route::post('/reports/{report}/decision', [AdminBusinessReportController::class, 'decide'])->name('reports.decide');
 
+    // PB-40: payments needing attention (read-only), and the overview's summary as CSV.
+    Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
+    Route::get('/payments/export', [AdminPaymentController::class, 'export'])->name('payments.export');
+    Route::get('/overview/export', [PortalController::class, 'adminExport'])->name('overview.export');
+
     // PB-43: every account; suspend (with a reason), reinstate, or close at the user's request.
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
@@ -324,19 +329,4 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
 */
 if (app()->environment('local')) {
     Route::get('/dev/design', fn () => Inertia::render('Dev/Design'))->name('dev.design');
-
-    /*
-    | DEMO TOOL (PB-34): move a repaying campaign's schedule so its next row is due now or
-    | overdue, to demonstrate repayments and late payments without waiting. Administrators only,
-    | and like the design preview it exists only on a developer's machine: never in production,
-    | never in the tests.
-    */
-    Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin/demo')->name('admin.demo.')->group(function () {
-        Route::get('/', [DemoControlsController::class, 'index'])->name('index');
-        Route::post('/campaigns/{campaign}/advance', [DemoControlsController::class, 'advance'])->whereNumber('campaign')->name('advance');
-        // PB-29: submit a sample Mudarabah business report (a profit or a loss).
-        Route::post('/campaigns/{campaign}/sample-report', [DemoControlsController::class, 'sampleReport'])->whereNumber('campaign')->name('sample-report');
-        // PB-62: make a user's KYC review due soon or overdue.
-        Route::post('/users/{user}/kyc-review', [DemoControlsController::class, 'kycReview'])->whereNumber('user')->name('kyc-review');
-    });
 }

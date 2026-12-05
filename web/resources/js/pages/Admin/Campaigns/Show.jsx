@@ -9,6 +9,8 @@ import ContractBadge from '../../../components/ContractBadge';
 import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable from '../../../components/ExpandableTable';
+import FundingRing from '../../../components/FundingRing';
 import HealthCheckList from '../../../components/HealthCheckList';
 import Money from '../../../components/Money';
 import NoteList from '../../../components/NoteList';
@@ -71,6 +73,8 @@ export default function AdminCampaignShow({
     pledgeBlocked = null,
     riskNotes = [],
     riskNoteUrl,
+    funding = null,
+    pledges = [],
 }) {
     const { url } = usePage();
     const [retrying, setRetrying] = useState(false);
@@ -117,6 +121,9 @@ export default function AdminCampaignShow({
                             </div>
                         )}
                     </Card>
+
+                    {/* PB-40: once approved, how the funding went and every pledge. */}
+                    {funding && <Funding funding={funding} pledges={pledges} />}
 
                     <Card title="What the money is for">
                         <DescriptionList
@@ -278,7 +285,7 @@ export default function AdminCampaignShow({
                                 ['Reference', <Reference key="ref" value={campaign.ref} size="sm" />],
                                 [amountLabel, <Money key="amount" value={campaign.amount_requested} />],
                                 ['Tenure', `${campaign.tenure_months} months`, true],
-                                ['Contract', <ContractBadge key="contract" type={campaign.contract_type} size="sm" />],
+                                ['Contract', <ContractBadge key="contract" type={campaign.contract_type} size="sm" compact />],
                                 ...campaign.terms.map((term) => [term.label, term.value, term.mono]),
                                 ['Status', <StatusBadge key="status" status={campaign.badge_status} size="sm" />],
                                 ['Funding deadline', deadlineText(campaign, decisions, deadlineIfApproved), true],
@@ -305,6 +312,78 @@ export default function AdminCampaignShow({
                 </aside>
             </div>
         </>
+    );
+}
+
+/**
+ * PB-40: the funding ring with raised, target, left to raise, investors and the deadline, then
+ * every pledge in thin rows: its reference, investor, amount and status; the investor opens
+ * their account.
+ */
+export function Funding({ funding, pledges }) {
+    const { url } = usePage();
+    const raised = Number(funding.raised);
+    const investor = (pledge) => <TextLink href={withReturn(pledge.investor.url, url)}>{pledge.investor.name}</TextLink>;
+    // No phone-only column: the table sits in the main column, narrower than a list's 640 px even
+    // on a desktop, so it keeps one line a row everywhere; the reference and status join the row
+    // once there is room, and are in the open row until then.
+    const columns = [
+        { key: 'ref', label: 'Ref', show: 'wide', render: (pledge) => <Reference value={pledge.ref} size="sm" /> },
+        { key: 'investor', label: 'Investor', grow: true, render: investor },
+        { key: 'amount', label: 'Amount', align: 'right', render: (pledge) => <Money value={pledge.amount} /> },
+        {
+            key: 'status',
+            label: 'Status',
+            show: 'wide',
+            render: (pledge) => (
+                <StatusBadge status={pledge.status} size="sm">
+                    {pledge.status_label}
+                </StatusBadge>
+            ),
+        },
+    ];
+    const details = (pledge) => ({
+        items: [
+            {
+                label: 'Status',
+                value: (
+                    <StatusBadge status={pledge.status} size="sm">
+                        {pledge.status_label}
+                    </StatusBadge>
+                ),
+                hideFrom: 'wide',
+            },
+            { label: 'Reference', value: <Reference value={pledge.ref} size="sm" />, hideFrom: 'wide' },
+            { label: 'Pledged on', value: formatDate(pledge.created_at), mono: true },
+            { label: 'Investor reference', value: <Reference value={pledge.investor.ref} size="sm" /> },
+        ],
+    });
+
+    return (
+        <Card
+            title="Funding"
+            description="Pledges are held in escrow until the campaign closes; if the target isn’t reached by the deadline, every pledge goes back to its investor."
+        >
+            <div className="space-y-6">
+                <FundingRing value={raised} max={Number(funding.target)}>
+                    <DescriptionList
+                        items={[
+                            ['Raised', <Money key="raised" value={funding.raised} />],
+                            ['Target', <Money key="target" value={funding.target} />],
+                            ['Left to raise', <Money key="left" value={funding.remaining} />],
+                            ['Investors', funding.investors, true],
+                            ['Funding deadline', funding.deadline, true],
+                            ...(Number(funding.refunded) > 0 ? [['Refunded', <Money key="refunded" value={funding.refunded} />]] : []),
+                        ]}
+                    />
+                </FundingRing>
+                {pledges.length === 0 ? (
+                    <EmptyState kind="campaigns" compact title="No pledges yet" />
+                ) : (
+                    <ExpandableTable columns={columns} rows={pledges} details={details} rowLabel={(pledge) => `${pledge.ref}, ${pledge.investor.name}`} caption="Pledges" />
+                )}
+            </div>
+        </Card>
     );
 }
 

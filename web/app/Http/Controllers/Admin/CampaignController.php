@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CampaignDecisionRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
+use App\Models\Pledge;
 use App\Models\RiskNote;
 use App\Models\RiskScore;
 use App\Models\ShariahRuleVersion;
@@ -17,6 +18,7 @@ use App\Support\AccountType;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
 use App\Support\ListFilters;
+use App\Support\Money;
 use App\Support\ReturnUrl;
 use App\Support\RiskFeatures;
 use App\Support\RiskPresenter;
@@ -171,6 +173,8 @@ class CampaignController extends Controller
                     'model_version' => $note->riskScore?->model_version,
                 ]),
             'riskNoteUrl' => route('admin.campaigns.risk-notes.store', $campaign),
+            // PB-40: funding progress and every pledge, once the campaign has been approved.
+            ...self::funding($campaign),
             'fundingDays' => Campaign::FUNDING_DAYS,
             // For the approve confirmation: the deadline if approved now, as a Maldives date.
             'deadlineIfApproved' => Campaign::localDate(Campaign::fundingDeadlineFrom(now())),
@@ -178,6 +182,48 @@ class CampaignController extends Controller
             // PB-54: back to the (filtered) list or page the admin came from.
             'back' => ReturnUrl::back($request, 'admin.campaigns.index'),
         ]);
+    }
+
+    /** Pledge statuses as the admin's pledge list shows them. */
+    public const PLEDGE_STATUS_LABELS = ['held' => 'Held in escrow', 'settled' => 'Paid out', 'refunded' => 'Refunded'];
+
+    /**
+     * PB-40: how much was raised, from how many investors, against the target and deadline, and
+     * each pledge (newest first) with its reference and investor. Null before approval: a request
+     * under review or rejected has no pledges.
+     *
+     * @return array{funding: array<string, mixed>|null, pledges: list<array<string, mixed>>}
+     */
+    private static function funding(Campaign $campaign): array
+    {
+        if ($campaign->approved_at === null) {
+            return ['funding' => null, 'pledges' => []];
+        }
+
+        $pledges = $campaign->pledges()->with('investor:id,ref,name,account_type')->orderByDesc('created_at')->orderByDesc('id')->get();
+        $counted = $pledges->whereIn('status', Pledge::COUNTED_STATUSES);
+        $raised = $counted->sum(fn (Pledge $pledge) => Money::fromDatabase($pledge->amount));
+        $target = Money::fromDatabase($campaign->amount_requested);
+
+        return [
+            'funding' => [
+                'raised' => Money::fromCents($raised),
+                'target' => Money::fromCents($target),
+                'remaining' => Money::fromCents(max(0, $target - $raised)),
+                'investors' => $counted->pluck('investor_id')->unique()->count(),
+                'refunded' => Money::fromCents($pledges->where('status', 'refunded')->sum(fn (Pledge $pledge) => Money::fromDatabase($pledge->amount))),
+                'deadline' => $campaign->fundingDeadlineLabel(),
+            ],
+            'pledges' => $pledges->map(fn (Pledge $pledge) => [
+                'id' => $pledge->id,
+                'ref' => $pledge->ref,
+                'amount' => Money::fromCents(Money::fromDatabase($pledge->amount)),
+                'status' => $pledge->status,
+                'status_label' => self::PLEDGE_STATUS_LABELS[$pledge->status] ?? ucfirst($pledge->status),
+                'created_at' => $pledge->created_at?->toIso8601String(),
+                'investor' => ['name' => $pledge->investor->name, 'ref' => $pledge->investor->ref, 'account_type' => $pledge->investor->account_type, 'url' => route('admin.users.show', $pledge->investor, false)],
+            ])->values()->all(),
+        ];
     }
 
     /**

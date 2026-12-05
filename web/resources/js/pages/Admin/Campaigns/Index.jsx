@@ -23,7 +23,11 @@ const ONLY = ['campaigns', 'tabs'];
 const EMPTY = {
     review: ['No requests are waiting for review', 'Requests appear here as soon as a verified borrower submits them.'],
     live: ['No campaigns are live', 'Approved requests appear here until their funding deadline.'],
+    funded: ['No campaigns are waiting to be paid out', 'This is normal: a campaign is paid out to the borrower the moment its funding completes, then moves to Repaying.'],
 };
+
+/** PB-40: why the Funded tab is nearly always empty. */
+export const FUNDED_NOTE = 'A campaign is paid out the moment its funding completes, then moves to Repaying, so this tab only holds one for that instant.';
 
 /**
  * Campaigns (PB-15; PB-68): one tab per status with its count, each a sortable, paginated list of
@@ -123,33 +127,40 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
                 />
             </div>
             <Tabs aria-label="Campaigns by status" defaultValue={tab} onChange={changeTab} tabs={tabs}>
-                {() =>
-                    campaigns.data.length === 0 ? (
-                        filtered ? (
-                            <EmptyState kind="search" title="No campaigns match these filters">
-                                Try other words, or clear the filters.
-                            </EmptyState>
+                {() => (
+                    <div className="space-y-4">
+                        {tab === 'funded' && (
+                            <Alert tone="info" role="note">
+                                {FUNDED_NOTE}
+                            </Alert>
+                        )}
+                        {campaigns.data.length === 0 ? (
+                            filtered ? (
+                                <EmptyState kind="search" title="No campaigns match these filters">
+                                    Try other words, or clear the filters.
+                                </EmptyState>
+                            ) : (
+                                <EmptyState kind="campaigns" title={emptyTitle}>
+                                    {emptyText}
+                                </EmptyState>
+                            )
                         ) : (
-                            <EmptyState kind="campaigns" title={emptyTitle}>
-                                {emptyText}
-                            </EmptyState>
-                        )
-                    ) : (
-                        <div className="space-y-4">
-                            <ExpandableTable
-                                columns={columns}
-                                rows={campaigns.data}
-                                details={details}
-                                rowHref={open}
-                                caption={`${tabs.find((t) => t.value === tab)?.label ?? ''} campaigns`}
-                                stickyHeader
-                                sort={controls.sort}
-                                onSort={controls.onSort}
-                            />
-                            <Pagination page={campaigns} only={ONLY} noun={['campaign', 'campaigns']} onPerPage={controls.onPerPage} />
-                        </div>
-                    )
-                }
+                            <div className="space-y-4">
+                                <ExpandableTable
+                                    columns={columns}
+                                    rows={campaigns.data}
+                                    details={details}
+                                    rowHref={open}
+                                    caption={`${tabs.find((t) => t.value === tab)?.label ?? ''} campaigns`}
+                                    stickyHeader
+                                    sort={controls.sort}
+                                    onSort={controls.onSort}
+                                />
+                                <Pagination page={campaigns} only={ONLY} noun={['campaign', 'campaigns']} onPerPage={controls.onPerPage} />
+                            </div>
+                        )}
+                    </div>
+                )}
             </Tabs>
         </Card>
     );

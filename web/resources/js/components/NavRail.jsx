@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { PLATFORM_NAME } from '../lib/brand';
 import cx from '../lib/cx';
 import { duration, settle, spring, useReducedMotion } from '../lib/motion';
+import { useScrollEdges } from '../lib/scrollEdges';
 import Icon from './Icon';
 import Tooltip from './Tooltip';
 import Wordmark from './Wordmark';
@@ -28,8 +29,14 @@ import Wordmark from './Wordmark';
  * PB-65: expanded (`expanded`, toggled by `onToggle` and "["; see lib/rail.js), each item shows
  * its label and the tooltips are off, since the labels are already visible. The bar shows the first
  * group only, with `short` labels where a full one doesn't fit 390 px; the accessible name stays
- * the full label, and the short one is always part of it (WCAG 2.5.3, label in name). Other groups
- * (the admin's local-only Demo controls) are in the profile menu on phones.
+ * the full label, and the short one is always part of it (WCAG 2.5.3, label in name). Items with
+ * `bar: false` are in the profile menu on phones.
+ *
+ * PB-40: the rail never hides its controls. It is a three-part column: the logo at the top, the
+ * items in the middle, and the footer (theme switch, collapse toggle) pinned at the bottom. When
+ * the items don't fit (a short window, an expanded rail with section headings), only the middle
+ * scrolls, with no visible scrollbar and a soft fade at an edge while there is more that way
+ * (`scroll-fade`, useScrollEdges). The current page's item is scrolled into view on load.
  */
 export default function NavRail({ portal, groups = [], footer, layout = 'auto', expanded = false, onToggle }) {
     const primary = (groups[0]?.items ?? []).filter((item) => item.bar !== false);
@@ -47,6 +54,11 @@ export default function NavRail({ portal, groups = [], footer, layout = 'auto', 
     };
     const items = groups.flatMap((group) => group.items);
     const footerContent = typeof footer === 'function' ? footer(expanded) : footer;
+    const scroller = useScrollEdges();
+    // The rail stays mounted between pages, so this runs once: the current page's item in view.
+    useEffect(() => {
+        scroller.ref.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+    }, [scroller.ref]);
 
     return (
         <>
@@ -56,52 +68,56 @@ export default function NavRail({ portal, groups = [], footer, layout = 'auto', 
                 <nav
                     aria-label={`${portal} portal`}
                     data-expanded={expanded || undefined}
-                    className={cx(
-                        'nav-rail-width h-full flex-col gap-6 overflow-hidden rounded-xl bg-surface px-3 py-6 shadow-card',
-                        auto ? 'hidden @bp-md/shell:flex' : 'flex',
-                    )}
+                    className={cx('nav-rail-width h-full flex-col gap-4 overflow-hidden rounded-xl bg-surface px-3 py-6 shadow-card', auto ? 'hidden @bp-md/shell:flex' : 'flex')}
                 >
-                    <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className={cx('grid size-12 shrink-0 place-items-center rounded-lg', expanded ? 'ms-2 self-start' : 'self-center')}>
+                    <Link
+                        href="/"
+                        aria-label={`${PLATFORM_NAME}, home`}
+                        className={cx('grid size-12 shrink-0 place-items-center rounded-lg', expanded ? 'ms-2 self-start' : 'self-center')}
+                    >
                         <Wordmark mark />
                     </Link>
 
                     <LayoutGroup id="nav-rail">
-                        <ul className="flex w-full flex-col gap-1">
-                            {items.map((item, index) => {
-                                const heading = expanded && item.section && item.section !== items[index - 1]?.section;
-                                return (
-                                    <li key={item.href}>
-                                        {heading && (
-                                            <motion.p {...labelMotion} className="px-5 pt-3 pb-1 text-caption whitespace-nowrap text-ink-muted uppercase">
-                                                {item.section}
-                                            </motion.p>
-                                        )}
-                                        <Tooltip content={item.label} side="right" variant="rail" disabled={expanded}>
-                                            <Link
-                                                href={item.href}
-                                                aria-label={item.label}
-                                                aria-current={item.active ? 'page' : undefined}
-                                                className={cx(
-                                                    'relative flex h-(--rail-item) w-full items-center gap-3 rounded-lg px-5 transition-colors duration-(--duration-fast) ease-out',
-                                                    item.active ? 'text-on-accent' : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
-                                                )}
-                                            >
-                                                {item.active && <Pill />}
-                                                <Icon name={item.icon} size={22} className="relative shrink-0" />
-                                                {expanded && (
-                                                    <motion.span {...labelMotion} aria-hidden="true" className="relative text-body-strong whitespace-nowrap">
-                                                        {item.label}
-                                                    </motion.span>
-                                                )}
-                                            </Link>
-                                        </Tooltip>
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                        {/* layoutScroll: Motion measures the sliding pill inside a scrolled region correctly. */}
+                        <motion.div layoutScroll className="scroll-fade -mx-3 -my-1 min-h-0 flex-1 px-3 py-1" {...scroller}>
+                            <ul className="flex w-full flex-col gap-1">
+                                {items.map((item, index) => {
+                                    const heading = expanded && item.section && item.section !== items[index - 1]?.section;
+                                    return (
+                                        <li key={item.href}>
+                                            {heading && (
+                                                <motion.p {...labelMotion} className="px-5 pt-3 pb-1 text-caption whitespace-nowrap text-ink-muted uppercase">
+                                                    {item.section}
+                                                </motion.p>
+                                            )}
+                                            <Tooltip content={item.label} side="right" variant="rail" disabled={expanded}>
+                                                <Link
+                                                    href={item.href}
+                                                    aria-label={item.label}
+                                                    aria-current={item.active ? 'page' : undefined}
+                                                    className={cx(
+                                                        'relative flex h-(--rail-item) w-full items-center gap-3 rounded-lg px-5 transition-colors duration-(--duration-fast) ease-out',
+                                                        item.active ? 'text-on-accent' : 'text-ink-muted hover:bg-surface-hover hover:text-ink',
+                                                    )}
+                                                >
+                                                    {item.active && <Pill />}
+                                                    <Icon name={item.icon} size={22} className="relative shrink-0" />
+                                                    {expanded && (
+                                                        <motion.span {...labelMotion} aria-hidden="true" className="relative text-body-strong whitespace-nowrap">
+                                                            {item.label}
+                                                        </motion.span>
+                                                    )}
+                                                </Link>
+                                            </Tooltip>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </motion.div>
                     </LayoutGroup>
 
-                    <div className={cx('mt-auto flex flex-col gap-2', expanded ? 'items-stretch' : 'items-center')}>
+                    <div className={cx('flex shrink-0 flex-col gap-2', expanded ? 'items-stretch' : 'items-center')}>
                         {footerContent}
                         {onToggle && (
                             <Tooltip content={expanded ? 'Collapse' : 'Expand'} side="right" variant="rail" disabled={expanded}>

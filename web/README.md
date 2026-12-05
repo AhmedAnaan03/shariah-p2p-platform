@@ -184,9 +184,8 @@ php artisan risk:rescore --campaign=12   # score campaign 12 again, even if it h
 ### Repayments, payouts and Mudarabah reports (PB-35, PB-36, PB-29)
 
 ```sh
-php artisan repayments:mark-late                    # mark instalments past their due date late (the scheduler runs it every minute)
-php artisan demo:advance-schedule 12 --overdue=7    # DEMO, local only: campaign 12's next row 7 days ago
-php artisan demo:sample-report 12 --loss            # DEMO, local only: submit a sample Mudarabah report (a loss)
+php artisan repayments:mark-late    # mark instalments past their due date late (the scheduler runs it every minute)
+php artisan repayments:remind       # send the payment reminders that are due (the scheduler runs it daily at 08:05, Malé time)
 ```
 
 - A conventional or Murabahah borrower pays from the campaign page: the next instalment, or
@@ -195,8 +194,6 @@ php artisan demo:sample-report 12 --loss            # DEMO, local only: submit a
 - A Mudarabah business reports each period (revenue, costs, capital returned) from the campaign
   page; an administrator approves or rejects it under **Business reports**. Only approval moves
   money.
-- **Demo controls** (admin, local only) can make an instalment due today or overdue, and submit a
-  sample Mudarabah report (profit or loss) that opens on the review page.
 - `php artisan wallet:reconcile` also checks every repayment, report and payout, and that no
   Mudarabah capital account goes below zero.
 
@@ -219,11 +216,25 @@ php artisan kyc:remind    # send the review reminders that are due (the schedule
   last 3 months of bank statements instead, which an administrator checks before it renews.
 - An SME's business figures (profit, two years' revenue, outside commitments) are on its
   profile; the financing request form no longer asks for them.
-- **Demo controls** (admin, local only) can make any verified user's review due soon or overdue
-  and sends the reminder at once.
 - **Seeded accounts**: `borrower@example.com` is overdue on purpose (its Mudarabah keeps
   running), `sme@example.com` is due soon, the investors are current, and the Shariah investor
   has an update waiting in the admin's queue. Use `sme@example.com` to create requests.
+
+### Demo commands (local only)
+
+The submitted app has no demo page or demo route: the demo tooling is a set of console commands
+that refuse to run anywhere but `APP_ENV=local` (`docs/decisions.md`). `demo:reset` already
+creates every state the UAT guide needs (late, due soon, reports waiting, reviews due), so these
+are only for showing a state again, run before a session or demo. Each one lists its candidates
+when run without an id, takes an id or reference (or a user's email), and audit-logs what it moved.
+
+```sh
+php artisan demo:advance-schedule                      # list the campaigns being paid back
+php artisan demo:advance-schedule CMP-7KQ2M9             # its next row due today (and its reminder sent)
+php artisan demo:advance-schedule CMP-7KQ2M9 --overdue   # its next row 7 days late (--overdue=3: 3 days)
+php artisan demo:sample-report CMP-3HX8PD                # a sample Mudarabah report for the next period (--loss: a loss)
+php artisan demo:kyc-review sme@example.com            # a verified user's KYC review due soon (--overdue: overdue), with its reminder
+```
 
 On a developer machine (`APP_ENV=local`) the design preview at
 <http://localhost:8000/dev/design> shows every shared component in every state, with a
