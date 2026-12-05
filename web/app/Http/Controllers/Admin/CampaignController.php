@@ -80,8 +80,11 @@ class CampaignController extends Controller
             'submitted' => 'submitted_at',
         ], $tab['sort'], $tab['dir']);
 
+        // PB-68: the expanded row shows the rules version and, for a live Shariah campaign whose
+        // sector the rules in force now prohibit, the PB-30 warning the review page shows.
+        $rules = ShariahRuleVersion::current();
         $campaigns = $table->paginate(
-            $filtered()->where('status', $tab['status'])->with(['borrower:id,name,account_type', 'currentRiskScore'])->withFunding(),
+            $filtered()->where('status', $tab['status'])->with(['borrower:id,ref,name,account_type', 'currentRiskScore', 'shariahRuleVersion:id,version'])->withFunding(),
             fn (Campaign $campaign) => [
                 ...CampaignPresenter::summary($campaign),
                 'borrower_name' => $campaign->borrower->name,
@@ -89,6 +92,8 @@ class CampaignController extends Controller
                 'raised_percent' => (float) $campaign->amount_requested > 0
                     ? round((float) ($campaign->raised_amount ?? 0) / (float) $campaign->amount_requested * 100, 1) : 0.0,
                 'grade' => $campaign->currentRiskScore?->grade,
+                'rules_version' => $campaign->shariahRuleVersion?->version,
+                'compliance_warning' => $campaign->status === Campaign::STATUS_LIVE ? ShariahCompliance::pledgeRefusal($campaign, $rules) : null,
                 'url' => route('admin.campaigns.show', $campaign),
             ],
         );

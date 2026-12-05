@@ -54,6 +54,7 @@ class BusinessReportController extends Controller
                 ...MudarabahPresenter::reportRow($report),
                 'ref' => $report->ref,
                 'campaignTitle' => $report->campaign->title,
+                'campaignRef' => $report->campaign->ref,
                 'business' => $report->campaign->borrower->borrowerProfile?->business_name ?? $report->campaign->borrower->name,
                 'url' => route('admin.reports.show', $report),
             ]),

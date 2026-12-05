@@ -1,15 +1,19 @@
 import { router, usePage } from '@inertiajs/react';
+import Alert from '../../../components/Alert';
+import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ContractBadge from '../../../components/ContractBadge';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable, { CellNote, CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
 import Pagination from '../../../components/Pagination';
 import Reference from '../../../components/Reference';
 import RiskGrade from '../../../components/RiskGrade';
+import ShariahBadge from '../../../components/ShariahBadge';
 import StatusBadge from '../../../components/StatusBadge';
-import Table from '../../../components/Table';
 import Tabs from '../../../components/Tabs';
+import TruncatedLink from '../../../components/TruncatedLink';
 import { filterParams } from '../../../lib/filters';
 import { formatDate, formatPercent } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
@@ -23,8 +27,9 @@ const EMPTY = {
 };
 
 /**
- * Campaigns (PB-15; PB-68 dense table): one tab per status with its count, each a compact,
- * sortable, paginated table whose rows open the campaign's review page. The shared search and
+ * Campaigns (PB-15; PB-68): one tab per status with its count, each a sortable, paginated list of
+ * thin rows (ExpandableTable). A row identifies the campaign (ref, title, borrower, contract,
+ * amount, status); its other details open underneath, and the title opens the review page. The shared search and
  * filters (PB-54) apply to every tab; the tab, sort and page size are kept in the URL too, so the
  * review page's back link returns to exactly this view.
  */
@@ -42,34 +47,63 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
     }
 
     const columns = [
-        { key: 'ref', label: 'Ref', sortable: true, nowrap: true, render: (row) => <Reference value={row.ref} href={open(row)} size="sm" /> },
-        { key: 'title', label: 'Title', sortable: true },
+        // Phones: the title with its reference under it, then the amount with its status.
         {
-            key: 'borrower',
-            label: 'Borrower',
+            key: 'campaign',
+            label: 'Campaign',
+            show: 'phone',
+            grow: true,
             sortable: true,
+            sortKey: 'title',
             render: (row) => (
-                <span>
-                    {row.borrower_name}
-                    <span className="block text-small text-ink-muted">{row.borrower_account}</span>
-                </span>
+                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                    <TruncatedLink href={open(row)}>{row.title}</TruncatedLink>
+                </CellStack>
             ),
         },
-        { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
-        { key: 'amount', label: 'Amount', align: 'right', sortable: true, render: (row) => <Money value={row.amount_requested} /> },
-        { key: 'raised', label: 'Raised', align: 'right', sortable: true, mono: true, render: (row) => formatPercent(row.raised_percent) },
+        { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
+        { key: 'title', label: 'Title', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.title}</TruncatedLink> },
+        { key: 'borrower', label: 'Borrower', show: 'wider', nowrap: true, sortable: true, render: (row) => <Borrower row={row} /> },
+        { key: 'contract', label: 'Contract', show: 'wider', nowrap: true, render: (row) => <Contract row={row} /> },
+        { key: 'amount', label: 'Amount', show: 'wide', align: 'right', sortable: true, render: (row) => <Money value={row.amount_requested} /> },
+        { key: 'status', label: 'Status', show: 'wide', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
         {
-            key: 'grade',
-            label: 'Grade',
+            key: 'figure',
+            label: 'Amount',
+            show: 'phone',
+            align: 'right',
             sortable: true,
-            render: (row) => (row.grade ? <RiskGrade grade={row.grade} size="sm" /> : <span className="text-small text-ink-muted">Not scored</span>),
+            sortKey: 'amount',
+            render: (row) => (
+                <CellStack align="right" secondary={<StatusBadge status={row.badge_status} size="sm" />}>
+                    <Money value={row.amount_requested} />
+                </CellStack>
+            ),
         },
-        { key: 'tenure', label: 'Tenure', align: 'right', sortable: true, mono: true, render: (row) => `${row.tenure_months} mo` },
-        { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
-        tab === 'review'
-            ? { key: 'submitted', label: 'Submitted', sortable: true, mono: true, render: (row) => formatDate(row.submitted_at) }
-            : { key: 'deadline', label: 'Deadline', sortable: true, mono: true, render: (row) => row.funding_deadline_label ?? '—' },
     ];
+
+    const details = (row) => ({
+        notice: row.compliance_warning && (
+            <Alert tone="warning" role="note" title="New pledges are blocked">
+                {row.compliance_warning}
+            </Alert>
+        ),
+        items: [
+            { label: 'Borrower', value: <Borrower row={row} />, hideFrom: 'wider' },
+            { label: 'Contract', value: <Contract row={row} />, hideFrom: 'wider' },
+            { label: 'Raised', value: formatPercent(row.raised_percent), mono: true },
+            { label: 'Grade', value: row.grade ? <RiskGrade grade={row.grade} size="sm" /> : 'Not scored' },
+            { label: 'Tenure', value: `${row.tenure_months} months`, mono: true },
+            { label: 'Submitted', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
+            { label: 'Funding deadline', value: row.funding_deadline_label ?? '—', mono: true },
+            { label: 'Shariah rules', value: rulesLabel(row) },
+        ],
+        action: (
+            <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
+                Open review<span className="sr-only">: {row.title}</span>
+            </Button>
+        ),
+    });
 
     const [emptyTitle, emptyText] = EMPTY[tab] ?? ['No campaigns here', 'Campaigns with this status appear here.'];
 
@@ -103,16 +137,14 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
                         )
                     ) : (
                         <div className="space-y-4">
-                            <Table
+                            <ExpandableTable
                                 columns={columns}
                                 rows={campaigns.data}
+                                details={details}
                                 caption={`${tabs.find((t) => t.value === tab)?.label ?? ''} campaigns`}
-                                stack="wide"
-                                density="compact"
                                 stickyHeader
                                 sort={controls.sort}
                                 onSort={controls.onSort}
-                                rowHref={open}
                             />
                             <Pagination page={campaigns} only={ONLY} noun={['campaign', 'campaigns']} onPerPage={controls.onPerPage} />
                         </div>
@@ -121,6 +153,27 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
             </Tabs>
         </Card>
     );
+}
+
+/** The borrower's name with their account type as a small label. */
+function Borrower({ row }) {
+    return <CellNote note={row.borrower_account}>{row.borrower_name}</CellNote>;
+}
+
+/** The contract's badge, and the Shariah badge for a Murabahah or Mudarabah. */
+function Contract({ row }) {
+    return (
+        <span className="flex items-center gap-1.5">
+            <ContractBadge type={row.contract_type} size="sm" />
+            {row.is_shariah && <ShariahBadge size="sm" />}
+        </span>
+    );
+}
+
+/** The PB-32 rules version a Shariah request was checked against. */
+function rulesLabel(row) {
+    if (!row.is_shariah) return 'Not a Shariah contract';
+    return row.rules_version ? `Version ${row.rules_version}` : 'Before versioned rules';
 }
 
 AdminCampaignsIndex.layout = {

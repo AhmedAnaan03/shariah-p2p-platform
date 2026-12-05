@@ -6,13 +6,13 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Dialog from '../../components/Dialog';
 import EmptyState from '../../components/EmptyState';
+import ExpandableTable, { CellStack } from '../../components/ExpandableTable';
 import ListFilters from '../../components/ListFilters';
 import Money from '../../components/Money';
 import MoneyInput from '../../components/MoneyInput';
 import Pagination from '../../components/Pagination';
-import Table from '../../components/Table';
 import Reference from '../../components/Reference';
-import TextLink from '../../components/TextLink';
+import TruncatedLink from '../../components/TruncatedLink';
 import WalletCard from '../../components/WalletCard';
 import { formatDate, formatMoney, formatTime } from '../../lib/format';
 import { SIMULATED } from '../../lib/wallet';
@@ -78,24 +78,22 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
                     </EmptyState>
                 ) : (
                     <div className="space-y-5">
-                        <Table
+                        <ExpandableTable
                             caption="Wallet transactions"
                             rows={transactions.data}
-                            stack="wide"
-                            density="compact"
                             stickyHeader
-                            columns={[
-                                { key: 'ref', label: 'Ref', nowrap: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-                                { key: 'created_at', label: 'Date', mono: true, render: (row) => `${formatDate(row.created_at)} ${formatTime(row.created_at)}` },
-                                { key: 'type', label: 'Type', render: (row) => <Badge size="sm">{row.type_label}</Badge> },
-                                {
-                                    key: 'description',
-                                    label: 'Details',
-                                    render: (row) => (row.campaign_url ? <TextLink href={row.campaign_url}>{row.description}</TextLink> : (row.description ?? '')),
-                                },
-                                { key: 'amount', label: 'Amount', align: 'right', render: (row) => <Money value={row.amount} sign /> },
-                                { key: 'balance_after', label: 'Balance after', align: 'right', render: (row) => <Money value={row.balance_after} /> },
-                            ]}
+                            expandOn="narrow"
+                            rowLabel={(row) => `${row.type_label}, ${formatDate(row.created_at)}`}
+                            columns={WALLET_COLUMNS}
+                            details={(row) => ({
+                                items: [
+                                    { label: 'Details', value: detailsText(row) || '—', hideFrom: 'wide' },
+                                    { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
+                                    { label: 'Date and time', value: `${formatDate(row.created_at)} ${formatTime(row.created_at)}`, mono: true, hideFrom: 'wide' },
+                                    { label: 'Type', value: row.type_label, hideFrom: 'wider' },
+                                    { label: 'Balance after', value: <Money value={row.balance_after} />, hideFrom: 'wider' },
+                                ],
+                            })}
                         />
                         <Pagination page={transactions} only={only} noun={['transaction', 'transactions']} />
                     </div>
@@ -116,6 +114,25 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
         </>
     );
 }
+
+/** PB-68: thin rows. Below full width the type and balance open underneath; on a phone the details
+ * sit over the date, and the reference opens underneath too. */
+const detailsText = (row) => (row.campaign_url ? <TruncatedLink href={row.campaign_url}>{row.description}</TruncatedLink> : (row.description ?? ''));
+const WALLET_COLUMNS = [
+    {
+        key: 'entry',
+        label: 'Transaction',
+        show: 'phone',
+        grow: true,
+        render: (row) => <CellStack secondary={formatDate(row.created_at)}>{detailsText(row) || row.type_label}</CellStack>,
+    },
+    { key: 'ref', label: 'Ref', show: 'wide', render: (row) => <Reference value={row.ref} size="sm" /> },
+    { key: 'created_at', label: 'Date', show: 'wide', mono: true, render: (row) => `${formatDate(row.created_at)} ${formatTime(row.created_at)}` },
+    { key: 'type', label: 'Type', show: 'wider', nowrap: true, render: (row) => <Badge size="sm">{row.type_label}</Badge> },
+    { key: 'description', label: 'Details', show: 'wide', grow: true, render: detailsText },
+    { key: 'amount', label: 'Amount', align: 'right', render: (row) => <Money value={row.amount} sign /> },
+    { key: 'balance_after', label: 'Balance after', show: 'wider', align: 'right', render: (row) => <Money value={row.balance_after} /> },
+];
 
 function MoneyDialog({ open, action, url, available, limits, onClose }) {
     const form = useForm({ amount: null });

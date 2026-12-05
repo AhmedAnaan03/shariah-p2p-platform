@@ -180,7 +180,7 @@ export function openRow(event, href) {
 }
 
 /** A sortable column's header: its label and an arrow showing the order, as one button. */
-function SortButton({ column, sort, onSort }) {
+export function SortButton({ column, sort, onSort }) {
     const active = sort?.key === column.key;
     const icon = active ? (sort.dir === 'asc' ? 'caret-up' : 'caret-down') : 'caret-up-down';
 

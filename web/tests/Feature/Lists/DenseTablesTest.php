@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Lists;
 
+use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\User;
+use App\Services\ShariahCompliance;
+use App\Services\ShariahRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -123,6 +126,26 @@ class DenseTablesTest extends TestCase
         $this->assertSame(['Zara Ahmed', 'Ali Hassan'], $names(''));
         $this->assertSame(['Ali Hassan', 'Zara Ahmed'], $names('sort=name&dir=asc'));
         $this->assertSame(['Zara Ahmed'], $names('search='.$zara->fresh()->ref));
+    }
+
+    public function test_tc_68_t09_an_open_row_has_the_rules_version_and_any_compliance_warning(): void
+    {
+        $tourism = BorrowerProfile::factory()->create(['sector' => 'tourism'])->user;
+        $retail = BorrowerProfile::factory()->create(['sector' => 'retail'])->user;
+        $blocked = Campaign::factory()->murabahah()->live()->for($tourism, 'borrower')->create(['title' => 'Guest house']);
+        Campaign::factory()->murabahah()->live()->for($retail, 'borrower')->create(['title' => 'Corner shop']);
+        Campaign::factory()->conventional()->live()->create(['title' => 'Conventional loan']);
+        app(ShariahRules::class)->update($this->admin, ['tourism'], ['murabahah', 'mudarabah'], 'Rules changed for the test.');
+
+        $rows = collect($this->campaigns('tab=live')['campaigns']['data'])->keyBy('title');
+
+        $this->assertSame(ShariahCompliance::pledgeRefusal($blocked), $rows['Guest house']['compliance_warning']);
+        $this->assertNotNull($rows['Guest house']['compliance_warning']);
+        $this->assertNull($rows['Corner shop']['compliance_warning']);
+        $this->assertNull($rows['Conventional loan']['compliance_warning']);
+        // Checked against version 1 when it was created; the change above made version 2.
+        $this->assertSame(1, $rows['Guest house']['rules_version']);
+        $this->assertNull($rows['Conventional loan']['rules_version']);
     }
 
     public function test_tc_68_t08_each_row_links_to_its_record(): void

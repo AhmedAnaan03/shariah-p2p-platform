@@ -55,6 +55,9 @@ class VerificationController extends Controller
                 'account_type' => $user->account_type,
                 'registered_at' => $user->created_at->toIso8601String(),
                 'documents_count' => $user->kycDocuments->where('status', 'pending')->count(),
+                // PB-68: for the expanded row.
+                'business_name' => $user->borrowerProfile?->business_name,
+                'submitted_at' => $user->verification_submitted_at?->toIso8601String(),
                 'url' => route('admin.verifications.show', $user),
             ])->values(), $request),
             'table' => $table->toArray(),

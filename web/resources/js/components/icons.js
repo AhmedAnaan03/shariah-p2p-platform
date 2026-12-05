@@ -14,6 +14,8 @@ import {
     BriefcaseIcon,
     BuildingsIcon,
     CalendarBlankIcon,
+    ArrowsInLineVerticalIcon,
+    ArrowsOutLineVerticalIcon,
     CaretDoubleLeftIcon,
     CaretDoubleRightIcon,
     CaretDownIcon,
@@ -96,6 +98,8 @@ export const ICONS = {
     briefcase: BriefcaseIcon,
     buildings: BuildingsIcon,
     'calendar-blank': CalendarBlankIcon,
+    'arrows-in-line-vertical': ArrowsInLineVerticalIcon, // PB-68: Collapse all
+    'arrows-out-line-vertical': ArrowsOutLineVerticalIcon, // PB-68: Expand all
     'caret-double-left': CaretDoubleLeftIcon,
     'caret-double-right': CaretDoubleRightIcon,
     'caret-down': CaretDownIcon,

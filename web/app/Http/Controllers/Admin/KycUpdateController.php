@@ -48,6 +48,7 @@ class KycUpdateController extends Controller
                 'id' => $update->id,
                 'ref' => $update->ref,
                 'name' => $update->user->name,
+                'user_ref' => $update->user->ref,
                 'email' => $update->user->email,
                 'account_type' => $update->user->account_type,
                 'kind' => $update->kind,

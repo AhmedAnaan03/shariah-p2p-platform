@@ -1,12 +1,14 @@
 import { usePage, usePoll } from '@inertiajs/react';
 import Badge from '../../../components/Badge';
+import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
 import Pagination from '../../../components/Pagination';
 import Reference from '../../../components/Reference';
 import RoleBadge from '../../../components/RoleBadge';
-import Table from '../../../components/Table';
+import TruncatedLink from '../../../components/TruncatedLink';
 import { formatDate } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
 import { tableControls } from '../../../lib/tableQuery';
@@ -29,22 +31,49 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
     const open = (row) => withReturn(row.url, url);
 
     const columns = [
-        { key: 'ref', label: 'Ref', sortable: true, nowrap: true, render: (row) => <Reference value={row.ref} href={open(row)} size="sm" /> },
-        { key: 'name', label: 'Name', sortable: true },
-        { key: 'account', label: 'Account', sortable: true, render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
+        {
+            key: 'update',
+            label: 'Update',
+            show: 'phone',
+            grow: true,
+            sortable: true,
+            sortKey: 'name',
+            render: (row) => (
+                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                    <TruncatedLink href={open(row)}>{row.name}</TruncatedLink>
+                </CellStack>
+            ),
+        },
+        { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
+        { key: 'name', label: 'Name', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
         {
             key: 'kind',
             label: 'Type',
             sortable: true,
+            nowrap: true,
             render: (row) => (
                 <Badge size="sm" tone={KIND_TONES[row.kind]}>
                     {row.kind_label}
                 </Badge>
             ),
         },
-        { key: 'summary', label: 'What changed' },
-        { key: 'submitted', label: 'Sent', sortable: true, mono: true, render: (row) => formatDate(row.submitted_at) },
+        { key: 'submitted', label: 'Sent', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.submitted_at) },
     ];
+
+    const details = (row) => ({
+        items: [
+            { label: 'Account', value: <RoleBadge role={row.account_type} size="sm" /> },
+            { label: 'Account reference', value: <Reference value={row.user_ref} size="sm" /> },
+            { label: 'Email', value: row.email },
+            { label: 'What changed', value: row.summary },
+            { label: 'Sent', value: formatDate(row.submitted_at), mono: true, hideFrom: 'wider' },
+        ],
+        action: (
+            <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
+                Open review<span className="sr-only">: {row.name}</span>
+            </Button>
+        ),
+    });
 
     return (
         <Card title="Waiting for review">
@@ -74,16 +103,15 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
                 </EmptyState>
             ) : (
                 <div className="space-y-4">
-                    <Table
+                    <ExpandableTable
                         columns={columns}
                         rows={updates.data}
+                        details={details}
+                        rowLabel={(row) => `${row.name}, ${row.kind_label}`}
                         caption="KYC updates waiting for review"
-                        stack="wide"
-                        density="compact"
                         stickyHeader
                         sort={controls.sort}
                         onSort={controls.onSort}
-                        rowHref={open}
                     />
                     <Pagination page={updates} only={ONLY} noun={['update', 'updates']} onPerPage={controls.onPerPage} />
                 </div>

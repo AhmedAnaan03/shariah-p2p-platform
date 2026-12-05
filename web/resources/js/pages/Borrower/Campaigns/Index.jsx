@@ -4,11 +4,13 @@ import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ContractBadge from '../../../components/ContractBadge';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
 import Reference from '../../../components/Reference';
+import ShariahBadge from '../../../components/ShariahBadge';
 import StatusBadge from '../../../components/StatusBadge';
-import Table from '../../../components/Table';
+import TruncatedLink from '../../../components/TruncatedLink';
 import { formatDate } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
 import { usePortal } from '../../../lib/portal';
@@ -28,15 +30,55 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
     );
 
     const open = (row) => withReturn(row.url, url);
+    const contract = (row) => (
+        <span className="flex items-center gap-1.5">
+            <ContractBadge type={row.contract_type} size="sm" />
+            {row.is_shariah && <ShariahBadge size="sm" />}
+        </span>
+    );
     const columns = [
-        { key: 'ref', label: 'Ref', nowrap: true, render: (row) => <Reference value={row.ref} href={open(row)} size="sm" /> },
-        { key: 'title', label: 'Request' },
-        { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
-        { key: 'amount_requested', label: 'Amount', align: 'right', render: (row) => <Money value={row.amount_requested} /> },
-        { key: 'tenure_months', label: 'Tenure', align: 'right', mono: true, render: (row) => `${row.tenure_months} months` },
-        { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
-        { key: 'submitted_at', label: 'Submitted', mono: true, render: (row) => formatDate(row.submitted_at) },
+        {
+            key: 'request',
+            label: 'Request',
+            show: 'phone',
+            grow: true,
+            render: (row) => (
+                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                    <TruncatedLink href={open(row)}>{row.title}</TruncatedLink>
+                </CellStack>
+            ),
+        },
+        { key: 'ref', label: 'Ref', show: 'wide', render: (row) => <Reference value={row.ref} size="sm" /> },
+        { key: 'title', label: 'Request', show: 'wide', grow: true, render: (row) => <TruncatedLink href={open(row)}>{row.title}</TruncatedLink> },
+        { key: 'contract', label: 'Contract', show: 'wider', nowrap: true, render: contract },
+        { key: 'amount', label: 'Amount', show: 'wide', align: 'right', render: (row) => <Money value={row.amount_requested} /> },
+        { key: 'status', label: 'Status', show: 'wide', nowrap: true, render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
+        {
+            key: 'figure',
+            label: 'Amount',
+            show: 'phone',
+            align: 'right',
+            render: (row) => (
+                <CellStack align="right" secondary={<StatusBadge status={row.badge_status} size="sm" />}>
+                    <Money value={row.amount_requested} />
+                </CellStack>
+            ),
+        },
     ];
+    const details = (row) => ({
+        items: [
+            { label: 'Contract', value: contract(row), hideFrom: 'wider' },
+            { label: 'Purpose', value: row.purpose_label },
+            { label: 'Tenure', value: `${row.tenure_months} months`, mono: true },
+            { label: 'Submitted', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
+            { label: 'Funding deadline', value: row.funding_deadline_label ?? '—', mono: true },
+        ],
+        action: (
+            <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
+                Open request<span className="sr-only">: {row.title}</span>
+            </Button>
+        ),
+    });
 
     return (
         <>
@@ -80,7 +122,7 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
                         Try other words, or clear the filters to see all your requests.
                     </EmptyState>
                 ) : (
-                    <Table columns={columns} rows={campaigns} caption="Your financing requests" stack="wide" density="compact" stickyHeader rowHref={open} />
+                    <ExpandableTable columns={columns} rows={campaigns} details={details} caption="Your financing requests" stickyHeader />
                 )}
             </Card>
         </>

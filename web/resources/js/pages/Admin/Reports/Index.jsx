@@ -1,12 +1,14 @@
 import { usePage } from '@inertiajs/react';
+import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import EmptyState from '../../../components/EmptyState';
+import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
 import Pagination from '../../../components/Pagination';
 import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
-import Table from '../../../components/Table';
+import TruncatedLink from '../../../components/TruncatedLink';
 import { formatMoney } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
 import { tableControls } from '../../../lib/tableQuery';
@@ -25,24 +27,47 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
     const open = (row) => withReturn(row.url, url);
 
     const columns = [
-        { key: 'ref', label: 'Ref', sortable: true, nowrap: true, render: (row) => <Reference value={row.ref} href={open(row)} size="sm" /> },
-        { key: 'campaign', label: 'Campaign', sortable: true, render: (row) => row.campaignTitle },
-        { key: 'business', label: 'Business' },
-        { key: 'period', label: 'Period', sortable: true, render: (row) => row.periodLabel },
-        { key: 'submitted', label: 'Submitted', sortable: true, mono: true, render: (row) => row.submittedLabel },
-        { key: 'result', label: 'Result', sortable: true, align: 'right', mono: true, render: (row) => `${row.resultLabel}: ${formatMoney(row.result)}` },
-        { key: 'capital', label: 'Capital returned', sortable: true, align: 'right', render: (row) => <Money value={row.capitalReturned} /> },
         {
-            key: 'status',
-            label: 'Status',
+            key: 'report',
+            label: 'Report',
+            show: 'phone',
+            grow: true,
             sortable: true,
+            sortKey: 'campaign',
             render: (row) => (
-                <StatusBadge status={row.status} size="sm">
-                    {row.statusLabel}
-                </StatusBadge>
+                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                    <TruncatedLink href={open(row)}>{`${row.campaignTitle}: ${row.periodLabel}`}</TruncatedLink>
+                </CellStack>
             ),
         },
+        { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
+        { key: 'campaign', label: 'Campaign', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.campaignTitle}</TruncatedLink> },
+        { key: 'business', label: 'Business', show: 'wider', nowrap: true },
+        { key: 'period', label: 'Period', show: 'wide', sortable: true, nowrap: true, render: (row) => row.periodLabel },
+        { key: 'submitted', label: 'Submitted', show: 'wider', sortable: true, mono: true, render: (row) => row.submittedLabel },
+        { key: 'status', label: 'Status', sortable: true, nowrap: true, render: (row) => <ReportStatus row={row} /> },
     ];
+
+    const details = (row) => ({
+        items: [
+            { label: 'Business', value: row.business, hideFrom: 'wider' },
+            { label: 'Campaign reference', value: <Reference value={row.campaignRef} size="sm" /> },
+            { label: 'Planned date', value: row.plannedDateLabel, mono: true },
+            { label: 'Submitted', value: row.submittedLabel, mono: true, hideFrom: 'wider' },
+            { label: 'Result', value: `${row.resultLabel}: ${formatMoney(row.result)}`, mono: true },
+            { label: 'Capital returned', value: <Money value={row.capitalReturned} /> },
+            ...(row.causeLabel ? [{ label: 'Cause of the loss', value: row.causeLabel }] : []),
+            ...(row.reviewedLabel ? [{ label: 'Decided', value: row.reviewedLabel, mono: true }] : []),
+        ],
+        action: (
+            <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
+                {row.status === 'submitted' ? 'Open review' : 'Open report'}
+                <span className="sr-only">
+                    : {row.campaignTitle}, {row.periodLabel}
+                </span>
+            </Button>
+        ),
+    });
 
     return (
         <Card>
@@ -69,21 +94,28 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
                 </EmptyState>
             ) : (
                 <div className="space-y-4">
-                    <Table
+                    <ExpandableTable
                         columns={columns}
                         rows={reports.data}
+                        details={details}
+                        rowLabel={(row) => `${row.campaignTitle}, ${row.periodLabel}`}
                         caption="Business reports"
-                        stack="wide"
-                        density="compact"
                         stickyHeader
                         sort={controls.sort}
                         onSort={controls.onSort}
-                        rowHref={open}
                     />
                     <Pagination page={reports} only={ONLY} noun={['report', 'reports']} onPerPage={controls.onPerPage} />
                 </div>
             )}
         </Card>
+    );
+}
+
+function ReportStatus({ row }) {
+    return (
+        <StatusBadge status={row.status} size="sm">
+            {row.statusLabel}
+        </StatusBadge>
     );
 }
 

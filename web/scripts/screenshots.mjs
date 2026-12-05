@@ -53,7 +53,12 @@ const ALL_THEMES = {
 };
 
 const args = process.argv.slice(2);
-const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
+const option = (name) =>
+    args
+        .find((arg) => arg.startsWith(`--${name}=`))
+        ?.split('=')
+        .slice(1)
+        .join('=');
 const AXE_ONLY = args.includes('--axe-only');
 const ALL = args.includes('--all');
 const ONLY = args.filter((arg) => !arg.startsWith('--')); // page names to limit the run
@@ -225,7 +230,12 @@ async function signIn(browser, email) {
 /** PB-65: save the account's rail choice (Settings, Appearance) through the real endpoint. */
 async function saveRail(page, state) {
     const status = await page.evaluate(async (sidebar) => {
-        const token = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+        const token = decodeURIComponent(
+            document.cookie
+                .split('; ')
+                .find((c) => c.startsWith('XSRF-TOKEN='))
+                ?.split('=')[1] ?? '',
+        );
         const response = await fetch('/account/appearance', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', Accept: 'text/html', 'X-XSRF-TOKEN': token },
@@ -278,7 +288,8 @@ async function checkRail(context) {
     await new Promise((done) => setTimeout(done, 1200));
     const collapsedAgain = await width();
 
-    const ok = collapsed === 88 && tip?.text === 'Marketplace' && tip.raised && expanded === 240 && labels && tipWhenExpanded === null && afterReload === 240 && collapsedAgain === 88;
+    const ok =
+        collapsed === 88 && tip?.text === 'Marketplace' && tip.raised && expanded === 240 && labels && tipWhenExpanded === null && afterReload === 240 && collapsedAgain === 88;
     console.log(
         `  ${ok ? 'ok  ' : 'FAIL'} rail: ${collapsed} px with tooltip ${JSON.stringify(tip)}, "[" → ${expanded} px (headings ${labels}, tooltip ${JSON.stringify(tipWhenExpanded)}), ${afterReload} px after reload, "[" → ${collapsedAgain} px`,
     );
@@ -307,7 +318,11 @@ async function checkLayout(page, where) {
     const problems = await page.evaluate(() => {
         const found = [];
         for (const el of document.querySelectorAll('body *')) {
-            const text = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
+            const text = [...el.childNodes]
+                .filter((n) => n.nodeType === Node.TEXT_NODE)
+                .map((n) => n.textContent)
+                .join('')
+                .trim();
             if (text.length < 4) continue;
             const box = el.getBoundingClientRect();
             if (box.height < 4) continue; // not displayed, or screen-reader-only text (1 × 1 px)
@@ -334,6 +349,50 @@ async function checkLayout(page, where) {
         }
         return found;
     });
+    for (const problem of problems) fail(where, problem);
+}
+
+/**
+ * PB-68: a list of thin rows (ExpandableTable) opens its first row before the checks, so axe
+ * also checks an open panel. Returns whether a row was opened.
+ */
+async function openFirstRow(page) {
+    return page.evaluate(async () => {
+        const button = [...document.querySelectorAll('[data-expandable-table] button[aria-expanded="false"]')].find((b) => b.offsetParent !== null);
+        if (!button) return false;
+        button.click();
+        await new Promise((done) => setTimeout(done, 400));
+        return true;
+    });
+}
+
+/**
+ * PB-68: thin rows stay thin and never fall back to stacked cards on a desktop. Every row is at
+ * most 64 px tall; from 1024 px no phone-only column shows; at 390 px no wide column does; and
+ * the row opened by openFirstRow shows its panel.
+ */
+async function checkThinRows(page, where, width, opened) {
+    const problems = await page.evaluate(
+        (w, open) => {
+            const found = [];
+            const shown = (el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+            for (const table of document.querySelectorAll('[data-expandable-table]')) {
+                for (const row of table.querySelectorAll('tr[data-row]')) {
+                    const h = row.getBoundingClientRect().height;
+                    if (h > 64) found.push(`a thin row is ${Math.round(h)}px tall`);
+                }
+                const heads = [...table.querySelectorAll('thead th[data-show]')].filter(shown).map((th) => th.dataset.show);
+                if (w >= 1024 && heads.includes('phone')) found.push('a phone-only column shows on a desktop');
+                if (w <= 390 && heads.some((s) => s === 'wide' || s === 'wider')) found.push('a wide column shows on a phone');
+            }
+            if (open && !document.querySelector('[data-expandable-table] tr[data-panel]:not([hidden]) dl, [data-expandable-table] tr[data-panel]:not([hidden]) a')) {
+                found.push('the opened row shows no panel');
+            }
+            return found;
+        },
+        width,
+        opened,
+    );
     for (const problem of problems) fail(where, problem);
 }
 
@@ -367,8 +426,7 @@ async function checkCanvasGradient(page, where) {
  * (no-v1-tokens.test.js catches those in the source); this catches what reaches the screen.
  */
 async function checkV1Styling(page, where) {
-    const onCanvas = () =>
-        page.evaluate(() => [document.documentElement, document.body].some((el) => getComputedStyle(el).backgroundImage.includes('linear-gradient')));
+    const onCanvas = () => page.evaluate(() => [document.documentElement, document.body].some((el) => getComputedStyle(el).backgroundImage.includes('linear-gradient')));
     // Seen once in 400 checks and never on a re-run: the canvas read as missing, as if the page
     // were mid-navigation before its stylesheet applied. Look again after a moment before failing.
     if (!(await onCanvas())) {
@@ -401,7 +459,14 @@ async function checkV1Styling(page, where) {
 /** With motion on: wait until no Web or CSS animation is running (springs settle within ~1.2 s). */
 async function settle(page) {
     await new Promise((done) => setTimeout(done, 1200));
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+    await page.evaluate(() =>
+        Promise.all(
+            document
+                .getAnimations()
+                .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+                .map((a) => a.finished.catch(() => {})),
+        ),
+    );
 }
 
 async function capture(context, name, path) {
@@ -460,6 +525,7 @@ async function checkWidth(page, name, path, width) {
         await page.waitForSelector(LAZY_SECTIONS[name]);
         if (FULL_MOTION) await scrollThrough(page);
     }
+    const opened = await openFirstRow(page);
 
     for (const [mode, theme, label] of THEMES) {
         const where = `${name} ${width} ${label}`;
@@ -477,6 +543,7 @@ async function checkWidth(page, name, path, width) {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
         await checkLayout(page, where);
+        await checkThinRows(page, where, width, opened);
         await checkV1Styling(page, where);
         await checkCanvasGradient(page, where);
 
@@ -500,7 +567,10 @@ async function checkModeSwitch(context) {
     const response = await patch;
     const toast = await page
         .waitForFunction(() => document.body.innerText.includes('Shariah mode is on.'), { timeout: 3000 })
-        .then(() => true, () => false);
+        .then(
+            () => true,
+            () => false,
+        );
     await page.reload({ waitUntil: 'networkidle0' });
     const afterReload = await page.evaluate(() => document.documentElement.dataset.mode);
 
