@@ -22,8 +22,8 @@ use InvalidArgumentException;
  * PB-62: it also moves a user's KYC review date (moveKycReview), so the review can be shown due
  * soon or overdue without waiting 90 days, the same way: the clock stays, the stored date moves.
  *
- * Only the admin "Demo controls" page and the `demo:` artisan commands call this, and both
- * exist only when APP_ENV is local (see routes/web.php and AdvanceDemoSchedule). The tests call
+ * Only the `demo:` artisan commands call this (PB-40: the demo page was removed), and they
+ * refuse to run anywhere but APP_ENV=local (Concerns\DemoCommand). The tests call
  * the service directly, so the rule it applies is covered without the tool being reachable.
  */
 class DemoClock

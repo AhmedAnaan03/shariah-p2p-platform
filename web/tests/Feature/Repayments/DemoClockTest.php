@@ -2,17 +2,12 @@
 
 namespace Tests\Feature\Repayments;
 
-use App\Console\Commands\AdvanceDemoSchedule;
-use App\Models\BusinessReport;
 use App\Models\Campaign;
-use App\Models\User;
 use App\Services\DemoClock;
 use App\Support\SchedulePresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Route;
-use Inertia\Testing\AssertableInertia as Assert;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesWallets;
@@ -20,9 +15,8 @@ use Tests\TestCase;
 
 /**
  * PB-34: the demo time tool. Its rule (move every unpaid row by the same number of days so the
- * next one is due now or overdue) is tested on the DemoClock service directly. The tool itself,
- * the admin "Demo controls" page and the artisan command, must be unreachable outside the local
- * environment, which includes these tests (APP_ENV=testing).
+ * next one is due now or overdue) is tested on the DemoClock service directly. The tool itself is
+ * the local-only `demo:advance-schedule` command (DemoToolingTest).
  */
 class DemoClockTest extends TestCase
 {
@@ -119,47 +113,8 @@ class DemoClockTest extends TestCase
         }
     }
 
-    // ----- Unreachable outside local -----
-
-    public function test_the_demo_controls_page_does_not_exist_outside_local(): void
-    {
-        [$campaign] = $this->paidOutCampaign();
-        $admin = User::factory()->admin()->create();
-
-        $this->assertFalse(app()->environment('local'));
-        $this->assertFalse(Route::has('admin.demo.index'));
-        $this->actingAs($admin)->get('/admin/demo')->assertNotFound();
-        $this->actingAs($admin)->post("/admin/demo/campaigns/{$campaign->id}/advance", ['mode' => 'due'])->assertNotFound();
-        $this->actingAs($admin)->post("/admin/demo/campaigns/{$campaign->id}/sample-report", ['outcome' => 'profit'])->assertNotFound();
-        $this->actingAs($campaign->borrower)->get('/admin/demo')->assertNotFound();
-        $this->assertSame(['2026-12-26', '2027-01-26', '2027-02-26'], $this->dates($campaign), 'Nothing moved.');
-    }
-
-    public function test_the_sidebar_link_is_hidden_outside_local(): void
-    {
-        $this->actingAs(User::factory()->admin()->create())->get('/admin')
-            ->assertInertia(fn (Assert $page) => $page->where('demoTools', false));
-    }
-
-    public function test_the_artisan_command_refuses_to_run_outside_local(): void
-    {
-        [$campaign] = $this->paidOutCampaign();
-
-        $this->artisan('demo:advance-schedule', ['campaign' => $campaign->id, '--overdue' => 7])
-            ->expectsOutput(AdvanceDemoSchedule::ONLY_LOCAL)
-            ->assertFailed();
-        $this->assertSame(['2026-12-26', '2027-01-26', '2027-02-26'], $this->dates($campaign), 'Nothing moved.');
-    }
-
-    public function test_the_sample_report_command_refuses_to_run_outside_local(): void
-    {
-        [$campaign] = $this->paidOutCampaign('mudarabah', 10_000, 3, [10_000]);
-
-        $this->artisan('demo:sample-report', ['campaign' => $campaign->id])
-            ->expectsOutput(AdvanceDemoSchedule::ONLY_LOCAL)
-            ->assertFailed();
-        $this->assertSame(0, BusinessReport::count());
-    }
+    // The page and routes are gone (PB-40), and every demo command refuses to run outside the local
+    // environment: tests/Feature/Demo/DemoToolingTest.php.
 
     /**
      * @return list<string>

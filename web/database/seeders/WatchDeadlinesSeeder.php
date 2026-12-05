@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  *    from investor@example.com: at the deadline every pledge is refunded.
  *
  * Both are submitted, scored and approved through the real services. Approval always gives 30
- * days, so the deadline is then moved to minutes away, like the Demo controls move schedule
+ * days, so the deadline is then moved to minutes away, like `demo:advance-schedule` moves schedule
  * dates, and the move is audit-logged as a demo action. `composer run dev` runs the deadline job
  * every minute; or run `php artisan campaigns:settle-deadlines` once the deadline has passed.
  */

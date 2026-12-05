@@ -106,10 +106,6 @@ class HandleInertiaRequests extends Middleware
             // PB-65: the legal documents in force, for the account menu and footers.
             'legal' => LegalDocuments::links(),
 
-            // PB-34: the demo time tool's sidebar link, for administrators on a developer's
-            // machine only (its routes exist only when APP_ENV is local).
-            'demoTools' => app()->environment('local') && $user?->isAdmin(),
-
             // PB-65: the top bar's Shariah mode toggle, for every Individual and SME (never an
             // administrator). It is the only way the mode changes after sign-up.
             'modeSwitch' => $user !== null && ! $user->isAdmin() ? [

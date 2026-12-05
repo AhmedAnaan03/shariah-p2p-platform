@@ -252,8 +252,9 @@ export function Payments({ items }) {
             title="Payments needing attention"
             description="Late payments carry no fee or extra charge. A Mudarabah’s planned capital return is never late: its report is waiting or not yet in."
         >
-            <div className="@container">
-                <div className="grid h-full gap-3 @[15rem]:grid-cols-2">
+            {/* The tiles grow to the card's height, so the row has no empty foot beside Repayment performance. */}
+            <div className="@container flex flex-1 flex-col">
+                <div className="grid flex-1 gap-3 @[15rem]:grid-cols-2">
                     <StatCard compact nested label={late.label} value={late.count} href={late.href} emptyLabel="None late">
                         <Money value={late.amount} /> due
                     </StatCard>

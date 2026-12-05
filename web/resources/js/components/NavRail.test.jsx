@@ -75,13 +75,55 @@ describe('NavRail', () => {
         expect(html).not.toContain('>Financing requests</span>');
     });
 
-    it('TC-R1-N05 keeps the admin Demo link in the rail but out of the five-item bar', () => {
-        const rail = render('admin', '/admin', { demoTools: true }, { layout: 'rail' });
-        const bar = render('admin', '/admin', { demoTools: true }, { layout: 'bar' });
+    it('TC-R1-N05 (PB-40) keeps the admin bar to Overview and the four review queues; the rest are rail-only', () => {
+        const bar = render('admin', '/admin', {}, { layout: 'bar' });
 
-        expect(rail).toContain('href="/admin/demo"');
-        expect(bar).not.toContain('href="/admin/demo"');
-        expect(bar.match(/<a /g)).toHaveLength(5);
+        expect(hrefs(bar)).toEqual(['/admin', '/admin/verifications', '/admin/kyc-updates', '/admin/campaigns', '/admin/reports']);
+        expect(bar).not.toContain('/admin/demo');
+    });
+
+    it('TC-40-N01 groups the expanded admin rail under Review, Oversight and Platform, with Overview on top', () => {
+        const html = render('admin', '/admin', {}, { layout: 'rail', expanded: true });
+        const order = [...html.matchAll(/<p [^>]*>(Review|Oversight|Platform)<\/p>|aria-label="([^"]+)" (?:aria-current|class)/g)]
+            .map((m) => m[1] ?? m[2])
+            .filter((name) => !name.endsWith(', home') && !name.endsWith('sidebar'));
+
+        expect(order).toEqual([
+            'Overview',
+            'Review',
+            'Verifications',
+            'KYC updates',
+            'Campaigns',
+            'Business reports',
+            'Oversight',
+            'Payments',
+            'Users',
+            'Audit log',
+            'Platform',
+            'Shariah rules',
+        ]);
+    });
+
+    it('TC-40-N02 collapsed, the admin rail shows icons only: no headings or visible labels', () => {
+        const html = render('admin', '/admin', {}, { layout: 'rail' });
+
+        expect(html).not.toMatch(/>(Review|Oversight|Platform)</);
+        expect(html).not.toContain('>Verifications</span>');
+        expect(html).toContain('aria-label="Verifications"');
+    });
+
+    it('TC-40-N03 is a three-part column: logo, a scrolling middle with the items, and a pinned footer', () => {
+        const html = render('admin', '/admin', {}, { layout: 'rail', footer: <button type="button">Theme</button>, onToggle: () => {} });
+        const logo = html.indexOf(', home"');
+        const middle = html.indexOf('scroll-fade');
+        const footer = html.indexOf('>Theme</button>');
+
+        expect(logo).toBeGreaterThan(-1);
+        expect(middle).toBeGreaterThan(logo);
+        expect(html.slice(middle, footer)).toContain('href="/admin/shariah-rules"');
+        expect(html).toMatch(/class="scroll-fade [^"]*min-h-0 flex-1/);
+        expect(html).toMatch(/class="flex shrink-0 flex-col[^"]*"><button type="button">Theme<\/button>/);
+        expect(html.indexOf('aria-label="Expand sidebar"')).toBeGreaterThan(footer);
     });
 
     it('TC-63-N01 keeps an Individual’s Cash flow and Investments in the rail but out of the bottom bar, which has room for five', () => {
