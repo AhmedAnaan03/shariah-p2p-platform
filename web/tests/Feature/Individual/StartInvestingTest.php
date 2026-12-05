@@ -39,7 +39,7 @@ class StartInvestingTest extends TestCase
                 ->where('acknowledgement.version', RiskAcknowledgement::VERSION)
                 ->where('acknowledgement.title', 'Before you invest: understand the risks')
                 ->has('acknowledgement.points', count(RiskAcknowledgement::POINTS))
-                ->where('shariahOnly', false)
+                ->where('shariahMode', false)
                 ->where('submitUrl', route('individual.start-investing.store'))
             );
     }
@@ -77,7 +77,7 @@ class StartInvestingTest extends TestCase
         Carbon::setTestNow('2026-12-04 10:30:00');
         $individual = $this->verifiedIndividual();
 
-        $this->actingAs($individual)->post('/individual/start-investing', ['accepted' => '1', 'shariah_only' => '1'])
+        $this->actingAs($individual)->post('/individual/start-investing', ['accepted' => '1'])
             ->assertRedirect('/investor/campaigns')
             ->assertSessionHas('status', 'Investing is switched on. You can invest in any open campaign from your wallet.');
 
@@ -87,7 +87,7 @@ class StartInvestingTest extends TestCase
         $this->assertFalse($individual->canBorrow(), 'The other side stays as it was.');
         $profile = $individual->investorProfile;
         $this->assertTrue($profile->risk_acknowledged_at->equalTo('2026-12-04 10:30:00'));
-        $this->assertTrue($profile->shariah_only);
+        $this->assertFalse($individual->shariah_mode, 'Starting to invest never changes the mode (PB-65).');
 
         [$acknowledged, $enabled] = AuditLog::orderBy('id')->get()->all();
         $this->assertSame('investor.risk_acknowledged', $acknowledged->action);
@@ -95,7 +95,7 @@ class StartInvestingTest extends TestCase
         $this->assertSame(['text_version' => RiskAcknowledgement::VERSION], $acknowledged->details);
         $this->assertSame('account.investing_enabled', $enabled->action);
         $this->assertSame($individual->id, $enabled->actor_id);
-        $this->assertSame(['shariah_only' => true], $enabled->details);
+        $this->assertSame(['shariah_mode' => false], $enabled->details);
     }
 
     /**

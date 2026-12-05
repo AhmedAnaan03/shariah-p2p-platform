@@ -95,7 +95,7 @@ class LegalDocumentsTest extends TestCase
         BorrowerProfile::factory()->for($user)->individual()->withoutFinances()->create();
 
         $this->actingAs($user)->get('/individual/start-investing')->assertInertia(fn (Assert $page) => $page->where('riskDisclosure.version', '1.0'));
-        $this->actingAs($user)->post('/individual/start-investing', ['accepted' => true, 'shariah_only' => false])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/individual/start-investing', ['accepted' => true])->assertSessionHasNoErrors();
 
         $row = LegalAcceptance::where('user_id', $user->id)->sole();
         $this->assertSame(['risk_disclosure', '1.0', 'start_investing'], [$row->document, $row->version, $row->source]);

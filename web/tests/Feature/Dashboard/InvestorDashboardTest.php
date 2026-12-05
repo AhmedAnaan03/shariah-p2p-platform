@@ -308,7 +308,7 @@ class InvestorDashboardTest extends TestCase
     public function test_tc_3738_d17_a_shariah_only_investors_dashboard_never_says_interest_or_guaranteed(): void
     {
         [$murabahah, [$aisha]] = $this->paidOutCampaign('murabahah', 10_000, 3, [10_000], ['markup_amount' => 1_000]);
-        $aisha->investorProfile->update(['shariah_only' => true]);
+        $aisha->forceFill(['shariah_mode' => true])->save();
         app(WalletLedger::class)->topUp($aisha, 5_000_00);
         $mudarabah = Campaign::factory()->mudarabah()->live(now()->addDays(10))->create(['amount_requested' => 5_000, 'tenure_months' => 3]);
         app(PledgeService::class)->pledge($aisha, $mudarabah, 5_000_00);

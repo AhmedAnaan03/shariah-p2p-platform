@@ -210,7 +210,8 @@ class BorrowerDashboardTest extends TestCase
         [$campaign] = $this->paidOutCampaign('murabahah', 10_000, 3, [10_000], ['markup_amount' => 1_000]);
         $this->liveCampaign(10_000, contract: 'mudarabah')->forceFill(['borrower_id' => $campaign->borrower_id])->save();
 
-        // An Individual who borrows: their dashboard's borrowing section (ACCOUNTS-1).
+        // An Individual who borrows, with Shariah mode on (PB-65: the user's own setting).
+        $campaign->borrower->forceFill(['shariah_mode' => true])->save();
         $response = $this->actingAs($campaign->borrower)->get('/individual');
         $response->assertInertia(fn (Assert $page) => $page->where('mode', 'shariah'));
 

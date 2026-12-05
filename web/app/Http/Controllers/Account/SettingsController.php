@@ -83,6 +83,18 @@ class SettingsController extends Controller
      * Theme, Reduce motion and the rail's default. The browser has already applied them; this
      * makes them stick, so the next page is painted with them.
      */
+    /**
+     * The users columns each appearance field writes. Nothing else is ever written, and every one
+     * of them comes from a migration (SettingsTest checks each exists): theme and
+     * theme_system_at_choice (PB-55/57), reduce_motion and sidebar (PB-65).
+     */
+    public const APPEARANCE_COLUMNS = [
+        'theme' => ['theme', 'theme_system_at_choice'],
+        'reduce_motion' => ['reduce_motion'],
+        'sidebar' => ['sidebar'],
+    ];
+
+    /** Saves only the fields sent: the rail's toggle sends just `sidebar`, the theme switch just the theme. */
     public function appearance(AppearanceRequest $request): RedirectResponse
     {
         $user = $request->user();

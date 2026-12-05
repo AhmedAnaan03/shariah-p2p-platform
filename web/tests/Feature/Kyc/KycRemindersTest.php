@@ -13,6 +13,7 @@ use App\Services\DemoClock;
 use App\Services\KycReminders;
 use App\Services\WalletLedger;
 use App\Support\KycReview;
+use App\Support\OutstandingWording;
 use App\Support\PlatformActivity;
 use App\Support\RiskWording;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -204,12 +205,12 @@ class KycRemindersTest extends TestCase
         return [
             'TC-62-M12 nothing being paid back' => [[], false, 'Nothing is being paid back on this platform yet.'],
             'TC-62-M13 Murabahah' => [['murabahah'], true, 'Includes the agreed markup still to pay, so it is higher than the amount financed.'],
-            // PB-37/38: in Shariah mode a conventional contract keeps the neutral wording...
-            'TC-62-M14 conventional, Shariah mode' => [['conventional'], true, 'Includes the agreed profit still to pay, so it is higher than the amount financed.'],
+            // PB-65: in Shariah mode a figure that includes a conventional contract uses the neutral sentence...
+            'TC-62-M14 conventional, Shariah mode' => [['conventional'], true, OutstandingWording::NEUTRAL],
             // ...and in conventional mode it says the interest is included.
             'TC-3738-W18 conventional, conventional mode' => [['conventional'], false, 'Includes the interest still to pay, so it is higher than the amount financed.'],
             'TC-62-M15 Mudarabah' => [['mudarabah'], true, 'For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
-            'TC-62-M16 Murabahah and conventional' => [['murabahah', 'conventional'], true, 'Includes the agreed markup or profit still to pay, so it is higher than the amount financed.'],
+            'TC-62-M16 Murabahah and conventional' => [['murabahah', 'conventional'], true, OutstandingWording::NEUTRAL],
             'TC-62-M17 Murabahah and Mudarabah' => [['murabahah', 'mudarabah'], true, 'Includes the agreed markup still to pay, so it is higher than the amount financed. For a Mudarabah, only the planned capital return: the profit share depends on what the business earns.'],
         ];
     }
@@ -225,9 +226,8 @@ class KycRemindersTest extends TestCase
             $campaign = Campaign::factory()->{$contract}()->live()->for($borrower, 'borrower')->create();
             $campaign->forceFill(['status' => Campaign::STATUS_REPAYING])->save();
         }
-        // A request still under review doesn't count towards the note, but as the latest request
-        // it decides the borrower's mode (PlatformMode).
-        Campaign::factory()->{$shariahMode ? 'murabahah' : 'conventional'}()->submitted()->for($borrower, 'borrower')->create();
+        // PB-65: the mode is the borrower's own setting, whatever their requests are.
+        $borrower->forceFill(['shariah_mode' => $shariahMode])->save();
 
         $this->assertSame($note, PlatformActivity::outstandingNote($borrower));
         if ($shariahMode) {

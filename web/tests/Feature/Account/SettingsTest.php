@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Account;
 
+use App\Http\Controllers\Account\SettingsController;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\InvestorProfile;
 use App\Models\User;
 use App\Services\WalletLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -21,7 +23,7 @@ class SettingsTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * [factory state, settings URL, has a phone, investing section, closure section]
+     * [factory state, settings URL, has a phone, Shariah mode toggle, closure section]
      *
      * @return array<string, array{0: string, 1: string, 2: bool, 3: bool, 4: bool}>
      */
@@ -29,22 +31,22 @@ class SettingsTest extends TestCase
     {
         return [
             'TC-65-S01 an Individual who invests' => ['investor', '/individual/settings', true, true, true],
-            'TC-65-S02 an Individual who only borrows' => ['borrower', '/individual/settings', true, false, true],
-            'TC-65-S03 an SME' => ['sme', '/borrower/settings', true, false, true],
+            'TC-65-S02 an Individual who only borrows' => ['borrower', '/individual/settings', true, true, true],
+            'TC-65-S03 an SME' => ['sme', '/borrower/settings', true, true, true],
             'TC-65-S04 an administrator' => ['admin', '/admin/settings', false, false, false],
         ];
     }
 
     #[DataProvider('accounts')]
-    public function test_each_account_type_has_its_settings_page_with_the_sections_that_apply(string $state, string $url, bool $phone, bool $investing, bool $closure): void
+    public function test_each_account_type_has_its_settings_page_with_the_sections_that_apply(string $state, string $url, bool $phone, bool $toggle, bool $closure): void
     {
         $user = User::factory()->{$state}()->verified()->create();
         if ($state !== 'admin') {
             // The SME factory profile keeps an SME an SME; an Individual's identity profile is individual.
             ($state === 'sme' ? BorrowerProfile::factory() : BorrowerProfile::factory()->individual())->for($user)->create(['phone' => '+960 7771234']);
         }
-        if ($investing) {
-            InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now(), 'shariah_only' => true]);
+        if ($state === 'investor') {
+            InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => now()]);
         }
 
         $this->actingAs($user->fresh())->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -52,7 +54,9 @@ class SettingsTest extends TestCase
             ->where('account.name', $user->name)
             ->where('account.email', $user->email)
             ->where('account.canEditPhone', $phone)
-            ->where('investing', fn ($section) => ($section !== null) === $investing)
+            // PB-65: the Shariah mode section uses the shared toggle, which every Individual and SME has.
+            ->where('modeSwitch', fn ($switch) => ($switch !== null) === $toggle)
+            ->missing('investing')
             ->where('privacy.closure', fn ($section) => ($section !== null) === $closure)
             ->has('emails.categories', 5)
             ->has('notifications.items')
@@ -150,5 +154,53 @@ class SettingsTest extends TestCase
         $empty = User::factory()->investor()->verified()->create();
         $this->actingAs($empty)->get('/individual/settings')->assertInertia(fn (Assert $page) => $page->where('privacy.closure.possible', true)->where('privacy.closure.blockers', []));
         $this->assertModelExists($user);
+    }
+
+    // ---- Item 1 of the PB-65 review: the appearance endpoint, one field at a time ---------------
+
+    public function test_tc_65_s14_every_column_appearance_writes_exists_after_the_migrations(): void
+    {
+        foreach (SettingsController::APPEARANCE_COLUMNS as $field => $columns) {
+            foreach ($columns as $column) {
+                $this->assertTrue(Schema::hasColumn('users', $column), "{$field} writes users.{$column}, which no migration adds.");
+            }
+        }
+    }
+
+    /**
+     * [the one field sent, the columns it must change to these values]
+     *
+     * @return array<string, array{0: array<string, string>, 1: array<string, ?string>}>
+     */
+    public static function oneField(): array
+    {
+        return [
+            'TC-65-S15 theme dark' => [['theme' => 'dark', 'system' => 'light'], ['theme' => 'dark', 'theme_system_at_choice' => 'light']],
+            'TC-65-S16 theme system' => [['theme' => 'system', 'system' => 'dark'], ['theme' => null, 'theme_system_at_choice' => null]],
+            'TC-65-S17 reduce motion on' => [['reduce_motion' => 'on'], ['reduce_motion' => 'on']],
+            'TC-65-S18 reduce motion off' => [['reduce_motion' => 'off'], ['reduce_motion' => 'off']],
+            'TC-65-S19 sidebar expanded (the rail toggle)' => [['sidebar' => 'expanded'], ['sidebar' => 'expanded']],
+            'TC-65-S20 sidebar collapsed' => [['sidebar' => 'collapsed'], ['sidebar' => 'collapsed']],
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $input
+     * @param  array<string, ?string>  $changed
+     */
+    #[DataProvider('oneField')]
+    public function test_each_appearance_field_saves_alone_and_changes_nothing_else(array $input, array $changed): void
+    {
+        $user = User::factory()->individual()->verified()->create(['theme' => 'light', 'theme_system_at_choice' => 'dark', 'reduce_motion' => 'system', 'sidebar' => 'collapsed']);
+        $before = $user->only(['theme', 'theme_system_at_choice', 'reduce_motion', 'sidebar']);
+        if (isset($changed['sidebar']) && $changed['sidebar'] === 'collapsed') {
+            $user->forceFill(['sidebar' => 'expanded'])->save();
+            $before['sidebar'] = 'expanded';
+        }
+
+        $this->actingAs($user)->patch('/account/appearance', $input)->assertRedirect()->assertSessionHasNoErrors();
+
+        $after = $user->fresh()->only(array_keys($before));
+        $this->assertSame([...$before, ...$changed], $after);
     }
 }

@@ -30,7 +30,7 @@ class SchemaMatchesErdTest extends TestCase
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true,
             // PB-65: the Settings page's stored choices.
-            'reduce_motion' => false, 'sidebar' => false, 'notification_preferences' => true, 'verification_submitted_at' => true, 'remember_token' => true,
+            'reduce_motion' => false, 'sidebar' => false, 'notification_preferences' => true, 'shariah_mode' => false, 'verification_submitted_at' => true, 'remember_token' => true,
             // PB-62: the periodic KYC review and its reminders.
             'kyc_reviewed_at' => true, 'kyc_due_soon_notified_at' => true, 'kyc_overdue_notified_at' => true,
             'created_at' => true, 'updated_at' => true,
@@ -57,7 +57,7 @@ class SchemaMatchesErdTest extends TestCase
             // borrower profile for every account), so they are nullable now.
             'id' => false, 'user_id' => false, 'phone' => true, 'national_id_no' => true,
             'address_house' => true, 'address_road' => true, 'island_id' => true, 'postcode' => true,
-            'risk_acknowledged_at' => true, 'shariah_only' => false,
+            'risk_acknowledged_at' => true,
             'created_at' => true, 'updated_at' => true,
         ],
         'kyc_documents' => [

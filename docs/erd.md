@@ -104,6 +104,7 @@ erDiagram
         enum reduce_motion "system | on | off; overrides the device (PB-65)"
         enum sidebar "collapsed | expanded; the rail's default on desktop (PB-65)"
         json notification_preferences "nullable: email on/off per category; NULL = all on (PB-65)"
+        boolean shariah_mode "default false; set at sign-up from the landing page, then only by the toggle (PB-65)"
         timestamp verification_submitted_at "nullable, set by Submit at the end of onboarding (PB-53)"
         timestamp kyc_reviewed_at "nullable, last verified or confirmed; review due 90 days later once borrowing is on, otherwise 365 (PB-62, ACCOUNTS-1)"
         timestamp kyc_due_soon_notified_at "nullable, the due-soon reminder this period (PB-62)"
@@ -161,7 +162,6 @@ erDiagram
         bigint island_id FK "nullable, islands.id (implies the atoll)"
         char postcode "nullable, 5 digits (CHECK)"
         timestamp risk_acknowledged_at "nullable, set when accepted"
-        boolean shariah_only "default false"
     }
 
     kyc_documents {

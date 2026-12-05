@@ -176,7 +176,7 @@ class PledgedCampaignPageTest extends TestCase
         app(PledgeService::class)->pledge($investor, $open, 1_000_00);
         $funded = $this->fundedBy($investor);
         $this->assertFalse($open->isShariah());
-        $investor->investorProfile->forceFill(['shariah_only' => true])->save(); // turned on afterwards
+        $investor->forceFill(['shariah_mode' => true])->save(); // turned on afterwards
 
         $this->actingAs($investor)->get($this->page($open))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Investor/Campaigns/Show')

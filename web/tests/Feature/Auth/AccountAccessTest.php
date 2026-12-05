@@ -101,7 +101,7 @@ class AccountAccessTest extends TestCase
         // Borrowing off: no new request.
         $this->actingAs(self::make('investor'))->post('/borrower/campaigns', [])->assertForbidden();
         // An SME can never invest.
-        $this->actingAs(self::make('sme'))->patch('/investor/preferences/shariah-only', ['shariah_only' => true])->assertForbidden();
+        $this->actingAs(self::make('admin'))->patch('/account/shariah-mode', ['shariah_mode' => true])->assertForbidden();
     }
 
     /**
