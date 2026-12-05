@@ -1,6 +1,8 @@
+import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import cx from '../lib/cx';
 import Icon from './Icon';
+import { linkClasses } from './TextLink';
 
 /**
  * A record's reference number (PB-68), e.g. CMP-7K2Q9D: in tabular figures so a column of them
@@ -10,10 +12,12 @@ import Icon from './Icon';
  * can still be copied by hand.
  *
  *   <Reference value="CMP-7K2Q9D" />            <Reference value={row.ref} size="sm" />
+ *   <Reference value={row.ref} href={row.url} size="sm" />   a dense table's first column: the
+ *                                                            reference is the row's link
  *
  * Nothing is shown for an empty value, so a record from before references never shows a blank.
  */
-export default function Reference({ value, size = 'md', copy = true, className = '' }) {
+export default function Reference({ value, href, size = 'md', copy = true, className = '' }) {
     const [copied, setCopied] = useState(false);
     const text = useRef(null);
     const timer = useRef(null);
@@ -41,9 +45,15 @@ export default function Reference({ value, size = 'md', copy = true, className =
 
     return (
         <span className={cx('inline-flex items-center gap-1 whitespace-nowrap', className)} data-reference={value}>
-            <span ref={text} className={cx('tabular-nums text-ink', size === 'sm' ? 'text-small' : 'text-body-strong')}>
-                {value}
-            </span>
+            {href ? (
+                <Link ref={text} href={href} className={cx('tabular-nums', size === 'sm' ? 'text-small' : 'text-body-strong', linkClasses('inline'))}>
+                    {value}
+                </Link>
+            ) : (
+                <span ref={text} className={cx('tabular-nums text-ink', size === 'sm' ? 'text-small' : 'text-body-strong')}>
+                    {value}
+                </span>
+            )}
             {copy && (
                 <button
                     type="button"

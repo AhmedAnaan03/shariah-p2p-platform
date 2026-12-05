@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DemoControlsController;
 use App\Http\Controllers\Admin\KycUpdateController;
 use App\Http\Controllers\Admin\RiskNoteController;
+use App\Http\Controllers\Admin\SearchController as AdminSearchController;
 use App\Http\Controllers\Admin\ShariahRuleController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -271,6 +272,8 @@ Route::middleware('auth')->prefix('investor')->group(function () {
 
 Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [PortalController::class, 'admin'])->name('portal');
+    // PB-68: the header's search, by reference number, name or email.
+    Route::get('/search', AdminSearchController::class)->name('search');
     Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
 
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
