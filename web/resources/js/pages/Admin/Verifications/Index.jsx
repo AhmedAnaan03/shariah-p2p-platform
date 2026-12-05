@@ -97,6 +97,7 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
                             columns={columns}
                             rows={applicants.data}
                             details={details}
+                            rowHref={open}
                             rowLabel={(row) => row.name}
                             caption="Accounts waiting for verification"
                             stickyHeader

@@ -12,7 +12,7 @@ import KhatamIcon from './KhatamIcon';
  */
 export default function ShariahBadge({ size = 'md', label = 'Shariah' }) {
     return (
-        <Badge tone="primary" size={size}>
+        <Badge tone="primary" size={size} data-shariah-badge>
             <KhatamIcon size={size === 'sm' ? 12 : 16} />
             {label}
         </Badge>

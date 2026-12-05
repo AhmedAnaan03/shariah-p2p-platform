@@ -8,7 +8,6 @@ import ExpandableTable, { CellStack } from '../../../components/ExpandableTable'
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
 import Reference from '../../../components/Reference';
-import ShariahBadge from '../../../components/ShariahBadge';
 import StatusBadge from '../../../components/StatusBadge';
 import TruncatedLink from '../../../components/TruncatedLink';
 import { formatDate } from '../../../lib/format';
@@ -30,12 +29,8 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
     );
 
     const open = (row) => withReturn(row.url, url);
-    const contract = (row) => (
-        <span className="flex items-center gap-1.5">
-            <ContractBadge type={row.contract_type} size="sm" />
-            {row.is_shariah && <ShariahBadge size="sm" />}
-        </span>
-    );
+    // ContractBadge brings the one Shariah badge for a Murabahah or Mudarabah.
+    const contract = (row) => <ContractBadge type={row.contract_type} size="sm" compact="auto" />;
     const columns = [
         {
             key: 'request',
@@ -67,7 +62,7 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
     ];
     const details = (row) => ({
         items: [
-            { label: 'Contract', value: contract(row), hideFrom: 'wider' },
+            { label: 'Contract', value: <ContractBadge type={row.contract_type} size="sm" />, hideFrom: 'wider' },
             { label: 'Purpose', value: row.purpose_label },
             { label: 'Tenure', value: `${row.tenure_months} months`, mono: true },
             { label: 'Submitted', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
@@ -122,7 +117,7 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
                         Try other words, or clear the filters to see all your requests.
                     </EmptyState>
                 ) : (
-                    <ExpandableTable columns={columns} rows={campaigns} details={details} caption="Your financing requests" stickyHeader />
+                    <ExpandableTable columns={columns} rows={campaigns} details={details} rowHref={open} caption="Your financing requests" stickyHeader />
                 )}
             </Card>
         </>

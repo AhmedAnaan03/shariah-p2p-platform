@@ -42,6 +42,7 @@
        column from `list-full`; between them, the columns marked `wider` wait for more room. */
     --container-list: 640px;
     --container-list-full: 896px;
+    --container-list-roomy: 1120px;
 }
 
 /* Plain sizes Tailwind has no namespace for: use as w-(--rail), min-h-(--touch-target). */

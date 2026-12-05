@@ -65,8 +65,9 @@ const ONLY = args.filter((arg) => !arg.startsWith('--')); // page names to limit
 const WIDTHS = option('widths') ? option('widths').split(',').map(Number) : DEFAULT_WIDTHS;
 const FULL_MOTION = option('motion') === 'full';
 // PB-65: --rail=expanded checks every portal page with the rail expanded (each account's saved
-// choice is set to expanded after signing in); the default is collapsed.
-const RAIL_EXPANDED = option('rail') === 'expanded';
+// choice is set to expanded after signing in); --rail=collapsed saves collapsed. Without it, each
+// account keeps its saved choice (collapsed in a fresh database).
+const RAIL = ['expanded', 'collapsed'].includes(option('rail')) ? option('rail') : null;
 // Every page is emulated with this preference (and the colour scheme the check needs).
 const motion = { name: 'prefers-reduced-motion', value: FULL_MOTION ? 'no-preference' : 'reduce' };
 const colourScheme = (value) => [motion, { name: 'prefers-color-scheme', value }];
@@ -222,7 +223,7 @@ async function signIn(browser, email) {
     await page.type('#password', PASSWORD);
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[type="submit"]')]);
     if (page.url().endsWith('/login')) throw new Error(`Could not sign in as ${email}`);
-    if (RAIL_EXPANDED) await saveRail(page, 'expanded');
+    if (RAIL) await saveRail(page, RAIL);
     await page.close();
     return context;
 }
@@ -380,6 +381,15 @@ async function checkThinRows(page, where, width, opened) {
                 for (const row of table.querySelectorAll('tr[data-row]')) {
                     const h = row.getBoundingClientRect().height;
                     if (h > 64) found.push(`a thin row is ${Math.round(h)}px tall`);
+                    // From 1280 px every row is one line: the 56 px row, nothing wrapped or stacked.
+                    else if (w >= 1280 && h > 57) found.push(`a row is ${Math.round(h)}px tall at ${w}px, more than one line`);
+                    const shariah = [...row.querySelectorAll('[data-shariah-badge]')].filter(shown).length;
+                    if (shariah > 1) found.push(`a row shows ${shariah} Shariah badges`);
+                }
+                // The contract and Shariah badges stay on one line, at every width.
+                for (const pair of table.querySelectorAll('[data-contract-badges]')) {
+                    const tops = [...pair.children].filter(shown).map((badge) => Math.round(badge.getBoundingClientRect().top));
+                    if (new Set(tops).size > 1) found.push('the contract and Shariah badges wrap onto two lines');
                 }
                 const heads = [...table.querySelectorAll('thead th[data-show]')].filter(shown).map((th) => th.dataset.show);
                 if (w >= 1024 && heads.includes('phone')) found.push('a phone-only column shows on a desktop');
@@ -394,6 +404,46 @@ async function checkThinRows(page, where, width, opened) {
         opened,
     );
     for (const problem of problems) fail(where, problem);
+}
+
+/**
+ * PB-68: a click on a thin row's own space (not its link or a button) opens the record its title
+ * links to, and a click on the chevron only opens the row. Run once per list page, at 1440 px.
+ */
+async function checkRowClick(page, where, path) {
+    const chevron = await page.$('[data-expandable-table] tr[data-row] button[aria-expanded]');
+    if (chevron && (await chevron.evaluate((b) => b.offsetParent !== null))) {
+        const before = page.url();
+        const state = () => chevron.evaluate((b) => b.getAttribute('aria-expanded'));
+        const was = await state();
+        await chevron.click();
+        await new Promise((done) => setTimeout(done, 500));
+        if (page.url() !== before) fail(where, 'the chevron opened the record instead of the row');
+        else if ((await state()) === was) fail(where, 'the chevron did not open or close the row');
+    }
+    await new Promise((done) => setTimeout(done, 400)); // let the panel settle before measuring
+
+    const target = await page.evaluate(() => {
+        const visible = (el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+        const row = [...document.querySelectorAll('[data-expandable-table] tr[data-row].cursor-pointer')].find(visible);
+        if (!row) return null;
+        const link = [...row.querySelectorAll('a[href]')].find(visible);
+        // A cell with nothing to click inside it: the row's own space.
+        const cell = [...row.children].find((td) => visible(td) && !td.querySelector('a, button'));
+        if (!link || !cell) return null;
+        cell.scrollIntoView({ block: 'center' }); // the click lands where the cell is on screen
+        const box = cell.getBoundingClientRect();
+        return { href: new URL(link.href).pathname, x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    });
+    if (!target) return;
+
+    await Promise.all([
+        page.waitForFunction((from) => location.pathname !== from, { timeout: 5000 }, new URL(page.url()).pathname).catch(() => null),
+        page.mouse.click(target.x, target.y),
+    ]);
+    const landed = await page.evaluate(() => location.pathname);
+    if (landed !== target.href) fail(where, `a click on the row went to ${landed}, not ${target.href}`);
+    await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
 }
 
 /**
@@ -552,6 +602,7 @@ async function checkWidth(page, name, path, width) {
         if (!AXE_ONLY) await page.screenshot({ path: `${OUT}${name}-${width}-${label}.png`, fullPage: true });
         console.log(`  ok   ${where}`);
     }
+    if (width === 1440) await checkRowClick(page, `${name} ${width} row click`, path);
 }
 
 /** Flip the real Shariah mode toggle in the page header (PB-65): palette changes at once, the PATCH saves it. */

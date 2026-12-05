@@ -18,6 +18,7 @@ export const CONTRACTS = [
     {
         value: CONVENTIONAL,
         label: 'Conventional',
+        short: 'Conv.',
         icon: 'bank',
         shariah: false,
         description: 'Repay the amount in instalments, plus a fixed yearly rate you offer investors.',
@@ -25,6 +26,7 @@ export const CONTRACTS = [
     {
         value: MURABAHAH,
         label: 'Murabahah',
+        short: 'Murab.',
         icon: 'package',
         shariah: true,
         description: 'For buying an asset. Investors fund it at cost and sell it to you for the cost plus a fixed markup, repaid in instalments.',
@@ -32,6 +34,7 @@ export const CONTRACTS = [
     {
         value: MUDARABAH,
         label: 'Mudarabah',
+        short: 'Mudar.',
         icon: 'handshake',
         shariah: true,
         description: 'Investors provide the capital and share the business’s actual profit at an agreed ratio. Returns depend on that profit.',
@@ -45,8 +48,7 @@ export const DEFINITIONS = {
 };
 
 /** Shown with the contract choice. ShariahBadge pages carry it too (PB-33 extends it). */
-export const SHARIAH_DISCLAIMER =
-    'Shariah contracts follow the platform’s rules for Murabahah and Mudarabah. This is a rule-based check, not a formal Shariah certification.';
+export const SHARIAH_DISCLAIMER = 'Shariah contracts follow the platform’s rules for Murabahah and Mudarabah. This is a rule-based check, not a formal Shariah certification.';
 
 /**
  * The labels and hints for each contract's own terms. `{max}` and similar are filled in from
@@ -103,8 +105,6 @@ export function fillLimits(text, limits = {}) {
 /** Every string a Shariah screen can show from this module, for the wording test. */
 export function shariahScreenText() {
     const cards = CONTRACTS.flatMap((c) => [c.label, c.description]);
-    const shariahTerms = [MURABAHAH, MUDARABAH].flatMap((contract) =>
-        Object.values(TERM_FIELDS[contract]).flatMap((field) => [field.label, field.hint].filter(Boolean)),
-    );
+    const shariahTerms = [MURABAHAH, MUDARABAH].flatMap((contract) => Object.values(TERM_FIELDS[contract]).flatMap((field) => [field.label, field.hint].filter(Boolean)));
     return [...cards, ...Object.values(DEFINITIONS), SHARIAH_DISCLAIMER, ...shariahTerms];
 }

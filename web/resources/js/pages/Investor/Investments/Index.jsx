@@ -8,7 +8,6 @@ import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
 import Reference from '../../../components/Reference';
 import RiskGrade from '../../../components/RiskGrade';
-import ShariahBadge from '../../../components/ShariahBadge';
 import StatusBadge from '../../../components/StatusBadge';
 import TruncatedLink from '../../../components/TruncatedLink';
 import { EMPTY } from '../../../lib/format';
@@ -24,12 +23,8 @@ export default function InvestmentsIndex({ investments, hasAny, filters, filterO
     const { url } = usePage();
 
     const open = (row) => withReturn(row.url, url);
-    const contract = (row) => (
-        <span className="flex items-center gap-1.5">
-            <ContractBadge type={row.contract_type} size="sm" />
-            {row.contract_type !== 'conventional' && <ShariahBadge size="sm" />}
-        </span>
-    );
+    // ContractBadge brings the one Shariah badge for a Murabahah or Mudarabah.
+    const contract = (row) => <ContractBadge type={row.contract_type} size="sm" compact="auto" />;
     // The row shows the newest pledge's reference; all of them are in the open row.
     const pledge = (row) => <CellNote note={row.pledgeRefs.length > 1 ? `+${row.pledgeRefs.length - 1}` : null}>{<Reference value={row.pledgeRefs[0]} size="sm" />}</CellNote>;
     const columns = [
@@ -73,7 +68,7 @@ export default function InvestmentsIndex({ investments, hasAny, filters, filterO
                     </span>
                 ),
             },
-            { label: 'Contract', value: contract(row), hideFrom: 'wider' },
+            { label: 'Contract', value: <ContractBadge type={row.contract_type} size="sm" />, hideFrom: 'wider' },
             { label: 'Grade', value: row.grade ? <RiskGrade grade={row.grade} size="sm" /> : EMPTY },
             { label: 'In escrow', value: <Money value={row.held} /> },
             { label: 'Capital back', value: <Money value={row.capitalBack} /> },
@@ -122,7 +117,7 @@ export default function InvestmentsIndex({ investments, hasAny, filters, filterO
                     Try other words, or clear the filters to see all your investments.
                 </EmptyState>
             ) : (
-                <ExpandableTable columns={columns} rows={investments} details={details} caption="Your investments" stickyHeader />
+                <ExpandableTable columns={columns} rows={investments} details={details} rowHref={open} caption="Your investments" stickyHeader />
             )}
         </Card>
     );

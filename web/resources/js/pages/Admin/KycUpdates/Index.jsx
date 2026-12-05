@@ -107,6 +107,7 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
                         columns={columns}
                         rows={updates.data}
                         details={details}
+                        rowHref={open}
                         rowLabel={(row) => `${row.name}, ${row.kind_label}`}
                         caption="KYC updates waiting for review"
                         stickyHeader

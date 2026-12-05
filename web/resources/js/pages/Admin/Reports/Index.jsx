@@ -98,6 +98,7 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
                         columns={columns}
                         rows={reports.data}
                         details={details}
+                        rowHref={open}
                         rowLabel={(row) => `${row.campaignTitle}, ${row.periodLabel}`}
                         caption="Business reports"
                         stickyHeader

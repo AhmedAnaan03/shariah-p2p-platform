@@ -83,6 +83,7 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
                             rows={transactions.data}
                             stickyHeader
                             expandOn="narrow"
+                            rowHref={(row) => row.campaign_url ?? null}
                             rowLabel={(row) => `${row.type_label}, ${formatDate(row.created_at)}`}
                             columns={WALLET_COLUMNS}
                             details={(row) => ({

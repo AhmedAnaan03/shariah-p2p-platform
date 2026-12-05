@@ -24,9 +24,9 @@ const SIZES = {
  *
  *   <Badge tone="info" icon="clock">Closes in 3 days</Badge>
  */
-export default function Badge({ tone = 'neutral', icon, size = 'md', className = '', children }) {
+export default function Badge({ tone = 'neutral', icon, size = 'md', className = '', children, ...props }) {
     return (
-        <span className={cx('inline-flex shrink-0 items-center rounded-pill whitespace-nowrap', TONES[tone] ?? TONES.neutral, SIZES[size], className)}>
+        <span {...props} className={cx('inline-flex shrink-0 items-center rounded-pill whitespace-nowrap', TONES[tone] ?? TONES.neutral, SIZES[size], className)}>
             {icon && <Icon name={icon} size={size === 'sm' ? 12 : 14} weight="bold" />}
             {children}
         </span>

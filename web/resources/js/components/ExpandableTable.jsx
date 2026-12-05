@@ -4,7 +4,7 @@ import cx from '../lib/cx';
 import { spring, useReducedMotion } from '../lib/motion';
 import Button from './Button';
 import Icon from './Icon';
-import { SortButton } from './Table';
+import { openRow, SortButton } from './Table';
 
 /**
  * A list of thin rows that open in place (PB-68): each record is one 56 px row with just enough
@@ -20,6 +20,7 @@ import { SortButton } from './Table';
  *       ]}
  *       rows={campaigns.data}
  *       details={(row) => ({ items: [{ label: 'Tenure', value: '12 months', mono: true }], action: <Button href={row.url}>Open review</Button> })}
+ *       rowHref={(row) => row.url}
  *       sort={controls.sort} onSort={controls.onSort} stickyHeader
  *   />
  *
@@ -27,7 +28,9 @@ import { SortButton } from './Table';
  * - `show`: 'always' (default); 'phone', only below the `list` width (640 px of the list); 'wide',
  *   from 640 px; 'wider', from 896 px. A phone column usually combines two wide ones (title and
  *   reference, amount and status), so a phone keeps the same thin row instead of stacked cards.
- * - `grow`: the column takes the room left and its content truncates (the title).
+ * - `grow`: the column takes the room left, at least 10rem (8rem in a phone column), and its
+ *   content truncates only when it must (the title, in a TruncatedLink with a tooltip). Every
+ *   other column is sized to its content and never wraps.
  * - `sortKey`: what `onSort` receives when it differs from `key` (a phone column sorting by title).
  *
  * `details(row)` returns `{ items, notice, action }` (or null for a row with nothing more): items
@@ -38,11 +41,14 @@ import { SortButton } from './Table';
  * entries, activity history): only below the `list-full` width (896 px), where columns are
  * dropped, can a row open to show them.
  *
- * Interaction: the chevron (a real button with aria-expanded and aria-controls) or a click on the
- * row's empty space opens and closes it; a click on a link, a button or while selecting text
- * doesn't. Any number of rows can be open; "Expand all" and "Collapse all" sit above. The panel
- * opens on spring.smooth; with reduced motion it is instant. Rows keep the alternating shading,
- * counted per record, so an open panel never shifts the stripes.
+ * Interaction: a click anywhere on the row opens the record (`rowHref`, the same page as the
+ * title's link; Cmd or Ctrl opens a new tab; a click on a link, a button or while selecting text
+ * is left alone). Only the chevron opens and closes the row: a real button with aria-expanded and
+ * aria-controls, whose click stops there so it never also opens the record. By keyboard, the
+ * title's link is the row's one link (Enter opens it), then the chevron. Any number of rows can
+ * be open; "Expand all" and "Collapse all" sit above. The panel opens on spring.smooth; with
+ * reduced motion it is instant. Rows keep the alternating shading, counted per record, so an open
+ * panel never shifts the stripes.
  */
 const SHOW = {
     always: '',
@@ -75,12 +81,15 @@ export function roundedEnds(columns, expandable, narrowOnly = false) {
     );
 }
 
-/** A click on the row's own space toggles it; one on a link, a button, a control or a text selection doesn't. */
-export function togglesRow(event, narrowOnly = false) {
-    // A narrow-only list doesn't open at full width, where its chevron is hidden.
-    if (narrowOnly && event.currentTarget?.querySelector('[aria-controls]')?.offsetParent === null) return false;
-    if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return false;
-    return !window.getSelection()?.toString();
+/** A row's click handler: open `href` (Table's openRow: not from a link, a button or a text selection; Cmd or Ctrl for a new tab). */
+export function rowClick(href) {
+    return href ? (event) => openRow(event, href) : undefined;
+}
+
+/** The chevron's click: open or close the row, and stop there so the row's own click doesn't open the record. */
+export function chevronClick(event, toggle) {
+    event.stopPropagation();
+    toggle();
 }
 
 /** The set with `key` added or removed. */
@@ -99,8 +108,6 @@ export function panelTransition(reduced) {
     return reduced ? { duration: 0 } : spring.smooth;
 }
 
-const nowrap = (column) => column.nowrap || column.mono || column.align === 'right';
-
 export default function ExpandableTable({
     columns,
     rows,
@@ -108,6 +115,7 @@ export default function ExpandableTable({
     details,
     rowKey = (row) => row.id,
     rowLabel = (row) => row.title ?? row.name ?? row.ref,
+    rowHref,
     sort,
     onSort,
     stickyHeader = false,
@@ -191,14 +199,11 @@ export default function ExpandableTable({
                         const isOpen = Boolean(detail) && open.has(key);
                         const panelId = `${id}-panel-${key}`;
                         const stripe = index % 2 === 1 && 'bg-surface-stripe';
+                        const href = rowHref ? rowHref(row) : null;
 
                         return (
                             <Fragment key={key}>
-                                <tr
-                                    className={cx('group', detail && (narrowOnly ? '@max-list-full:cursor-pointer' : 'cursor-pointer'))}
-                                    data-row
-                                    onClick={detail ? (event) => togglesRow(event, narrowOnly) && toggle(key) : undefined}
-                                >
+                                <tr className={cx('group', href && 'cursor-pointer')} data-row onClick={rowClick(href)}>
                                     {columns.map((column, c) => (
                                         <td
                                             key={column.key}
@@ -212,8 +217,9 @@ export default function ExpandableTable({
                                         >
                                             <div
                                                 className={cx(
-                                                    'flex min-h-(--row-thin) min-w-0 items-center gap-2 px-3 py-1 text-body text-ink',
-                                                    nowrap(column) && 'whitespace-nowrap',
+                                                    'flex min-h-(--row-thin) items-center gap-2 px-3 py-1 text-body text-ink',
+                                                    // The title takes the room left but never less than this; the rest fit their content.
+                                                    column.grow ? (column.show === 'phone' ? 'min-w-32' : 'min-w-40') : 'whitespace-nowrap',
                                                     column.align === 'right' && 'justify-end text-right',
                                                     column.mono && 'tabular-nums text-money',
                                                 )}
@@ -238,7 +244,7 @@ export default function ExpandableTable({
                                                         aria-expanded={isOpen}
                                                         aria-controls={panelId}
                                                         aria-label={`${isOpen ? 'Hide' : 'Show'} details for ${rowLabel(row)}`}
-                                                        onClick={() => toggle(key)}
+                                                        onClick={(event) => chevronClick(event, () => toggle(key))}
                                                         className="grid size-9 place-items-center rounded-full text-ink-muted transition-colors duration-(--duration-fast) ease-out hover:bg-surface-sunken hover:text-ink"
                                                     >
                                                         <Icon

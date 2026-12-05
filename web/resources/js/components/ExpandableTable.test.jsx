@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const visit = vi.fn();
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original()),
-    router: { visit: () => {}, get: () => {}, on: () => () => {} },
+    router: { visit: (...args) => visit(...args), get: () => {}, on: () => () => {} },
     Link: ({ children, href, ...props }) => (
         <a href={href} {...props}>
             {children}
@@ -11,7 +12,7 @@ vi.mock('@inertiajs/react', async (original) => ({
     ),
 }));
 
-const { default: ExpandableTable, CellNote, CellStack, panelTransition, toggled, togglesRow } = await import('./ExpandableTable');
+const { default: ExpandableTable, CellNote, CellStack, chevronClick, panelTransition, rowClick, toggled } = await import('./ExpandableTable');
 const { default: TruncatedLink } = await import('./TruncatedLink');
 const { TooltipProvider } = await import('@radix-ui/react-tooltip');
 const { spring } = await import('../lib/motion');
@@ -47,6 +48,7 @@ const render = (props = {}) =>
 const rowOf = (html, n) => html.split('<tr class="group')[n];
 
 beforeEach(() => {
+    visit.mockClear();
     vi.stubGlobal('window', {
         location: { pathname: '/admin/campaigns', search: '' },
         getSelection: () => null,
@@ -149,8 +151,15 @@ describe('ExpandableTable (PB-68)', () => {
     });
 });
 
-describe('Expanding rows (PB-68)', () => {
-    const click = ({ on = null } = {}) => ({ defaultPrevented: false, target: { closest: (selector) => (on && selector.includes(on) ? {} : null) }, currentTarget: null });
+describe('Expanding rows and opening records (PB-68)', () => {
+    // A click whose target is inside `on` ('a', 'button', ...), or on the row's own space.
+    const click = ({ on = null, meta = false } = {}) => ({
+        defaultPrevented: false,
+        metaKey: meta,
+        ctrlKey: false,
+        stopPropagation: vi.fn(),
+        target: { closest: (selector) => (on && selector.split(', ').includes(on) ? {} : null) },
+    });
 
     it('TC-68-J27 more than one row can be open: toggling adds or removes only that row', () => {
         const one = toggled(new Set(), 1);
@@ -160,12 +169,43 @@ describe('Expanding rows (PB-68)', () => {
         expect([...one]).toEqual([1]);
     });
 
-    it('TC-68-J28 a click on the row space toggles it; on a link, a button or while selecting text it does not', () => {
-        expect(togglesRow(click())).toBe(true);
+    it('TC-68-J28 a click anywhere on the row opens its record; not on a link, a button or while selecting text', () => {
+        rowClick('/admin/campaigns/1')(click());
+        expect(visit).toHaveBeenCalledWith('/admin/campaigns/1');
+
+        visit.mockClear();
         for (const on of ['a', 'button', 'input']) {
-            expect(togglesRow(click({ on }))).toBe(false);
+            rowClick('/admin/campaigns/1')(click({ on }));
         }
         window.getSelection = () => ({ toString: () => 'Bakery' });
-        expect(togglesRow(click())).toBe(false);
+        rowClick('/admin/campaigns/1')(click());
+        expect(visit).not.toHaveBeenCalled();
+        expect(rowClick(null)).toBeUndefined();
+    });
+
+    it('TC-68-J29 the chevron only opens the row: its click stops before the row, which would open the record', () => {
+        const event = click({ on: 'button' });
+        const toggle = vi.fn();
+        chevronClick(event, toggle);
+        expect(toggle).toHaveBeenCalledTimes(1);
+        expect(event.stopPropagation).toHaveBeenCalledTimes(1);
+        // Even if it reached the row, a click from inside a button never opens the record.
+        rowClick('/admin/campaigns/1')(event);
+        expect(visit).not.toHaveBeenCalled();
+    });
+
+    it('TC-68-J30 a row with a record to open is a pointer row; one without (a wallet top-up) is not', () => {
+        const html = render({ rowHref: (row) => (row.id === 2 ? null : row.url) });
+        expect(rowOf(html, 1)).toMatch(/^ cursor-pointer" data-row="true"/);
+        expect(rowOf(html, 2)).toMatch(/^" data-row="true"/);
+    });
+
+    it('TC-68-J31 the title takes the room left with a 10rem minimum (8rem on a phone); other cells fit their content on one line', () => {
+        const row = rowOf(render(), 1);
+        expect(row).toMatch(/<td class="[^"]*w-full max-w-0[^"]*"><div class="[^"]*min-w-40/);
+        expect(row).toMatch(/<td class="[^"]*@list:hidden[^"]*w-full max-w-0[^"]*"><div class="[^"]*min-w-32/);
+        const fitted = [...row.matchAll(/<td class="([^"]*)"><div class="([^"]*)"/g)].filter(([, td, div]) => td.includes('w-px') && div.includes('px-3')); // data cells, not the chevron's
+        expect(fitted.length).toBeGreaterThan(0);
+        for (const [, , div] of fitted) expect(div).toContain('whitespace-nowrap');
     });
 });

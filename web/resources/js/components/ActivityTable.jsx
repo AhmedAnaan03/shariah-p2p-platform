@@ -15,7 +15,8 @@ import TruncatedLink from './TruncatedLink';
  * (App\Support\ActivityHistory), from the ledger and the records.
  *
  * The full history page passes `dense` (PB-68): thin rows (ExpandableTable) with a sticky header
- * and each row's own reference (the transfer, or the user's own request). Below full width the
+ * and each row's own reference (the transfer, or the user's own request); a click on a row with a
+ * request or campaign opens it, like its link. Below full width the
  * date and status open underneath; on a phone a row shows what happened over its date and the
  * amount over its status, and the reference and the request or campaign open underneath.
  *
@@ -56,6 +57,7 @@ export default function ActivityTable({ rows, caption, dense = false }) {
             rows={rows}
             stickyHeader
             expandOn="narrow"
+            rowHref={(row) => row.url ?? null}
             rowLabel={(row) => `${row.activity}, ${row.dateLabel}`}
             columns={[
                 {
