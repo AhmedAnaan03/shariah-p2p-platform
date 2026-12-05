@@ -5,15 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Support\AccountType;
+use App\Support\Csv;
+use App\Support\Dashboard\AdminDashboard;
 use App\Support\Dashboard\BorrowerDashboard;
 use App\Support\Dashboard\IndividualDashboard;
 use App\Support\OnboardingSteps;
 use App\Support\SideStart;
-use App\Support\VerificationChecklist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The home page of each portal: the onboarding steps until the account is verified (PB-09 to
@@ -61,17 +63,43 @@ class PortalController extends Controller
         ]);
     }
 
+    /**
+     * PB-40: the administrator's overview (AdminDashboard). The ledger check reads every entry,
+     * so it is a deferred prop: the page shows at once and the ledger card fills in after.
+     */
     public function admin(): Response
     {
-        $readyForReview = User::awaitingVerification()
-            ->get()
-            ->filter(fn (User $user) => VerificationChecklist::for($user)->isReadyForReview())
-            ->count();
-
         return Inertia::render('Admin/Portal', [
-            'readyForReview' => $readyForReview,
-            'campaignsToReview' => Campaign::where('status', Campaign::STATUS_SUBMITTED)->count(),
+            'overview' => AdminDashboard::figures(),
+            'ledger' => Inertia::defer(fn () => AdminDashboard::ledger()),
+            'exportUrl' => route('admin.overview.export', [], false),
         ]);
+    }
+
+    /** PB-40: the overview's figures as a CSV file, one figure a row. */
+    public function adminExport(): StreamedResponse
+    {
+        $overview = AdminDashboard::figures();
+        $totals = $overview['totals'];
+        $rows = [
+            ['Accounts', 'Customer accounts', $totals['customers']],
+            ['Accounts', 'Verified customer accounts', $totals['verified']],
+            ...array_map(fn (array $type) => ['Accounts', "{$type['label']} accounts", $type['count']], $totals['byType']),
+            ...array_map(fn (array $queue) => ['Waiting', $queue['label'], $queue['count']], $overview['queues']),
+            ['Campaigns', 'All campaigns', $totals['campaigns']],
+            ...array_map(fn (array $status) => ['Campaigns', $status['label'], $status['count']], $overview['campaignsByStatus']),
+            ['Money (MVR)', 'Funded: pledges paid out to borrowers', $totals['funded']],
+            ...array_map(fn (array $contract) => ['Money (MVR)', "Funded: {$contract['label']}", $contract['amount']], $overview['fundedByContract']),
+            ['Money (MVR)', 'Held in escrow for live campaigns', $totals['raising']],
+            ['Money (MVR)', 'Returned to investors: capital and returns', $totals['returned']],
+            ['Money (MVR)', 'Losses borne by Mudarabah investors', $totals['lossesBorne']],
+            ['Payments', 'Instalments paid', $totals['paidInstalments']],
+            ['Payments', 'Late instalments', $totals['lateCount']],
+            ['Money (MVR)', 'Late instalments: amount', $totals['lateAmount']],
+            ...array_map(fn (array $kind) => ['Payments', $kind['label'], $kind['count']], $overview['payments']),
+        ];
+
+        return Csv::download('platform-summary-'.Campaign::today().'.csv', ['Area', 'Figure', 'Value'], $rows);
     }
 
     /**

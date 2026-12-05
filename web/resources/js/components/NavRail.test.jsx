@@ -29,7 +29,17 @@ describe('NavRail', () => {
         [
             'admin',
             '/admin',
-            ['/admin', '/admin/verifications', '/admin/kyc-updates', '/admin/campaigns', '/admin/reports', '/admin/shariah-rules', '/admin/users', '/admin/audit-log'],
+            [
+                '/admin',
+                '/admin/verifications',
+                '/admin/kyc-updates',
+                '/admin/campaigns',
+                '/admin/reports',
+                '/admin/payments',
+                '/admin/shariah-rules',
+                '/admin/users',
+                '/admin/audit-log',
+            ],
             ['/admin'],
         ],
     ])('TC-R1-N01 gives the %s portal only its own links', (portal, url, expected, prefixes) => {

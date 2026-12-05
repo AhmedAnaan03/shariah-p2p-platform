@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportCo
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DemoControlsController;
 use App\Http\Controllers\Admin\KycUpdateController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RiskNoteController;
 use App\Http\Controllers\Admin\SearchController as AdminSearchController;
 use App\Http\Controllers\Admin\ShariahRuleController;
@@ -300,6 +301,11 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
     Route::get('/reports', [AdminBusinessReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/{report}', [AdminBusinessReportController::class, 'show'])->name('reports.show');
     Route::post('/reports/{report}/decision', [AdminBusinessReportController::class, 'decide'])->name('reports.decide');
+
+    // PB-40: payments needing attention (read-only), and the overview's summary as CSV.
+    Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
+    Route::get('/payments/export', [AdminPaymentController::class, 'export'])->name('payments.export');
+    Route::get('/overview/export', [PortalController::class, 'adminExport'])->name('overview.export');
 
     // PB-43: every account; suspend (with a reason), reinstate, or close at the user's request.
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');

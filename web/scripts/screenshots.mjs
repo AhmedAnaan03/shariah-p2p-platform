@@ -193,6 +193,8 @@ const PAGES = [
     ['admin', 'admin-user', null], // PB-43: an investor's account page, with its actions
     ['admin', 'admin-audit-log', '/admin/audit-log'], // PB-41
     ['admin', 'admin-audit-entry', null], // PB-41: the newest entry
+    ['admin', 'admin-payments', '/admin/payments'], // PB-40
+    ['admin', 'admin-campaign-funding', null], // PB-40: a repaying campaign's funding and pledges
     ['guest', 'design-preview', '/dev/design'],
 ];
 
@@ -211,6 +213,7 @@ const FIRST_LINK = {
     'admin-kyc-update-review': ['/admin/kyc-updates', 'a[href*="/admin/kyc-updates/"]'],
     'admin-user': ['/admin/users?type=individual&status=verified', 'a[href*="/admin/users/"]'],
     'admin-audit-entry': ['/admin/audit-log', 'a[href*="/admin/audit-log/"]'],
+    'admin-campaign-funding': ['/admin/campaigns?tab=repaying', 'a[href*="/admin/campaigns/"]'],
 };
 
 const failures = [];

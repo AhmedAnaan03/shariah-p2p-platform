@@ -38,6 +38,7 @@ final class ReturnUrl
         'admin.users.index' => ['Back to users', 'Users'],
         'admin.users.show' => ['Back to the account', 'Account'],
         'admin.audit-log.index' => ['Back to the audit log', 'Audit log'],
+        'admin.payments.index' => ['Back to payments', 'Payments'],
         'borrower.portal' => ['Back to overview', 'Overview'],
         'borrower.campaigns.index' => ['Back to your requests', 'Your requests'],
         'borrower.campaigns.show' => ['Back to the campaign', 'Campaign'],

@@ -61,6 +61,8 @@ export const NAVIGATION = {
                     { href: '/admin/kyc-updates', label: 'KYC updates', short: 'KYC', icon: 'user-check' },
                     { href: '/admin/campaigns', label: 'Campaigns', icon: 'briefcase' },
                     { href: '/admin/reports', label: 'Business reports', short: 'Reports', icon: 'scales' },
+                    // PB-40: late instalments and Mudarabah reports waiting or missing.
+                    { href: '/admin/payments', label: 'Payments', icon: 'hand-coins', bar: false },
                     // PB-32. `bar: false`: like an Individual's Cash flow, a sixth item doesn't fit
                     // the 390 px bottom bar, so on phones it is in the account menu.
                     { href: '/admin/shariah-rules', label: 'Shariah rules', icon: 'shield-check', bar: false },

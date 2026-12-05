@@ -375,6 +375,6 @@ class CampaignReviewTest extends TestCase
         Campaign::factory()->live()->create();
 
         $this->actingAs($this->admin)->get('/admin')
-            ->assertInertia(fn (Assert $page) => $page->where('campaignsToReview', 2));
+            ->assertInertia(fn (Assert $page) => $page->where('overview.queues.1.key', 'campaigns')->where('overview.queues.1.count', 2));
     }
 }

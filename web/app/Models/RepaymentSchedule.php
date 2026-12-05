@@ -41,6 +41,8 @@ class RepaymentSchedule extends Model
             'capital_due' => 'decimal:2',
             'return_due' => 'decimal:2',
             'paid_at' => 'datetime',
+            'due_soon_reminded_at' => 'datetime',
+            'due_reminded_at' => 'datetime',
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\User;
 use App\Services\DemoClock;
 use App\Services\DemoReports;
+use App\Services\RepaymentReminders;
 use App\Support\AccountType;
 use App\Support\CampaignPresenter;
 use App\Support\KycReview;
@@ -95,7 +96,7 @@ class DemoControlsController extends Controller
         return back()->with('status', "Demo: {$user->name}’s KYC review is now ".($data['to'] === KycReview::OVERDUE ? 'overdue' : 'due soon')." (due {$moved['due_date']}).");
     }
 
-    public function advance(Request $request, Campaign $campaign, DemoClock $clock): RedirectResponse
+    public function advance(Request $request, Campaign $campaign, DemoClock $clock, RepaymentReminders $reminders): RedirectResponse
     {
         abort_unless(app()->environment('local'), 404);
 
@@ -108,6 +109,9 @@ class DemoControlsController extends Controller
         } catch (InvalidArgumentException $e) {
             return back()->with('notice', $e->getMessage());
         }
+
+        // PB-39: the reminder the moved row now calls for goes out at once, not next morning.
+        $reminders->run($campaign);
 
         // PB-35: "overdue" marks the instalment late at once (DemoClock), not a minute later.
         // "dated", not "due": the same words fit a Mudarabah's planned capital return.

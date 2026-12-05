@@ -28,3 +28,9 @@ Schedule::command('repayments:mark-late')->everyMinute()->withoutOverlapping();
 | (14 days before the due date, and when it becomes overdue), so running it again is harmless.
 */
 Schedule::command('kyc:remind')->dailyAt('08:00')->timezone('Indian/Maldives')->withoutOverlapping();
+/*
+| PB-39: payment reminders, once a day after the late statuses are up to date: an instalment due
+| within 3 days or late, or a Mudarabah period whose report can be submitted. Each goes out once
+| (repayment_schedules records it), so running it again is harmless.
+*/
+Schedule::command('repayments:remind')->dailyAt('08:05')->timezone('Indian/Maldives')->withoutOverlapping();
