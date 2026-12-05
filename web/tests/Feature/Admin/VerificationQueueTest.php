@@ -47,13 +47,13 @@ class VerificationQueueTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Verifications/Index')
-                ->has('applicants', 2)
-                ->where('applicants.0.name', 'Older Investor')
-                ->where('applicants.0.account_type', 'individual')
-                ->where('applicants.0.documents_count', 2)
-                ->where('applicants.0.url', route('admin.verifications.show', $older))
-                ->where('applicants.1.name', 'Newer Borrower')
-                ->where('applicants.1.url', route('admin.verifications.show', $newer))
+                ->has('applicants.data', 2)
+                ->where('applicants.data.0.name', 'Older Investor')
+                ->where('applicants.data.0.account_type', 'individual')
+                ->where('applicants.data.0.documents_count', 2)
+                ->where('applicants.data.0.url', route('admin.verifications.show', $older))
+                ->where('applicants.data.1.name', 'Newer Borrower')
+                ->where('applicants.data.1.url', route('admin.verifications.show', $newer))
                 ->where('incompleteCount', 0)
             );
     }
@@ -71,8 +71,8 @@ class VerificationQueueTest extends TestCase
 
         $this->actingAs($this->admin)->get('/admin/verifications')
             ->assertInertia(fn (Assert $page) => $page
-                ->has('applicants', 1)
-                ->where('applicants.0.name', 'Ready')
+                ->has('applicants.data', 1)
+                ->where('applicants.data.0.name', 'Ready')
                 ->where('incompleteCount', 3) // the pending accounts not yet complete and submitted
             );
     }
@@ -83,7 +83,7 @@ class VerificationQueueTest extends TestCase
         $borrower->kycDocuments()->where('document_type', 'national_id')->update(['status' => 'rejected']);
 
         $this->actingAs($this->admin)->get('/admin/verifications')
-            ->assertInertia(fn (Assert $page) => $page->has('applicants', 0)->where('incompleteCount', 1));
+            ->assertInertia(fn (Assert $page) => $page->has('applicants.data', 0)->where('incompleteCount', 1));
     }
 
     public function test_the_admin_portal_shows_how_many_accounts_are_ready(): void

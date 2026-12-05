@@ -6,6 +6,8 @@ use Closure;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
+use Illuminate\Support\Collection;
 
 /**
  * Sorting and page size for a dense table (PB-68), next to ListFilters' search and filters:
@@ -95,6 +97,24 @@ final class TableQuery
         $page = $this->applySort($query)->paginate($this->perPage)->withQueryString();
 
         return self::shape($page, $row) + ['per_page' => $this->perPage];
+    }
+
+    /**
+     * The same for a list worked out in PHP rather than one query (the verification queue,
+     * whose "ready for review" check isn't SQL): here a sort key names a field of each row.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array<string, mixed>
+     */
+    public function paginateRows(Collection $rows, Request $request): array
+    {
+        $field = $this->sorts[$this->sort];
+        $sorted = $rows->sortBy([[$field, $this->dir], ['id', $this->dir]])->values();
+        $current = max(1, (int) ListFilters::wholeNumber($request->query('page')));
+        $page = new Paginator($sorted->forPage($current, $this->perPage)->values(), $sorted->count(), $this->perPage, $current,
+            ['path' => $request->url(), 'query' => $request->query()]);
+
+        return self::shape($page, fn (array $row) => $row) + ['per_page' => $this->perPage];
     }
 
     /**

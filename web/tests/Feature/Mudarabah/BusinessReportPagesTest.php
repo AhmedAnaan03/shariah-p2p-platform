@@ -136,7 +136,7 @@ class BusinessReportPagesTest extends TestCase
         $report = $this->report();
 
         $this->actingAs($this->admin)->get('/admin/reports')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Reports/Index')->has('reports', 1)->where('reports.0.statusLabel', 'Awaiting review'));
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Reports/Index')->has('reports.data', 1)->where('reports.data.0.statusLabel', 'Awaiting review'));
         $this->actingAs($this->admin)->get("/admin/reports/{$report->id}")->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Admin/Reports/Show')
                 ->where('isLoss', false)
@@ -218,11 +218,11 @@ class BusinessReportPagesTest extends TestCase
         $this->report();
 
         $this->actingAs($this->admin)->get('/admin/reports?status=rejected')
-            ->assertInertia(fn (Assert $page) => $page->has('reports', 1)->where('reports.0.statusLabel', 'Not accepted'));
+            ->assertInertia(fn (Assert $page) => $page->has('reports.data', 1)->where('reports.data.0.statusLabel', 'Not accepted'));
         $this->actingAs($this->admin)->get('/admin/reports?search=nothing-like-this')
-            ->assertInertia(fn (Assert $page) => $page->has('reports', 0)->where('hasAny', true));
+            ->assertInertia(fn (Assert $page) => $page->has('reports.data', 0)->where('hasAny', true));
         $this->actingAs($this->admin)->get('/admin/reports?search='.urlencode($this->campaign->title))
-            ->assertInertia(fn (Assert $page) => $page->has('reports', 2)->where('reports.0.status', 'submitted'));
+            ->assertInertia(fn (Assert $page) => $page->has('reports.data', 2)->where('reports.data.0.status', 'submitted'));
     }
 
     public function test_the_business_and_investors_see_the_capital_account_and_each_report(): void

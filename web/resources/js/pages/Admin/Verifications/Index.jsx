@@ -1,43 +1,43 @@
 import { usePage, usePoll } from '@inertiajs/react';
 import Alert from '../../../components/Alert';
-import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import EmptyState from '../../../components/EmptyState';
 import ListFilters from '../../../components/ListFilters';
+import Pagination from '../../../components/Pagination';
+import Reference from '../../../components/Reference';
 import RoleBadge from '../../../components/RoleBadge';
 import Table from '../../../components/Table';
 import { formatDate } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
+import { tableControls } from '../../../lib/tableQuery';
+
+const ONLY = ['applicants', 'incompleteCount'];
 
 /**
  * The verification queue (PB-11): pending borrowers and investors who have finished and
  * submitted account setup (PB-53), oldest first, with the shared search-and-filter bar (PB-54).
  *
+ * PB-68: a dense, sortable, paginated table; each row opens the account's review.
+ *
  * The list refreshes itself every 30 s (a partial reload of just these props), so when another
  * administrator decides an account, its row leaves the queue with the 200 ms collapse (PB-51)
  * instead of staying until the page is reloaded.
  */
-export default function VerificationsIndex({ applicants, incompleteCount, filters, filterOptions }) {
+export default function VerificationsIndex({ applicants, incompleteCount, filters, filterOptions, table }) {
     // The poll reloads the current URL, so it keeps the filters in it.
-    usePoll(30000, { only: ['applicants', 'incompleteCount'] });
+    usePoll(30000, { only: ONLY });
     const { url } = usePage();
     const filtered = Object.keys(filters).length > 0;
+    const controls = tableControls(table, ONLY);
+    const open = (row) => withReturn(row.url, url);
 
     const columns = [
-        { key: 'name', label: 'Name' },
-        { key: 'email', label: 'Email' },
-        { key: 'account_type', label: 'Account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
-        { key: 'registered_at', label: 'Registered', mono: true, render: (row) => formatDate(row.registered_at) },
-        { key: 'documents_count', label: 'Documents to review', align: 'right', mono: true },
-        {
-            key: 'review',
-            label: <span className="sr-only">Actions</span>,
-            render: (row) => (
-                <Button href={withReturn(row.url, url)} size="sm" variant="secondary" iconRight="arrow-right">
-                    Review<span className="sr-only"> {row.name}</span>
-                </Button>
-            ),
-        },
+        { key: 'ref', label: 'Ref', sortable: true, nowrap: true, render: (row) => <Reference value={row.ref} href={open(row)} size="sm" /> },
+        { key: 'name', label: 'Name', sortable: true },
+        { key: 'email', label: 'Email', sortable: true },
+        { key: 'account', label: 'Account', sortable: true, render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
+        { key: 'registered', label: 'Registered', sortable: true, mono: true, render: (row) => formatDate(row.registered_at) },
+        { key: 'documents', label: 'Documents to review', sortable: true, align: 'right', mono: true, render: (row) => row.documents_count },
     ];
 
     return (
@@ -46,26 +46,39 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
                 <div className="mb-5">
                     <ListFilters
                         filters={filters}
-                        only={['applicants', 'incompleteCount']}
-                        searchLabel="Search by name or email"
-                        searchPlaceholder="Aishath or aishath@example.com"
+                        only={ONLY}
+                        searchLabel="Search by reference, name or email"
+                        searchPlaceholder="USR-…, Aishath or aishath@example.com"
                         fields={[
                             { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
                         ]}
-                        resultCount={applicants.length}
+                        resultCount={applicants.total}
                         resultNoun={['account', 'accounts']}
                     />
                 </div>
-                {applicants.length === 0 && filtered ? (
+                {applicants.data.length === 0 && filtered ? (
                     <EmptyState kind="search" title="No waiting accounts match these filters">
                         Try other words, or clear the filters to see the whole queue.
                     </EmptyState>
-                ) : applicants.length === 0 ? (
+                ) : applicants.data.length === 0 ? (
                     <EmptyState kind="queue" title="No accounts are waiting for verification">
                         Accounts appear here once they have finished account setup and submitted it.
                     </EmptyState>
                 ) : (
-                    <Table columns={columns} rows={applicants} caption="Accounts waiting for verification" stack="wide" />
+                    <div className="space-y-4">
+                        <Table
+                            columns={columns}
+                            rows={applicants.data}
+                            caption="Accounts waiting for verification"
+                            stack="wide"
+                            density="compact"
+                            stickyHeader
+                            sort={controls.sort}
+                            onSort={controls.onSort}
+                            rowHref={open}
+                        />
+                        <Pagination page={applicants} only={ONLY} noun={['account', 'accounts']} onPerPage={controls.onPerPage} />
+                    </div>
                 )}
             </Card>
 

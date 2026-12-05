@@ -14,6 +14,7 @@ use App\Support\KycFields;
 use App\Support\KycReview;
 use App\Support\ListFilters;
 use App\Support\ReturnUrl;
+use App\Support\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,14 +35,18 @@ class KycUpdateController extends Controller
         $query = KycUpdate::where('status', KycUpdate::STATUS_PENDING)
             ->with('user')
             ->when($filters->get('type'), fn ($q, $type) => $q->whereHas('user', fn ($users) => $users->where('account_type', $type)))
-            ->when($filters->get('kind'), fn ($q, $kind) => $q->where('kind', $kind))
-            ->orderBy('submitted_at')
-            ->orderBy('id');
-        $filters->applySearch($query, ['user.name', 'user.email']);
+            ->when($filters->get('kind'), fn ($q, $kind) => $q->where('kind', $kind));
+        $filters->applySearch($query, ['ref', 'user.ref', 'user.name', 'user.email']);
+        // PB-68: a dense, sortable table, oldest first by default.
+        $user = fn (string $column) => fn ($q, $dir) => $q->orderBy(User::select($column)->whereColumn('users.id', 'kyc_updates.user_id'), $dir);
+        $table = TableQuery::from($request, [
+            'ref' => 'ref', 'name' => $user('name'), 'account' => $user('account_type'), 'kind' => 'kind', 'submitted' => 'submitted_at',
+        ], 'submitted', 'asc');
 
         return Inertia::render('Admin/KycUpdates/Index', [
-            'updates' => $query->get()->map(fn (KycUpdate $update) => [
+            'updates' => $table->paginate($query, fn (KycUpdate $update) => [
                 'id' => $update->id,
+                'ref' => $update->ref,
                 'name' => $update->user->name,
                 'email' => $update->user->email,
                 'account_type' => $update->user->account_type,
@@ -50,7 +55,8 @@ class KycUpdateController extends Controller
                 'summary' => self::summary($update),
                 'submitted_at' => $update->submitted_at->toIso8601String(),
                 'url' => route('admin.kyc-updates.show', $update),
-            ])->values(),
+            ]),
+            'table' => $table->toArray(),
             'hasAny' => KycUpdate::where('status', KycUpdate::STATUS_PENDING)->exists(),
             'filters' => $filters->toArray(),
             'filterOptions' => [

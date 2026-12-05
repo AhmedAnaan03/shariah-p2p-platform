@@ -28,6 +28,9 @@ final class CampaignPresenter
     {
         return [
             'id' => $campaign->id,
+            // PB-68: only the admin and the borrower's own pages use the summary; an investor's
+            // card never carries the campaign's reference (their pledge's stands in).
+            'ref' => $campaign->ref,
             'title' => $campaign->title,
             'purpose' => $campaign->purpose,
             'purpose_label' => Campaign::PURPOSES[$campaign->purpose],

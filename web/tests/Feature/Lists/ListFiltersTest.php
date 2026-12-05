@@ -70,7 +70,7 @@ class ListFiltersTest extends TestCase
         $this->onboardedInvestor(['name' => 'Aishath Investor', 'email' => 'investor@example.com']);
 
         $names = fn (string $query) => collect($this->actingAs($admin)->get("/admin/verifications{$query}")
-            ->assertOk()->viewData('page')['props']['applicants'])->pluck('name')->sort()->values()->all();
+            ->assertOk()->viewData('page')['props']['applicants']['data'])->pluck('name')->sort()->values()->all();
 
         $this->assertSame(['Aishath Individual', 'Aishath Investor', 'Ibrahim Business'], $names(''));
         $this->assertSame(['Aishath Individual', 'Aishath Investor'], $names('?search=aishath'));
@@ -102,9 +102,10 @@ class ListFiltersTest extends TestCase
         Campaign::factory()->murabahah()->live(now()->addDays(5))->for($borrower, 'borrower')->create(['title' => 'Dive compressor', 'purpose' => 'growth']);
 
         $titles = function (string $query) use ($admin) {
-            $props = $this->actingAs($admin)->get("/admin/campaigns{$query}")->assertOk()->viewData('page')['props'];
+            $tab = fn (string $tab) => collect($this->actingAs($admin)->get('/admin/campaigns?'.ltrim($query, '?').'&tab='.$tab)->assertOk()
+                ->viewData('page')['props']['campaigns']['data'])->pluck('title')->all();
 
-            return [collect($props['toReview'])->pluck('title')->all(), collect($props['live'])->pluck('title')->all()];
+            return [$tab('review'), $tab('live')];
         };
 
         $this->assertSame([['Refrigerated van', 'Cold room'], ['Dive compressor', 'Tutoring centre']], $titles(''));

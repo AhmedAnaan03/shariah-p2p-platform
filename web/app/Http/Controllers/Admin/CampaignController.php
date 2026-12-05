@@ -9,6 +9,7 @@ use App\Models\Campaign;
 use App\Models\RiskNote;
 use App\Models\RiskScore;
 use App\Models\ShariahRuleVersion;
+use App\Models\User;
 use App\Services\CampaignReviewService;
 use App\Services\RiskScorer;
 use App\Services\ShariahCompliance;
@@ -19,6 +20,7 @@ use App\Support\ListFilters;
 use App\Support\ReturnUrl;
 use App\Support\RiskFeatures;
 use App\Support\RiskPresenter;
+use App\Support\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,36 +32,73 @@ use Inertia\Response;
  */
 class CampaignController extends Controller
 {
+    /**
+     * PB-68: one tab per status, each a dense, sortable, paginated table. Requests waiting for a
+     * decision are oldest first, live campaigns soonest deadline first, the rest newest first.
+     * The search and filters apply to every tab, and each tab's count follows them.
+     */
+    public const TABS = [
+        'review' => ['status' => Campaign::STATUS_SUBMITTED, 'label' => 'To review', 'sort' => 'submitted', 'dir' => 'asc'],
+        'live' => ['status' => Campaign::STATUS_LIVE, 'label' => 'Live', 'sort' => 'deadline', 'dir' => 'asc'],
+        'funded' => ['status' => Campaign::STATUS_FUNDED, 'label' => 'Funded', 'sort' => 'submitted', 'dir' => 'desc'],
+        'repaying' => ['status' => Campaign::STATUS_REPAYING, 'label' => 'Repaying', 'sort' => 'submitted', 'dir' => 'desc'],
+        'completed' => ['status' => Campaign::STATUS_COMPLETED, 'label' => 'Completed', 'sort' => 'submitted', 'dir' => 'desc'],
+        'rejected' => ['status' => Campaign::STATUS_REJECTED, 'label' => 'Rejected', 'sort' => 'submitted', 'dir' => 'desc'],
+        'failed' => ['status' => Campaign::STATUS_FAILED, 'label' => 'Not funded', 'sort' => 'submitted', 'dir' => 'desc'],
+        'suspended' => ['status' => Campaign::STATUS_SUSPENDED, 'label' => 'Suspended', 'sort' => 'submitted', 'dir' => 'desc'],
+    ];
+
     public function index(Request $request): Response
     {
         $filters = ListFilters::from($request, [
-            'tab' => ['review', 'live'],
+            'tab' => array_keys(self::TABS),
             'contract' => array_keys(CampaignPresenter::CONTRACT_LABELS),
             'purpose' => array_keys(Campaign::PURPOSES),
         ]);
+        $tab = self::TABS[$filters->get('tab') ?? 'review'];
 
-        $row = fn (Campaign $campaign) => [
-            ...CampaignPresenter::summary($campaign),
-            'borrower_name' => $campaign->borrower->name,
-            'url' => route('admin.campaigns.show', $campaign),
-        ];
-
-        // Both tabs use the same filters, so switching tabs keeps them.
-        $list = function (string $status) use ($filters) {
-            $query = Campaign::with('borrower')->where('status', $status)
+        // Every tab uses the same filters, so switching tabs keeps them.
+        $filtered = function () use ($filters) {
+            $query = Campaign::query()
                 ->when($filters->get('contract'), fn ($q, $contract) => $q->where('contract_type', $contract))
                 ->when($filters->get('purpose'), fn ($q, $purpose) => $q->where('purpose', $purpose));
 
-            return $filters->applySearch($query, ['title', 'borrower.name']);
+            return $filters->applySearch($query, ['ref', 'title', 'borrower.name', 'borrower.ref']);
         };
+        $counts = $filtered()->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+
+        $table = TableQuery::from($request, [
+            'ref' => 'ref',
+            'title' => 'title',
+            'borrower' => fn ($q, $dir) => $q->orderBy(User::select('name')->whereColumn('users.id', 'campaigns.borrower_id'), $dir),
+            'amount' => 'amount_requested',
+            'raised' => fn ($q, $dir) => $q->orderByRaw('(select coalesce(sum(p.amount), 0) from pledges p where p.campaign_id = campaigns.id and p.status in (\'held\', \'settled\')) / campaigns.amount_requested '.$dir),
+            'grade' => fn ($q, $dir) => $q->orderBy(RiskScore::select('grade')->whereColumn('risk_scores.campaign_id', 'campaigns.id')
+                ->where('status', RiskScore::STATUS_SCORED)->orderByDesc('id')->limit(1), $dir),
+            'tenure' => 'tenure_months',
+            'deadline' => 'funding_deadline',
+            'submitted' => 'submitted_at',
+        ], $tab['sort'], $tab['dir']);
+
+        $campaigns = $table->paginate(
+            $filtered()->where('status', $tab['status'])->with(['borrower:id,name,account_type', 'currentRiskScore'])->withFunding(),
+            fn (Campaign $campaign) => [
+                ...CampaignPresenter::summary($campaign),
+                'borrower_name' => $campaign->borrower->name,
+                'borrower_account' => AccountType::label($campaign->borrower->account_type),
+                'raised_percent' => (float) $campaign->amount_requested > 0
+                    ? round((float) ($campaign->raised_amount ?? 0) / (float) $campaign->amount_requested * 100, 1) : 0.0,
+                'grade' => $campaign->currentRiskScore?->grade,
+                'url' => route('admin.campaigns.show', $campaign),
+            ],
+        );
 
         return Inertia::render('Admin/Campaigns/Index', [
-            // Oldest first, so nobody waits longest.
-            'toReview' => $list(Campaign::STATUS_SUBMITTED)->oldest('submitted_at')->oldest('id')->get()->map($row),
-            // Soonest deadline first.
-            'live' => $list(Campaign::STATUS_LIVE)->orderBy('funding_deadline')->get()->map($row),
+            'campaigns' => $campaigns,
+            'tabs' => collect(self::TABS)->map(fn (array $t, string $key) => ['value' => $key, 'label' => $t['label'], 'count' => (int) ($counts[$t['status']] ?? 0)])->values(),
             // PB-54: the shared search-and-filter bar, and which tab is open (kept in the URL).
             'filters' => $filters->toArray(),
+            'table' => $table->toArray(),
             'filterOptions' => [
                 'contract' => ListFilters::options(CampaignPresenter::CONTRACT_LABELS),
                 'purpose' => ListFilters::options(Campaign::PURPOSES),

@@ -7,12 +7,15 @@ use App\Exceptions\ReportRefused;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BusinessReportDecisionRequest;
 use App\Models\BusinessReport;
+use App\Models\Campaign;
+use App\Models\RepaymentSchedule;
 use App\Services\BusinessReportService;
 use App\Services\WalletLedger;
 use App\Support\ListFilters;
 use App\Support\Money;
 use App\Support\MudarabahPresenter;
 use App\Support\ReturnUrl;
+use App\Support\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -31,19 +34,30 @@ class BusinessReportController extends Controller
         $filters = ListFilters::from($request, ['status' => array_keys(MudarabahPresenter::REPORT_STATUS_LABELS)]);
         $query = BusinessReport::with(['campaign.borrower.borrowerProfile', 'repaymentSchedule'])
             ->when($filters->get('status'), fn ($q, $status) => $q->where('status', $status));
-        $filters->applySearch($query, ['campaign.title', 'campaign.borrower.borrowerProfile.business_name']);
+        $filters->applySearch($query, ['ref', 'campaign.ref', 'campaign.title', 'campaign.borrower.borrowerProfile.business_name']);
 
-        // Waiting reports first, oldest first, so nobody waits longest; then the rest, newest first.
-        $reports = $query->orderByRaw("status = 'submitted' desc")->orderByRaw("CASE WHEN status = 'submitted' THEN submitted_at END asc")
-            ->orderByDesc('id')->get();
+        // PB-68: a dense, sortable table. By default waiting reports come first, oldest first, so
+        // nobody waits longest; then the rest, newest first.
+        $table = TableQuery::from($request, [
+            'waiting' => fn ($q) => $q->orderByRaw("status = 'submitted' desc")->orderByRaw("CASE WHEN status = 'submitted' THEN submitted_at END asc")->orderByDesc('submitted_at'),
+            'ref' => 'ref',
+            'campaign' => fn ($q, $dir) => $q->orderBy(Campaign::select('title')->whereColumn('campaigns.id', 'business_reports.campaign_id'), $dir),
+            'period' => fn ($q, $dir) => $q->orderBy(RepaymentSchedule::select('instalment_no')->whereColumn('repayment_schedules.id', 'business_reports.repayment_schedule_id'), $dir),
+            'submitted' => 'submitted_at',
+            'result' => 'profit',
+            'capital' => 'capital_returned',
+            'status' => 'status',
+        ], 'waiting', 'desc');
 
         return Inertia::render('Admin/Reports/Index', [
-            'reports' => $reports->map(fn (BusinessReport $report) => [
+            'reports' => $table->paginate($query, fn (BusinessReport $report) => [
                 ...MudarabahPresenter::reportRow($report),
+                'ref' => $report->ref,
                 'campaignTitle' => $report->campaign->title,
                 'business' => $report->campaign->borrower->borrowerProfile?->business_name ?? $report->campaign->borrower->name,
                 'url' => route('admin.reports.show', $report),
-            ])->values(),
+            ]),
+            'table' => $table->toArray(),
             'hasAny' => BusinessReport::exists(),
             'filters' => $filters->toArray(),
             'filterOptions' => ['status' => ListFilters::options(MudarabahPresenter::REPORT_STATUS_LABELS)],

@@ -12,6 +12,7 @@ use App\Support\DocumentSlots;
 use App\Support\ListFilters;
 use App\Support\ProfilePresenter;
 use App\Support\ReturnUrl;
+use App\Support\TableQuery;
 use App\Support\VerificationChecklist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,21 +38,26 @@ class VerificationController extends Controller
 
         $query = User::awaitingVerification()
             ->when($filters->get('type'), fn ($q, $type) => $q->where('account_type', $type));
-        $filters->applySearch($query, ['name', 'email']);
+        $filters->applySearch($query, ['ref', 'name', 'email']);
 
         [$ready, $incomplete] = $query->get()
             ->partition(fn (User $user) => VerificationChecklist::for($user)->isReadyForReview());
 
+        // PB-68: a dense, sortable table, oldest registration first by default.
+        $table = TableQuery::from($request, ['ref' => 'ref', 'name' => 'name', 'email' => 'email', 'account' => 'account_type', 'registered' => 'registered_at', 'documents' => 'documents_count'], 'registered', 'asc');
+
         return Inertia::render('Admin/Verifications/Index', [
-            'applicants' => $ready->map(fn (User $user) => [
+            'applicants' => $table->paginateRows($ready->map(fn (User $user) => [
                 'id' => $user->id,
+                'ref' => $user->ref,
                 'name' => $user->name,
                 'email' => $user->email,
                 'account_type' => $user->account_type,
                 'registered_at' => $user->created_at->toIso8601String(),
                 'documents_count' => $user->kycDocuments->where('status', 'pending')->count(),
                 'url' => route('admin.verifications.show', $user),
-            ])->values(),
+            ])->values(), $request),
+            'table' => $table->toArray(),
             'incompleteCount' => $incomplete->count(),
             // PB-54: the shared search-and-filter bar.
             'filters' => $filters->toArray(),

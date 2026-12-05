@@ -342,8 +342,8 @@ class KycUpdateTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/kyc-updates')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/KycUpdates/Index')
-                ->has('updates', 1)
-                ->where('updates.0.summary', 'Monthly income before tax'));
+                ->has('updates.data', 1)
+                ->where('updates.data.0.summary', 'Monthly income before tax'));
 
         $this->actingAs($this->admin)->get("/admin/kyc-updates/{$update->id}")
             ->assertInertia(fn (Assert $page) => $page
@@ -362,7 +362,7 @@ class KycUpdateTest extends TestCase
         KycUpdate::factory()->for($aishath)->create();
         KycUpdate::factory()->for($ibrahim)->create(['kind' => KycUpdate::KIND_CONFIRMATION]);
 
-        $names = fn (string $query) => collect($this->actingAs($this->admin)->get("/admin/kyc-updates?{$query}")->inertiaProps('updates'))->pluck('name')->all();
+        $names = fn (string $query) => collect($this->actingAs($this->admin)->get("/admin/kyc-updates?{$query}")->inertiaProps('updates.data'))->pluck('name')->all();
 
         $this->assertSame(['Aishath Borrower'], $names('search=aishath'));
         $sme = $this->borrower(sme: true);
