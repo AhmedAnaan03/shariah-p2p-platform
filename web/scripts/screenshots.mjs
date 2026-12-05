@@ -485,19 +485,19 @@ async function checkWidth(page, name, path, width) {
     }
 }
 
-/** Flip the investor's real switch in the page header: palette changes at once, the PATCH saves it. */
+/** Flip the real Shariah mode toggle in the page header (PB-65): palette changes at once, the PATCH saves it. */
 async function checkModeSwitch(context) {
     const page = await context.newPage();
     await page.emulateMediaFeatures([motion]);
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(`${BASE}/individual`, { waitUntil: 'networkidle0' });
     const before = await page.evaluate(() => document.documentElement.dataset.mode);
-    const patch = page.waitForResponse((r) => r.url().endsWith('/investor/preferences/shariah-only') && r.request().method() === 'PATCH');
+    const patch = page.waitForResponse((r) => r.url().endsWith('/account/shariah-mode') && r.request().method() === 'PATCH');
     await page.click('header [role="switch"]');
     const immediately = await page.evaluate(() => document.documentElement.dataset.mode);
     const response = await patch;
     const toast = await page
-        .waitForFunction(() => document.body.innerText.includes('Shariah-only mode is on.'), { timeout: 3000 })
+        .waitForFunction(() => document.body.innerText.includes('Shariah mode is on.'), { timeout: 3000 })
         .then(() => true, () => false);
     await page.reload({ waitUntil: 'networkidle0' });
     const afterReload = await page.evaluate(() => document.documentElement.dataset.mode);

@@ -4,8 +4,8 @@ namespace Tests\Feature\Legal;
 
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
-use App\Models\LegalAcceptance;
 use App\Models\InvestorProfile;
+use App\Models\LegalAcceptance;
 use App\Models\ShariahRuleVersion;
 use App\Models\User;
 use App\Support\Legal\LegalAcceptances;
@@ -49,7 +49,8 @@ class LegalDocumentsTest extends TestCase
             ->where('document.contents', fn ($contents) => collect($contents)->pluck('title')->contains($section))
             ->where('document.notice.title', 'Amanah P2P is an academic prototype.')
             ->where('document.sections', fn ($sections) => collect($sections)->every(fn ($section) => $section['id'] !== '' && $section['html'] !== ''))
-            ->has('others', 2));
+            ->has('documents', 3)
+            ->where('documents.0.description', 'How the platform works, and what you agree to'));
     }
 
     public function test_tc_65_l04_every_document_says_it_is_a_prototype_not_reviewed_by_a_lawyer_and_never_promises(): void

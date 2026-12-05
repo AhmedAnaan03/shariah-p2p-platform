@@ -33,7 +33,8 @@ class LegalDocumentController extends Controller
     {
         return Inertia::render('Legal/Show', [
             'document' => LegalDocuments::render($slug),
-            'others' => array_values(array_filter(LegalDocuments::links(), fn (array $link) => $link['slug'] !== $slug)),
+            // Every document, for "Other documents" (the current one is marked as being read).
+            'documents' => LegalDocuments::links(),
         ]);
     }
 }

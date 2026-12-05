@@ -34,7 +34,7 @@ class ShariahModeMigrationTest extends TestCase
 
     public function test_tc_65_db01_each_user_keeps_the_mode_they_last_saw_and_rolling_back_restores_the_investors_choice(): void
     {
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 1]));
+        $this->rollBackToBeforeIt();
 
         $shariahInvestor = $this->user('shariah-investor@example.com', 'individual', true);
         $conventionalInvestor = $this->user('investor@example.com', 'individual', false);
@@ -53,10 +53,17 @@ class ShariahModeMigrationTest extends TestCase
             $modes->only([$shariahInvestor, $conventionalInvestor, $shariahSme, $conventionalSme, $nothing])->all());
         $this->assertFalse(DB::getSchemaBuilder()->hasColumn('investor_profiles', 'shariah_only'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 1]));
+        $this->rollBackToBeforeIt();
         $this->assertSame(1, (int) DB::table('investor_profiles')->where('user_id', $shariahInvestor)->value('shariah_only'));
         $this->assertSame(0, (int) DB::table('investor_profiles')->where('user_id', $conventionalInvestor)->value('shariah_only'));
         $this->assertFalse(DB::getSchemaBuilder()->hasColumn('users', 'shariah_mode'));
+    }
+
+    /** Roll back this migration and any after it. */
+    private function rollBackToBeforeIt(): void
+    {
+        $steps = DB::table('migrations')->where('migration', '>=', self::MIGRATION)->count();
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => $steps]));
     }
 
     private function user(string $email, string $type, ?bool $shariahOnly = null): int
