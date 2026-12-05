@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ContractRuleViolation;
+use App\Models\Concerns\HasReference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['instalment_no', 'due_date', 'capital_due', 'return_due'])]
 class RepaymentSchedule extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. INS-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'INS';
+
     /**
      * @var array<string, mixed>
      */

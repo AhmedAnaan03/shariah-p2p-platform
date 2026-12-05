@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['amount'])]
 class Pledge extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. PLG-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'PLG';
+
     /**
      * Pledges that count towards a campaign's funding: held in escrow or paid out to the
      * borrower. Refunded ones don't (PB-16, PB-17).

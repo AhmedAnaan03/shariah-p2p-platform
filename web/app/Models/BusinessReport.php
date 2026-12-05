@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['revenue', 'costs', 'profit', 'capital_returned', 'submitted_at'])]
 class BusinessReport extends Model
 {
+    use HasReference;
+
+    /** PB-68: e.g. RPT-7K2Q9D. */
+    public const REFERENCE_PREFIX = 'RPT';
+
     public const STATUS_SUBMITTED = 'submitted';
 
     public const STATUS_APPROVED = 'approved';

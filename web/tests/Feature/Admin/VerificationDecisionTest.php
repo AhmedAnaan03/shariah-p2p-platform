@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\KycDocument;
 use App\Models\User;
+use App\Models\VerificationDecision;
 use App\Notifications\VerificationDecided;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -85,6 +86,8 @@ class VerificationDecisionTest extends TestCase
             'status_before' => 'pending_verification',
             'status_after' => 'verified',
             'document_ids' => $this->applicant->kycDocuments()->orderBy('id')->pluck('id')->all(),
+            // PB-68: the decision's own record and reference.
+            'decision_ref' => VerificationDecision::sole()->ref,
         ], $entry->details);
         $this->assertSame('127.0.0.1', $entry->ip_address);
         $this->assertTrue($entry->created_at->equalTo(now()));

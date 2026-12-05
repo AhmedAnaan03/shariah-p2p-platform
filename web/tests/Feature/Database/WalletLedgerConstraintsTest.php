@@ -7,9 +7,9 @@ use App\Models\Pledge;
 use App\Models\Repayment;
 use App\Models\User;
 use App\Models\WalletAccount;
+use App\Support\Reference;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 use Tests\Concerns\AssertsDatabaseConstraints;
 use Tests\TestCase;
 
@@ -208,7 +208,7 @@ class WalletLedgerConstraintsTest extends TestCase
     private function entry(array $overrides = []): array
     {
         return array_merge([
-            'transfer_ref' => (string) Str::uuid(),
+            'transfer_ref' => Reference::generate('TXN'),
             'type' => 'top_up',
             'direction' => 'credit',
             'amount' => 100,

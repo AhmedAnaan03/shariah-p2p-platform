@@ -3,6 +3,7 @@
 namespace Database\Seeders\Demo;
 
 use App\Services\RiskServiceClient;
+use App\Support\Reference;
 use RuntimeException;
 
 /**
@@ -22,6 +23,8 @@ final class Environment
     {
         config(['queue.default' => 'sync', 'mail.default' => 'array']);
         fake()->seed(46);
+        // PB-68: the same reference numbers on every demo:reset (production draws securely).
+        Reference::seed(46);
 
         if (app(RiskServiceClient::class)->health() === null) {
             throw new RuntimeException(self::RISK_SERVICE_DOWN);

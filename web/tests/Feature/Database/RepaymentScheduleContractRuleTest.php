@@ -90,7 +90,7 @@ class RepaymentScheduleContractRuleTest extends TestCase
         $campaign = Campaign::factory()->murabahah()->create();
 
         $this->assertCheckViolated('repayment_schedules_return_due_check', fn () => DB::table('repayment_schedules')->insert([
-            'campaign_id' => $campaign->id, 'instalment_no' => 1, 'due_date' => '2027-01-31',
+            'ref' => 'INS-000001', 'campaign_id' => $campaign->id, 'instalment_no' => 1, 'due_date' => '2027-01-31',
             'capital_due' => 4166.67, 'return_due' => -1,
         ]));
     }

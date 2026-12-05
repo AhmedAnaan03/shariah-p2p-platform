@@ -19,11 +19,13 @@ use App\Services\WalletLedger;
 use App\Support\ActivityHistory;
 use App\Support\KycReview;
 use App\Support\LedgerReconciler;
+use App\Support\Reference;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Demo\Environment;
 use Database\Seeders\Demo\Testers;
 use Database\Seeders\WatchDeadlinesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Concerns\SeedsDemo;
@@ -265,12 +267,17 @@ class DemoSeedTest extends TestCase
         return [
             'campaigns' => Campaign::with(['currentRiskScore', 'businessDetails', 'borrower'])->withFunding()->orderBy('id')->get()
                 ->map(fn (Campaign $c) => implode(' | ', [
-                    $c->title, $c->borrower->email, $c->contract_type, $c->status, $c->currentRiskScore?->grade,
+                    $c->ref, $c->title, $c->borrower->email, $c->contract_type, $c->status, $c->currentRiskScore?->grade,
                     $c->businessDetails ? $c->businessDetails->result['passed'].'/6' : '-', (string) ($c->raised_amount ?? 0),
                     $c->repaymentSchedules()->where('status', 'paid')->count().' paid',
                 ]))->all(),
             'wallets' => WalletAccount::whereNotNull('user_id')->with('user')->orderBy('user_id')->get()
                 ->mapWithKeys(fn (WalletAccount $account) => [$account->user->email => $ledger->balance($account)])->all(),
+            // PB-68: the seeded reference sequence gives every record the same reference each run.
+            'user_refs' => User::orderBy('id')->pluck('ref', 'email')->all(),
+            'reference_digests' => collect(Reference::TYPES)->mapWithKeys(fn (array $type, string $prefix) => [
+                $prefix => sha1(DB::table($type[0])->orderBy('id')->pluck($type[1])->implode(',')),
+            ])->all(),
             'rows' => [
                 'users' => User::count(),
                 'pledges' => Pledge::count(),

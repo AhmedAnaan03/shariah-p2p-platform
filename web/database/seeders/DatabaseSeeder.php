@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Services\RepaymentService;
 use App\Support\Legal\LegalAcceptances;
+use App\Support\Reference;
 use Database\Seeders\Demo\Cast;
 use Database\Seeders\Demo\Environment;
 use Database\Seeders\Demo\Story;
@@ -49,6 +50,9 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // PB-68: a whole demo starts its seeded reference sequence afresh, so every run writes the
+        // same references (a seeder this one leads to, like WatchDeadlinesSeeder, carries on).
+        Reference::seed(null);
         Environment::prepare();
 
         $timeline = new Timeline;

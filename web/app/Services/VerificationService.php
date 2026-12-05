@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\KycDocument;
 use App\Models\User;
+use App\Models\VerificationDecision;
 use App\Notifications\VerificationDecided;
 use App\Support\VerificationChecklist;
 use Illuminate\Support\Facades\DB;
@@ -73,12 +74,22 @@ class VerificationService
                 'rejection_reason' => $reason,
             ]);
 
-            AuditLog::record($approved ? 'user.verified' : 'user.rejected', $applicant, [
+            // PB-68: the decision is a record of its own (VER-...), linked to its audit entry.
+            $decision = new VerificationDecision;
+            $decision->user()->associate($applicant);
+            $decision->admin()->associate($admin);
+            $decision->decision = $approved ? 'approved' : 'rejected';
+            $decision->reason = $reason;
+            $decision->save();
+
+            $entry = AuditLog::record($approved ? 'user.verified' : 'user.rejected', $applicant, [
                 'reason' => $reason,
                 'status_before' => $statusBefore,
                 'status_after' => $applicant->status,
                 'document_ids' => $documentIds,
+                'decision_ref' => $decision->ref,
             ], $admin);
+            DB::table('verification_decisions')->where('id', $decision->id)->update(['audit_log_id' => $entry->id]);
 
             return $applicant;
         });
