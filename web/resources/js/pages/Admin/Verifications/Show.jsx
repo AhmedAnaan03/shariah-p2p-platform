@@ -8,6 +8,7 @@ import ConfirmDialog from '../../../components/ConfirmDialog';
 import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
 import RadioCards from '../../../components/RadioCards';
+import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
 import Textarea from '../../../components/Textarea';
 import TextLink from '../../../components/TextLink';
@@ -17,7 +18,6 @@ const DECISIONS = [
     { value: 'approve', label: 'Approve', icon: 'check-circle', description: 'The details match the documents. Verify this account.' },
     { value: 'reject', label: 'Reject', icon: 'x-circle', description: 'Something is wrong or missing. The user sees your reason.' },
 ];
-
 
 /**
  * Review one account (PB-11): profile, documents (opened through the protected document route)
@@ -56,7 +56,12 @@ export default function VerificationShow({ applicant, profile, documents, missin
             <Card
                 title={applicant.name}
                 description={[applicant.account_label, ...applicant.sides, applicant.email, `registered ${formatDate(applicant.registered_at)}`].join(' · ')}
-                actions={<StatusBadge status={applicant.status} />}
+                actions={
+                    <>
+                        <Reference value={applicant.ref} />
+                        <StatusBadge status={applicant.status} />
+                    </>
+                }
             >
                 {applicant.status_reason && (
                     <Alert tone="danger" role="note">

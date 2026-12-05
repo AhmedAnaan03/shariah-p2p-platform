@@ -14,6 +14,7 @@ import Money from '../../../components/Money';
 import NoteList from '../../../components/NoteList';
 import RadioCards from '../../../components/RadioCards';
 import RiskAssessment from '../../../components/RiskAssessment';
+import Reference from '../../../components/Reference';
 import RiskGrade from '../../../components/RiskGrade';
 import SectionHeading from '../../../components/SectionHeading';
 import StatusBadge from '../../../components/StatusBadge';
@@ -47,15 +48,36 @@ const BUTTONS = {
  * any out-of-range flags. Approval waits until the latest score is in (PB-25). Every decision is
  * confirmed first; rejecting and suspending need a reason.
  */
-export default function AdminCampaignShow({ campaign, borrower, finances, creditHistory, creditReport, ratios, tenureOutsideTrainingRange, risk, health, business, bankStatement, scored, rescoreUrl, decisions, fundingDays, deadlineIfApproved, decideUrl, back, shariahRuleVersion = null, pledgeBlocked = null, riskNotes = [], riskNoteUrl }) {
+export default function AdminCampaignShow({
+    campaign,
+    borrower,
+    finances,
+    creditHistory,
+    creditReport,
+    ratios,
+    tenureOutsideTrainingRange,
+    risk,
+    health,
+    business,
+    bankStatement,
+    scored,
+    rescoreUrl,
+    decisions,
+    fundingDays,
+    deadlineIfApproved,
+    decideUrl,
+    back,
+    shariahRuleVersion = null,
+    pledgeBlocked = null,
+    riskNotes = [],
+    riskNoteUrl,
+}) {
     const { url } = usePage();
     const [retrying, setRetrying] = useState(false);
     // While the score is on its way, reload only the risk props, including whether approval is
     // now possible, until it is in (PB-26).
     const poll = useScorePolling(risk.state, { only: ['risk', 'health', 'scored', 'rescoreUrl'], enabled: risk.queued });
-    const retry = rescoreUrl
-        ? () => router.post(rescoreUrl, {}, { preserveScroll: true, onStart: () => setRetrying(true), onFinish: () => setRetrying(false) })
-        : undefined;
+    const retry = rescoreUrl ? () => router.post(rescoreUrl, {}, { preserveScroll: true, onStart: () => setRetrying(true), onFinish: () => setRetrying(false) }) : undefined;
     const amountLabel = campaign.contract_type === 'murabahah' ? 'Asset cost' : 'Amount';
 
     return (
@@ -78,6 +100,7 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                         description={`${borrower.name} · ${campaign.purpose_label} · submitted ${formatDate(campaign.submitted_at)}`}
                         actions={
                             <>
+                                <Reference value={campaign.ref} />
                                 <ContractBadge type={campaign.contract_type} />
                                 <StatusBadge status={campaign.badge_status} />
                             </>
@@ -113,7 +136,14 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                                 ['Tenure', `${campaign.tenure_months} months`, true],
                                 ['Purpose', campaign.purpose_label],
                                 ['Contract', campaign.contract_label],
-                                ...(campaign.is_shariah ? [['Checked against', shariahRuleVersion ? `Shariah rules, version ${shariahRuleVersion}` : 'Shariah rules not recorded (sent before rules were versioned)']] : []),
+                                ...(campaign.is_shariah
+                                    ? [
+                                          [
+                                              'Checked against',
+                                              shariahRuleVersion ? `Shariah rules, version ${shariahRuleVersion}` : 'Shariah rules not recorded (sent before rules were versioned)',
+                                          ],
+                                      ]
+                                    : []),
                             ]}
                         />
                     </Card>
@@ -138,19 +168,32 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                     </Card>
 
                     <section className="space-y-6" aria-labelledby="evidence-heading">
-                        <SectionHeading as="h2" id="evidence-heading" title="Evidence" description="What the borrower declared and the documents behind it. Read these before the assessment." />
+                        <SectionHeading
+                            as="h2"
+                            id="evidence-heading"
+                            title="Evidence"
+                            description="What the borrower declared and the documents behind it. Read these before the assessment."
+                        />
 
                         <Card titleAs="h3" title="Finances" description="The owner’s own finances, declared on every request.">
                             <DescriptionList items={finances.map((row) => [row.label, row.value, row.mono])} />
                         </Card>
 
                         {business && (
-                            <Card titleAs="h3" title="Business figures" description="What the business declared on this request. Years trading and sector were copied from its verified profile when it was submitted.">
+                            <Card
+                                titleAs="h3"
+                                title="Business figures"
+                                description="What the business declared on this request. Years trading and sector were copied from its verified profile when it was submitted."
+                            >
                                 <DescriptionList items={business.map((row) => [row.label, row.value, row.mono])} />
                             </Card>
                         )}
 
-                        <Card titleAs="h3" title="Credit history: check the answers against the report" description="The borrower’s own answers. Compare each one with the MMA Credit Information System report.">
+                        <Card
+                            titleAs="h3"
+                            title="Credit history: check the answers against the report"
+                            description="The borrower’s own answers. Compare each one with the MMA Credit Information System report."
+                        >
                             <div className="grid gap-6 @bp-md/shell:grid-cols-2">
                                 <DescriptionList columns={1} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
                                 {creditReport ? (
@@ -181,7 +224,12 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                     </section>
 
                     <section className="space-y-6" aria-labelledby="assessment-heading">
-                        <SectionHeading as="h2" id="assessment-heading" title="Assessment" description="The rules’ view of the business first, then the model’s view of the owner. Both are advisory: the decision is yours." />
+                        <SectionHeading
+                            as="h2"
+                            id="assessment-heading"
+                            title="Assessment"
+                            description="The rules’ view of the business first, then the model’s view of the owner. Both are advisory: the decision is yours."
+                        />
 
                         {health && (
                             <Card>
@@ -195,7 +243,8 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                                     <RiskAssessment risk={risk} onRetry={retry} retrying={retrying} poll={poll} />
                                     {tenureOutsideTrainingRange && risk.state !== 'ready' && (
                                         <Alert tone="info" role="note">
-                                            The risk model learned from 36 and 60 month loans only. A {campaign.tenure_months} month tenure is outside that range, so treat its risk grade with care.
+                                            The risk model learned from 36 and 60 month loans only. A {campaign.tenure_months} month tenure is outside that range, so treat its risk
+                                            grade with care.
                                         </Alert>
                                     )}
                                     {/* A request never scored (made before PB-25) can be started from here too. */}
@@ -219,10 +268,14 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                 </div>
 
                 {/* Sticky beside the review on a wide screen (scrolling inside itself if taller than the window); last on a phone. */}
-                <aside aria-label="Summary and decision" className="min-w-0 space-y-6 @bp-xl/shell:sticky @bp-xl/shell:top-6 @bp-xl/shell:-mx-3 @bp-xl/shell:max-h-(--rail-height) @bp-xl/shell:overflow-y-auto @bp-xl/shell:overscroll-contain @bp-xl/shell:px-3 @bp-xl/shell:pb-3">
+                <aside
+                    aria-label="Summary and decision"
+                    className="min-w-0 space-y-6 @bp-xl/shell:sticky @bp-xl/shell:top-6 @bp-xl/shell:-mx-3 @bp-xl/shell:max-h-(--rail-height) @bp-xl/shell:overflow-y-auto @bp-xl/shell:overscroll-contain @bp-xl/shell:px-3 @bp-xl/shell:pb-3"
+                >
                     <Card title="Summary">
                         <DescriptionList
                             items={[
+                                ['Reference', <Reference key="ref" value={campaign.ref} size="sm" />],
                                 [amountLabel, <Money key="amount" value={campaign.amount_requested} />],
                                 ['Tenure', `${campaign.tenure_months} months`, true],
                                 ['Contract', <ContractBadge key="contract" type={campaign.contract_type} size="sm" />],
@@ -235,7 +288,15 @@ export default function AdminCampaignShow({ campaign, borrower, finances, credit
                     </Card>
 
                     {decisions.length > 0 && (
-                        <Decision campaign={campaign} decisions={decisions} scored={scored} fundingDays={fundingDays} deadlineIfApproved={deadlineIfApproved} decideUrl={decideUrl} back={back} />
+                        <Decision
+                            campaign={campaign}
+                            decisions={decisions}
+                            scored={scored}
+                            fundingDays={fundingDays}
+                            deadlineIfApproved={deadlineIfApproved}
+                            decideUrl={decideUrl}
+                            back={back}
+                        />
                     )}
 
                     <TextLink variant="action" external href="#reviewer-notes">

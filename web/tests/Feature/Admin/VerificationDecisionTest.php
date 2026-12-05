@@ -150,6 +150,8 @@ class VerificationDecisionTest extends TestCase
         $stored = $this->applicant->fresh()->notifications()->sole();
         $this->assertSame(VerificationDecided::class, $stored->type);
         $this->assertEquals([
+            // PB-68: the decision's own reference.
+            'refs' => [VerificationDecision::where('user_id', $this->applicant->id)->value('ref')],
             'decision' => 'rejected',
             'reason' => 'Your address does not match the document.',
             'message' => 'Your account verification was not approved.',

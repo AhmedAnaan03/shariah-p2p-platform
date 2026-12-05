@@ -169,7 +169,7 @@ export default function Table({ columns, rows, caption, stack = 'default', densi
  * first column's link, a copy button) or the user is selecting text to copy. Ctrl/Cmd-click opens
  * a new tab, as on a link.
  */
-function openRow(event, href) {
+export function openRow(event, href) {
     if (!href || event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
     if (window.getSelection()?.toString()) return;
     if (event.metaKey || event.ctrlKey) {

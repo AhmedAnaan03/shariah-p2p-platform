@@ -38,6 +38,8 @@ final class NotificationFeed
                 'id' => $notification->id,
                 'message' => $notification->data['message'] ?? 'You have a new notification.',
                 'date' => $notification->created_at?->toIso8601String(),
+                // PB-68: the recipient's own references (older notifications have none).
+                'refs' => $notification->data['refs'] ?? [],
                 'unread' => $notification->read_at === null,
                 'url' => route('notifications.open', $notification->id, false),
             ])->values()->all(),

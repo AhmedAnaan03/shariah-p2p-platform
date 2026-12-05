@@ -299,7 +299,7 @@ class InvestorDashboardTest extends TestCase
             $this->assertStringNotContainsString($private, $props, "The dashboard must not carry {$private}.");
         }
         $this->assertSame(
-            ['id', 'title', 'contract_type', 'contract_label', 'grade', 'badge_status', 'invested', 'held', 'capitalBack', 'returns', 'losses', 'url'],
+            ['id', 'pledgeRefs', 'title', 'contract_type', 'contract_label', 'grade', 'badge_status', 'invested', 'held', 'capitalBack', 'returns', 'losses', 'url'],
             array_keys(InvestorDashboard::for($aisha)['investments'][0]),
             'Only campaign-level details and the investor\'s own figures.',
         );

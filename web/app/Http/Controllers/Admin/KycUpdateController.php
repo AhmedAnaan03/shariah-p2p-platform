@@ -74,6 +74,7 @@ class KycUpdateController extends Controller
         return Inertia::render('Admin/KycUpdates/Show', [
             'update' => [
                 'id' => $kycUpdate->id,
+                'ref' => $kycUpdate->ref,
                 'kind' => $kycUpdate->kind,
                 'kind_label' => KycUpdate::KIND_LABELS[$kycUpdate->kind],
                 'status' => $kycUpdate->status,

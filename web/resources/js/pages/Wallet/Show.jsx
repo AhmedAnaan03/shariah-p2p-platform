@@ -11,6 +11,7 @@ import Money from '../../components/Money';
 import MoneyInput from '../../components/MoneyInput';
 import Pagination from '../../components/Pagination';
 import Table from '../../components/Table';
+import Reference from '../../components/Reference';
 import TextLink from '../../components/TextLink';
 import WalletCard from '../../components/WalletCard';
 import { formatDate, formatMoney, formatTime } from '../../lib/format';
@@ -48,9 +49,7 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
             <WalletCard
                 available={available}
                 held={held}
-                transactions={transactions.data
-                    .slice(0, 3)
-                    .map((entry) => ({ title: entry.description ?? entry.type_label, date: entry.created_at, amount: entry.amount }))}
+                transactions={transactions.data.slice(0, 3).map((entry) => ({ title: entry.description ?? entry.type_label, date: entry.created_at, amount: entry.amount }))}
                 onTopUp={canMoveMoney ? () => open('topUp') : undefined}
                 onWithdraw={canMoveMoney ? () => open('withdraw') : undefined}
             />
@@ -62,7 +61,7 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
                             filters={filters}
                             only={only}
                             searchLabel="Search transactions"
-                            searchPlaceholder="Campaign name"
+                            searchPlaceholder="Reference or campaign name"
                             fields={[{ name: 'type', label: 'Type', allLabel: 'All types', options: filterOptions.type }]}
                             resultCount={transactions.total}
                             resultNoun={['transaction', 'transactions']}
@@ -82,7 +81,11 @@ export default function WalletShow({ available, held, transactions, hasAny, filt
                         <Table
                             caption="Wallet transactions"
                             rows={transactions.data}
+                            stack="wide"
+                            density="compact"
+                            stickyHeader
                             columns={[
+                                { key: 'ref', label: 'Ref', nowrap: true, render: (row) => <Reference value={row.ref} size="sm" /> },
                                 { key: 'created_at', label: 'Date', mono: true, render: (row) => `${formatDate(row.created_at)} ${formatTime(row.created_at)}` },
                                 { key: 'type', label: 'Type', render: (row) => <Badge size="sm">{row.type_label}</Badge> },
                                 {

@@ -64,7 +64,7 @@ class CampaignController extends Controller
         $query = $user->campaigns()
             ->when($filters->get('status'), fn ($q, $status) => $q->where('status', $status))
             ->when($filters->get('contract'), fn ($q, $contract) => $q->where('contract_type', $contract));
-        $filters->applySearch($query, ['title']);
+        $filters->applySearch($query, ['ref', 'title']);
 
         return Inertia::render('Borrower/Campaigns/Index', [
             'campaigns' => $query->latest('id')->get()

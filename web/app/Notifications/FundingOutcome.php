@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Notifications\Concerns\CarriesReferences;
 use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Support\Money;
 use App\Support\NotificationPreferences;
@@ -23,6 +24,7 @@ use Illuminate\Notifications\Notification;
  */
 class FundingOutcome extends Notification
 {
+    use CarriesReferences;
     use RespectsEmailPreferences;
 
     public const FAILED_BORROWER = 'failed_borrower';
@@ -48,6 +50,11 @@ class FundingOutcome extends Notification
 
     public function toMail(User $notifiable): MailMessage
     {
+        return $this->withReference($this->buildMail($notifiable), $notifiable);
+    }
+
+    private function buildMail(User $notifiable): MailMessage
+    {
         $title = $this->campaign->title;
         $mail = (new MailMessage)->subject($this->subject())->greeting("Hello {$notifiable->name},");
 
@@ -68,12 +75,19 @@ class FundingOutcome extends Notification
         return $mail->line(self::SIMULATED)->action($label, $url);
     }
 
+    /** PB-68: the borrower's request, or the investor's own (refunded) pledges. */
+    protected function references(User $notifiable): array
+    {
+        return $this->outcome === self::FAILED_BORROWER ? [$this->campaign->ref] : self::pledgeRefs($this->campaign, $notifiable);
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
+            'refs' => $this->references($notifiable),
             'campaign_id' => $this->campaign->id,
             'outcome' => $this->outcome,
             'amount' => $this->cents === null ? null : Money::fromCents($this->cents),

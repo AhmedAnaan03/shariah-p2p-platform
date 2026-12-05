@@ -142,10 +142,10 @@ class FinancingApplicationTest extends TestCase
 
         $this->actingAs($this->admin)->get('/admin/kyc-updates?kind=financing')
             ->assertInertia(fn (Assert $page) => $page
-                ->has('updates', 1)
-                ->where('updates.0.kind_label', 'Financing application')
-                ->where('updates.0.summary', 'Financial profile and salary slips')
-                ->where('updates.0.account_type', 'individual'));
+                ->has('updates.data', 1)
+                ->where('updates.data.0.kind_label', 'Financing application')
+                ->where('updates.data.0.summary', 'Financial profile and salary slips')
+                ->where('updates.data.0.account_type', 'individual'));
         $this->actingAs($this->admin)->get("/admin/kyc-updates/{$update->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->where('update.kind_label', 'Financing application')

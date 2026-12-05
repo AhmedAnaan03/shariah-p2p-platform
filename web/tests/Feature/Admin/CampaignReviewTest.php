@@ -365,7 +365,8 @@ class CampaignReviewTest extends TestCase
         $this->assertSame(route('borrower.campaigns.show', $this->campaign), $mail->actionUrl);
 
         $data = (new CampaignDecided($this->campaign, 'reject', $reason))->toArray($borrower);
-        $this->assertSame(['campaign_id' => $this->campaign->id, 'decision' => 'reject', 'reason' => $reason, 'message' => 'Your financing request was not approved'], $data);
+        // PB-68: the borrower's own request reference comes first.
+        $this->assertSame(['refs' => [$this->campaign->ref], 'campaign_id' => $this->campaign->id, 'decision' => 'reject', 'reason' => $reason, 'message' => 'Your financing request was not approved'], $data);
     }
 
     public function test_the_admin_portal_counts_the_requests_waiting_for_review(): void

@@ -8,6 +8,7 @@ import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
 import Money from '../../../components/Money';
 import RadioCards from '../../../components/RadioCards';
+import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
 import Textarea from '../../../components/Textarea';
 import TextLink from '../../../components/TextLink';
@@ -56,7 +57,12 @@ export default function AdminReportShow({ report, campaign, final, account, busi
             <Card
                 title={`${campaign.title}: ${report.periodLabel}`}
                 description={`${campaign.business} · planned date ${report.plannedDateLabel} · submitted ${report.submittedLabel}`}
-                actions={<StatusBadge status={report.status}>{report.statusLabel}</StatusBadge>}
+                actions={
+                    <>
+                        <Reference value={report.ref} />
+                        <StatusBadge status={report.status}>{report.statusLabel}</StatusBadge>
+                    </>
+                }
             >
                 <div className="space-y-4">
                     <DescriptionList
@@ -75,7 +81,9 @@ export default function AdminReportShow({ report, campaign, final, account, busi
                             This report must settle the capital: everything still invested is returned, less any genuine business loss.
                         </Alert>
                     )}
-                    <TextLink variant="action" href={withReturn(campaign.url, back.url)}>Open the campaign review</TextLink>
+                    <TextLink variant="action" href={withReturn(campaign.url, back.url)}>
+                        Open the campaign review
+                    </TextLink>
                 </div>
             </Card>
 
@@ -148,7 +156,11 @@ export default function AdminReportShow({ report, campaign, final, account, busi
                             <Textarea
                                 id="reason"
                                 label={decision === 'reject' ? 'Reason for rejecting' : needsReason ? 'Reason for finding negligence or misconduct' : 'Note'}
-                                hint={needsReason ? '10 to 1,000 characters. The business sees this, and it is recorded in the audit log.' : 'Up to 1,000 characters. The business sees it.'}
+                                hint={
+                                    needsReason
+                                        ? '10 to 1,000 characters. The business sees this, and it is recorded in the audit log.'
+                                        : 'Up to 1,000 characters. The business sees it.'
+                                }
                                 maxLength={1000}
                                 optional={!needsReason}
                                 value={form.data.reason}
@@ -157,7 +169,12 @@ export default function AdminReportShow({ report, campaign, final, account, busi
                             />
                         )}
 
-                        <Button type="submit" variant={decision === 'reject' ? 'danger' : 'primary'} loading={form.processing && !confirming} disabled={decision === 'approve' && preview && !preview.allowed}>
+                        <Button
+                            type="submit"
+                            variant={decision === 'reject' ? 'danger' : 'primary'}
+                            loading={form.processing && !confirming}
+                            disabled={decision === 'approve' && preview && !preview.allowed}
+                        >
                             {decision === 'reject' ? 'Reject report' : decision === 'approve' ? 'Approve report' : 'Record decision'}
                         </Button>
                     </form>

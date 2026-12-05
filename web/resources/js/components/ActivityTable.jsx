@@ -1,5 +1,6 @@
 import Badge from './Badge';
 import Money from './Money';
+import Reference from './Reference';
 import Table from './Table';
 import TextLink from './TextLink';
 
@@ -11,10 +12,17 @@ import TextLink from './TextLink';
  * status row (a request approved) has no amount. Every row comes from the server
  * (App\Support\ActivityHistory), from the ledger and the records.
  *
+ * The full history page passes `dense`: compact rows, a sticky header and each row's own
+ * reference (the transfer, or the user's own request; PB-68).
+ *
  *   <ActivityTable rows={dashboard.activity.all} caption="Activity history" />
+ *   <ActivityTable rows={history.data} caption="Your activity history" dense />
  */
-export default function ActivityTable({ rows, caption }) {
+export default function ActivityTable({ rows, caption, dense = false }) {
     const columns = [
+        ...(dense
+            ? [{ key: 'ref', label: 'Ref', nowrap: true, render: (row) => (row.ref ? <Reference value={row.ref} size="sm" /> : <span className="text-ink-muted">—</span>) }]
+            : []),
         { key: 'date', label: 'Date', nowrap: true, render: (row) => <span className="tabular-nums">{row.dateLabel}</span> },
         { key: 'activity', label: 'Activity' },
         {
@@ -38,9 +46,14 @@ export default function ActivityTable({ rows, caption }) {
             align: 'right',
             nowrap: true,
             mono: true,
-            render: (row) => (row.amount === null ? <span className="text-ink-muted">—</span> : <Money value={row.amount} sign className={Number(row.amount) > 0 ? 'text-accent-ink' : ''} />),
+            render: (row) =>
+                row.amount === null ? <span className="text-ink-muted">—</span> : <Money value={row.amount} sign className={Number(row.amount) > 0 ? 'text-accent-ink' : ''} />,
         },
     ];
 
-    return <Table columns={columns} rows={rows} caption={caption} />;
+    return dense ? (
+        <Table columns={columns} rows={rows} caption={caption} stack="wide" density="compact" stickyHeader />
+    ) : (
+        <Table columns={columns} rows={rows} caption={caption} />
+    );
 }

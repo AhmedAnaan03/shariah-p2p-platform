@@ -6,6 +6,7 @@ import ContractBadge from '../../../components/ContractBadge';
 import EmptyState from '../../../components/EmptyState';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
+import Reference from '../../../components/Reference';
 import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
 import { formatDate } from '../../../lib/format';
@@ -26,22 +27,15 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
         </Button>
     );
 
+    const open = (row) => withReturn(row.url, url);
     const columns = [
+        { key: 'ref', label: 'Ref', nowrap: true, render: (row) => <Reference value={row.ref} href={open(row)} size="sm" /> },
         { key: 'title', label: 'Request' },
         { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
         { key: 'amount_requested', label: 'Amount', align: 'right', render: (row) => <Money value={row.amount_requested} /> },
         { key: 'tenure_months', label: 'Tenure', align: 'right', mono: true, render: (row) => `${row.tenure_months} months` },
         { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
         { key: 'submitted_at', label: 'Submitted', mono: true, render: (row) => formatDate(row.submitted_at) },
-        {
-            key: 'view',
-            label: <span className="sr-only">Actions</span>,
-            render: (row) => (
-                <Button href={withReturn(row.url, url)} size="sm" variant="secondary" iconRight="arrow-right">
-                    View<span className="sr-only"> {row.title}</span>
-                </Button>
-            ),
-        },
     ];
 
     return (
@@ -67,7 +61,7 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
                             filters={filters}
                             only={['campaigns']}
                             searchLabel="Search your requests"
-                            searchPlaceholder="Request title"
+                            searchPlaceholder="Reference or request title"
                             fields={[
                                 { name: 'status', label: 'Status', allLabel: 'All statuses', options: filterOptions.status },
                                 { name: 'contract', label: 'Contract', allLabel: 'All contracts', options: filterOptions.contract },
@@ -86,7 +80,7 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
                         Try other words, or clear the filters to see all your requests.
                     </EmptyState>
                 ) : (
-                    <Table columns={columns} rows={campaigns} caption="Your financing requests" stack="wide" />
+                    <Table columns={columns} rows={campaigns} caption="Your financing requests" stack="wide" density="compact" stickyHeader rowHref={open} />
                 )}
             </Card>
         </>

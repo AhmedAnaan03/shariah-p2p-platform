@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Notifications\Concerns\CarriesReferences;
 use App\Notifications\Concerns\RespectsEmailPreferences;
 use App\Services\CampaignReviewService;
 use App\Support\NotificationPreferences;
@@ -20,6 +21,7 @@ use Illuminate\Notifications\Notification;
  */
 class CampaignDecided extends Notification
 {
+    use CarriesReferences;
     use RespectsEmailPreferences;
 
     public function __construct(
@@ -35,6 +37,11 @@ class CampaignDecided extends Notification
     }
 
     public function toMail(User $notifiable): MailMessage
+    {
+        return $this->withReference($this->buildMail($notifiable), $notifiable);
+    }
+
+    private function buildMail(User $notifiable): MailMessage
     {
         $title = $this->campaign->title;
         $mail = (new MailMessage)
@@ -57,6 +64,12 @@ class CampaignDecided extends Notification
         return $mail->action('View your request', route('borrower.campaigns.show', $this->campaign));
     }
 
+    /** PB-68: the borrower's own request. */
+    protected function references(User $notifiable): array
+    {
+        return [$this->campaign->ref];
+    }
+
     /**
      * What is stored in notifications.data for the in-app notification.
      *
@@ -65,6 +78,7 @@ class CampaignDecided extends Notification
     public function toArray(object $notifiable): array
     {
         return [
+            'refs' => $this->references($notifiable),
             'campaign_id' => $this->campaign->id,
             'decision' => $this->decision,
             'reason' => $this->reason,

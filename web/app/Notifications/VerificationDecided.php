@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Notifications\Concerns\CarriesReferences;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -15,9 +16,13 @@ use Illuminate\Notifications\Notification;
  */
 class VerificationDecided extends Notification
 {
+    use CarriesReferences;
+
     public function __construct(
         public readonly bool $approved,
         public readonly ?string $reason = null,
+        // PB-68: the decision's reference.
+        public readonly ?string $ref = null,
     ) {}
 
     /**
@@ -29,6 +34,11 @@ class VerificationDecided extends Notification
     }
 
     public function toMail(User $notifiable): MailMessage
+    {
+        return $this->withReference($this->buildMail($notifiable), $notifiable);
+    }
+
+    private function buildMail(User $notifiable): MailMessage
     {
         $mail = (new MailMessage)->greeting("Hello {$notifiable->name},");
 
@@ -47,6 +57,12 @@ class VerificationDecided extends Notification
             ->action('Go to your portal', route($notifiable->portalRoute()));
     }
 
+    /** PB-68: the decision on the user's own account. */
+    protected function references(User $notifiable): array
+    {
+        return $this->ref === null ? [] : [$this->ref];
+    }
+
     /**
      * What is stored in notifications.data for the in-app notification.
      *
@@ -55,6 +71,7 @@ class VerificationDecided extends Notification
     public function toArray(object $notifiable): array
     {
         return [
+            'refs' => $this->references($notifiable),
             'decision' => $this->approved ? 'approved' : 'rejected',
             'reason' => $this->reason,
             'message' => $this->approved

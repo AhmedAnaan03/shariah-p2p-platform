@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\KycUpdate;
 use App\Models\User;
+use App\Notifications\Concerns\CarriesReferences;
 use App\Support\KycReview;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,6 +16,8 @@ use Illuminate\Notifications\Notification;
  */
 class KycUpdateDecided extends Notification
 {
+    use CarriesReferences;
+
     public function __construct(
         public readonly bool $approved,
         public readonly ?string $reason = null,
@@ -22,6 +25,8 @@ class KycUpdateDecided extends Notification
         // ACCOUNTS-1: a financing application is worded as one, and its approval switches
         // borrowing on.
         public readonly string $kind = KycUpdate::KIND_UPDATE,
+        // PB-68: the update's reference.
+        public readonly ?string $ref = null,
     ) {}
 
     private function financing(): bool
@@ -48,6 +53,11 @@ class KycUpdateDecided extends Notification
     }
 
     public function toMail(User $notifiable): MailMessage
+    {
+        return $this->withReference($this->buildMail($notifiable), $notifiable);
+    }
+
+    private function buildMail(User $notifiable): MailMessage
     {
         $mail = (new MailMessage)->greeting("Hello {$notifiable->name},")
             ->subject(rtrim(strtok($this->message(), '.'), '.'));
@@ -78,12 +88,19 @@ class KycUpdateDecided extends Notification
         return $mail->action('Go to Update KYC', route($notifiable->portalPrefix().'.kyc.show'));
     }
 
+    /** PB-68: the user's own update. */
+    protected function references(User $notifiable): array
+    {
+        return $this->ref === null ? [] : [$this->ref];
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
+            'refs' => $this->references($notifiable),
             'decision' => $this->approved ? 'approved' : 'rejected',
             'reason' => $this->reason,
             'review_renewed' => $this->reviewRenewed,

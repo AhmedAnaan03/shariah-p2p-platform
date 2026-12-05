@@ -78,6 +78,7 @@ class VerificationController extends Controller
         return Inertia::render('Admin/Verifications/Show', [
             'applicant' => [
                 'id' => $user->id,
+                'ref' => $user->ref,
                 'name' => $user->name,
                 'email' => $user->email,
                 'account_label' => AccountType::label($user->account_type),

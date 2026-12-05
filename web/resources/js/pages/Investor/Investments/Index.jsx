@@ -5,9 +5,11 @@ import ContractBadge from '../../../components/ContractBadge';
 import EmptyState from '../../../components/EmptyState';
 import ListFilters from '../../../components/ListFilters';
 import Money from '../../../components/Money';
+import Reference from '../../../components/Reference';
 import RiskGrade from '../../../components/RiskGrade';
 import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
+import TextLink from '../../../components/TextLink';
 import { EMPTY } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
 
@@ -20,8 +22,21 @@ import { withReturn } from '../../../lib/returnUrl';
 export default function InvestmentsIndex({ investments, hasAny, filters, filterOptions }) {
     const { url } = usePage();
 
+    const open = (row) => withReturn(row.url, url);
     const columns = [
-        { key: 'title', label: 'Campaign' },
+        {
+            key: 'pledges',
+            label: 'Your pledges',
+            nowrap: true,
+            render: (row) => (
+                <span className="flex flex-col items-start">
+                    {row.pledgeRefs.map((ref) => (
+                        <Reference key={ref} value={ref} size="sm" />
+                    ))}
+                </span>
+            ),
+        },
+        { key: 'title', label: 'Campaign', render: (row) => <TextLink href={open(row)}>{row.title}</TextLink> },
         { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
         { key: 'grade', label: 'Grade', render: (row) => (row.grade ? <RiskGrade grade={row.grade} size="sm" /> : EMPTY) },
         { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
@@ -30,15 +45,6 @@ export default function InvestmentsIndex({ investments, hasAny, filters, filterO
         { key: 'capitalBack', label: 'Capital back', align: 'right', render: (row) => <Money value={row.capitalBack} /> },
         { key: 'returns', label: 'Returns received', align: 'right', render: (row) => <Money value={row.returns} /> },
         { key: 'losses', label: 'Losses', align: 'right', render: (row) => <Money value={row.losses} /> },
-        {
-            key: 'view',
-            label: <span className="sr-only">Actions</span>,
-            render: (row) => (
-                <Button href={withReturn(row.url, url)} size="sm" variant="secondary" iconRight="arrow-right">
-                    View<span className="sr-only"> {row.title}</span>
-                </Button>
-            ),
-        },
     ];
 
     return (
@@ -76,7 +82,7 @@ export default function InvestmentsIndex({ investments, hasAny, filters, filterO
                     Try other words, or clear the filters to see all your investments.
                 </EmptyState>
             ) : (
-                <Table columns={columns} rows={investments} caption="Your investments" stack="wide" />
+                <Table columns={columns} rows={investments} caption="Your investments" stack="wide" density="compact" stickyHeader rowHref={open} />
             )}
         </Card>
     );

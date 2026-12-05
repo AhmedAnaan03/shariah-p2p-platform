@@ -49,9 +49,7 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
                         only={ONLY}
                         searchLabel="Search by reference, name or email"
                         searchPlaceholder="USR-…, Aishath or aishath@example.com"
-                        fields={[
-                            { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
-                        ]}
+                        fields={[{ name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type }]}
                         resultCount={applicants.total}
                         resultNoun={['account', 'accounts']}
                     />
@@ -84,8 +82,8 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
 
             {incompleteCount > 0 && (
                 <Alert tone="info" role="note">
-                    {incompleteCount === 1 ? '1 more account is' : `${incompleteCount} more accounts are`} still completing account setup.
-                    They will appear here once they have finished and submitted it.
+                    {incompleteCount === 1 ? '1 more account is' : `${incompleteCount} more accounts are`} still completing account setup. They will appear here once they have
+                    finished and submitted it.
                 </Alert>
             )}
         </>

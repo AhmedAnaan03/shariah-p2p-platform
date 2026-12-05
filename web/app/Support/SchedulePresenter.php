@@ -301,6 +301,12 @@ final class SchedulePresenter
                 'stateLabel' => $stateLabel,
             ];
 
+            // PB-68: the borrower's own schedule rows carry their references; an investor's view
+            // of the borrower's schedule doesn't.
+            if ($investorId === null) {
+                $row['ref'] = $schedule->ref;
+            }
+
             $repayment = $schedule->repayments->first();
             $row['paidAmount'] = $repayment ? (string) $repayment->amount : null;
 

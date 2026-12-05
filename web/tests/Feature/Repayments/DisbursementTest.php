@@ -194,7 +194,7 @@ class DisbursementTest extends TestCase
         $mail = (new CampaignDisbursed($campaign, CampaignDisbursed::INVESTOR, '26 Dec 2026', 3_666_66, 10_000_00))->toMail($investor);
         $this->assertSame('View the campaign', $mail->actionText);
         $this->assertSame(route('investor.campaigns.show', $campaign), $mail->actionUrl);
-        $this->assertSame(['campaign_id', 'audience', 'first_date', 'first_amount', 'pledged', 'message'], array_keys((new CampaignDisbursed($campaign, CampaignDisbursed::INVESTOR, '26 Dec 2026', 1, 2))->toArray($investor)));
+        $this->assertSame(['refs', 'campaign_id', 'audience', 'first_date', 'first_amount', 'pledged', 'message'], array_keys((new CampaignDisbursed($campaign, CampaignDisbursed::INVESTOR, '26 Dec 2026', 1, 2))->toArray($investor)));
     }
 
     // ----- Reconciliation (rule 7) -----

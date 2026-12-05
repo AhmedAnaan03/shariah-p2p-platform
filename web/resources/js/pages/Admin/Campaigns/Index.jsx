@@ -58,7 +58,12 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
         { key: 'contract', label: 'Contract', render: (row) => <ContractBadge type={row.contract_type} size="sm" /> },
         { key: 'amount', label: 'Amount', align: 'right', sortable: true, render: (row) => <Money value={row.amount_requested} /> },
         { key: 'raised', label: 'Raised', align: 'right', sortable: true, mono: true, render: (row) => formatPercent(row.raised_percent) },
-        { key: 'grade', label: 'Grade', sortable: true, render: (row) => (row.grade ? <RiskGrade grade={row.grade} size="sm" /> : <span className="text-small text-ink-muted">Not scored</span>) },
+        {
+            key: 'grade',
+            label: 'Grade',
+            sortable: true,
+            render: (row) => (row.grade ? <RiskGrade grade={row.grade} size="sm" /> : <span className="text-small text-ink-muted">Not scored</span>),
+        },
         { key: 'tenure', label: 'Tenure', align: 'right', sortable: true, mono: true, render: (row) => `${row.tenure_months} mo` },
         { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
         tab === 'review'

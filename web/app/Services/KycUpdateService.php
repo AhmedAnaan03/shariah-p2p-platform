@@ -301,7 +301,7 @@ class KycUpdateService
         });
 
         // After the commit: a rolled-back decision never sends anything.
-        $user->notify(new KycUpdateDecided(true, null, $renewed, $update->kind));
+        $user->notify(new KycUpdateDecided(true, null, $renewed, $update->kind, $update->ref));
 
         return $update;
     }
@@ -347,7 +347,7 @@ class KycUpdateService
             return [$update, $user];
         });
 
-        $user->notify(new KycUpdateDecided(false, $reason, false, $update->kind));
+        $user->notify(new KycUpdateDecided(false, $reason, false, $update->kind, $update->ref));
 
         return $update;
     }

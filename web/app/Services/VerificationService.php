@@ -32,7 +32,8 @@ class VerificationService
 
     private function decide(User $applicant, User $admin, bool $approved, ?string $reason): User
     {
-        $applicant = DB::transaction(function () use ($applicant, $admin, $approved, $reason) {
+        $decisionRef = null;
+        $applicant = DB::transaction(function () use ($applicant, $admin, $approved, $reason, &$decisionRef) {
             // Lock the user's row until the transaction ends: if two admins decide at the same
             // moment, the second waits, then sees the account is no longer pending.
             $applicant = User::whereKey($applicant->id)->lockForUpdate()->firstOrFail();
@@ -90,12 +91,13 @@ class VerificationService
                 'decision_ref' => $decision->ref,
             ], $admin);
             DB::table('verification_decisions')->where('id', $decision->id)->update(['audit_log_id' => $entry->id]);
+            $decisionRef = $decision->ref;
 
             return $applicant;
         });
 
         // After the commit: a rolled-back decision never sends an email.
-        $applicant->notify(new VerificationDecided($approved, $reason));
+        $applicant->notify(new VerificationDecided($approved, $reason, $decisionRef));
 
         return $applicant;
     }
