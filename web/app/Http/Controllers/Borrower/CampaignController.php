@@ -12,6 +12,7 @@ use App\Models\ShariahRuleVersion;
 use App\Policies\CampaignPolicy;
 use App\Services\CampaignSubmissionService;
 use App\Services\PledgeService;
+use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
 use App\Support\InvestorDisclosure;
 use App\Support\KycFields;
@@ -156,7 +157,7 @@ class CampaignController extends Controller
         Gate::authorize('view', $campaign);
 
         $campaign = Campaign::whereKey($campaign->id)->withFunding()
-            ->with(['financials', 'creditReport', 'latestRiskScore', 'businessDetails', 'bankStatement', 'borrower.borrowerProfile'])
+            ->with(['financials', 'creditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement', 'borrower.borrowerProfile'])
             ->firstOrFail();
 
         return Inertia::render('Borrower/Campaigns/Show', [
@@ -179,7 +180,9 @@ class CampaignController extends Controller
             // PB-26, PB-61: their own grade and its reasons, and their business health check.
             ...RiskPresenter::forBorrower($campaign),
             'business' => CampaignPresenter::businessDetails($campaign),
-            'bankStatement' => $campaign->bankStatement?->toListItem(),
+            // The statements the health check counted (PB-62: the profile's, last 3 months), so this
+            // card and the documents check always agree.
+            'bankStatement' => BusinessHealthInput::bankStatementFor($campaign)?->toListItem(),
             // PB-54: back to the (filtered) list the borrower came from.
             'back' => ReturnUrl::back($request, 'borrower.campaigns.index'),
         ]);

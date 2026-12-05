@@ -78,6 +78,28 @@ class ShariahRuleVersion extends Model
     }
 
     /**
+     * The version from which $sector has been prohibited without a break up to the rules in
+     * force, or null when the current rules allow it (or there is no sector). For the admin's
+     * campaign review: "Prohibited since rules v3".
+     */
+    public static function sectorProhibitedSince(?string $sector): ?int
+    {
+        if ($sector === null) {
+            return null;
+        }
+
+        $since = null;
+        foreach (static::query()->orderByDesc('version')->get(['version', 'prohibited_sectors']) as $rules) {
+            if (! $rules->prohibitsSector($sector)) {
+                break;
+            }
+            $since = $rules->version;
+        }
+
+        return $since;
+    }
+
+    /**
      * Why these rules refuse a new request with $contractType from this borrower, or null when
      * they allow it. Only Murabahah and Mudarabah requests can be refused: a contract switched
      * off, or an SME in a prohibited sector. An individual has no sector.

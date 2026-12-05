@@ -191,7 +191,7 @@ function Campaigns() {
                 checks={[
                     { key: 'cover', label: 'Repayment cover', result: 'pass', sentence: 'Monthly profit covers the new monthly payment and existing commitments 2.46 times (at least 1.25 times passes).' },
                     { key: 'sector', label: 'Sector', result: 'warning', sentence: 'The business is in a sector more exposed to seasons, weather or visitor numbers; worth checking how it handles a slow season.' },
-                    { key: 'documents', label: 'Documents', result: 'flag', sentence: 'Missing: Bank statements for the last 6 months.' },
+                    { key: 'documents', label: 'Documents', result: 'flag', sentence: 'Missing: bank statements for the last 3 months.' },
                 ]}
             />
             <div className="grid gap-6 @bp-md/shell:grid-cols-2">

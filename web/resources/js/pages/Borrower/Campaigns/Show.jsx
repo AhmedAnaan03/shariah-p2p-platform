@@ -142,7 +142,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
 
                 {business && (
                     <Card title="Bank statements">
-                        <DocumentList documents={bankStatement ? [bankStatement] : []} emptyTitle="No bank statements attached" emptyMessage="You didn’t attach your last 6 months of bank statements to this request." />
+                        <DocumentList documents={bankStatement ? [bankStatement] : []} emptyTitle="No bank statements on file" emptyMessage="Your profile had no approved bank statements for the last 3 months, so the documents check is flagged." />
                     </Card>
                 )}
             </div>

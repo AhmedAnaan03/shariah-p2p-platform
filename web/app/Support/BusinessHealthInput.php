@@ -131,6 +131,33 @@ final class BusinessHealthInput
             ->first();
     }
 
+    /**
+     * The bank statements the documents check counted for this request, or null: the one source
+     * the request's pages show, so the statements card and the health check always agree.
+     *
+     * Since PB-62 that is the SME's profile statement (the last 3 months) recorded with the saved
+     * result (bank_statement_id); a request with a saved result whose check found none has none.
+     * A request from before PB-62 has no saved result: the statements it carried itself count,
+     * unless they were rejected.
+     */
+    public static function bankStatementFor(Campaign $campaign): ?KycDocument
+    {
+        $campaign->loadMissing('businessDetails');
+        $details = $campaign->businessDetails;
+        if ($details === null) {
+            return null;
+        }
+
+        if ($details->result !== null) {
+            return $details->bankStatement;
+        }
+
+        $campaign->loadMissing('bankStatement');
+        $statement = $campaign->bankStatement;
+
+        return $statement !== null && $statement->status !== 'rejected' ? $statement : null;
+    }
+
     private static function check(): BusinessHealthCheck
     {
         return new BusinessHealthCheck(config('business_health'));
@@ -154,7 +181,8 @@ final class BusinessHealthInput
     }
 
     /**
-     * PB-61: the documents of a request with no saved result (its own bank statements).
+     * PB-61: the documents of a request with no saved result (its own bank statements, read
+     * through bankStatementFor so the page shows the same ones).
      *
      * @return array<string, bool>
      */
@@ -165,7 +193,7 @@ final class BusinessHealthInput
 
         return [
             ...self::profileDocuments($profile),
-            'bank_statement' => $campaign->bankStatement !== null && $campaign->bankStatement->status !== 'rejected',
+            'bank_statement' => self::bankStatementFor($campaign) !== null,
         ];
     }
 }
