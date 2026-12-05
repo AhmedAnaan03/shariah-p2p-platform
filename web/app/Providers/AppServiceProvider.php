@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
+use App\Support\DestructiveCommandGuard;
 use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -41,6 +42,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // PB-65 (the 5 Dec 2026 incident): never wipe or reseed a database that isn't a testing
+        // database by mistake (DestructiveCommandGuard).
+        if ($this->app->runningInConsole()) {
+            $connection = config('database.default');
+            DestructiveCommandGuard::apply($this->app->environment(), config("database.connections.{$connection}.database"), $_SERVER['argv'] ?? []);
+        }
+
         // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole
         // record, decrypted ID number included.
         RateLimiter::for('data-export', fn (Request $request) => Limit::perHour(3)->by('data-export:'.$request->user()?->id));

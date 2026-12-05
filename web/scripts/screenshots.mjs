@@ -1,7 +1,7 @@
 // Rendered-page checks and report screenshots (PB-51; four themes since PB-55; axe-only mode
 // for the testing and evidence policy, see CLAUDE.md and web/README.md).
 //
-//   1. DB_DATABASE=shariah_p2p_screenshots php artisan migrate:fresh --seed --seeder=ScreenshotSeeder
+//   1. DB_DATABASE=shariah_p2p_screenshots php artisan migrate:fresh --seed --seeder=ScreenshotSeeder --force
 //   2. DB_DATABASE=shariah_p2p_screenshots php artisan serve --port=8010
 //   3. npm run build, then one of (from web/):
 //
