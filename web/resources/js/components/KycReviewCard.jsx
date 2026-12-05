@@ -17,24 +17,27 @@ const ICONS = { success: 'seal-check', warning: 'clock', danger: 'warning', info
  * `kyc` is the shared auth.user.kyc prop (KycReview::toArray); nothing shows when it is null
  * (an account the review doesn't apply to).
  */
-export default function KycReviewCard({ kyc, className = '' }) {
+export default function KycReviewCard({ kyc, fill = false, className = '' }) {
     if (!kyc) {
         return null;
     }
     const status = kycStatus(kyc);
 
     return (
-        <Card title={TEXT.kyc.title} className={className}>
-            <div className="space-y-4">
+        // `fill` (PB-65): as tall as the row, with the link at the bottom so the card never looks half empty.
+        <Card title={TEXT.kyc.title} fill={fill} className={className}>
+            <div className="flex flex-1 flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-3">
                     <Badge tone={status.tone} icon={ICONS[status.tone]}>
                         {status.badge}
                     </Badge>
                     <p className="text-body text-ink-muted">{kycCardLine(kyc)}</p>
                 </div>
-                <TextLink variant="action" href={kyc.url}>
-                    {TEXT.kyc.action}
-                </TextLink>
+                <div className="mt-auto">
+                    <TextLink variant="action" href={kyc.url}>
+                        {TEXT.kyc.action}
+                    </TextLink>
+                </div>
             </div>
         </Card>
     );

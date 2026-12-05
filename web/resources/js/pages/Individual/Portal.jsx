@@ -185,16 +185,16 @@ function PaidChart({ borrowing }) {
     );
 }
 
-/** Row 3: the cash flow table takes two thirds; the KYC card is as tall as its content. */
+/** Row 3: the cash flow table takes two thirds; both cards stretch to the row's height (PB-65). */
 function CashFlowAndKyc({ cashFlow, kyc }) {
     const { url } = usePage();
 
     return (
-        <div className="grid items-start gap-6 @bp-lg/shell:grid-cols-3">
+        <div className="grid items-stretch gap-6 @bp-lg/shell:grid-cols-3">
             <div className={kyc ? '@bp-lg/shell:col-span-2' : '@bp-lg/shell:col-span-3'}>
-                <UpcomingCashFlow items={cashFlow} href="/individual/cash-flow" returnTo={url} />
+                <UpcomingCashFlow items={cashFlow} href="/individual/cash-flow" returnTo={url} fill />
             </div>
-            <KycReviewCard kyc={kyc} />
+            <KycReviewCard kyc={kyc} fill />
         </div>
     );
 }

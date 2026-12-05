@@ -28,6 +28,13 @@ describe('KycReviewCard', () => {
         expect(html).not.toContain(notice.body.slice(0, 30));
     });
 
+    it('TC-65-J16 with `fill` it is as tall as its row, with the link pushed to the bottom', () => {
+        const html = renderToStaticMarkup(<KycReviewCard kyc={kyc('current')} fill />);
+
+        expect(html).toMatch(/<section class="[^"]*flex h-full flex-col/);
+        expect(html).toMatch(/<div class="mt-auto"><a[^>]*>Go to Update KYC/);
+    });
+
     it('TC-3738-J11 shows nothing when the review does not apply', () => {
         expect(renderToStaticMarkup(<KycReviewCard kyc={null} />)).toBe('');
     });

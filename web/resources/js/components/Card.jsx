@@ -17,13 +17,17 @@ import { tileVariants, useReducedMotion } from '../lib/motion';
  *
  * PB-32: `footer` sits below the content, after a hairline `line` divider (the README allows
  * `line` for dividers inside a card), e.g. a form's reason field and save button.
+ *
+ * PB-65: `fill` makes the tile as tall as its grid cell (h-full) with the content top-aligned in a
+ * column that takes the rest of the height, so cards side by side in a row always match and a
+ * card can push a link to its bottom (mt-auto). Stacked on a phone, each is as tall as its content.
  */
-export default function Card({ title, titleAs: Heading = 'h2', description, actions, footer, className = '', children }) {
+export default function Card({ title, titleAs: Heading = 'h2', description, actions, footer, fill = false, className = '', children }) {
     const hasHeader = title || description || actions;
     const reduced = useReducedMotion();
 
     return (
-        <motion.section variants={tileVariants(reduced)} className={cx('min-w-0 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7', className)}>
+        <motion.section variants={tileVariants(reduced)} className={cx('min-w-0 rounded-xl bg-surface p-5 shadow-card @bp-sm/shell:p-7', fill && 'flex h-full flex-col', className)}>
             {hasHeader && (
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 max-w-prose">
@@ -33,7 +37,7 @@ export default function Card({ title, titleAs: Heading = 'h2', description, acti
                     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
                 </div>
             )}
-            {children && <div className={hasHeader ? 'mt-5' : ''}>{children}</div>}
+            {children && <div className={cx(hasHeader && 'mt-5', fill && 'flex flex-1 flex-col')}>{children}</div>}
             {footer && <div className="mt-6 border-t border-line pt-6">{footer}</div>}
         </motion.section>
     );
