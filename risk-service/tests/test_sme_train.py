@@ -227,3 +227,5 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
         assert (out / name).exists(), name
     assert "urban" in (out / "shap-full-benchmark.md").read_text(encoding="utf-8")
     assert "different populations" in (out / "lendingclub-comparison.md").read_text(encoding="utf-8")
+    by_year = (out / "stress-test-by-year.md").read_text(encoding="utf-8")
+    assert "| 2006 |" in by_year and "2,006" not in by_year  # years print as years, not counts

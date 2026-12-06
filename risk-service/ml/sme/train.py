@@ -109,8 +109,9 @@ def load_population(path=sd.CSV, fraction=1.0, seed=42):
 def divide(X, y, years, holdout_fraction, folds, seed):
     """Development, primary holdout and stress test, plus the development folds.
 
-    Returns (Split of FY2001-2005, stress features, stress labels, stress years, development
-    years, folds). The folds and the holdout are both stratified on approval year x default.
+    Returns a dict: "split" (the Split of FY2001-2005), "dev_years", "holdout_years",
+    "X_stress", "y_stress", "stress_years" and "folds". The folds and the holdout are both
+    stratified on approval year x default.
     """
     developing = np.isin(years, sd.DEVELOPMENT_YEARS)
     X_early, y_early, years_early = X[developing], y[developing], years[developing]
@@ -537,6 +538,8 @@ def write_results(
     share = ["share of loans", "observed default rate", "mean predicted"]
 
     def table(frame, name, title, note, percent=()):
+        if "approval year" in frame.columns:  # a year, not a count: 2006, not 2,006
+            frame = frame.assign(**{"approval year": frame["approval year"].astype(str)})
         written.append(reporting.write_table(frame, out, name, title, note=note, percent=percent)["md"])
 
     leak = audits["term_leak"]
