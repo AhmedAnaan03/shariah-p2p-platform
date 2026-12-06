@@ -35,7 +35,7 @@ all. A human administrator reviews every request either way (PB-15), and the gra
 | | LendingClub model (individuals) | Business-loan model (SMEs) |
 |---|---|---|
 | Trained on | US consumer peer-to-peer loans, 2007–2018 | US SBA-guaranteed small-business loans, approved FY2001–2005, less two lenders' standardised programmes |
-| Features | 10 the borrower declares: amount and debt against income, term, purpose, housing, years employed, three credit-history answers | 5 the SME declares: sector, new business (two years or less), amount (a larger amount never riskier), number of employees, franchise |
+| Features | 10 the borrower declares: amount and debt against income, term, purpose, housing, years employed, three credit-history answers | 5 the SME declares: sector, new business (two years or less), amount, number of employees, franchise |
 | Holdout AUC | 0.625 (0.621 – 0.629) | 0.667 (0.659 – 0.676) on the primary holdout; 0.655 (0.650 – 0.659) on the FY2006–07 stress test |
 | On business loans | 0.582 (0.552 – 0.612), close to chance | Business loans are its whole population; the 0.667 is on SBA loans, so it is not comparable with the 0.582 (`reports/sme/lendingclub-comparison.md`) |
 | Grades | A–E at 0.100 / 0.135 / 0.170 / 0.240; default rates rise A to E | The same cut-offs; default rates rise A to E on the primary holdout (7.7% to 30.3%) and on the stress test |
