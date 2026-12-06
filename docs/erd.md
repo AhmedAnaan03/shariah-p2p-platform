@@ -303,6 +303,8 @@ erDiagram
         decimal return_due "nullable, NULL for mudarabah, required and >= 0 otherwise (model rule)"
         enum status "due | paid | late"
         timestamp paid_at "nullable"
+        timestamp due_soon_reminded_at "nullable, the 3-days-before reminder went out (PB-39)"
+        timestamp due_reminded_at "nullable, the late reminder, or a Mudarabah's report-open reminder (PB-39)"
     }
 
     repayments {

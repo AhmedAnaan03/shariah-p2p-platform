@@ -31,6 +31,12 @@ Do this on the morning of the session, on the machine the testers will use.
       right days for the session. It checks the risk service first and stops if Flask is down.
 - [ ] **Read the end of the reset output.** It should say "The ledger reconciles", show requests
       at every grade from A to E, and list the tester logins below.
+- [ ] **Only if a state needs showing again** (for example, a tester has already paid the late
+      instalment): run a local-only demo command before the session, not during it. Run one
+      without an id to list its choices. These are the only demo tools; the app itself has none.
+      - `php artisan demo:advance-schedule <campaign ref> --overdue`: the next instalment 7 days late
+      - `php artisan demo:sample-report <campaign ref>`: a Mudarabah report waiting for review
+      - `php artisan demo:kyc-review <email> --overdue`: a user's KYC review overdue
 - [ ] **Start everything:** `cd web && composer run dev`. This runs the web app, queue worker,
       scheduler and risk service. Leave it running for the whole session.
 - [ ] **Check the risk service:** open <http://127.0.0.1:5001/health>. It should answer

@@ -13,7 +13,8 @@
  * phone account menu instead) where the bar has no room for it.
  *
  * PB-65: `section` is the caption heading an item sits under in the expanded rail ("Investing",
- * "Borrowing", "Account" on the Individual rail). Items in one section are next to each other.
+ * "Borrowing", "Account" on the Individual rail; "Review", "Oversight", "Platform" on the admin's).
+ * Items in one section are next to each other.
  */
 export const NAVIGATION = {
     individual: {
@@ -54,30 +55,30 @@ export const NAVIGATION = {
         portal: 'Admin',
         groups: [
             {
+                // PB-40: in the expanded rail the admin's pages sit under three caption headings;
+                // the Overview stays on top, with no heading. The bottom bar takes the first five
+                // items without `bar: false`: Overview and the four review queues.
                 items: [
                     { href: '/admin', label: 'Overview', icon: 'squares-four' },
-                    { href: '/admin/verifications', label: 'Verifications', icon: 'user-list' },
+                    { href: '/admin/verifications', label: 'Verifications', icon: 'user-list', section: 'Review' },
                     // PB-62: verified users' changes to their KYC details.
-                    { href: '/admin/kyc-updates', label: 'KYC updates', short: 'KYC', icon: 'user-check' },
-                    { href: '/admin/campaigns', label: 'Campaigns', icon: 'briefcase' },
-                    { href: '/admin/reports', label: 'Business reports', short: 'Reports', icon: 'scales' },
-                    // PB-32. `bar: false`: like an Individual's Cash flow, a sixth item doesn't fit
-                    // the 390 px bottom bar, so on phones it is in the account menu.
-                    { href: '/admin/shariah-rules', label: 'Shariah rules', icon: 'shield-check', bar: false },
-                    // PB-43 and PB-41, also in the account menu on phones.
-                    { href: '/admin/users', label: 'Users', icon: 'users', bar: false },
-                    { href: '/admin/audit-log', label: 'Audit log', icon: 'clock-counter-clockwise', bar: false },
+                    { href: '/admin/kyc-updates', label: 'KYC updates', short: 'KYC', icon: 'user-check', section: 'Review' },
+                    { href: '/admin/campaigns', label: 'Campaigns', icon: 'briefcase', section: 'Review' },
+                    { href: '/admin/reports', label: 'Business reports', short: 'Reports', icon: 'scales', section: 'Review' },
+                    // PB-40: late instalments and Mudarabah reports waiting or missing. `bar: false`:
+                    // a sixth item doesn't fit the 390 px bottom bar, so on phones these are in the
+                    // account menu.
+                    { href: '/admin/payments', label: 'Payments', icon: 'hand-coins', bar: false, section: 'Oversight' },
+                    // PB-43 and PB-41.
+                    { href: '/admin/users', label: 'Users', icon: 'users', bar: false, section: 'Oversight' },
+                    { href: '/admin/audit-log', label: 'Audit log', icon: 'clock-counter-clockwise', bar: false, section: 'Oversight' },
+                    // PB-32.
+                    { href: '/admin/shariah-rules', label: 'Shariah rules', icon: 'shield-check', bar: false, section: 'Platform' },
                 ],
             },
         ],
     },
 };
-
-/**
- * DEMO TOOL (PB-34): the admin's "Demo controls" link, added only when the server says the demo
- * tools exist (the `demoTools` prop, true on a developer's machine only).
- */
-export const DEMO_CONTROLS = { href: '/admin/demo', label: 'Demo controls', icon: 'clock' };
 
 /**
  * PB-62: once the account is verified, "Account setup" becomes "Update KYC", which shows the
@@ -90,9 +91,8 @@ export const UPDATE_KYC = { label: 'Update KYC', short: 'KYC', icon: 'identifica
  * wins, so /borrower/onboarding/address highlights "Account setup", not "Overview".
  * `verified` swaps "Account setup" for "Update KYC" (PB-62).
  */
-export function navigationFor(portal, url, { demoTools = false, verified = false } = {}) {
-    const base = withKyc(NAVIGATION[portal] ?? { portal: '', groups: [] }, portal, verified);
-    const config = demoTools && portal === 'admin' ? { ...base, groups: [...base.groups, { label: 'Demo', items: [DEMO_CONTROLS] }] } : base;
+export function navigationFor(portal, url, { verified = false } = {}) {
+    const config = withKyc(NAVIGATION[portal] ?? { portal: '', groups: [] }, portal, verified);
     const path = url.split('?')[0];
     const all = config.groups.flatMap((group) => group.items);
     const current = all.filter((item) => path === item.href || path.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];

@@ -38,22 +38,8 @@ final class RepaymentHistory
             ->when($except, fn ($q) => $q->whereKeyNot($except->getKey()))
             ->get(['id', 'status', 'contract_type']);
 
-        $today = now()->setTimezone(Campaign::LOCAL_TIMEZONE)->toDateString();
         $debts = $campaigns->where('contract_type', '!=', Campaign::CONTRACT_MUDARABAH);
-        $schedules = RepaymentSchedule::whereIn('campaign_id', $debts->pluck('id'))
-            ->whereDate('due_date', '<=', $today)
-            ->get();
-
-        $paidOnTime = $paidLate = $overdue = 0;
-        foreach ($schedules as $schedule) {
-            if ($schedule->status === 'paid' && $schedule->paid_at !== null) {
-                $paidOn = $schedule->paid_at->copy()->setTimezone(Campaign::LOCAL_TIMEZONE)->toDateString();
-                $paidOn <= $schedule->due_date->toDateString() ? $paidOnTime++ : $paidLate++;
-            } elseif ($schedule->status === 'late' || $schedule->due_date->toDateString() < $today) {
-                $overdue++;
-            }
-            // Otherwise it is due today and not paid yet: not late until tomorrow.
-        }
+        ['paidOnTime' => $paidOnTime, 'paidLate' => $paidLate, 'overdue' => $overdue] = self::instalments($debts->pluck('id')->all());
 
         $record = [
             'fundedCampaigns' => $campaigns->count(),
@@ -65,6 +51,42 @@ final class RepaymentHistory
         ];
 
         return [...$record, 'summary' => self::summary($record)];
+    }
+
+    /**
+     * PB-40: the same counts over every conventional and Murabahah campaign paid out on the
+     * platform, for the admin overview's repayment performance.
+     *
+     * @return array{paidOnTime: int, paidLate: int, overdue: int}
+     */
+    public static function platform(): array
+    {
+        return self::instalments(Campaign::whereIn('status', self::FUNDED_STATUSES)->where('contract_type', '!=', Campaign::CONTRACT_MUDARABAH)->pluck('id')->all());
+    }
+
+    /**
+     * How the instalments already due of these campaigns were paid: on or before the due date
+     * (a Maldives date), after it, or not yet (overdue). One due today and unpaid isn't late yet.
+     *
+     * @param  list<int>  $campaignIds
+     * @return array{paidOnTime: int, paidLate: int, overdue: int}
+     */
+    private static function instalments(array $campaignIds): array
+    {
+        $today = now()->setTimezone(Campaign::LOCAL_TIMEZONE)->toDateString();
+        $schedules = RepaymentSchedule::whereIn('campaign_id', $campaignIds)->whereDate('due_date', '<=', $today)->get();
+
+        $paidOnTime = $paidLate = $overdue = 0;
+        foreach ($schedules as $schedule) {
+            if ($schedule->status === 'paid' && $schedule->paid_at !== null) {
+                $paidOn = $schedule->paid_at->copy()->setTimezone(Campaign::LOCAL_TIMEZONE)->toDateString();
+                $paidOn <= $schedule->due_date->toDateString() ? $paidOnTime++ : $paidLate++;
+            } elseif ($schedule->status === 'late' || $schedule->due_date->toDateString() < $today) {
+                $overdue++;
+            }
+        }
+
+        return ['paidOnTime' => $paidOnTime, 'paidLate' => $paidLate, 'overdue' => $overdue];
     }
 
     /**

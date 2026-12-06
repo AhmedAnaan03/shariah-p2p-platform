@@ -178,7 +178,6 @@ const PAGES = [
     ['admin', 'admin-campaign-review', null],
     ['admin', 'admin-reports', '/admin/reports'], // PB-29
     ['admin', 'admin-report-review', null], // PB-29: a report waiting for a decision
-    ['admin', 'admin-demo-controls', '/admin/demo'], // PB-34: demo tool, local only
     // PB-62: Update KYC (its hub and section pages) and the admin's KYC update queue.
     ['verifiedBorrower', 'borrower-kyc', '/borrower/kyc'],
     ['verifiedBorrower', 'borrower-kyc-finances', '/borrower/kyc/finances'],
@@ -193,6 +192,8 @@ const PAGES = [
     ['admin', 'admin-user', null], // PB-43: an investor's account page, with its actions
     ['admin', 'admin-audit-log', '/admin/audit-log'], // PB-41
     ['admin', 'admin-audit-entry', null], // PB-41: the newest entry
+    ['admin', 'admin-payments', '/admin/payments'], // PB-40
+    ['admin', 'admin-campaign-funding', null], // PB-40: a repaying campaign's funding and pledges
     ['guest', 'design-preview', '/dev/design'],
 ];
 
@@ -211,6 +212,7 @@ const FIRST_LINK = {
     'admin-kyc-update-review': ['/admin/kyc-updates', 'a[href*="/admin/kyc-updates/"]'],
     'admin-user': ['/admin/users?type=individual&status=verified', 'a[href*="/admin/users/"]'],
     'admin-audit-entry': ['/admin/audit-log', 'a[href*="/admin/audit-log/"]'],
+    'admin-campaign-funding': ['/admin/campaigns?tab=repaying', 'a[href*="/admin/campaigns/"]'],
 };
 
 const failures = [];
@@ -500,8 +502,10 @@ async function checkV1Styling(page, where) {
             }
             if (/\b(mono|monospace)\b/i.test(style.fontFamily)) found.add(`a monospace font on <${el.tagName.toLowerCase()}>`);
             // PB-64: the landing page's dot grid is an approved v2 piece (the brief asks for it), not
-            // v1's patterned band, so the two layers that draw it are marked and let through.
-            if (!el.hasAttribute('data-dot-grid') && (/url\(/.test(style.backgroundImage) || (style.maskImage && style.maskImage !== 'none')))
+            // v1's patterned band, so the two layers that draw it are marked and let through. PB-40:
+            // so is the rail's edge fade (data-scroll-fade), a plain gradient mask, not a pattern.
+            const approved = el.hasAttribute('data-dot-grid') || el.hasAttribute('data-scroll-fade');
+            if (!approved && (/url\(/.test(style.backgroundImage) || (style.maskImage && style.maskImage !== 'none')))
                 found.add(`a background pattern on <${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}">`);
             // A v2 tile (shadow-card) has no border.
             if (String(el.className).includes('shadow-card') && parseFloat(style.borderTopWidth) > 0)

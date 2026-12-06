@@ -138,6 +138,29 @@
     }
 }
 
+/* PB-40: a region that scrolls on its own (the nav rail's items) with no visible scrollbar, and a
+   soft fade at an edge only while there is more to scroll that way: data-fade-start and
+   data-fade-end are set by useScrollEdges (lib/scrollEdges.js). The mask only uses the gradient's
+   alpha, so its colour is never seen. Not movement, so it stays under reduced motion. */
+@utility scroll-fade {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    --fade-start: 0px;
+    --fade-end: 0px;
+    mask-image: linear-gradient(to bottom, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+    &::-webkit-scrollbar {
+        display: none;
+    }
+    &[data-fade-start] {
+        --fade-start: calc(var(--spacing) * 8);
+    }
+    &[data-fade-end] {
+        --fade-end: calc(var(--spacing) * 8);
+    }
+}
+
 /* PB-65: the rail's icon tooltips (v2): a surface-raised pill sliding 4 px out from the rail on
    spring.snappy's CSS form; with reduced motion, a fade only. */
 @utility animate-rail-tooltip {
