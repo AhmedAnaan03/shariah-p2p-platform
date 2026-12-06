@@ -205,6 +205,8 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
     assert set(model.features) <= set(sd.FEATURE_SETS["deployable"]) and "urban" not in model.features
     assert tuple(metadata["grade_cutoffs"]) == sme_train.FIXED_CUTOFFS
     assert metadata["currency"]["mvr_per_usd"] == 15.42
+    assert metadata["training"]["monotone_constraints"] == {"amount_usd": -1} == sme_train.MONOTONE
+    assert set(metadata["training"]["excluded_lenders"]) == set(sd.EXCLUDED_LENDERS)
     assert metadata["training"]["stress_rows"] > 0 and metadata["training"]["holdout_rows"] > 0
     assert set(metadata["metrics"]) == {"cross_validation", "primary_holdout", "stress_test"}
     assert isinstance(metadata["metrics"]["stress_test"]["grades_rise"], bool)
@@ -215,6 +217,9 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
     request = {"sector": "tourism", "years_operating": 1, "amount_requested": 500_000, "employees": 3, "is_franchise": False}
     scored = model_store.score(model, sd.platform_features([request], metadata["feature_set"]))[0]
     assert scored["grade"] in evaluate.GRADES and 0 <= scored["probability_of_default"] <= 1
+    amounts = [{**request, "amount_requested": a} for a in (10_000, 50_000, 77_100, 100_000, 500_000, 2_000_000)]
+    proba = model_store.probabilities(model, sd.platform_features(amounts, metadata["feature_set"]))
+    assert (np.diff(proba) <= 1e-9).all()  # a larger request never scores riskier
 
     for name in [
         "term-leak.md", "population-by-year.md", "leakage-audit.md", "features.md", "sectors-development.md",
@@ -222,7 +227,8 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
         "confusion-matrices.md", "holdout-metrics.md", "grade-bands-holdout.md", "grade-bands-development.md",
         "calibration-holdout.md", "stress-test.md", "stress-test-by-year.md", "grade-bands-stress.md",
         "shap-global.md", "shap-full-benchmark.md", "lendingclub-comparison.md", "recommendation.md",
-        "run-log.md", "progress.json", "progress.html",
+        "run-log.md", "progress.json", "progress.html", "amount-spike-breakdown.md", "excluded-lenders.md",
+        "amount-curve.md", "amount-curve-by-size.md",
     ]:
         assert (out / name).exists(), name
     assert "urban" in (out / "shap-full-benchmark.md").read_text(encoding="utf-8")

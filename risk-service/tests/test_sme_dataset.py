@@ -51,8 +51,50 @@ def test_population_keeps_fy2001_to_2007_non_revolving_loans_with_an_outcome(raw
         sd.approval_year(raw["ApprovalFY"]).between(2001, 2007).to_numpy()
         & raw["RevLineCr"].isin(["N", "0"]).to_numpy()
         & raw["MIS_Status"].isin(["P I F", "CHGOFF"]).to_numpy()
+        & ~raw["Bank"].isin(["BBCN BANK", "INNOVATIVE BANK"]).to_numpy()
     )
     assert len(population) == expected.sum()
+
+
+def test_the_two_lenders_programmes_are_left_out_and_can_be_kept_for_the_audit(raw):
+    population = sd.modelling_population(raw)
+    every_lender = sd.modelling_population(raw, exclude_lenders=False)
+    assert not population["Bank"].isin(sd.EXCLUDED_LENDERS).any()
+    assert set(every_lender["Bank"]) == {"FIRST BANK", "BBCN BANK", "INNOVATIVE BANK"}
+    assert len(every_lender) - len(population) == every_lender["Bank"].isin(sd.EXCLUDED_LENDERS).sum() > 0
+
+
+@pytest.mark.parametrize(
+    "bank, expected",
+    [("BBCN BANK", True), (" INNOVATIVE BANK ", True), ("FIRST BANK", False), ("BBCN", False), (None, False), ("", False)],
+)
+def test_excluded_lender_matches_whole_names_only(bank, expected):
+    assert sd.excluded_lender([bank]).tolist() == [expected]
+
+
+def test_amount_curve_covers_every_band_before_and_after_the_exclusion(raw):
+    curve = sd.amount_curve(raw)
+    assert len(curve) == len(sd.AMOUNT_BANDS) - 1
+    assert curve["amount (USD)"].iloc[1] == "5,000 to 5,999" and curve["amount (USD)"].iloc[-1] == "130,000 and above"
+    development = sd.modelling_population(raw, exclude_lenders=False)
+    development = development[development["approval_year"].isin(sd.DEVELOPMENT_YEARS)]
+    assert curve["loans, all lenders"].sum() == len(development)
+    kept = (~development["Bank"].isin(sd.EXCLUDED_LENDERS)).sum()
+    assert curve["loans, without the two lenders"].sum() == kept
+
+
+def test_spike_breakdown_compares_the_band_with_its_neighbours_on_five_dimensions(raw):
+    table = sd.spike_breakdown(raw)
+    assert set(table["breakdown"]) == set(sd.SPIKE_DIMENSIONS)
+    assert set(table["band"]) <= set(sd.SPIKE_BANDS)
+    assert table["share of band"].between(0, 1).all() and table["default rate"].between(0, 1).all()
+
+
+def test_excluded_portfolios_has_a_row_per_lender_and_one_for_everyone_else(raw):
+    table = sd.excluded_portfolios(raw)
+    assert table["lender"].tolist() == [*sd.EXCLUDED_LENDERS, "every other lender"]
+    assert table["loans"].sum() == len(sd.modelling_population(raw, exclude_lenders=False))
+    assert table["share of population"].sum() == pytest.approx(1.0)
 
 
 def test_population_does_not_filter_on_the_term(raw):
@@ -267,3 +309,13 @@ def test_cohorts_count_paid_loans_by_term_and_label_each_year(raw):
 def test_a_missing_file_says_how_to_get_it(tmp_path):
     with pytest.raises(SystemExit, match="DATA-SBA.md"):
         sd.read_raw(tmp_path / "nope.csv")
+
+
+def test_amount_curve_by_size_has_every_size_and_band_without_the_two_lenders(raw):
+    table = sd.amount_curve_by_size(raw)
+    assert len(table) == len(sd.SIZE_BANDS) * (len(sd.SIZE_AMOUNT_BANDS) - 1)
+    assert table["firm size"].unique().tolist() == [label for _, _, label in sd.SIZE_BANDS]
+    development = sd.modelling_population(raw)
+    development = development[development["approval_year"].isin(sd.DEVELOPMENT_YEARS)]
+    assert table["loans"].sum() == sd.number(development["NoEmp"]).notna().sum()
+

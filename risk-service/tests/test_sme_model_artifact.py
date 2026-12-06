@@ -7,6 +7,7 @@ versions and scores a platform SME request.
 
 import json
 
+import numpy as np
 import pytest
 
 from ml import evaluate, phrases, ranges
@@ -99,3 +100,19 @@ def test_training_ranges_flag_the_platforms_smallest_requests():
 def test_the_production_model_is_a_different_artifact():
     assert FOLDER.resolve() != (model_store.MODEL_DIR / "v1.0.0").resolve()
     assert model_store.load().metadata["feature_set"] == "self_declared"
+
+
+@COMMITTED
+def test_a_larger_request_never_scores_riskier(model):
+    amounts = [10_000, 25_000, 50_000, 77_100, 100_000, 250_000, 500_000, 1_000_000, 2_000_000]
+    for sector in ("retail", "tourism", "fisheries"):
+        requests = [_request(sector=sector, amount_requested=a) for a in amounts]
+        proba = model_store.probabilities(model, sd.platform_features(requests, model.feature_set))
+        assert (np.diff(proba) <= 1e-9).all(), sector
+    assert model.metadata["training"]["monotone_constraints"] == {"amount_usd": -1}
+
+
+@COMMITTED
+def test_the_model_was_trained_without_the_excluded_lenders(model):
+    assert set(model.metadata["training"]["excluded_lenders"]) == set(sd.EXCLUDED_LENDERS)
+

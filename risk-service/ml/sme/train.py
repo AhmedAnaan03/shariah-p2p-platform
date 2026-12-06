@@ -8,9 +8,11 @@
 The same stages as the LendingClub run (`ml.train`), reusing its functions, on the SBA data
 (`ml.sme.dataset`). What is different, and why:
 
-1. **Population.** FY2001-2007 non-revolving loans of every length. There is no cut on the
-   loan term, because the recorded term of a charged-off loan is not its original term (the
-   leak written up in `reports/sme/term-leak.md`).
+1. **Population.** FY2001-2007 non-revolving loans of every length, without two lenders'
+   standardised small-loan programmes (`sd.EXCLUDED_LENDERS`, the evidence in
+   `reports/sme/amount-spike-breakdown.md`). There is no cut on the loan term, because the
+   recorded term of a charged-off loan is not its original term (the leak written up in
+   `reports/sme/term-leak.md`).
 2. **Three ways the data is divided** instead of two:
    - *development*: 80% of FY2001-2005, for five-fold cross-validation stratified on
      approval year x default, so every fold has the same mix of years;
@@ -23,6 +25,8 @@ The same stages as the LendingClub run (`ml.train`), reusing its functions, on t
 3. **Fixed grade cut-offs**: the LendingClub model's 0.100 / 0.135 / 0.170 / 0.240, so a grade
    means the same probability band whichever model gave it.
 4. **The benchmark set's SHAP** is reported too, for the share `urban` would have had.
+5. **A monotone constraint on the amount** (`MONOTONE`) on both tree models, everywhere they are
+   fitted: a larger request is never scored riskier, all else equal.
 
 Everything else - the imbalance comparison, the tuning with checkpoints and --resume, the
 isotonic calibration on out-of-fold predictions, SHAP with the economic direction check and the
@@ -70,6 +74,22 @@ STAGES = {
     "report": "Writing the results",
 }
 
+# A larger amount never raises the predicted risk, all else equal. Without it the trees learned
+# the shape of individual lenders' programmes at small amounts (a request of MVR 10,000 graded
+# A and one of MVR 77,100 graded E). With the two lenders left out, default rates fall with the
+# amount over the bulk of the data (reports/sme/amount-curve.md), so -1 is the direction the
+# cleaned data supports. Logistic regression is monotone in every feature already.
+MONOTONE = {"amount_usd": -1}
+
+AMOUNT_BY_SIZE_TITLE = "PB-66: default rate by amount within each firm size"
+AMOUNT_BY_SIZE_NOTE = (
+    "Development years (FY2001-2005), the two lenders left out. A monotone constraint acts with everything else "
+    "held equal, so this, not the overall curve, is the shape it should follow. Within a firm size the rate rises "
+    "with the amount up to USD 50,000-75,000 and falls above it: an inverted U inside the platform's range "
+    "(up to USD 129,702), so neither direction fits it everywhere. With -1 the model scores every smaller amount at "
+    "least as risky as the peak (docs/report-notes/PB-66.md)."
+)
+
 MVR_SOURCE = "Maldives Monetary Authority official mid-rate, MVR 15.42 per US dollar, in force since April 2011"
 
 
@@ -97,7 +117,14 @@ def load_population(path=sd.CSV, fraction=1.0, seed=42):
         "approval years": f"FY{sd.FIRST_YEAR}-FY{sd.LAST_YEAR}",
         "sampled fraction": fraction,
     }
-    audits = {"term_leak": sd.term_leak(raw), "cohorts": sd.cohorts(raw)}
+    audits = {
+        "term_leak": sd.term_leak(raw), "cohorts": sd.cohorts(raw), "amount_curve": sd.amount_curve(raw),
+        "spike_breakdown": sd.spike_breakdown(raw), "excluded_portfolios": sd.excluded_portfolios(raw),
+        "amount_curve_by_size": sd.amount_curve_by_size(raw),
+    }
+    facts["loans from the excluded lenders"] = int(
+        len(sd.modelling_population(raw, exclude_lenders=False)) - len(population)
+    )
     if fraction < 1.0:
         keep, _ = train_test_split(np.arange(len(X)), train_size=fraction, stratify=strata(years, y), random_state=seed)
         keep = np.sort(keep)
@@ -197,7 +224,7 @@ def benchmark_shap(*, comparison, tuned, split, pos_weight, seed):
     model_name = row["model"]
     result = tuned[(model_name, "full")]
     features = sd.FEATURE_SETS["full"]
-    fitted = pipelines.build(model_name, features, result["balance"], pos_weight, result["params"], seed)
+    fitted = pipelines.build(model_name, features, result["balance"], pos_weight, result["params"], seed, MONOTONE)
     fitted.fit(split.X_dev[list(features)], split.y_dev)
     values = explain.compute(
         fitted, split.X_holdout, features, model_name, sample=explain.GLOBAL_SAMPLE.get(model_name, 20_000), seed=seed
@@ -306,7 +333,7 @@ def main(argv=None):
             "non_revolving": sorted(sd.NON_REVOLVING), "stratified_on": "approval year x default",
             "search_spaces": pipelines.SEARCH_SPACES, "search_sizes": pipelines.SEARCH_SIZES,
             "smote_search_cap": pipelines.SMOTE_SEARCH_CAP, "baselines": pipelines.BASELINE_PARAMS,
-            "feature_sets": sd.FEATURE_SETS,
+            "feature_sets": sd.FEATURE_SETS, "excluded_lenders": sorted(sd.EXCLUDED_LENDERS), "monotone": MONOTONE,
         },
         resume=args.resume,
     )
@@ -348,6 +375,7 @@ def main(argv=None):
     common = {
         "X": split.X_dev, "y": split.y_dev, "fold_list": parts["folds"], "pos_weight": pos_weight,
         "seed": args.seed, "progress": progress, "store": store, "feature_sets": sets, "order": order,
+        "monotone": MONOTONE,
     }
     with timed(timings, "imbalance"):
         imbalance_table = lc_train.stage_imbalance(**common)
@@ -371,7 +399,7 @@ def main(argv=None):
     with timed(timings, "holdout"):
         final = lc_train.stage_holdout(
             chosen=chosen, tuned=tuned, split=split, pos_weight=pos_weight, seed=args.seed, progress=progress, bar=bar,
-            feature_sets=sets, cutoffs=FIXED_CUTOFFS, business=False,
+            feature_sets=sets, cutoffs=FIXED_CUTOFFS, business=False, monotone=MONOTONE,
         )
     bar.close()
     features = sets[chosen["feature set"]]
@@ -460,9 +488,11 @@ def main(argv=None):
             "mode": args.mode,
             "dataset": "US SBA 7(a) loans (Li, Mickel & Taylor 2018; Kaggle, CC BY-SA 4.0); see risk-service/DATA-SBA.md",
             "population": (
-                f"loans with an outcome, approved FY{sd.FIRST_YEAR}-FY{sd.LAST_YEAR}, not revolving lines of credit; "
-                "no filter on the loan term, which leaks the outcome"
+                f"loans with an outcome, approved FY{sd.FIRST_YEAR}-FY{sd.LAST_YEAR}, not revolving lines of credit, "
+                "not made by the excluded lenders; no filter on the loan term, which leaks the outcome"
             ),
+            "excluded_lenders": sd.EXCLUDED_LENDERS,
+            "monotone_constraints": MONOTONE,
             "development_years": list(sd.DEVELOPMENT_YEARS),
             "stress_years": list(sd.STRESS_YEARS),
             "split": "primary holdout a stratified random share of the development years (approval year x default)",
@@ -507,6 +537,8 @@ def main(argv=None):
             "search size scale": args.scale, "model version": args.version, "model directory": str(args.model_dir),
             "figures": not args.no_figures, "resumed from checkpoints": args.resume,
             "grade cut-offs": ", ".join(f"{c:.3f}" for c in FIXED_CUTOFFS), "MVR per USD": sd.MVR_PER_USD,
+            "excluded lenders": ", ".join(sorted(sd.EXCLUDED_LENDERS)),
+            "monotone constraints": ", ".join(f"{k} {v:+d}" for k, v in MONOTONE.items()),
         },
         outputs=sorted({p.name for p in outputs} | {"run-log.md"}),
         title="Training run log (PB-66, business-loan model)",
@@ -569,6 +601,33 @@ def write_results(
         "counted for paid loans only, where the recorded term is trustworthy.",
         percent=["default rate"],
     )
+    table(
+        audits["spike_breakdown"], "amount-spike-breakdown",
+        "PB-66: the USD 5,000-5,999 spike against its neighbours",
+        "Development years (FY2001-2005), every lender kept. The largest five groups in each band, by lender, approval "
+        "year, LowDoc, RevLineCr and sector. Two lenders make 93% of the band, almost all for exactly USD 5,000, with "
+        "opposite outcomes; no year, LowDoc or RevLineCr code or sector explains it.",
+        percent=["share of band", "default rate"],
+    )
+    table(
+        audits["excluded_portfolios"], "excluded-lenders",
+        "PB-66: the two lenders left out, across their whole portfolios",
+        "FY2001-2007 population. Both are standardised small-loan programmes, at USD 5,000 and on at USD 10,000 and "
+        "15,000, with default rates far from everyone else's in opposite directions, so both whole portfolios are "
+        "left out, in every year. Other lenders' USD 5,000 loans are mostly in FY2006-2007, the stress-test years.",
+        percent=["share of population", "default rate", "default rate at USD 5,000", "default rate at other amounts",
+                 "share under USD 25,000"],
+    )
+    table(
+        audits["amount_curve"], "amount-curve",
+        "PB-66: default rate by amount, before and after leaving the two lenders out",
+        "Development years (FY2001-2005). Without the two lenders the rate falls with the amount over the bulk of the "
+        "data, which is the direction the monotone constraint enforces. It is not perfectly monotone at the small end: "
+        "the few loans under USD 10,000 default less than those of USD 10,000 to 14,999, where other volume lenders' "
+        "USD 10,000 loans sit; the constraint pools them.",
+        percent=["default rate, all lenders", "default rate, without the two lenders"],
+    )
+    table(audits["amount_curve_by_size"], "amount-curve-by-size", AMOUNT_BY_SIZE_TITLE, AMOUNT_BY_SIZE_NOTE, percent=["default rate"])
     table(sd.column_catalogue(), "leakage-audit", "PB-66: every raw column, kept or dropped", "Roles and reasons from `ml/sme/dataset.py`.")
     table(sd.feature_table(), "features", "PB-66: the features and the three sets", "Built by `ml.sme.dataset.build_features`.")
     sector_rows = (

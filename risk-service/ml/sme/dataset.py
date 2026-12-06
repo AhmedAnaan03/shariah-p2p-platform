@@ -101,12 +101,33 @@ STRESS_YEARS = (2006, 2007)
 NON_REVOLVING = frozenset({"N", "0"})
 
 
-def modelling_population(raw):
+# Two lenders whose SBA portfolios are standardised small-loan programmes, left out of the
+# population (PB-66, docs/decisions.md). Together they made 93% of the development loans of
+# USD 5,000 to 6,000, almost all for exactly USD 5,000, with opposite outcomes: BBCN's
+# defaulted 56% of the time and Innovative Bank's 0.2%. The 44% "spike" at USD 5,000 was
+# their mix, not an effect of the amount, and the same programmes run on at USD 10,000 and
+# 15,000. A lender's programme says nothing about a Maldivian SME, so both whole portfolios
+# go, in every year (20,063 loans, 7.5% of the population). The evidence is written by the
+# training run: reports/sme/amount-spike-breakdown.md, excluded-lenders.md, amount-curve.md.
+EXCLUDED_LENDERS = {
+    "BBCN BANK": "standardised small loans (40% exactly USD 5,000), 54% charged off across the portfolio",
+    "INNOVATIVE BANK": "standardised small loans (52% exactly USD 5,000), 1% charged off across the portfolio",
+}
+
+
+def excluded_lender(banks):
+    """True for loans made by a lender in EXCLUDED_LENDERS."""
+    return pd.Series(banks, dtype="string").str.strip().isin(EXCLUDED_LENDERS).fillna(False).to_numpy(dtype=bool)
+
+
+def modelling_population(raw, exclude_lenders=True):
     """Rows the model learns from, with `default` (0/1) and `approval_year` columns.
 
-    Kept: loans with an outcome, approved FY2001-2007, that are not revolving lines of credit.
-    There is deliberately **no filter on Term**: the term recorded for a charged-off loan is
-    not its original term (see `term_leak`), so any cut on it would select on the outcome.
+    Kept: loans with an outcome, approved FY2001-2007, that are not revolving lines of credit
+    and were not made by one of the EXCLUDED_LENDERS (`exclude_lenders=False` keeps them, for
+    the audit that shows why they go). There is deliberately **no filter on Term**: the term
+    recorded for a charged-off loan is not its original term (see `term_leak`), so any cut on
+    it would select on the outcome.
     """
     label = default_label(raw["MIS_Status"].to_numpy())
     label.index = raw.index
@@ -117,6 +138,8 @@ def modelling_population(raw):
         & year.between(FIRST_YEAR, LAST_YEAR)
         & raw["RevLineCr"].isin(NON_REVOLVING)
     )
+    if exclude_lenders:
+        keep &= ~excluded_lender(raw["Bank"].to_numpy())
     out = raw.loc[keep].copy()
     out["default"] = label[keep].astype("int8")
     out["approval_year"] = year[keep].astype("int16")
@@ -211,7 +234,7 @@ FEATURES = (
     Feature(
         "sector", "business", EXISTING, ("NAICS",),
         "One of our 15 SME sectors, mapped from the NAICS industry code by naics_sectors.csv.",
-        "Yes: the SME profile's sector. Fisheries has only 257 loans in FY2001-2005 and US "
+        "Yes: the SME profile's sector. Fisheries has only 256 loans in FY2001-2005 and US "
         "accommodation is hotels and motels, not resorts, so the two sectors that matter most in the "
         "Maldives are the ones the data knows least about (docs/model-transfer.md).",
         "yes",
@@ -380,6 +403,7 @@ COLUMN_NOTES = {
     "DisbursementGross": "Paid out after approval, and different from GrAppv for 31% of loans.",
     "SBA_Appv": "The SBA guarantee, decided after the bank's own assessment.",
     "LowDoc": "The reduced-paperwork programme: 'Y' for half the FY1995 loans and none from FY2006.",
+    "Bank": "Not a feature. Used once, to leave out two lenders' standardised small-loan programmes (EXCLUDED_LENDERS).",
     "RevLineCr": "Revolving lines (Y) and undocumented codes (T, others) are left out; N and 0 kept. Not a feature: '0' disappears in FY2010, so as a feature it would encode the year.",
     "ApprovalFY": "Chooses FY2001-2007 and splits development from the stress test. As a feature it would encode the economy of that year.",
     "ApprovalDate": "Redundant with ApprovalFY for the population; never a feature.",
@@ -504,3 +528,115 @@ def cohorts(raw, first=1998, last=2012):
             row[f"paid, term {name}"] = int(paid["term"].between(low, high).sum())
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------------------
+# The USD 5,000 spike: the evidence for EXCLUDED_LENDERS
+# ---------------------------------------------------------------------------------------
+
+AMOUNT_BANDS = (0, 5_000, 6_000, 10_000, 15_000, 25_000, 35_000, 50_000, 75_000, 100_000, 130_000, np.inf)
+SPIKE_BANDS = {"USD 4,000-4,999": (4_000, 5_000), "USD 5,000-5,999": (5_000, 6_000), "USD 6,000-9,999": (6_000, 10_000)}
+SPIKE_DIMENSIONS = {"lender": "Bank", "approval year": "approval_year", "LowDoc": "LowDoc", "RevLineCr": "RevLineCr", "sector": "sector"}
+
+
+def _development(raw):
+    """The development years' population with every lender kept, plus amount and sector."""
+    population = modelling_population(raw, exclude_lenders=False)
+    population = population[population["approval_year"].isin(DEVELOPMENT_YEARS).to_numpy()].copy()
+    population["amount"] = money(population["GrAppv"].to_numpy()).to_numpy()
+    population["sector"] = naics_to_sector(population["NAICS"].to_numpy()).fillna("(missing)").to_numpy()
+    population["excluded"] = excluded_lender(population["Bank"].to_numpy())
+    return population
+
+
+def amount_curve(raw):
+    """Default rate by amount band on FY2001-2005, before and after leaving the lenders out."""
+    population = _development(raw)
+    bands = pd.cut(population["amount"], AMOUNT_BANDS, right=False)
+    rows = []
+    for band, group in population.groupby(bands, observed=False):
+        kept = group[~group["excluded"]]
+        low, high = band.left, band.right
+        rows.append({
+            "amount (USD)": f"{low:,.0f} and above" if np.isinf(high) else f"{low:,.0f} to {high - 1:,.0f}",
+            "loans, all lenders": int(len(group)),
+            "default rate, all lenders": float(group["default"].mean()) if len(group) else np.nan,
+            "loans, without the two lenders": int(len(kept)),
+            "default rate, without the two lenders": float(kept["default"].mean()) if len(kept) else np.nan,
+        })
+    return pd.DataFrame(rows)
+
+
+def spike_breakdown(raw, top=5):
+    """The USD 5,000-5,999 band against its neighbours, by lender, year, LowDoc, RevLineCr and
+    sector (FY2001-2005, every lender kept): the largest groups in each band."""
+    population = _development(raw)
+    rows = []
+    for dimension, column in SPIKE_DIMENSIONS.items():
+        for band, (low, high) in SPIKE_BANDS.items():
+            group = population[(population["amount"] >= low) & (population["amount"] < high)]
+            counts = group.groupby(group[column].astype(str))["default"].agg(["size", "mean"])
+            for value, row in counts.sort_values("size", ascending=False).head(top).iterrows():
+                rows.append({
+                    "breakdown": dimension, "band": band, "value": value, "loans": int(row["size"]),
+                    "share of band": row["size"] / len(group), "default rate": float(row["mean"]),
+                })
+    return pd.DataFrame(rows)
+
+
+def excluded_portfolios(raw):
+    """Each excluded lender's whole portfolio in the FY2001-2007 population."""
+    population = modelling_population(raw, exclude_lenders=False)
+    amount = money(population["GrAppv"].to_numpy()).to_numpy()
+    bank = pd.Series(population["Bank"], dtype="string").str.strip().fillna("").to_numpy(dtype=object)
+    y = population["default"].to_numpy()
+    rows = []
+    for lender in EXCLUDED_LENDERS:
+        mine = bank == lender
+        five = mine & (amount == 5_000)
+        rows.append({
+            "lender": lender, "loans": int(mine.sum()), "share of population": float(mine.mean()),
+            "default rate": float(y[mine].mean()) if mine.any() else np.nan,
+            "exactly USD 5,000": int(five.sum()),
+            "default rate at USD 5,000": float(y[five].mean()) if five.any() else np.nan,
+            "default rate at other amounts": float(y[mine & ~five].mean()) if (mine & ~five).any() else np.nan,
+            "share under USD 25,000": float((amount[mine] < 25_000).mean()) if mine.any() else np.nan,
+        })
+    others = ~excluded_lender(bank)
+    rows.append({
+        "lender": "every other lender", "loans": int(others.sum()), "share of population": float(others.mean()),
+        "default rate": float(y[others].mean()), "exactly USD 5,000": int((others & (amount == 5_000)).sum()),
+        "default rate at USD 5,000": float(y[others & (amount == 5_000)].mean()) if (others & (amount == 5_000)).any() else np.nan,
+        "default rate at other amounts": float(y[others & (amount != 5_000)].mean()),
+        "share under USD 25,000": float((amount[others] < 25_000).mean()),
+    })
+    return pd.DataFrame(rows)
+
+
+SIZE_BANDS = ((0, 2, "1-2 employees"), (3, 7, "3-7 employees"), (8, 20, "8-20 employees"), (21, np.inf, "21 or more"))
+SIZE_AMOUNT_BANDS = (0, 10_000, 25_000, 50_000, 75_000, 130_000, np.inf)
+
+
+def amount_curve_by_size(raw):
+    """Default rate by amount within each firm size, FY2001-2005, the two lenders left out.
+
+    The overall curve falls with the amount partly because larger loans go to larger firms. A
+    monotone constraint acts "all else equal", so the curve that matters for it is this one:
+    the amount's effect with the firm's size held roughly fixed.
+    """
+    population = _development(raw)
+    population = population[~population["excluded"]]
+    employees = number(population["NoEmp"].to_numpy()).to_numpy()
+    rows = []
+    for low, high, label in SIZE_BANDS:
+        group = population[(employees >= low) & (employees <= high)]
+        bands = pd.cut(group["amount"], SIZE_AMOUNT_BANDS, right=False)
+        for band, cell in group.groupby(bands, observed=False):
+            rows.append({
+                "firm size": label,
+                "amount (USD)": f"{band.left:,.0f} and above" if np.isinf(band.right) else f"{band.left:,.0f} to {band.right - 1:,.0f}",
+                "loans": int(len(cell)),
+                "default rate": float(cell["default"].mean()) if len(cell) else np.nan,
+            })
+    return pd.DataFrame(rows)
+

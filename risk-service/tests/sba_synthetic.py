@@ -4,7 +4,8 @@ The real `SBAnational.csv` is 179 MB and git-ignored, so CI never has it. This w
 thousand loans with every raw column, text-formatted the way the SBA file is ('$60,000.00 ',
 'P I F', two-digit-year dates), whose chance of default really depends on the features the
 model uses: smaller amounts, fewer employees and new businesses default more. It also
-reproduces the term leak: a charged-off loan gets a non-standard term.
+reproduces the term leak: a charged-off loan gets a non-standard term. One loan in twenty is
+made by each excluded lender, chosen by row number so the random draws are the same as ever.
 """
 
 import csv
@@ -16,6 +17,11 @@ from ml.sme import dataset as sd
 NAICS_CODES = ["451120", "722511", "722410", "721110", "114111", "236115", "541511", "621111", "0", "811111", "524210"]
 STANDARD = [60, 84, 120, 240]
 ODD = [t for t in range(37, 59) if t not in sd.STANDARD_TERMS]  # never a standard term
+
+
+def lender(i):
+    """BBCN BANK for rows 0, 20, 40...; INNOVATIVE BANK for 1, 21, 41...; FIRST BANK otherwise."""
+    return {0: "BBCN BANK", 1: "INNOVATIVE BANK"}.get(i % 20, "FIRST BANK")
 
 
 def write(path, rows=2500, seed=0):
@@ -40,7 +46,7 @@ def write(path, rows=2500, seed=0):
             term = int(rng.choice(ODD)) if charged_off[i] else int(rng.choice(STANDARD))
             writer.writerow(
                 [
-                    1_000_000 + i, f"BUSINESS {i}", "SPRINGFIELD", "IL", "62701", "FIRST BANK", "IL",
+                    1_000_000 + i, f"BUSINESS {i}", "SPRINGFIELD", "IL", "62701", lender(i), "IL",
                     rng.choice(NAICS_CODES), f"15-Mar-{str(years[i])[2:]}", str(years[i]), term,
                     employees[i], "2" if new[i] else "1", int(rng.poisson(1)), int(rng.poisson(3)),
                     rng.choice(["0", "1", "1", "1", "45210"]), rng.choice(["1", "1", "2", "0"]),

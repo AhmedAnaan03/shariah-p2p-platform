@@ -114,7 +114,8 @@ def load_population(parquet=PARQUET, fraction=1.0, seed=42):
 
 
 def cross_validate(
-    *, model_name, features, balance, params, X, y, fold_list, pos_weight, seed, progress, bar, feature_set
+    *, model_name, features, balance, params, X, y, fold_list, pos_weight, seed, progress, bar, feature_set,
+    monotone=None,
 ):
     """Fit and score one configuration over every fold.
 
@@ -129,7 +130,7 @@ def cross_validate(
     started = time.perf_counter()
     for number, (train_rows, test_rows) in enumerate(fold_list, start=1):
         fold_started = time.perf_counter()
-        pipeline = pipelines.build(model_name, features, balance, pos_weight, params, seed)
+        pipeline = pipelines.build(model_name, features, balance, pos_weight, params, seed, monotone)
         pipeline.fit(X.iloc[train_rows][columns], y[train_rows])
         proba = pipeline.predict_proba(X.iloc[test_rows][columns])[:, 1]
         out_of_fold[test_rows] = proba
@@ -173,11 +174,14 @@ def candidates_for(model_name, scale, seed, balance="class_weight"):
 # ---------------------------------------------------------------------------------------
 
 
-def stage_imbalance(*, X, y, fold_list, pos_weight, seed, progress, store, feature_sets=None, order=FEATURE_SET_ORDER):
+def stage_imbalance(
+    *, X, y, fold_list, pos_weight, seed, progress, store, feature_sets=None, order=FEATURE_SET_ORDER, monotone=None,
+):
     """Stage 1: class weights against SMOTE, with hyperparameters held still.
 
     `feature_sets` and `order` default to the LendingClub sets; the business-loan model
-    (PB-66, `ml.sme.train`) passes its own.
+    (PB-66, `ml.sme.train`) passes its own, and a `monotone` constraint for the tree models
+    (see `pipelines.estimator`). None, the default, changes nothing.
     """
     feature_sets = feature_sets or d.FEATURE_SETS
     progress.start_stage("imbalance", "hyperparameters held at their baseline")
@@ -199,6 +203,7 @@ def stage_imbalance(*, X, y, fold_list, pos_weight, seed, progress, store, featu
                     model_name=model_name, features=features, balance=balance,
                     params=pipelines.BASELINE_PARAMS[model_name], X=X, y=y, fold_list=fold_list,
                     pos_weight=pos_weight, seed=seed, progress=progress, bar=bar, feature_set=feature_set,
+                    monotone=monotone,
                 )
                 row = {
                     "model": model_name, "feature set": feature_set, "balance": balance,
@@ -222,7 +227,7 @@ def best_balance(imbalance_table, model_name, feature_set):
 
 def stage_tuning(
     *, X, y, fold_list, pos_weight, seed, scale, progress, store, imbalance_table, feature_sets=None,
-    order=FEATURE_SET_ORDER,
+    order=FEATURE_SET_ORDER, monotone=None,
 ):
     """Stage 2: randomised search per model and feature set, keeping the winner's predictions."""
     feature_sets = feature_sets or d.FEATURE_SETS
@@ -269,7 +274,7 @@ def stage_tuning(
                 result = cross_validate(
                     model_name=model_name, features=features, balance=balance, params=params,
                     X=X, y=y, fold_list=fold_list, pos_weight=pos_weight, seed=seed,
-                    progress=progress, bar=bar, feature_set=feature_set,
+                    progress=progress, bar=bar, feature_set=feature_set, monotone=monotone,
                 )
                 entry = {
                     "index": index, "params": params, "auc_mean": result["auc_mean"],
@@ -290,7 +295,7 @@ def stage_tuning(
                 extra = cross_validate(
                     model_name=model_name, features=features, balance=balance, params=best["params"],
                     X=X, y=y, fold_list=fold_list, pos_weight=pos_weight, seed=seed,
-                    progress=progress, bar=bar, feature_set=feature_set,
+                    progress=progress, bar=bar, feature_set=feature_set, monotone=monotone,
                 )
                 out_of_fold = extra["out_of_fold"]
                 store.save_array(f"{name}-oof-{best['index']}", out_of_fold)
@@ -379,6 +384,7 @@ def benchmark_gap(table, model_name, production=PRODUCTION_FEATURE_SETS):
 
 def stage_holdout(
     *, chosen, tuned, split, pos_weight, seed, progress, bar, feature_sets=None, cutoffs=None, business=True,
+    monotone=None,
 ):
     """PB-22: refit on the whole development set and score the holdout exactly once.
 
@@ -392,7 +398,7 @@ def stage_holdout(
     columns = list(features)
 
     started = time.perf_counter()
-    raw_pipeline = pipelines.build(model_name, features, result["balance"], pos_weight, result["params"], seed)
+    raw_pipeline = pipelines.build(model_name, features, result["balance"], pos_weight, result["params"], seed, monotone)
     raw_pipeline.fit(split.X_dev[columns], split.y_dev)
     progress.fit_done(model_name, feature_set, result["balance"], 1, 1, time.perf_counter() - started)
     bar.update(1)
