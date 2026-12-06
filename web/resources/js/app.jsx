@@ -7,6 +7,7 @@ import AppRoot from './components/AppRoot';
 import AuthLayout from './components/AuthLayout';
 import PortalLayout from './components/PortalLayout';
 import { PLATFORM_NAME } from './lib/brand';
+import { CSP_NONCE } from './lib/cspNonce';
 
 // The platform's name (lib/brand.js), after every page title: "Marketplace - Amanah P2P".
 const appName = PLATFORM_NAME;
@@ -42,6 +43,9 @@ createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(<App {...props} />);
     },
+
+    // PB-44: the progress bar's <style> element carries the page's CSP nonce (lib/cspNonce.js).
+    nonce: CSP_NONCE,
 
     progress: {
         // The mode's strong accent, so the bar turns green in Shariah mode with everything else.

@@ -13,6 +13,8 @@ use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -38,6 +40,17 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * PB-44: serve the built assets (`npm run build`), with the CSP on, even while the Vite dev
+     * server runs (USE_BUILT_ASSETS=true with `composer run dev`, for UAT and the viva demo).
+     * Laravel decides "dev server or built assets" by whether its hot file exists; this points it
+     * at one that never does, so the dev server's public/hot is ignored.
+     */
+    public static function useBuiltAssets(): void
+    {
+        Vite::useHotFile(storage_path('framework/vite-dev-server-not-used'));
+    }
+
+    /**
      * Bootstrap any application services.
      */
     public function boot(): void
@@ -47,6 +60,16 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $connection = config('database.default');
             DestructiveCommandGuard::apply($this->app->environment(), config("database.connections.{$connection}.database"), $_SERVER['argv'] ?? []);
+        }
+
+        // PB-44: served over HTTPS (APP_URL https://…), every link and redirect the app writes is
+        // https too, even behind a proxy that speaks plain HTTP to PHP.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
+        if (config('app.use_built_assets')) {
+            self::useBuiltAssets();
         }
 
         // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole

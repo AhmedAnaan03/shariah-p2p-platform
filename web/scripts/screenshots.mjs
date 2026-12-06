@@ -32,7 +32,7 @@
 // scrollbar, text squeezed to one letter per line or the funding ring overlapping its figures
 // (checkLayout), and at 1440 and 390 px runs axe-core's WCAG 2.2 A/AA rules (contrast of the real
 // rendered text included). Exits with code 1 if any check fails.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -306,8 +306,12 @@ async function checkRail(context) {
     await page.close();
 }
 
+// PB-44: axe-core goes in through DevTools (page.evaluate), not as a <script> tag: the app's CSP
+// rightly refuses an inline script without the page's nonce, and the CSP stays on for the check.
+const AXE_SOURCE = readFileSync(require.resolve('axe-core'), 'utf8');
+
 async function runAxe(page, where) {
-    await page.addScriptTag({ path: require.resolve('axe-core') });
+    await page.evaluate(AXE_SOURCE);
     const result = await page.evaluate(async () => {
         // eslint-disable-next-line no-undef
         const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });

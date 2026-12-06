@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { MotionConfig } from 'motion/react';
+import { CSP_NONCE } from '../lib/cspNonce';
 import { useEffect } from 'react';
 import { MOTION_CONFIG, applyMotion, spring } from '../lib/motion';
 import { applyTheme, onSystemThemeChange, resolveTheme, systemTheme } from '../lib/theme';
@@ -37,7 +38,7 @@ export default function AppRoot({ mode, theme, preferences, children }) {
     useEffect(() => applyMotion(reduceMotion), [reduceMotion]);
 
     return (
-        <MotionConfig reducedMotion={MOTION_CONFIG[reduceMotion] ?? 'user'} transition={spring.smooth}>
+        <MotionConfig reducedMotion={MOTION_CONFIG[reduceMotion] ?? 'user'} transition={spring.smooth} nonce={CSP_NONCE}>
             <ModeScope mode={mode} pageKey={url}>
                 {/* v2: tooltips appear after a 250 ms hover. */}
                 <TooltipProvider delayDuration={250}>

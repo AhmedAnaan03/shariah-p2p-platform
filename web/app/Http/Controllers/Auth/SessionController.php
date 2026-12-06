@@ -55,6 +55,10 @@ class SessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        // PB-44: the pages kept in the browser's history were encrypted with this session's key;
+        // the browser drops them on the next page, so Back can't bring them up.
+        Inertia::clearHistory();
+
         return redirect()->route('home');
     }
 }

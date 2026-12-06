@@ -240,6 +240,59 @@ On a developer machine (`APP_ENV=local`) the design preview at
 <http://localhost:8000/dev/design> shows every shared component in every state, with a
 conventional / Shariah mode toggle. It is never registered in tests or production.
 
+## Security (PB-44)
+
+**Headers.** `App\Http\Middleware\SecurityHeaders` runs on every response, 404 and error pages
+included:
+- a Content-Security-Policy with a nonce per request: scripts and stylesheets only from this site,
+  no inline script or style without the nonce, no plugins, no framing, forms post only here;
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that switches off
+  the camera, microphone, location and payment, and `Cross-Origin-Resource-Policy: same-origin`;
+- `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` on HTTPS or this machine;
+- HSTS over HTTPS, but never for localhost or an IP address: a browser keeps HSTS for a host on
+  every port, so the HTTPS demo on `localhost:8443` would otherwise force `http://localhost:8000`
+  onto HTTPS too.
+
+The CSP is left off while the Vite dev server runs, because a CSP can't name its `[::1]`
+address. Everywhere else it is enforced. To see the app with the CSP on while `composer run dev`
+runs (UAT, the viva demo), run `npm run build` and set `USE_BUILT_ASSETS=true` in `.env`: the app
+then ignores the dev server and serves the built files. The UAT guide has both setups, built
+assets over HTTP and HTTPS (`docs/uat/UAT-GUIDE.md`, "Running with the security policy on").
+
+**Session cookies** (`.env.example`):
+
+| Setting | Value | Why |
+|---|---|---|
+| `SESSION_ENCRYPT` | `true` | the session's contents are encrypted in the sessions table |
+| `SESSION_HTTP_ONLY` | `true` | page scripts can't read the session cookie |
+| `SESSION_SAME_SITE` | `lax` | the cookie isn't sent with another site's form posts or background requests |
+| `SESSION_SECURE_COOKIE` | `true` on HTTPS | the cookie never travels over plain HTTP (`false` only for `http://localhost`) |
+
+The `XSRF-TOKEN` cookie is readable by design: Inertia sends its value back as `X-XSRF-TOKEN`.
+
+**CSRF.** Every POST, PUT, PATCH and DELETE is checked by Laravel 13's `PreventRequestForgery`.
+It accepts a request the browser marks as coming from this site (`Sec-Fetch-Site: same-origin`),
+or one carrying the session's token. Anything else gets 419 (`tests/Feature/Security`).
+
+**HTTPS in the demo environment.** `php artisan serve` only speaks HTTP, so a small proxy serves
+the app on HTTPS:
+
+```sh
+npm run build                       # the built assets: the Vite dev server is plain HTTP
+# in .env: USE_BUILT_ASSETS=true, APP_URL=https://localhost:8443, SESSION_SECURE_COOKIE=true
+composer run dev                    # the app on 127.0.0.1:8000 (or just php artisan serve)
+npm run serve:https                 # https://localhost:8443 (accept the self-signed certificate once)
+```
+
+Laravel trusts the forwarded "this came over HTTPS" headers only from a proxy on this machine
+(`trustProxies` in `bootstrap/app.php`). A real deployment gets its certificate and its
+static-file headers from the web server.
+
+**Scanning the built app beside `composer run dev`:** start a second server with
+`USE_BUILT_ASSETS=true php artisan serve --port=8010`. It serves the built assets, with the CSP
+on, and leaves the dev server alone. The OWASP ZAP results are in `docs/report-notes/PB-44.md`.
+
 ## Tests
 
 ```sh
