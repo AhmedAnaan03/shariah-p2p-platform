@@ -16,6 +16,7 @@ One place for every decision about the US Small Business Administration data, th
 The data is described in `risk-service/DATA-SBA.md`; the decisions are in docs/decisions.md.
 """
 
+import json
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -164,11 +165,14 @@ PLATFORM_SECTORS = (
 # not priced in. Two caveats (docs/decisions.md): the training amounts are nominal 2001-07
 # dollars, and the platform's smallest requests (MVR 10,000 = USD 649) are below any loan in
 # the training data, so the training-range check flags them.
-MVR_PER_USD = 15.42
+# PB-67: the rate lives in platform.json, which the web app reads too, so both sides convert with
+# the same number from one place.
+PLATFORM_CONSTANTS = json.loads(Path(__file__).with_name("platform.json").read_text(encoding="utf-8"))
+MVR_PER_USD = float(PLATFORM_CONSTANTS["mvr_per_usd"])
 
 # The SBA counts a business as new when it has been operating for two years or less, so a
 # platform SME with years_operating of 0, 1 or 2 is "new".
-NEW_BUSINESS_MAX_YEARS = 2
+NEW_BUSINESS_MAX_YEARS = int(PLATFORM_CONSTANTS["new_business_max_years"])
 
 
 @lru_cache(maxsize=1)
@@ -388,6 +392,22 @@ def platform_features(applications, feature_set="deployable"):
         out["employees"] = pd.Series(apps["employees"], dtype="float64")
         flag = apps["is_franchise"]
         out["franchise"] = flag.map(lambda v: np.nan if pd.isna(v) else float(bool(v))).astype("float64")
+    return out[list(FEATURE_SETS[feature_set])]
+
+
+def model_features(rows, feature_set="deployable"):
+    """The model's frame from features the web app has already worked out (PB-67).
+
+    The web app sends `sector` (the platform's own), `new_business`, `amount_usd`, `employees`
+    and `franchise`, built the way `platform_features` builds them (a shared fixture checks the
+    two agree). Only the sector is still ours to change: it goes through `pool_sector`, because
+    which sectors are pooled belongs to the model version, not to the web app.
+    """
+    rows = pd.DataFrame(list(rows))
+    out = pd.DataFrame({"sector": pool_sector(rows["sector"].to_numpy())})
+    for feature in FEATURE_SETS[feature_set]:
+        if feature != "sector":
+            out[feature] = pd.Series(rows[feature], dtype="float64")
     return out[list(FEATURE_SETS[feature_set])]
 
 

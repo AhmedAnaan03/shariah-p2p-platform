@@ -1,4 +1,4 @@
-"""Scoring SME requests with the business-loan model (PB-66). PB-67 calls `score_requests`.
+"""Scoring SME requests with the business-loan model (PB-66). `POST /score/sme` calls `score_features` (PB-67).
 
 A request in a pooled sector (`dataset.POOLED_SECTORS`, or an unknown sector: the model sees
 both as `less_common`) is scored **sector-neutral**. Its probability is computed once for each
@@ -108,7 +108,7 @@ def _neutral_factors(model, row, sector, limit):
 
 
 def score_requests(model, applications, limit=3, explain_scores=True):
-    """Score SME requests (dicts with `dataset.PLATFORM_FIELDS`): what PB-67 calls.
+    """Score SME requests (dicts with `dataset.PLATFORM_FIELDS`).
 
     Each result has the shape `ml.model.score` gives (`risk_scores`). A request in a common
     sector is scored exactly as `ml.model.score` scores it. A pooled one gets the sector-neutral
@@ -117,16 +117,26 @@ def score_requests(model, applications, limit=3, explain_scores=True):
     """
     applications = list(applications)
     X = sd.platform_features(applications, model.feature_set)
+    sectors = [application.get("sector") or None for application in applications]
+    return score_features(model, X, sectors, limit=limit, explain_scores=explain_scores)
+
+
+def score_features(model, X, sectors, limit=3, explain_scores=True):
+    """Score the model's features for SME requests: what `POST /score/sme` calls (PB-67).
+
+    `X` is the model's frame, the sector already pooled (`dataset.platform_features` or
+    `dataset.model_features`); `sectors` are the requests' own sectors, shown as the value of a
+    pooled request's not-assessed sector factor.
+    """
     results = model_store.score(model, X, explain_scores=explain_scores, limit=limit)
     proba = probabilities(model, X)
     for position in np.flatnonzero((X["sector"] == sd.POOLED_SECTOR).fillna(False).to_numpy()):
         p = float(proba[position])
-        sector = applications[position].get("sector") or None
         results[position] = {
             **results[position],
             "probability_of_default": round(p, 4),
             "grade": str(evaluate.assign_grades(np.array([p]), model.cutoffs)[0]),
             "flagged": bool(p >= model.threshold),
-            "top_factors": _neutral_factors(model, X.iloc[[position]], sector, limit) if explain_scores else None,
+            "top_factors": _neutral_factors(model, X.iloc[[position]], sectors[position], limit) if explain_scores else None,
         }
     return results

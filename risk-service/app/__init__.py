@@ -52,6 +52,12 @@ def create_app(test_config=None):
             "; ".join(mismatches),
         )
 
+    # PB-67: both model families are loaded now rather than on the first request, each on its
+    # own, so a missing SME model is logged here and individuals are still scored.
+    from app import models
+
+    models.load_all(app)
+
     from app.health import health_bp
     from app.score import score_bp
 
