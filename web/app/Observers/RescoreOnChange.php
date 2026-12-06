@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Campaign;
+use App\Models\CampaignBusinessDetails;
 use App\Models\CampaignFinancials;
 use App\Services\RiskScorer;
 
@@ -15,6 +16,9 @@ use App\Services\RiskScorer;
  * to call anything. Only updates count: a new request is scored by CampaignSubmissionService.
  * RiskScorer::refreshIfChanged compares the features themselves, so saving an unrelated field
  * (the title, the description) never starts a new score.
+ *
+ * PB-67: an SME request is scored on its business snapshot (CampaignBusinessDetails), so a
+ * change there (an approved KYC update refreshing it) rescores it too.
  */
 class RescoreOnChange
 {
@@ -23,13 +27,28 @@ class RescoreOnChange
      */
     public const CAMPAIGN_FIELDS = ['amount_requested', 'tenure_months', 'purpose'];
 
+    /**
+     * PB-67: the business snapshot's fields that feed the business-loan model (RiskFeatures::forSme).
+     */
+    public const BUSINESS_FIELDS = ['sector', 'years_trading', 'employees', 'is_franchise'];
+
     public function __construct(private readonly RiskScorer $scorer) {}
 
-    public function updated(Campaign|CampaignFinancials $model): void
+    public function updated(Campaign|CampaignFinancials|CampaignBusinessDetails $model): void
     {
         if ($model instanceof Campaign) {
             if ($model->wasChanged(self::CAMPAIGN_FIELDS)) {
                 $this->scorer->refreshIfChanged($model);
+            }
+
+            return;
+        }
+
+        if ($model instanceof CampaignBusinessDetails) {
+            $campaign = $model->campaign;
+            if ($campaign !== null && $model->wasChanged(self::BUSINESS_FIELDS)) {
+                $campaign->setRelation('businessDetails', $model);
+                $this->scorer->refreshIfChanged($campaign);
             }
 
             return;

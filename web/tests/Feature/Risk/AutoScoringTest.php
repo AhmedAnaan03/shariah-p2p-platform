@@ -63,13 +63,19 @@ class AutoScoringTest extends TestCase
         Http::fake([self::SCORE_URL => Http::response($status === 200 ? self::flaskScore($body) : $body, $status)]);
     }
 
-    private function borrower(array $finances = [], string $type = 'sme'): User
+    /**
+     * PB-67: an Individual with borrowing on by default, because these tests are about the
+     * scoring pipeline on the LendingClub model (POST /score). An SME request goes to the
+     * business-loan model; SmeScoringTest covers that route.
+     */
+    private function borrower(array $finances = [], string $type = 'individual'): User
     {
-        $user = BorrowerProfile::factory()->{$type === 'sme' ? 'state' : 'individual'}(['borrower_type' => $type] + $finances + [
+        $factory = $type === 'sme' ? BorrowerProfile::factory() : BorrowerProfile::factory()->individual();
+        $user = $factory->state(['borrower_type' => $type] + $finances + [
             'monthly_income' => 40_000, 'monthly_debt_repayments' => 6_000, 'employment_years' => 7,
             'housing' => 'own_with_home_loan', 'open_credit_lines' => 3, 'late_payments_2y' => 1, 'public_records' => 0,
         ])->create()->user;
-        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now(), 'borrowing_enabled_at' => now()])->save();
 
         return $user;
     }

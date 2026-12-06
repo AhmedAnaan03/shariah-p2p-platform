@@ -79,7 +79,9 @@ class RiskFeaturesTest extends TestCase
         ]);
         $campaign->setRelation('financials', new CampaignFinancials($application));
 
-        $this->assertEquals(RiskFeatures::fromValues($application), RiskFeatures::for($campaign));
+        // PB-67: forIndividual is the LendingClub model's half of for(), which first decides the
+        // family from the database (RiskFeatures::familyFor, covered by SmeScoringTest).
+        $this->assertEquals(RiskFeatures::fromValues($application), RiskFeatures::forIndividual($campaign));
     }
 
     public function test_every_form_option_has_a_model_value(): void
@@ -174,6 +176,6 @@ class RiskFeaturesTest extends TestCase
         ]);
         $campaign->setRelation('financials', new CampaignFinancials([...$application, 'monthly_debt_repayments' => 4_000, 'platform_monthly_commitments' => 2_000]));
 
-        $this->assertEqualsWithDelta(self::fixture()['applicants'][0]['expected_features']['dti'], RiskFeatures::for($campaign)['dti'], self::fixture()['tolerance']);
+        $this->assertEqualsWithDelta(self::fixture()['applicants'][0]['expected_features']['dti'], RiskFeatures::forIndividual($campaign)['dti'], self::fixture()['tolerance']);
     }
 }

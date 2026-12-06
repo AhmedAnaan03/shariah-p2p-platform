@@ -51,11 +51,17 @@ class RiskScorer
                 'error_message' => 'Replaced by a newer score: the request changed before this one finished.',
             ]);
 
-            $score = new RiskScore(['input_features' => RiskFeatures::for($campaign)]);
+            // PB-67: the model family is decided here, with the features, and kept on the row, so
+            // the call goes to the right model and the page words the grade for it.
+            $family = RiskFeatures::familyFor($campaign);
+            $score = new RiskScore([
+                'input_features' => $family === RiskScore::FAMILY_SME ? RiskFeatures::forSme($campaign) : RiskFeatures::forIndividual($campaign),
+                'model_family' => $family,
+            ]);
             $score->campaign()->associate($campaign);
             $score->save();
 
-            AuditLog::record('campaign.scoring_started', $campaign, ['risk_score_id' => $score->id, 'reason' => $reason]);
+            AuditLog::record('campaign.scoring_started', $campaign, ['risk_score_id' => $score->id, 'reason' => $reason, 'model_family' => $family]);
 
             return $score;
         });
@@ -73,6 +79,10 @@ class RiskScorer
      * Start again if the request's features no longer match its latest score (PB-25: a request
      * edited before review is rescored). Only while it is waiting for review: after a decision
      * the score that was looked at is the one that counts.
+     *
+     * PB-67: a request whose model family has changed (an SME request scored by the LendingClub
+     * model before PB-67, once its snapshot has the business-loan model's answers) has
+     * different feature names, so it counts as changed and is scored by its new family.
      */
     public function refreshIfChanged(Campaign $campaign): ?RiskScore
     {
@@ -103,7 +113,7 @@ class RiskScorer
         $score->attempts++;
 
         try {
-            $result = $this->client->score($score->input_features);
+            $result = $this->client->score($score->input_features, $score->model_family);
         } catch (RiskServiceRejected $e) {
             $score->status = RiskScore::STATUS_FAILED;
             $score->error_message = mb_strimwidth($e->getMessage(), 0, 255);
@@ -128,6 +138,7 @@ class RiskScorer
             'risk_score_id' => $score->id,
             'grade' => $score->grade,
             'model_version' => $score->model_version,
+            'model_family' => $score->model_family,
         ]);
 
         return $score;

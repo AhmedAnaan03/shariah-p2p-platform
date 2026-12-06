@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\Campaign;
+use App\Models\CampaignBusinessDetails;
 use App\Models\CampaignFinancials;
+use App\Models\RiskScore;
 
 /**
  * Turns a stored financing request into the risk model's features (PB-14): the
@@ -22,9 +24,19 @@ use App\Models\CampaignFinancials;
  * (Campaign::TENURES). Tenures other than 36 and 60 are outside the model's training range.
  * They are still sent as plain numbers, and PB-21 must treat term_months as a numeric feature
  * (not a 36/60 category) so the model can place them; see docs/decisions.md, 18 Nov 2026.
+ *
+ * PB-67: two model families. An SME's request is scored by the business-loan model (PB-66) on
+ * five features about the business (forSme); an individual's stays on the LendingClub model,
+ * exactly as before. familyFor() decides which, and for() builds the matching features.
  */
 final class RiskFeatures
 {
+    /**
+     * The business-loan model's features, in its order (risk-service ml/sme/dataset.py,
+     * FEATURE_SETS['deployable']). Malé or atoll is not one: PB-66 left it out of the model.
+     */
+    public const SME_NAMES = ['sector', 'new_business', 'amount_usd', 'employees', 'franchise'];
+
     /**
      * The feature names, in the model's order (ml/dataset.py, FEATURE_SETS['self_declared']).
      */
@@ -59,9 +71,102 @@ final class RiskFeatures
     ];
 
     /**
+     * Which model scores this request (PB-67): the business-loan model for an SME's request
+     * whose business snapshot has the two answers it needs, the LendingClub model otherwise.
+     *
+     * An SME can't submit a request without the answers (CampaignPolicy), so in practice every
+     * SME request is "sme". The one exception is a request submitted before PB-67, whose
+     * snapshot has none: if it is rescored before review it stays on the LendingClub model it
+     * was scored with, rather than being scored on answers nobody gave.
+     */
+    public static function familyFor(Campaign $campaign): string
+    {
+        $campaign->loadMissing('borrower.borrowerProfile');
+        // Loaded again if it was looked up before the snapshot was written (on submission).
+        if ($campaign->businessDetails === null) {
+            $campaign->load('businessDetails');
+        }
+        $details = $campaign->businessDetails;
+
+        return $campaign->borrower?->borrowerProfile?->isSme() && $details !== null && self::hasModelAnswers($details)
+            ? RiskScore::FAMILY_SME
+            : RiskScore::FAMILY_INDIVIDUAL;
+    }
+
+    public static function hasModelAnswers(CampaignBusinessDetails $details): bool
+    {
+        return $details->employees !== null && $details->is_franchise !== null;
+    }
+
+    /**
+     * The features for the request's model family (familyFor).
+     *
      * @return array<string, int|float|string>
      */
     public static function for(Campaign $campaign): array
+    {
+        return self::familyFor($campaign) === RiskScore::FAMILY_SME ? self::forSme($campaign) : self::forIndividual($campaign);
+    }
+
+    /**
+     * The business-loan model's features for an SME request, from the business snapshot taken
+     * at submission (sector, years trading, employees, franchise) and the amount requested.
+     *
+     * @return array{sector: string, new_business: int, amount_usd: float, employees: int, franchise: int}
+     */
+    public static function forSme(Campaign $campaign): array
+    {
+        $details = $campaign->businessDetails;
+
+        return self::smeFromValues([
+            'sector' => $details->sector,
+            'years_operating' => $details->years_trading,
+            'amount_requested' => $campaign->amount_requested,
+            'employees' => $details->employees,
+            'is_franchise' => $details->is_franchise,
+        ]);
+    }
+
+    /**
+     * The same from plain values, named as the risk service's PLATFORM_FIELDS, so the parity
+     * test can feed it the shared fixture (risk-service/tests/fixtures/sme_feature_parity.json).
+     *
+     * - sector: the platform's own. Which sectors the model pools is the model's business, so
+     *   the service does that (a rare sector is scored sector-neutral).
+     * - new_business: 1 when trading for two years or less (the SBA's definition), else 0.
+     * - amount_usd: MVR at the fixed rate in config/risk.php, read from the file the service
+     *   reads (risk-service/ml/sme/platform.json).
+     *
+     * @param  array<string, mixed>  $request
+     * @return array{sector: string, new_business: int, amount_usd: float, employees: int, franchise: int}
+     */
+    public static function smeFromValues(array $request): array
+    {
+        return [
+            'sector' => (string) $request['sector'],
+            'new_business' => (int) $request['years_operating'] <= (int) config('risk.sme.new_business_max_years') ? 1 : 0,
+            'amount_usd' => (float) $request['amount_requested'] / (float) config('risk.sme.mvr_per_usd'),
+            'employees' => (int) $request['employees'],
+            'franchise' => filter_var($request['is_franchise'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0,
+        ];
+    }
+
+    /**
+     * The model's feature names for a family, in its order.
+     *
+     * @return list<string>
+     */
+    public static function namesFor(string $family): array
+    {
+        return $family === RiskScore::FAMILY_SME ? self::SME_NAMES : self::NAMES;
+    }
+
+    /**
+     * The LendingClub model's features (PB-14), unchanged by PB-67.
+     *
+     * @return array<string, int|float|string>
+     */
+    public static function forIndividual(Campaign $campaign): array
     {
         return self::fromValues([
             'amount_requested' => $campaign->amount_requested,

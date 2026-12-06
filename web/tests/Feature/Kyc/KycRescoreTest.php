@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\Feature\Risk\AutoScoringTest;
+use Tests\Feature\Risk\SmeScoringTest;
 use Tests\TestCase;
 
 /**
@@ -39,7 +40,11 @@ class KycRescoreTest extends TestCase
         parent::setUp();
         Carbon::setTestNow('2026-11-26 05:00:00');
         Notification::fake();
-        Http::fake(['risk-service.test/score' => Http::response(AutoScoringTest::flaskScore())]);
+        Http::fake([
+            'risk-service.test/score' => Http::response(AutoScoringTest::flaskScore()),
+            // PB-67: an SME request is scored by the business-loan model.
+            'risk-service.test/score/sme' => Http::response(SmeScoringTest::smeFlaskScore()),
+        ]);
         $this->admin = User::factory()->admin()->create();
 
         $this->sme = BorrowerProfile::factory()->create([
@@ -89,15 +94,32 @@ class KycRescoreTest extends TestCase
         $before = $campaign->latestRiskScore;
         $this->assertSame(RiskScore::STATUS_SCORED, $before->status);
 
-        $this->approveUpdate(finances: ['monthly_income' => '80000'], business: ['monthly_profit' => '45000']);
+        // PB-67: an SME request is scored on its business, so the change that rescores it is
+        // one the business-loan model reads (here the number of employees).
+        $this->approveUpdate(finances: ['monthly_income' => '80000'], business: [...$this->sme->borrowerProfile->businessFigures(), 'monthly_profit' => '45000', 'employees' => 40]);
 
         $campaign->refresh();
         $this->assertSame('80000.00', $campaign->financials->monthly_income);
         $this->assertSame('45000.00', $campaign->businessDetails->monthly_profit);
+        $this->assertSame(40, $campaign->businessDetails->employees);
         $this->assertNotSame($before->id, $campaign->latestRiskScore->id, 'A new score for the new figures.');
+        $this->assertSame(RiskScore::FAMILY_SME, $campaign->latestRiskScore->model_family);
         $this->assertTrue(RiskScorer::sameFeatures(RiskFeatures::for($campaign), $campaign->latestRiskScore->input_features));
         // MySQL's JSON column returns keys in its own order, so compare keys and values.
         $this->assertEquals(BusinessHealthInput::snapshot($campaign, $this->sme->fresh()->borrowerProfile)['result'], $campaign->businessDetails->result);
+    }
+
+    public function test_tc_67_r05_the_owners_finances_alone_do_not_rescore_an_sme_request(): void
+    {
+        // PB-67: the business-loan model doesn't read the owner's income; the snapshot still
+        // updates (the health check and the admin's view use it).
+        $campaign = $this->submit('Second cold room for the jetty');
+        $scores = RiskScore::count();
+
+        $this->approveUpdate(finances: ['monthly_income' => '80000']);
+
+        $this->assertSame('80000.00', $campaign->fresh()->financials->monthly_income);
+        $this->assertSame($scores, RiskScore::count());
     }
 
     public function test_an_update_that_changes_nothing_the_model_uses_does_not_rescore(): void

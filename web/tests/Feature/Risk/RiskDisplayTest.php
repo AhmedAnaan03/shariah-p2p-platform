@@ -184,7 +184,8 @@ class RiskDisplayTest extends TestCase
                 ->where('scored', true)
                 ->where('rescoreUrl', null)
                 ->where('health.summary', '5 of 6 checks passed')
-                ->has('business', 7));
+                // PB-67 adds the employees and franchise rows from the snapshot.
+                ->has('business', 9));
     }
 
     public function test_below_the_threshold_reads_as_below_never_as_safe(): void

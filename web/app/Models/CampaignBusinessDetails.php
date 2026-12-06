@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Observers\RescoreOnChange;
 use Database\Factories\CampaignBusinessDetailsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'years_trading', 'sector', 'employees', 'is_franchise',
     'platform_monthly_commitments', 'monthly_payment', 'bank_statement_id', 'result', 'assessed_at',
 ])]
+#[ObservedBy(RescoreOnChange::class)]
 class CampaignBusinessDetails extends Model
 {
     /** @use HasFactory<CampaignBusinessDetailsFactory> */
