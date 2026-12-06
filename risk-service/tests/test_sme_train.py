@@ -14,6 +14,7 @@ import pytest
 from ml import evaluate, pipelines, ranges, reporting
 from ml import model as model_store
 from ml.sme import dataset as sd
+from ml.sme import score as sme_score
 from ml.sme import train as sme_train
 from ml.version import MODEL_DIR as LC_MODEL_DIR
 
@@ -225,6 +226,10 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
     assert fishing["sector"] == sd.POOLED_SECTOR
     saved = ranges.load("1.0.0", models)
     assert any(f["feature"] == "sector" and "rare sector" in f["reason"] for f in ranges.check({"sector": fishing["sector"]}, saved))
+    # ...and scored sector-neutral, with the rule and weights the run saved.
+    assert set(metadata["pooled_sector_scoring"]["weights"]) <= set(sd.PLATFORM_SECTORS) - set(sd.POOLED_SECTORS)
+    neutral = sme_score.score_requests(model, [{**request, "sector": "fisheries"}])[0]
+    assert neutral["top_factors"][-1]["direction"] == sme_score.NOT_ASSESSED
 
     for name in [
         "term-leak.md", "population-by-year.md", "leakage-audit.md", "features.md", "sectors-development.md",

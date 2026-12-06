@@ -101,6 +101,32 @@
     "new_business": true,
     "franchise": false
   },
+  "pooled_sector_scoring": {
+    "rule": "A request in a pooled sector (less_common: the sectors with under 1% of the development loans, and unknown or missing ones) is scored once for each common sector, every other input unchanged; its probability is the average weighted by each common sector's share of the development loans, graded with the usual cut-offs. Its sector factor is shown as not assessed. Platform scoring only.",
+    "applies_to": [
+      "agriculture",
+      "fisheries",
+      "gambling_adult_entertainment",
+      "unknown or missing"
+    ],
+    "model_category": "less_common",
+    "weights_source": "share of the development loans (the primary holdout and stress test excluded)",
+    "weights": {
+      "other_services": 0.2726561619122787,
+      "retail": 0.2356170368699966,
+      "food_and_beverage": 0.1348376367121434,
+      "manufacturing": 0.10040590821964145,
+      "construction": 0.06775002818807081,
+      "health": 0.06548088848799188,
+      "transport": 0.030739091216597136,
+      "tourism": 0.025277652497463075,
+      "technology": 0.023515898071935958,
+      "alcohol_tobacco": 0.01941453376930883,
+      "conventional_finance": 0.013917859961664223,
+      "education": 0.010387304092907881
+    },
+    "phrase": "Sector not assessed: too few comparable loans in the training data."
+  },
   "metrics": {
     "cross_validation": {
       "auc_mean": 0.6643117080978337,

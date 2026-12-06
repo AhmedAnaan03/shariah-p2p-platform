@@ -51,6 +51,7 @@ from ml import model as model_store
 from ml import progress as progress_module
 from ml import train as lc_train
 from ml.sme import dataset as sd
+from ml.sme import score as sme_score
 from ml.version import MODEL_DIR as LC_MODEL_DIR
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -522,6 +523,7 @@ def main(argv=None):
         "platform_fields": list(sd.PLATFORM_FIELDS),
         "phrases": phrases.phrase_map(features),
         "direction_wording": wording,
+        "pooled_sector_scoring": sme_score.neutral_sector_rule(split.X_dev["sector"]),
         "metrics": {
             "cross_validation": {
                 "auc_mean": chosen["cv auc"], "auc_sd": chosen["cv auc sd"],
