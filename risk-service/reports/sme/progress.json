@@ -1,8 +1,8 @@
 {
   "mode": "full",
-  "started_at": 1796554433.0505972,
-  "updated_at": 1796555410.712876,
-  "elapsed_seconds": 977.7,
+  "started_at": 1796559920.9289107,
+  "updated_at": 1796560885.898333,
+  "elapsed_seconds": 965.0,
   "eta_seconds": 0.0,
   "fits_done": 676,
   "fits_planned": 676,
@@ -39,7 +39,7 @@
       "label": "Writing the results"
     }
   ],
-  "note": "done in 16 min 17 s",
+  "note": "done in 16 min 4 s",
   "current": {},
   "finished": [
     {
@@ -47,152 +47,152 @@
       "model": "logistic_regression",
       "feature_set": "existing",
       "balance": "class_weight",
-      "cv_auc": 0.6231,
-      "seconds": 1.2
+      "cv_auc": 0.6185,
+      "seconds": 0.8
     },
     {
       "stage": "imbalance",
       "model": "logistic_regression",
       "feature_set": "existing",
       "balance": "smote",
-      "cv_auc": 0.6135,
-      "seconds": 15.8
+      "cv_auc": 0.6097,
+      "seconds": 15.6
     },
     {
       "stage": "imbalance",
       "model": "random_forest",
       "feature_set": "existing",
       "balance": "class_weight",
-      "cv_auc": 0.6431,
-      "seconds": 8.0
+      "cv_auc": 0.6536,
+      "seconds": 8.3
     },
     {
       "stage": "imbalance",
       "model": "random_forest",
       "feature_set": "existing",
       "balance": "smote",
-      "cv_auc": 0.6417,
-      "seconds": 28.4
+      "cv_auc": 0.6482,
+      "seconds": 27.8
     },
     {
       "stage": "imbalance",
       "model": "xgboost",
       "feature_set": "existing",
       "balance": "class_weight",
-      "cv_auc": 0.6464,
-      "seconds": 4.6
+      "cv_auc": 0.6562,
+      "seconds": 4.3
     },
     {
       "stage": "imbalance",
       "model": "xgboost",
       "feature_set": "existing",
       "balance": "smote",
-      "cv_auc": 0.643,
-      "seconds": 20.3
+      "cv_auc": 0.6507,
+      "seconds": 19.4
     },
     {
       "stage": "imbalance",
       "model": "logistic_regression",
       "feature_set": "deployable",
       "balance": "class_weight",
-      "cv_auc": 0.625,
-      "seconds": 1.0
+      "cv_auc": 0.6206,
+      "seconds": 0.8
     },
     {
       "stage": "imbalance",
       "model": "logistic_regression",
       "feature_set": "deployable",
       "balance": "smote",
-      "cv_auc": 0.6083,
-      "seconds": 17.5
+      "cv_auc": 0.6046,
+      "seconds": 16.5
     },
     {
       "stage": "imbalance",
       "model": "random_forest",
       "feature_set": "deployable",
       "balance": "class_weight",
-      "cv_auc": 0.6477,
-      "seconds": 8.2
+      "cv_auc": 0.6576,
+      "seconds": 8.1
     },
     {
       "stage": "imbalance",
       "model": "random_forest",
       "feature_set": "deployable",
       "balance": "smote",
-      "cv_auc": 0.6412,
-      "seconds": 31.1
+      "cv_auc": 0.645,
+      "seconds": 30.5
     },
     {
       "stage": "imbalance",
       "model": "xgboost",
       "feature_set": "deployable",
       "balance": "class_weight",
-      "cv_auc": 0.6493,
-      "seconds": 4.6
+      "cv_auc": 0.6615,
+      "seconds": 4.4
     },
     {
       "stage": "imbalance",
       "model": "xgboost",
       "feature_set": "deployable",
       "balance": "smote",
-      "cv_auc": 0.6368,
-      "seconds": 21.9
-    },
-    {
-      "stage": "imbalance",
-      "model": "logistic_regression",
-      "feature_set": "full",
-      "balance": "class_weight",
-      "cv_auc": 0.6287,
-      "seconds": 2.5
+      "cv_auc": 0.647,
+      "seconds": 22.3
     },
     {
       "stage": "imbalance",
       "model": "logistic_regression",
       "feature_set": "full",
-      "balance": "smote",
-      "cv_auc": 0.6032,
-      "seconds": 24.7
-    },
-    {
-      "stage": "imbalance",
-      "model": "random_forest",
-      "feature_set": "full",
       "balance": "class_weight",
-      "cv_auc": 0.6619,
-      "seconds": 10.3
+      "cv_auc": 0.6246,
+      "seconds": 2.0
+    },
+    {
+      "stage": "imbalance",
+      "model": "logistic_regression",
+      "feature_set": "full",
+      "balance": "smote",
+      "cv_auc": 0.5993,
+      "seconds": 23.8
     },
     {
       "stage": "imbalance",
       "model": "random_forest",
-      "feature_set": "full",
-      "balance": "smote",
-      "cv_auc": 0.649,
-      "seconds": 40.0
-    },
-    {
-      "stage": "imbalance",
-      "model": "xgboost",
       "feature_set": "full",
       "balance": "class_weight",
       "cv_auc": 0.6677,
-      "seconds": 5.9
+      "seconds": 10.2
+    },
+    {
+      "stage": "imbalance",
+      "model": "random_forest",
+      "feature_set": "full",
+      "balance": "smote",
+      "cv_auc": 0.6494,
+      "seconds": 40.6
+    },
+    {
+      "stage": "imbalance",
+      "model": "xgboost",
+      "feature_set": "full",
+      "balance": "class_weight",
+      "cv_auc": 0.6783,
+      "seconds": 6.0
     },
     {
       "stage": "imbalance",
       "model": "xgboost",
       "feature_set": "full",
       "balance": "smote",
-      "cv_auc": 0.6535,
-      "seconds": 29.5
+      "cv_auc": 0.6645,
+      "seconds": 29.2
     },
     {
       "stage": "tuning",
       "model": "logistic_regression",
       "feature_set": "existing",
       "balance": "class_weight",
-      "cv_auc": 0.6232,
-      "seconds": 6.0,
+      "cv_auc": 0.6196,
+      "seconds": 5.0,
       "candidates": 7
     },
     {
@@ -200,8 +200,8 @@
       "model": "random_forest",
       "feature_set": "existing",
       "balance": "class_weight",
-      "cv_auc": 0.6437,
-      "seconds": 79.5,
+      "cv_auc": 0.6539,
+      "seconds": 81.1,
       "candidates": 12
     },
     {
@@ -209,8 +209,8 @@
       "model": "xgboost",
       "feature_set": "existing",
       "balance": "class_weight",
-      "cv_auc": 0.6468,
-      "seconds": 103.8,
+      "cv_auc": 0.6588,
+      "seconds": 101.7,
       "candidates": 20
     },
     {
@@ -218,8 +218,8 @@
       "model": "logistic_regression",
       "feature_set": "deployable",
       "balance": "class_weight",
-      "cv_auc": 0.6251,
-      "seconds": 6.6,
+      "cv_auc": 0.6214,
+      "seconds": 5.4,
       "candidates": 7
     },
     {
@@ -227,8 +227,8 @@
       "model": "random_forest",
       "feature_set": "deployable",
       "balance": "class_weight",
-      "cv_auc": 0.6482,
-      "seconds": 87.3,
+      "cv_auc": 0.6598,
+      "seconds": 87.9,
       "candidates": 12
     },
     {
@@ -236,8 +236,8 @@
       "model": "xgboost",
       "feature_set": "deployable",
       "balance": "class_weight",
-      "cv_auc": 0.6513,
-      "seconds": 107.7,
+      "cv_auc": 0.6643,
+      "seconds": 106.6,
       "candidates": 20
     },
     {
@@ -245,8 +245,8 @@
       "model": "logistic_regression",
       "feature_set": "full",
       "balance": "class_weight",
-      "cv_auc": 0.6287,
-      "seconds": 14.7,
+      "cv_auc": 0.6248,
+      "seconds": 11.8,
       "candidates": 7
     },
     {
@@ -254,8 +254,8 @@
       "model": "random_forest",
       "feature_set": "full",
       "balance": "class_weight",
-      "cv_auc": 0.664,
-      "seconds": 128.8,
+      "cv_auc": 0.6751,
+      "seconds": 125.4,
       "candidates": 12
     },
     {
@@ -263,18 +263,18 @@
       "model": "xgboost",
       "feature_set": "full",
       "balance": "class_weight",
-      "cv_auc": 0.6689,
-      "seconds": 138.0,
+      "cv_auc": 0.6808,
+      "seconds": 136.8,
       "candidates": 20
     }
   ],
   "mean_fit_seconds": {
-    "logistic_regression:class_weight": 0.3,
-    "logistic_regression:smote": 3.9,
+    "logistic_regression:class_weight": 0.2,
+    "logistic_regression:smote": 3.7,
     "random_forest:class_weight": 1.6,
     "random_forest:smote": 6.6,
-    "xgboost:class_weight": 1.2,
-    "xgboost:smote": 4.8
+    "xgboost:class_weight": 1.1,
+    "xgboost:smote": 4.7
   },
   "complete": true
 }

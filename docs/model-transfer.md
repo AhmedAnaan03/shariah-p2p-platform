@@ -36,10 +36,10 @@ all. A human administrator reviews every request either way (PB-15), and the gra
 |---|---|---|
 | Trained on | US consumer peer-to-peer loans, 2007–2018 | US SBA-guaranteed small-business loans, approved FY2001–2005, less two lenders' standardised programmes |
 | Features | 10 the borrower declares: amount and debt against income, term, purpose, housing, years employed, three credit-history answers | 5 the SME declares: sector, new business (two years or less), amount (a larger amount never riskier), number of employees, franchise |
-| Holdout AUC | 0.625 (0.621 – 0.629) | 0.654 (0.645 – 0.662) on the primary holdout; 0.642 (0.637 – 0.646) on the FY2006–07 stress test |
-| On business loans | 0.582 (0.552 – 0.612), close to chance | Business loans are its whole population; the 0.654 is on SBA loans, so it is not comparable with the 0.582 (`reports/sme/lendingclub-comparison.md`) |
-| Grades | A–E at 0.100 / 0.135 / 0.170 / 0.240; default rates rise A to E | The same cut-offs; default rates rise A to E on the primary holdout (7.6% to 28.9%) and on the stress test |
-| Biggest factor | Housing (21.9% of SHAP) | Amount (48.3% of SHAP), then sector (26.2%) |
+| Holdout AUC | 0.625 (0.621 – 0.629) | 0.667 (0.659 – 0.676) on the primary holdout; 0.655 (0.650 – 0.659) on the FY2006–07 stress test |
+| On business loans | 0.582 (0.552 – 0.612), close to chance | Business loans are its whole population; the 0.667 is on SBA loans, so it is not comparable with the 0.582 (`reports/sme/lendingclub-comparison.md`) |
+| Grades | A–E at 0.100 / 0.135 / 0.170 / 0.240; default rates rise A to E | The same cut-offs; default rates rise A to E on the primary holdout (7.7% to 30.3%) and on the stress test |
+| Biggest factor | Housing (21.9% of SHAP) | Amount (45.6% of SHAP), then sector (24.5%) |
 
 Both AUCs sit in the weak-to-moderate range. That is expected for models that see neither a
 credit score nor the business's accounts, and it is the reason the grade is advice to a human,
@@ -74,11 +74,15 @@ do, because they depend on the local economy, the local law and who chooses to a
 
 ### What should not be expected to transfer
 
-- **Every probability and every grade's default rate.** LendingClub's population defaulted
-  15.2% of the time and the SBA development set 15.2%; a Maldivian platform's rate is unknown.
+- **Every probability and every grade's default rate.** LendingClub's modelling population
+  (777,399 loans) defaulted 15.2% of the time. The SBA modelling population (247,744 loans,
+  FY2001–2007) defaulted 20.4%: 15.2% in its development set (143,472 loans, FY2001–2005; the
+  primary holdout has the same rate by design, as both are drawn stratified on approval year ×
+  default) and 34.1% in the FY2006–2007 stress-test years. The two 15.2% figures are a
+  coincidence. A Maldivian platform's rate is unknown.
   The business-loan model's own stress test shows how far a level can move inside one country:
-  on FY2006–07 loans it predicted 17.0% on average against 34.1% observed, while still
-  ranking them (AUC 0.642, grades rising A to E). Until local outcomes exist, a grade should be read as "the band a US
+  on FY2006–07 loans it predicted 17.2% on average against 34.1% observed, while still
+  ranking them (AUC 0.655, grades rising A to E). Until local outcomes exist, a grade should be read as "the band a US
   borrower like this would fall in".
 - **Housing.** The LendingClub model's largest factor is a US mortgage-market signal. Family
   housing, common in the Maldives, has no LendingClub equivalent and maps to its sparse
@@ -87,11 +91,15 @@ do, because they depend on the local economy, the local law and who chooses to a
 - **Location.** The SBA data says urban businesses default slightly more than rural ones; in
   the Maldives the reverse is at least as plausible, since atoll businesses face smaller
   markets and dearer supplies. The business-loan model therefore does not use urban/atoll at
-  all; its share in the benchmark set is 4.9% of SHAP.
-- **Sectors that matter most here.** **Fisheries** has only 256 SBA loans in FY2001–2005 (0.14%
-  of them), and 52% of them defaulted, so a typical fisheries request grades E. That is the
-  record of a handful of US fishing businesses; the model knows almost nothing about Maldivian
-  ones, and the training-range check flags the sector as rare. **Tourism** is
+  all; its share in the benchmark set is 4.5% of SHAP.
+- **Sectors that matter most here.** **Fisheries** has only 202 SBA loans in the development set
+  (0.14%), and 53% of them defaulted: the record of a handful of US fishing businesses, which on
+  its own graded every Maldivian fishing business E. So fisheries is pooled with the other rare
+  sectors (agriculture, gambling and adult entertainment, unknown) into one category. That
+  replaces one borrowed estimate with another: inside our range the pooled group is mostly US
+  agriculture, defaulting 11–12%, so a fishing request now grades A. The model knows almost
+  nothing about Maldivian fishing either way, and the training-range check flags it as a rare
+  sector. **Tourism** is
   mapped from US accommodation, which is small US hotels and motels (NAICS 721110), not island
   resorts or guest houses, whose seasonality, capital needs and exposure to foreign arrivals
   are different. US accommodation defaulted 6.0%, among the lowest of any sector, so a tourism
@@ -105,12 +113,12 @@ do, because they depend on the local economy, the local law and who chooses to a
   bottom of the SBA range: the smallest SBA loan is USD 4,000 (MVR 61,680), and half the
   SBA loans are larger than our largest request. At the small end the US data reflects
   lenders' programmes as much as borrowers: two lenders' standardised USD 5,000 loans
-  (defaulting 56% and 0.2%) were left out for that reason, and the model is constrained so a
-  larger request never scores riskier. Even so, every request below USD 8,000 (MVR 123,360) is
-  outside the training range and flagged, and the platform will show its grade as indicative
-  only, next to the business health check. Held at one firm size, US risk rises with the
-  amount up to about USD 75,000 before it falls, so how the model should treat amounts inside
-  our range is itself an open question (PB-66 report notes).
+  (defaulting 56% and 0.2%) were left out for that reason. Every request below USD 8,000
+  (MVR 123,360) is outside the training range and flagged, and the platform will show its
+  grade as indicative only, next to the business health check. Held at one firm size, US risk
+  rises with the amount up to about USD 75,000 before it falls, so the model is not forced in
+  either direction: a larger request is not guaranteed to score lower, and the shape it
+  follows is the US one (PB-66 report notes).
 - **The guarantee and who applies.** Every SBA loan was made by a bank with a government
   guarantee, to businesses the bank would not finance unaided; every LendingClub loan passed
   LendingClub's own screen first. Neither population is "everyone who applies", and neither is

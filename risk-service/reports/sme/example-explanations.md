@@ -2,25 +2,25 @@
 
 One primary-holdout loan per grade, scored and explained by the saved model. `size` is the SHAP contribution in log-odds and `share` that factor's part of the application's total movement.
 
-## Grade A - probability of default 9.1%
+## Grade A - probability of default 8.6%
 
 The model does not flag this application at the saved threshold. What actually happened to this loan: **repaid**.
 
 | feature | value |
 |---|---|
-| sector | manufacturing |
+| sector | other_services |
 | new_business | 0.0000 |
-| amount_usd | 300,000.0000 |
-| employees | 3.0000 |
+| amount_usd | 370,000.0000 |
+| employees | 5.0000 |
 | franchise | 0.0000 |
 
 | label | direction | strength | size | share | phrase |
 |---|---|---|---:|---:|---|
-| Amount requested | lowers | strong | 0.4156 | 69.85% | The amount requested is large, and larger business financing was repaid more often in the training data. |
-| New business | lowers | slight | 0.0820 | 13.78% | The business is established: it has been trading for more than two years. |
-| Number of employees | raises | slight | 0.0650 | 10.92% | The business has few employees, so it has less to fall back on. |
+| Amount requested | lowers | strong | 0.5445 | 68.78% | The amount requested is large, and larger business financing was repaid more often in the training data. |
+| New business | lowers | slight | 0.0882 | 11.15% | The business is established: it has been trading for more than two years. |
+| Number of employees | raises | slight | 0.0811 | 10.24% | The business has few employees, so it has less to fall back on. |
 
-## Grade B - probability of default 12.1%
+## Grade B - probability of default 10.3%
 
 The model does not flag this application at the saved threshold. What actually happened to this loan: **repaid**.
 
@@ -28,66 +28,66 @@ The model does not flag this application at the saved threshold. What actually h
 |---|---|
 | sector | other_services |
 | new_business | 1.0000 |
-| amount_usd | 400,000.0000 |
-| employees | 1.0000 |
+| amount_usd | 480,000.0000 |
+| employees | 2.0000 |
 | franchise | 0.0000 |
 
 | label | direction | strength | size | share | phrase |
 |---|---|---|---:|---:|---|
-| Amount requested | lowers | strong | 0.4068 | 56.44% | The amount requested is large, and larger business financing was repaid more often in the training data. |
-| New business | raises | moderate | 0.1736 | 24.09% | The business is new: it has been trading for two years or less. |
-| Business sector | lowers | slight | 0.0677 | 9.39% | The sector the business works in, such as retail, tourism or manufacturing. |
+| Amount requested | lowers | strong | 0.4559 | 55.54% | The amount requested is large, and larger business financing was repaid more often in the training data. |
+| New business | raises | moderate | 0.1643 | 20.01% | The business is new: it has been trading for two years or less. |
+| Business sector | lowers | slight | 0.0779 | 9.48% | The sector the business works in, such as retail, tourism or manufacturing. |
 
-## Grade C - probability of default 16.4%
+## Grade C - probability of default 14.8%
 
-The model flags this application at the saved threshold. What actually happened to this loan: **defaulted**.
+The model does not flag this application at the saved threshold. What actually happened to this loan: **repaid**.
 
 | feature | value |
 |---|---|
-| sector | other_services |
+| sector | construction |
 | new_business | 0.0000 |
-| amount_usd | 100,000.0000 |
-| employees | 6.0000 |
-| franchise | 1.0000 |
+| amount_usd | 140,000.0000 |
+| employees | 2.0000 |
+| franchise | 0.0000 |
 
 | label | direction | strength | size | share | phrase |
 |---|---|---|---:|---:|---|
-| Amount requested | raises | strong | 0.1250 | 31.54% | The amount requested is small, and smaller business financing was repaid less often in the training data. |
-| New business | lowers | moderate | 0.1058 | 26.72% | The business is established: it has been trading for more than two years. |
-| Franchise | raises | moderate | 0.0597 | 15.06% | Whether the business is part of a franchise. |
+| Amount requested | lowers | strong | 0.0680 | 33.78% | The amount requested is large, and larger business financing was repaid more often in the training data. |
+| Number of employees | raises | moderate | 0.0395 | 19.63% | The business has few employees, so it has less to fall back on. |
+| Business sector | raises | moderate | 0.0395 | 19.60% | The sector the business works in, such as retail, tourism or manufacturing. |
 
-## Grade D - probability of default 17.5%
+## Grade D - probability of default 17.2%
 
 The model flags this application at the saved threshold. What actually happened to this loan: **repaid**.
 
 | feature | value |
 |---|---|
-| sector | other_services |
-| new_business | 1.0000 |
-| amount_usd | 255,000.0000 |
-| employees | 1.0000 |
-| franchise | 1.0000 |
-
-| label | direction | strength | size | share | phrase |
-|---|---|---|---:|---:|---|
-| Franchise | raises | strong | 0.2212 | 32.52% | Whether the business is part of a franchise. |
-| Amount requested | lowers | moderate | 0.1815 | 26.69% | The amount requested is large, and larger business financing was repaid more often in the training data. |
-| New business | raises | moderate | 0.1432 | 21.06% | The business is new: it has been trading for two years or less. |
-
-## Grade E - probability of default 26.3%
-
-The model flags this application at the saved threshold. What actually happened to this loan: **defaulted**.
-
-| feature | value |
-|---|---|
-| sector | retail |
+| sector | manufacturing |
 | new_business | 0.0000 |
-| amount_usd | 24,000.0000 |
-| employees | 8.0000 |
+| amount_usd | 100,000.0000 |
+| employees | 11.0000 |
 | franchise | 0.0000 |
 
 | label | direction | strength | size | share | phrase |
 |---|---|---|---:|---:|---|
-| Amount requested | raises | strong | 0.6141 | 68.88% | The amount requested is small, and smaller business financing was repaid less often in the training data. |
-| Business sector | raises | moderate | 0.2015 | 22.60% | The sector the business works in, such as retail, tourism or manufacturing. |
-| Number of employees | lowers | slight | 0.0497 | 5.57% | The business has many employees, which usually means a more established business. |
+| Amount requested | raises | strong | 0.3106 | 76.45% | The amount requested is small, and smaller business financing was repaid less often in the training data. |
+| Number of employees | lowers | moderate | 0.0719 | 17.70% | The business has many employees, which usually means a more established business. |
+| Business sector | lowers | slight | 0.0168 | 4.13% | The sector the business works in, such as retail, tourism or manufacturing. |
+
+## Grade E - probability of default 26.1%
+
+The model flags this application at the saved threshold. What actually happened to this loan: **repaid**.
+
+| feature | value |
+|---|---|
+| sector | manufacturing |
+| new_business | 0.0000 |
+| amount_usd | 35,000.0000 |
+| employees | 1.0000 |
+| franchise | 0.0000 |
+
+| label | direction | strength | size | share | phrase |
+|---|---|---|---:|---:|---|
+| Amount requested | raises | strong | 0.6237 | 87.48% | The amount requested is small, and smaller business financing was repaid less often in the training data. |
+| Number of employees | raises | slight | 0.0422 | 5.92% | The business has few employees, so it has less to fall back on. |
+| Business sector | lowers | slight | 0.0397 | 5.57% | The sector the business works in, such as retail, tourism or manufacturing. |

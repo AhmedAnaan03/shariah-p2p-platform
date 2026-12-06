@@ -1,6 +1,6 @@
 # PB-66: default rate by amount within each firm size
 
-Development years (FY2001-2005), the two lenders left out. A monotone constraint acts with everything else held equal, so this, not the overall curve, is the shape it should follow. Within a firm size the rate rises with the amount up to USD 50,000-75,000 and falls above it: an inverted U inside the platform's range (up to USD 129,702), so neither direction fits it everywhere. With -1 the model scores every smaller amount at least as risky as the peak (docs/report-notes/PB-66.md).
+Development years (FY2001-2005), the two lenders left out. A monotone constraint acts with everything else held equal, so this, not the overall curve, is the shape it should follow. Within a firm size the rate rises with the amount up to USD 50,000-75,000 and falls above it: an inverted U inside the platform's range (up to USD 129,702), so neither direction fits it everywhere, which is why the saved model has no monotone constraint (docs/report-notes/PB-66.md).
 
 | firm size | amount (USD) | loans | default rate |
 |---|---|---:|---:|

@@ -22,11 +22,11 @@ The saved model goes to `models/sme/v1.0.0/`. The LendingClub model's results ar
 | `population-by-year.md` | Loans and default rate by approval year, and the missing loans in later years (survivorship) |
 | `amount-spike-breakdown.md` | The USD 5,000-5,999 spike against its neighbours, by lender, year, LowDoc, RevLineCr and sector |
 | `excluded-lenders.md` | **The two lenders left out**, across their whole portfolios, against everyone else |
-| `amount-curve.md` | Default rate by amount, before and after leaving them out: the direction of the monotone constraint |
-| `amount-curve-by-size.md` | The same within each firm size: an inverted U inside the platform's range, which reopens the constraint's direction |
+| `amount-curve.md` | Default rate by amount, before and after leaving them out |
+| `amount-curve-by-size.md` | The same within each firm size: an inverted U inside the platform's range, why the model has no monotone constraint |
 | `leakage-audit.md` | Every one of the 27 raw columns, kept or dropped, with the reason |
 | `features.md` | The features, where each comes from on our form, and the three sets |
-| `sectors-development.md` | Our 15 sectors in the development set, with their default rates |
+| `sectors-development.md` | Our 15 sectors in the development set, with their default rates, and the pooled `less_common` group |
 | `recommendation.md` | **The model and feature set chosen**, and why |
 | `model-comparison.md` | All three models on all three feature sets - AUC, F1, confusion matrix |
 | `imbalance-comparison.md` | Stage 1: class weights against SMOTE |

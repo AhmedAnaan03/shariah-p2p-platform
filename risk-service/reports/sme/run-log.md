@@ -10,23 +10,23 @@ Written by `python -m ml.sme.train --full` on 06 Dec 2026. Mode: **full**.
 
 ## Timing
 
-Started 06 Dec 2026 18:53, finished 19:10 (local time), **16 min 17 s** in total.
+Started 06 Dec 2026 20:25, finished 20:41 (local time), **16 min 4 s** in total.
 
 | stage | time | share of run |
 |---|---|---:|
-| load | 10 s | 1.00% |
-| imbalance | 4 min 36 s | 28.21% |
-| tuning | 11 min 13 s | 68.85% |
-| holdout | 2 s | 0.22% |
+| load | 11 s | 1.10% |
+| imbalance | 4 min 31 s | 28.06% |
+| tuning | 11 min 2 s | 68.66% |
+| holdout | 1 s | 0.14% |
 | stress | 0 s | 0.02% |
-| shap | 14 s | 1.42% |
+| shap | 17 s | 1.76% |
 | report | 3 s | 0.27% |
 
 ## Data
 
-| loans in file | modelling population | default rate | approval years | sampled fraction | loans from the excluded lenders | development | development default rate | primary holdout | primary holdout default rate | stress test | stress test default rate | non-defaults per default |
-|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 899,164 | 247,744 | 0.2039 | FY2001-FY2007 | 1.0000 | 20,063 | 143,472 | 0.1518 | 35,869 | 0.1518 | 68,403 | 0.3407 | 5.5890 |
+| loans in file | modelling population | default rate | approval years | sampled fraction | loans from the excluded lenders | pooled sectors (less_common) share | pooled sectors (less_common) default rate | development | development default rate | primary holdout | primary holdout default rate | stress test | stress test default rate | non-defaults per default |
+|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 899,164 | 247,744 | 0.2039 | FY2001-FY2007 | 1.0000 | 20,063 | 0.0109 | 0.1562 | 143,472 | 0.1518 | 35,869 | 0.1518 | 68,403 | 0.3407 | 5.5890 |
 
 ## Settings
 
@@ -40,7 +40,7 @@ Started 06 Dec 2026 18:53, finished 19:10 (local time), **16 min 17 s** in total
 | holdout fraction | 0.2000 |
 | model directory | C:\dev\shariah-p2p-platform\risk-service\models\sme |
 | model version | 1.0.0 |
-| monotone constraints | amount_usd -1 |
+| monotone constraints | none |
 | resumed from checkpoints | no |
 | search size scale | 1.0000 |
 | seed | 42 |
@@ -72,6 +72,7 @@ Started 06 Dec 2026 18:53, finished 19:10 (local time), **16 min 17 s** in total
 - `PB-66-roc-out-of-fold.png`
 - `PB-66-shap-importance.png`
 - `PB-66-shap-summary.png`
+- `amount-curve-by-size.md`
 - `amount-curve.md`
 - `amount-spike-breakdown.md`
 - `calibration-holdout.md`

@@ -1,6 +1,6 @@
 # PB-66: default rate by amount, before and after leaving the two lenders out
 
-Development years (FY2001-2005). Without the two lenders the rate falls with the amount over the bulk of the data, which is the direction the monotone constraint enforces. It is not perfectly monotone at the small end: the few loans under USD 10,000 default less than those of USD 10,000 to 14,999, where other volume lenders' USD 10,000 loans sit; the constraint pools them.
+Development years (FY2001-2005). Without the two lenders the rate falls with the amount over the bulk of the data. It is not monotone at the small end: the few loans under USD 10,000 default less than those of USD 10,000 to 14,999, where other volume lenders' USD 10,000 loans sit. This overall curve mixes firm sizes; `amount-curve-by-size.md` holds size fixed, which is why the saved model has no monotone constraint.
 
 | amount (USD) | loans, all lenders | default rate, all lenders | loans, without the two lenders | default rate, without the two lenders |
 |---|---:|---:|---:|---:|

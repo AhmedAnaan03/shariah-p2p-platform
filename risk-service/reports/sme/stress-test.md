@@ -4,4 +4,4 @@ Scored once, after the primary holdout. Judged on ranking only. These loans met 
 
 | measured on | loans | defaults | auc | threshold | f1 | precision | recall | true_negatives | false_positives | false_negatives | true_positives | auc low | auc high |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| stress test (FY2006-2007) | 68,403 | 23,306 | 0.6418 | 0.1642 | 0.5336 | 0.4283 | 0.7078 | 23,077 | 22,020 | 6,811 | 16,495 | 0.6373 | 0.6463 |
+| stress test (FY2006-2007) | 68,403 | 23,306 | 0.6548 | 0.1663 | 0.5086 | 0.4592 | 0.5698 | 29,460 | 15,637 | 10,027 | 13,279 | 0.6503 | 0.6592 |

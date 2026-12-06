@@ -1,2 +1,2 @@
 production model,feature set,imbalance handling,cv auc,holdout auc,stress auc,decision threshold,saved version
-XGBoost,deployable,Class weights,0.6512956117388479,0.653479552052449,0.6417869811530393,0.1642,1.0.0
+XGBoost,deployable,Class weights,0.6643117080978337,0.6673186065469071,0.6547855536342945,0.1663,1.0.0

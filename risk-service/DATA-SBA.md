@@ -104,14 +104,16 @@ have left Innovative's near-zero-default USD 5,000 loans to bend the curve the o
 The rule is `EXCLUDED_LENDERS` in `ml/sme/dataset.py`. Other volume lenders remain, and the
 small bands are still lender-heavy: Citizens Bank makes 53% of the 464 loans left at USD 5,000
 to 5,999, and Bank of America 37% of those at USD 10,000 to 14,999 (where its loans default
-40%). No band is any longer made of two lenders with opposite outcomes, and the monotone
-constraint on the amount (`ml/sme/train.py`) stops what remains from bending the grades.
+40%). No band is any longer made of two lenders with opposite outcomes. (A monotone
+constraint on the amount was tried and dropped: held at one firm size, risk rises with the
+amount up to USD 50,000–75,000, so a constraint either way contradicts the data in the
+platform's range; `reports/sme/amount-curve-by-size.md`.)
 
 ### Features
 
 | Feature | From | Platform source | Sets |
 |---|---|---|---|
-| `sector` | NAICS, by `ml/sme/naics_sectors.csv` | SME profile's sector | existing, deployable, full |
+| `sector` | NAICS, by `ml/sme/naics_sectors.csv`; rare sectors pooled as `less_common` | SME profile's sector, pooled the same way | existing, deployable, full |
 | `new_business` | NewExist (2 = new) | `years_operating` ≤ 2 (the SBA's definition) | existing, deployable, full |
 | `amount_usd` | GrAppv | amount requested ÷ 15.42 | existing, deployable, full |
 | `employees` | NoEmp | new field: number of employees | deployable, full |
@@ -126,6 +128,17 @@ food and beverage. It maps 99.97% of the development loans and uses all 15 secto
 caveats matter for the Maldives: **fisheries** has only 256 loans in FY2001–2005 (0.14%), and
 US **accommodation** (721, mapped to tourism) is small US hotels and motels (NAICS 721110 is
 "hotels (except casino hotels) and motels"), not island resorts or guest houses.
+
+**Rare sectors are pooled.** A sector with under 1% of the development loans is too thin to
+estimate on its own: 202 US fishing loans defaulted 53%, which would grade every Maldivian
+fishing business E. Agriculture (0.91%), fisheries (0.14%) and gambling and adult entertainment
+(0.01%), with unknown or missing sectors, become one category, `less_common`, in training and in
+the platform's requests alike (`POOLED_SECTORS` and `pool_sector` in `ml/sme/dataset.py`).
+Education, at 1.03%, stays its own sector. Each sector's own figures stay in
+`reports/sme/sectors-development.md`, and the training-range check flags a pooled request as a
+rare sector. The pooled group (1,568 development loans, 15.6% default) is not evenly mixed:
+under USD 130,000, the platform's range, it is 85–89% agriculture defaulting 11–12%, so a
+fishing request there is scored much like a small US farm.
 
 **The amount.** Converted at a fixed **MVR 15.42 per US dollar**, the Maldives Monetary
 Authority's official mid-rate since April 2011. The training amounts are nominal 2001–07

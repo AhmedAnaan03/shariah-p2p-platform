@@ -4,4 +4,4 @@ Scored once, after the model, its hyperparameters and its threshold were settled
 
 | measured on | loans | defaults | auc | threshold | f1 | precision | recall | true_negatives | false_positives | false_negatives | true_positives | auc_before_calibration | auc low | auc high |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| primary holdout (FY2001-2005, stratified 20%) | 35,869 | 5,445 | 0.6535 | 0.1642 | 0.3246 | 0.2194 | 0.6235 | 18,346 | 12,078 | 2,050 | 3,395 | 0.6536 | 0.6451 | 0.6619 |
+| primary holdout (FY2001-2005, stratified 20%) | 35,869 | 5,445 | 0.6673 | 0.1663 | 0.3331 | 0.2462 | 0.5144 | 21,850 | 8,574 | 2,644 | 2,801 | 0.6677 | 0.6590 | 0.6757 |
