@@ -137,8 +137,11 @@ the platform's requests alike (`POOLED_SECTORS` and `pool_sector` in `ml/sme/dat
 Education, at 1.03%, stays its own sector. Each sector's own figures stay in
 `reports/sme/sectors-development.md`, and the training-range check flags a pooled request as a
 rare sector. The pooled group (1,568 development loans, 15.6% default) is not evenly mixed:
-under USD 130,000, the platform's range, it is 85–89% agriculture defaulting 11–12%, so a
-fishing request there is scored much like a small US farm.
+under USD 130,000, the platform's range, it is 85–89% agriculture defaulting 11–12%, so the
+model scores a fishing request there much like a small US farm. The platform therefore scores
+pooled sectors **sector-neutral** (`ml/sme/score.py`): the probability is averaged over the 12
+common sectors, weighted by their shares of the development loans, and the explanation says
+the sector was not assessed. The model and its evaluation are unchanged by this rule.
 
 **The amount.** Converted at a fixed **MVR 15.42 per US dollar**, the Maldives Monetary
 Authority's official mid-rate since April 2011. The training amounts are nominal 2001–07

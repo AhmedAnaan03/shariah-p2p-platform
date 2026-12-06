@@ -96,10 +96,13 @@ do, because they depend on the local economy, the local law and who chooses to a
   (0.14%), and 53% of them defaulted: the record of a handful of US fishing businesses, which on
   its own graded every Maldivian fishing business E. So fisheries is pooled with the other rare
   sectors (agriculture, gambling and adult entertainment, unknown) into one category. That
-  replaces one borrowed estimate with another: inside our range the pooled group is mostly US
-  agriculture, defaulting 11–12%, so a fishing request now grades A. The model knows almost
-  nothing about Maldivian fishing either way, and the training-range check flags it as a rare
-  sector. **Tourism** is
+  alone would replace one borrowed estimate with another: inside our range the pooled group is
+  mostly US agriculture, defaulting 11–12%, so a fishing request would grade A. So the platform
+  scores these sectors sector-neutral: the probability is averaged over the common sectors,
+  weighted by their US shares, and the explanation says the sector was not assessed. The grade
+  then rests on the business's size, age and amount only. The training-range check still flags
+  the sector as rare. This is also the first thing local data should replace: a Maldivian
+  fisheries rate, once the platform has repayments to estimate one. **Tourism** is
   mapped from US accommodation, which is small US hotels and motels (NAICS 721110), not island
   resorts or guest houses, whose seasonality, capital needs and exposure to foreign arrivals
   are different. US accommodation defaulted 6.0%, among the lowest of any sector, so a tourism
