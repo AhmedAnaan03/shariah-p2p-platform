@@ -30,7 +30,9 @@ Do this on the morning of the session, on the machine the testers will use.
       counts back from today, so a fresh reset puts the overdue and due-soon states on the
       right days for the session. It checks the risk service first and stops if Flask is down.
 - [ ] **Read the end of the reset output.** It should say "The ledger reconciles", show requests
-      at every grade from A to E, and list the tester logins below.
+      at every grade from A to E, and list the tester logins below. The risk service must be the
+      current version: its <http://127.0.0.1:5001/health> lists two models, `individual` and
+      `sme`. If it lists only `model_version`, stop `composer run dev` and start it again.
 - [ ] **Only if a state needs showing again** (for example, a tester has already paid the late
       instalment): run a local-only demo command before the session, not during it. Run one
       without an id to list its choices. These are the only demo tools; the app itself has none.
@@ -114,6 +116,7 @@ Every tester account uses the same password: **`Uat#2026`**
 | `individual-tester2@amanah.test` | Individual, neither side on yet | Same |
 | `sme-tester1@amanah.test` | SME (borrows only) | Lagoon Bites Cafe (food and beverage), healthy figures |
 | `sme-tester2@amanah.test` | SME (borrows only) | Baa Atoll Reef Fish (fisheries), a young business with tighter figures |
+| `returning-tester@amanah.test` | Individual, invests only | Verified, MVR 50,000 in the wallet. Accepted the earlier Privacy Policy and Risk Disclosure only (task R1) |
 | `admin-tester@amanah.test` | Administrator | Full admin access |
 
 > **Different grades for the same task are expected.** The borrower testers' financial profiles
@@ -121,6 +124,13 @@ Every tester account uses the same password: **`Uat#2026`**
 > and another tester submit the same request and get different risk grades, that is the system
 > working, not a bug. Please don't report it as an issue. Do tell us if the explanation of
 > *why* you got your grade is unclear.
+>
+> **Two risk models.** An Individual's request is graded by a model of personal finances (the
+> grade is called **Risk grade (model)**). An SME's request is graded by a business-loan model,
+> from the business's sector, years trading, number of employees, franchise and the amount
+> (called **Business risk (model)**). Some business grades are marked **Indicative only**, with
+> the reason: an amount below MVR 123,360, or a sector the model has too few loans for
+> (agriculture and fisheries). That is expected too.
 
 The platform already has other users, campaigns and history in it (the "demo characters"), so
 the marketplace and admin queues look like a working platform. All testers share this data, so
@@ -236,6 +246,21 @@ than you have.
 
 **Expected:** The grade comes with plain-language reasons (for example, the purpose or existing
 repayments) and says it is an estimate.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### I8. Read a business's grade
+
+1. In **Marketplace**, open **Hydroponic greenhouse** (Green Atoll Farms), then **Clinic
+   ultrasound machine** (Care Plus Clinic).
+
+**Expected:** Each shows **Business risk (model)** next to a separate **Business health
+(rules)** check. Hydroponic greenhouse is graded **B**, with an **Indicative only** note: its
+sector (agriculture) was not assessed, and the sector row has a grey **Not assessed** label
+instead of a bar. Clinic ultrasound machine is graded **A** with no note. You see general
+groups (the amount, the business, its sector), not the business's own answers.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -403,10 +428,14 @@ reviewed every 90 days; investing alone, yearly).
    - Write a sentence about the business and the plan.
 4. Submit the request, then open it.
 
-**Expected:** The risk grade appears within a few seconds. The request also shows the
-**business health check**: six checks (cover, years trading, revenue trend, commitments,
-documents, sector), each passed, a warning or flagged, with a sentence explaining why. The
-two SME testers will get different results.
+**Expected:** The grade appears within a few seconds as **Business risk (model)**:
+**B** for Lagoon Bites Cafe and **C** for Baa Atoll Reef Fish. Both say **Indicative only**,
+because MVR 40,000 is below MVR 123,360. Baa Atoll Reef Fish also says its sector was not
+assessed, and its "Business sector" reason has a grey **Not assessed** label instead of
+raising or lowering the risk. No reason says that a bigger or smaller amount is riskier in
+general. The request also shows the **business health check**: six checks (cover, years
+trading, revenue trend, commitments, documents, sector), each passed, a warning or flagged,
+with a sentence explaining why. The health check is separate from the grade.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -420,7 +449,8 @@ Your grade: ______ Health check: ___ of 6
    asset "Commercial blender and fridge", fixed markup **2,000**.
 
 **Expected:** The request shows the total sale price (asset cost plus the fixed markup) and
-never a yearly rate.
+never a yearly rate. The grade is the same as in S1 (B or C): the business model looks at the
+business and the amount, not the contract.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -428,10 +458,12 @@ never a yearly rate.
 
 ### S3. Check your business figures
 
-1. Open **Update KYC** and find your business figures (monthly profit, revenue, commitments).
+1. Open **Update KYC** and find your business figures (monthly profit, revenue, commitments),
+   your number of employees and whether the business is part of a franchise.
 
-**Expected:** The figures are the ones the health check used. Changing them would wait for an
-administrator.
+**Expected:** The figures are the ones the health check used, and the employees (6 for Lagoon
+Bites Cafe, 2 for Baa Atoll Reef Fish) and franchise answer (No) are the ones the business risk
+model used. Changing them would wait for an administrator.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -472,7 +504,9 @@ investor tester can now find it in **Marketplace**.
 ### A2. Reject a request with a reason
 
 1. In **Campaigns**, open **Delivery tricycles and crates** (Fuvahmulah Fresh Produce).
-2. Look at its business health check (2 of 6) and grade.
+2. Look at its business health check (2 of 6) and grade: **Business risk (model): B**, with two
+   **Indicative only** notes (the amount is below MVR 123,360, and agriculture is a sector the
+   model does not assess) and a grey **Not assessed** label on its sector.
 3. Choose **Reject**, write a reason the business would understand, and confirm.
 
 **Expected:** A reason is required. The request shows as rejected, with your reason.
@@ -549,6 +583,43 @@ requests. Rejecting with a reason would tell them what to fix instead.
 
 **Expected:** It's clear which sectors are prohibited for Murabahah and Mudarabah and why each
 version was made. The page says the rules are not a formal Shariah certification.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### A9. Read a business risk grade (look only)
+
+1. In **Campaigns**, open **A second wing for the guest house** (Reef Breeze Guest House).
+2. Read the risk assessment and **What the risk model sees**.
+
+**Expected:** The grade is **Business risk (model): C**, with no "Indicative only" note
+(MVR 450,000 is inside the amounts the model learned from, and tourism is a sector it
+assesses). **What the risk model sees** lists the sector, whether the business is new, the
+amount in US dollars (at MVR 15.42), the number of employees (5) and the franchise answer (No),
+taken from the details the request was submitted with. The health check sits alongside, as a
+separate thing.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+---
+
+## Updated documents (`returning-tester`)
+
+### R1. Accept the updated Privacy Policy and Risk Disclosure
+
+1. Sign in as `returning-tester@amanah.test` with `Uat#2026`.
+2. Read the screen that appears, open each document from it, and come back.
+3. Accept, then open **Settings** and find the documents.
+
+**Expected:** Instead of the home page, a screen asks you to accept the updated **Privacy
+Policy** and **Risk Disclosure** (version 1.1), with links to read them; the Terms of Use are not
+listed. The Risk Disclosure explains that individuals and businesses are graded by two
+different models trained on US data. Until you accept, other pages bring you back to this
+screen, but you can still read the documents or sign out. After accepting you reach your home
+page, and **Settings** shows version 1.1 of both, accepted today.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|

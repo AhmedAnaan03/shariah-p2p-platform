@@ -145,6 +145,7 @@ class ResetDemo extends Command
             ...array_map(fn (array $t) => [$t[0], 'Individual, borrows only'], Testers::BORROWERS),
             ...array_map(fn (array $t) => [$t[0], 'Individual, verified, neither side on yet'], Testers::NEW),
             ...array_map(fn (array $t) => [$t[0], 'SME, borrows only ('.$t[4][0].')'], Testers::SMES),
+            [Testers::RETURNING[0], 'Individual, invests only, MVR 50,000; asked to accept the updated Privacy Policy and Risk Disclosure'],
             [Testers::ADMIN[0], 'Administrator'],
         ]);
         $this->info('Demo characters (password '.DatabaseSeeder::DEMO_PASSWORD.'): admin@, investor@, shariah-investor@, borrower@, sme@, prohibited-sector-borrower@, pending-borrower@ and new-investor@example.com. See the README.');

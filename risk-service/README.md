@@ -116,8 +116,9 @@ different version: `MODEL_VERSION=1.0.0 flask --app app run --port 5001`.
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/health` | `200` with `status`, `service`, `service_version`, `model_version` |
+| GET | `/health` | `200` with `status`, `service`, `service_version`, `model_version`, each model family's version and load state (`models`) and the library check (`libraries`) |
 | POST | `/score` | Needs `X-Risk-Service-Key`. `200` with probability, grade, flagged, model version, top factors and out-of-range flags; `422` with field errors; `401` without the key. See [`docs/api.md`](../docs/api.md) |
+| POST | `/score/sme` | PB-67. The same for an SME request, scored by the business-loan model (`models/sme/v1.0.0`), plus `model_family` and `indicative` reasons; `503` if only that model can't be loaded |
 
 Errors (for example `404` for an unknown path, `405` for a wrong method) come back as JSON:
 `{"error": "Not Found", "message": "..."}`.
@@ -136,6 +137,10 @@ pytest
 | `app/health.py` | `GET /health` blueprint |
 | `app/score.py` | `POST /score` blueprint: the shared-secret check, scoring and out-of-range flags (PB-24) |
 | `app/validation.py` | The rules for each of the ten features; a 422 names every bad field |
+| `app/models.py` | PB-67: loads both model families at startup, each on its own, so one failing leaves the other working |
+| `app/sme_validation.py` | PB-67: the rules for the five business-loan model features |
+| `app/environment.py` | PB-67: installed vs recorded library versions, for the startup warning and `/health` |
+| `ml/sme/platform.json` | PB-67: the MVR→USD rate and the new-business cut-off, read by the service and by `web/config/risk.php` |
 | `bin/serve` | Starts the service on port 5001 from this folder (used by `composer dev`) |
 | `ml/ranges.py` | `python -m ml.ranges`: the training range of each feature, saved as `models/v<version>/training_ranges.json`, and the check against it |
 | `tests/` | pytest tests; `conftest.py` gives each test a fresh app and test client |

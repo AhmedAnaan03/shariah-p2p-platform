@@ -106,7 +106,8 @@ The task scripts are in [`docs/uat/UAT-GUIDE.md`](../docs/uat/UAT-GUIDE.md).
 | `tester3@amanah.test`, `tester4@amanah.test` | Individuals who only invest: MVR 50,000 in the wallet, no investments |
 | `borrower-tester1@amanah.test` to `borrower-tester4@amanah.test` | Individuals who only borrow, profiles from strong (1) to weak (4), so the same request gets different grades |
 | `individual-tester1@amanah.test`, `individual-tester2@amanah.test` | Verified Individuals with neither side on yet, for "Start investing" and "Apply for financing" |
-| `sme-tester1@amanah.test`, `sme-tester2@amanah.test` | SMEs (borrow only) in allowed sectors (Lagoon Bites Cafe, Baa Atoll Reef Fish) |
+| `sme-tester1@amanah.test`, `sme-tester2@amanah.test` | SMEs (borrow only) in allowed sectors (Lagoon Bites Cafe, Baa Atoll Reef Fish); a MVR 40,000 request gets business risk B and C |
+| `returning-tester@amanah.test` | An investor who accepted only the 1.0 Privacy Policy and Risk Disclosure, so is asked to accept 1.1 (PB-67) |
 | `admin-tester@amanah.test` | Administrator |
 
 **Demo characters** (password `Demo#2026`), for the presenter, the screenshots and the video:
@@ -166,7 +167,19 @@ Set the same `RISK_SERVICE_KEY` in `web/.env` and `risk-service/.env` (see the t
 php artisan risk:rescore --sync          # score everything unscored, pending or failed, now (no queue needed)
 php artisan risk:rescore                 # the same, through the queue worker
 php artisan risk:rescore --campaign=12   # score campaign 12 again, even if it has a score
+php artisan risk:rescore --refresh --sync  # PB-67: rescore requests awaiting review whose features changed
 ```
+
+- **Two models (PB-67).** An Individual's request is scored by the LendingClub model
+  (`POST /score`, "Risk grade (model)"). An SME's request is scored by the business-loan model
+  (`POST /score/sme`, "Business risk (model)") from its sector, years trading, employees,
+  franchise and the amount in US dollars (MVR ÷ 15.42, from `risk-service/ml/sme/platform.json`).
+  Each score records its `model_family`. An SME request whose snapshot has no employees or
+  franchise answer (submitted before PB-67) stays on the LendingClub model, as "Owner risk
+  (model)". A business grade is marked **Indicative only** with its reason when the amount is
+  below MVR 123,360 or the sector is pooled (agriculture, fisheries); a pooled sector shows as
+  "not assessed". `/health` lists both models; if the business model can't load, SME scores stay
+  pending and Individual scoring carries on.
 
 - Submitting a request saves it with a **pending** score; the queue worker asks Flask and stores
   the grade, factors and model version. If Flask is down the request still goes in, the score
@@ -175,7 +188,8 @@ php artisan risk:rescore --campaign=12   # score campaign 12 again, even if it h
 - A request can only be **approved** once its latest score is in. The grade itself never
   approves or rejects anything.
 - Changing a request's scored figures before review (amount, tenure, purpose or the financial
-  snapshot) starts a new score automatically.
+  snapshot; for an SME, its sector, years trading, employees or franchise answer) starts a new
+  score automatically.
 - The demo seed (PB-46) scores every request through Flask as it is submitted, so Flask must be
   running to seed; `demo:reset` then runs `risk:rescore --sync` as a safety net.
 - SME requests also show the **business health check** (six rules, thresholds in
@@ -388,7 +402,9 @@ elsewhere). Without `--out`, screenshots go to the git-ignored
 | `resources/js/lib/` | Plain JS helpers: formatting (`format.js`), platform mode (`mode.js`), motion tokens (`motion.js`), contract types and their wording (`contracts.js`) |
 | `tests/Feature/` | HTTP-level tests run by `php artisan test` |
 | `storage/app/private/kyc/` | Uploaded KYC documents and MMA credit reports, encrypted, never served directly (PB-09, PB-14) |
-| `app/Support/RiskFeatures.php` | A stored request → the risk model's features; checked against `risk-service/tests/fixtures/feature_parity.json` (PB-14) |
+| `app/Support/RiskFeatures.php` | A stored request → the risk model's features; checked against `risk-service/tests/fixtures/feature_parity.json` (PB-14). PB-67: picks the model family, and builds the business-loan model's features (`sme_feature_parity.json`) |
+| `app/Support/SmeRiskWording.php` | PB-67: the business-loan model's labels, factor sentences, "not assessed" and "Indicative only" notices |
+| `config/risk.php` | PB-67: the MVR→USD rate and new-business cut-off, read from `risk-service/ml/sme/platform.json` |
 | `app/Services/Campaign*Service.php` | Submitting a request (PB-13, PB-14) and an administrator's approve / reject / suspend decision (PB-15) |
 
 ## UI components
