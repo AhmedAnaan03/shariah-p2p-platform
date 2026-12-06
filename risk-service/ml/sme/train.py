@@ -53,11 +53,12 @@ from ml import train as lc_train
 from ml.sme import dataset as sd
 from ml.sme import score as sme_score
 from ml.version import MODEL_DIR as LC_MODEL_DIR
+from ml.version import SME_MODEL_DIR, SME_VERSION
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "reports" / "sme"
-MODEL_DIR = ROOT / "models" / "sme"
-VERSION = "1.0.0"
+MODEL_DIR = SME_MODEL_DIR
+VERSION = SME_VERSION
 
 # The LendingClub model's cut-offs (models/v1.0.0/metadata.json), used unchanged.
 FIXED_CUTOFFS = (0.100, 0.135, 0.170, 0.240)

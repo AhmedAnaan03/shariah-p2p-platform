@@ -11,4 +11,7 @@ def health():
         service=current_app.config["SERVICE_NAME"],
         service_version=current_app.config["SERVICE_VERSION"],
         model_version=current_app.config["MODEL_VERSION"],
+        # PB-67: the installed scikit-learn, XGBoost and numpy (and Python) next to the versions
+        # each model records, and whether the three libraries match.
+        libraries=current_app.config["LIBRARIES"],
     )

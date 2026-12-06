@@ -5,7 +5,7 @@ import os
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
-from ml.version import bundled_version
+from ml.version import MODEL_DIR, SME_MODEL_DIR, bundled_sme_version, bundled_version
 
 SERVICE_NAME = "risk-service"
 SERVICE_VERSION = "0.1.0"
@@ -33,9 +33,24 @@ def create_app(test_config=None):
         # the environment - `flask run` loads risk-service/.env through python-dotenv - and
         # never written in code. Unset means /score refuses every request.
         RISK_SERVICE_KEY=os.environ.get("RISK_SERVICE_KEY") or None,
+        # The business-loan model for SME requests (PB-66, PB-67), set the same way.
+        SME_MODEL_VERSION=os.environ.get("SME_MODEL_VERSION") or bundled_sme_version(),
+        SME_MODEL_ROOT=None,
     )
     if test_config is not None:
         app.config.update(test_config)
+
+    # PB-67: the libraries each saved model was trained with, against those installed. A
+    # mismatch is logged once, here, and shown on /health; the service still starts.
+    from app import environment
+
+    app.config["LIBRARIES"], mismatches = environment.report(model_locations(app.config))
+    if mismatches:
+        app.logger.warning(
+            "Installed libraries differ from the ones the models were trained with, so scores may "
+            "differ slightly from the recorded ones. Install requirements.txt to match: %s",
+            "; ".join(mismatches),
+        )
 
     from app.health import health_bp
     from app.score import score_bp
@@ -50,3 +65,11 @@ def create_app(test_config=None):
         return jsonify(error=error.name, message=error.description), error.code
 
     return app
+
+
+def model_locations(config):
+    """{family: (version, folder holding the versions)} for both model families."""
+    return {
+        "individual": (config["MODEL_VERSION"], config.get("MODEL_ROOT") or MODEL_DIR),
+        "sme": (config["SME_MODEL_VERSION"], config.get("SME_MODEL_ROOT") or SME_MODEL_DIR),
+    }

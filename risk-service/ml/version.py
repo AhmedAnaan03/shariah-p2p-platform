@@ -30,3 +30,14 @@ def version_dir(version=VERSION, root=MODEL_DIR):
 def bundled_version(root=MODEL_DIR):
     """The version committed in this checkout, or None when no model has been trained yet."""
     return VERSION if (version_dir(VERSION, root) / METADATA_FILE).exists() else None
+
+
+# The business-loan model for SME requests (PB-66), in its own folder so the LendingClub model's
+# files and paths above stay exactly as they were. `ml.sme.train` saves under the same names.
+SME_VERSION = "1.0.0"
+SME_MODEL_DIR = MODEL_DIR / "sme"
+
+
+def bundled_sme_version(root=SME_MODEL_DIR):
+    """The SME model version committed in this checkout, or None when there is none."""
+    return SME_VERSION if (version_dir(SME_VERSION, root) / METADATA_FILE).exists() else None

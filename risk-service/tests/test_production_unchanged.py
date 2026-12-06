@@ -62,10 +62,25 @@ def test_synthetic_applications_score_exactly_as_before():
 
 
 def test_range_flags_are_exactly_as_before():
+    """The same features flagged, with the same reasons, at the same values.
+
+    The flagged value is a ratio worked out from the synthetic data, and macOS's maths library
+    rounds its last bit differently from Linux and Windows (about 1 in 10^16). So the value is
+    compared to within 1e-9, far below any real change to the model or its ranges, and
+    everything else (which rows, which features, the reasons) exactly.
+    """
     X, _ = synthetic_applications(rows=40, seed=7)
     training_ranges = ranges.load()
     flags = [
         ranges.check({k: (None if v != v else v) for k, v in row.items()}, training_ranges)
         for row in X.astype(object).to_dict("records")
     ]
-    assert flags == FIXTURE["synthetic_rows"]["range_flags"]
+    expected = FIXTURE["synthetic_rows"]["range_flags"]
+    assert len(flags) == len(expected)
+    for row, (got, want) in enumerate(zip(flags, expected)):
+        assert [(f["feature"], f["reason"]) for f in got] == [(f["feature"], f["reason"]) for f in want], f"row {row}"
+        for flag, recorded in zip(got, want):
+            if isinstance(recorded["value"], str):  # a category: no rounding to allow for
+                assert flag["value"] == recorded["value"], f"row {row}, {flag['feature']}"
+            else:
+                assert flag["value"] == pytest.approx(recorded["value"], abs=1e-9), f"row {row}, {flag['feature']}"
