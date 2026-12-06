@@ -1,0 +1,74 @@
+{
+  "version": "1.0.0",
+  "population": "development set (the primary holdout and the stress test are excluded)",
+  "rows": 143472,
+  "pooled": {
+    "sector": {
+      "less_common": {
+        "members": [
+          "agriculture",
+          "fisheries",
+          "gambling_adult_entertainment",
+          "unknown or missing"
+        ],
+        "reason": "A rare sector: pooled with the others that each had under 1% of training loans (agriculture, fisheries, gambling_adult_entertainment, unknown or missing), so the model knows little about it."
+      }
+    }
+  },
+  "quantiles": [
+    0.005,
+    0.995
+  ],
+  "sparse_share": 0.01,
+  "numeric": {
+    "new_business": {
+      "low": 0.0,
+      "high": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "amount_usd": {
+      "low": 8000.0,
+      "high": 1775000.0,
+      "min": 4000.0,
+      "max": 4000000.0
+    },
+    "employees": {
+      "low": 1.0,
+      "high": 125.0,
+      "min": 0.0,
+      "max": 7999.0
+    },
+    "franchise": {
+      "low": 0.0,
+      "high": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "values": [
+        0,
+        1
+      ]
+    }
+  },
+  "categorical": {
+    "sector": {
+      "alcohol_tobacco": 0.019202,
+      "construction": 0.06701,
+      "conventional_finance": 0.013766,
+      "education": 0.010274,
+      "food_and_beverage": 0.133364,
+      "health": 0.064765,
+      "less_common": 0.010929,
+      "manufacturing": 0.099309,
+      "other_services": 0.269676,
+      "retail": 0.233042,
+      "technology": 0.023259,
+      "tourism": 0.025001,
+      "transport": 0.030403
+    }
+  }
+}

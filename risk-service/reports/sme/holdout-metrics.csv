@@ -1,0 +1,2 @@
+measured on,loans,defaults,auc,threshold,f1,precision,recall,true_negatives,false_positives,false_negatives,true_positives,auc_before_calibration,auc low,auc high
+"primary holdout (FY2001-2005, stratified 20%)",35869,5445,0.6673186065469071,0.1663,0.33305588585017837,0.24624175824175823,0.514416896235078,21850,8574,2644,2801,0.6677468032462892,0.6589706443406664,0.6756665687531478

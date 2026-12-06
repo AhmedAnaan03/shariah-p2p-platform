@@ -1,0 +1,10 @@
+feature,plain label,mean abs shap,value vs shap (spearman),measured direction,expected direction,agrees with economics,wording,share of total
+amount_usd,Amount requested,0.31528568267822266,-0.8395692729581203,higher lowers risk,higher lowers risk,True,direction,0.29397155207504033
+jobs_created,Jobs to be created,0.1484423726797104,-0.7836953130548913,higher lowers risk,no clear expectation,False,neutral,0.13840728294310894
+sector,Business sector,0.13935792446136475,,no order (category),no order (category),True,neutral,0.12993696700675875
+employees,Number of employees,0.10751013457775116,-0.8674970467309069,higher lowers risk,higher lowers risk,True,direction,0.10024217039336235
+jobs_retained,Jobs kept,0.1051316112279892,0.7035107615729855,higher raises risk,no clear expectation,False,neutral,0.09802444139648347
+new_business,New business,0.1009802520275116,0.7515502016852854,higher raises risk,higher raises risk,True,direction,0.09415372485452458
+naics_sector,Industry group,0.08409350365400314,,no order (category),no order (category),True,neutral,0.07840856450759129
+urban,City or atoll,0.04808282479643822,0.7038069752624533,higher raises risk,higher lowers risk,False,neutral,0.04483230102137938
+franchise,Franchise,0.023619752377271652,0.37965943766564186,higher raises risk,higher lowers risk,False,neutral,0.022022995801750923
