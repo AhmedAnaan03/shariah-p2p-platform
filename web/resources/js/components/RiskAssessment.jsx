@@ -28,7 +28,10 @@ export function arrivalMessage(risk) {
 /**
  * A request's risk, as RiskPresenter shapes it for one audience (PB-26, PB-61): the model's
  * grade with its explanation, and for an SME the business health check, shown as two separate
- * things ("Owner risk (model): C" and "Business health (rules): 4 of 6 checks passed").
+ * things ("Business risk (model): C" and "Business health (rules): 4 of 6 checks passed"; an SME
+ * request still on a LendingClub score from before PB-67 reads "Owner risk (model)"). PB-67:
+ * `notices` say why a business risk grade is only indicative (an amount below the training
+ * range, a sector not assessed), each as its own "Indicative only" note.
  *
  * The props decide what is shown, not the audience: the server leaves out what a role may not
  * see (an investor gets no probability, no sentences and no values; a borrower gets no
@@ -89,6 +92,12 @@ export default function RiskAssessment({ risk, health, onRetry, retrying = false
                                 {risk.caveat}
                             </Alert>
                         )}
+                        {/* PB-67: why a business risk grade is only indicative, one notice per reason. */}
+                        {(risk.notices ?? []).map((notice) => (
+                            <Alert key={notice.code} tone="warning" role="note" title={notice.title}>
+                                {notice.text}
+                            </Alert>
+                        ))}
                         {risk.advisory && (
                             <Alert tone="info" role="note" title="The grade is advisory">
                                 {risk.advisory}

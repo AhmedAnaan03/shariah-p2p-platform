@@ -57,6 +57,7 @@ export default function AdminCampaignShow({
     creditHistory,
     creditReport,
     ratios,
+    ratiosDescription,
     tenureOutsideTrainingRange,
     risk,
     health,
@@ -235,7 +236,11 @@ export default function AdminCampaignShow({
                             as="h2"
                             id="assessment-heading"
                             title="Assessment"
-                            description="The rules’ view of the business first, then the model’s view of the owner. Both are advisory: the decision is yours."
+                            description={
+                                risk.family === 'sme'
+                                    ? 'The rules’ view of the business first, then the business risk model’s. Both are advisory: the decision is yours.'
+                                    : 'The rules’ view of the business first, then the model’s view of the owner. Both are advisory: the decision is yours.'
+                            }
                         />
 
                         {health && (
@@ -262,7 +267,7 @@ export default function AdminCampaignShow({
                                     )}
                                 </div>
                                 <div className="space-y-4">
-                                    <SectionHeading as="h4" title="What the risk model sees" description="Worked out from the owner’s finances above." />
+                                    <SectionHeading as="h4" title="What the risk model sees" description={ratiosDescription} />
                                     <DescriptionList columns={1} items={ratios.map((row) => [row.label, row.value, row.mono])} />
                                 </div>
                             </div>
