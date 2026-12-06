@@ -26,6 +26,7 @@ risk-service/.env
 
 # Large data (document the download in risk-service/DATA.md instead)
 risk-service/data/raw/
+risk-service/data/sba/
 
 # Training run working files (risk-service). Checkpoints are resumable intermediate state and
 # the sample run is a quick check of the code path, not evidence; the real results folder
