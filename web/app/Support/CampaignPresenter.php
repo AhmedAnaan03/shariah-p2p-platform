@@ -260,6 +260,9 @@ final class CampaignPresenter
             ['label' => $campaign->isMudarabah() ? 'Planned monthly capital return' : 'New monthly payment', 'value' => self::money($details->monthly_payment ?? BusinessHealthInput::firstPaymentCents($campaign) / 100), 'mono' => true],
             ['label' => 'Years trading (from the profile)', 'value' => $years === 1 ? '1 year' : "{$years} years", 'mono' => false],
             ['label' => 'Sector (from the profile)', 'value' => (BorrowerProfile::SECTORS[$details->sector] ?? $details->sector)." · {$band} exposure band", 'mono' => false],
+            // PB-67: snapshotted for the business-loan model; requests from before PB-67 have none.
+            ...($details->employees !== null ? [['label' => 'Employees (from the profile)', 'value' => KycFields::employeesLabel($details->employees), 'mono' => true]] : []),
+            ...($details->is_franchise !== null ? [['label' => 'Part of a franchise (from the profile)', 'value' => $details->is_franchise ? 'Yes' : 'No', 'mono' => false]] : []),
         ];
     }
 

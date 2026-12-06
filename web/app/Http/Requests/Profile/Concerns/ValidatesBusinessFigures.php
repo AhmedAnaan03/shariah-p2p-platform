@@ -8,7 +8,8 @@ use App\Models\BorrowerProfile;
  * An SME's business figures (PB-62; on the financing request form in PB-61): average monthly
  * profit (a loss is negative), revenue for the last two years, and monthly payments on the
  * business's financing outside this platform. Shared by the onboarding finance step and the
- * Update KYC business section.
+ * Update KYC business section. PB-67 adds the number of employees and whether the business is a
+ * franchise, which the business-loan model scores.
  */
 trait ValidatesBusinessFigures
 {
@@ -17,7 +18,7 @@ trait ValidatesBusinessFigures
      */
     protected function stripBusinessFigureSeparators(): void
     {
-        foreach (BorrowerProfile::BUSINESS_FIGURE_FIELDS as $field) {
+        foreach (BorrowerProfile::BUSINESS_AMOUNT_FIELDS as $field) {
             if (is_string($this->input($field))) {
                 $this->merge([$field => preg_replace('/[\s,]+/', '', $this->input($field))]);
             }
@@ -38,6 +39,9 @@ trait ValidatesBusinessFigures
             'revenue_latest_year' => $money(0),
             'revenue_previous_year' => $money(0),
             'monthly_business_commitments' => $money(0),
+            // PB-67: what the business-loan model needs besides the figures.
+            'employees' => ['required', 'integer', 'min:0', 'max:'.BorrowerProfile::MAX_EMPLOYEES],
+            'is_franchise' => ['required', 'boolean'],
         ];
     }
 
@@ -57,7 +61,16 @@ trait ValidatesBusinessFigures
             'revenue_previous_year.min' => 'Revenue can’t be negative.',
             'monthly_business_commitments.min' => 'The monthly commitments can’t be negative. Enter 0 if there are none.',
         ];
-        foreach (BorrowerProfile::BUSINESS_FIGURE_FIELDS as $field) {
+        $employees = 'Enter how many people the business employs, as a whole number from 0 to '.number_format(BorrowerProfile::MAX_EMPLOYEES).'. Enter 0 if you run it alone.';
+        $messages += [
+            'employees.required' => $employees,
+            'employees.integer' => $employees,
+            'employees.min' => $employees,
+            'employees.max' => $employees,
+            'is_franchise.required' => 'Choose whether the business is part of a franchise.',
+            'is_franchise.boolean' => 'Choose whether the business is part of a franchise.',
+        ];
+        foreach (BorrowerProfile::BUSINESS_AMOUNT_FIELDS as $field) {
             $messages += [
                 "{$field}.numeric" => 'Enter an amount in MVR as a number, like 25000.',
                 "{$field}.decimal" => 'Enter the amount with at most 2 decimal places.',

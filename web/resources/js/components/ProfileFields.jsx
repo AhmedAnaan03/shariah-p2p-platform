@@ -2,6 +2,7 @@ import CountInput from './CountInput';
 import Input from './Input';
 import MoneyInput from './MoneyInput';
 import RadioCards from './RadioCards';
+import RadioGroup from './RadioGroup';
 import Select from './Select';
 
 /**
@@ -157,7 +158,8 @@ export function CreditHistoryFields({ form, disabled = false }) {
 }
 
 /**
- * An SME's business figures for the health check (PB-61; on the profile since PB-62).
+ * An SME's business figures for the health check (PB-61; on the profile since PB-62), and the
+ * number of employees and whether it is a franchise, for the business risk grade (PB-67).
  */
 export function BusinessFiguresFields({ form, disabled = false }) {
     return (
@@ -188,6 +190,25 @@ export function BusinessFiguresFields({ form, disabled = false }) {
                 <MoneyInput {...money(form, 'revenue_latest_year', disabled)} label="Revenue, last full year" hint="From your financial statements." />
                 <MoneyInput {...money(form, 'revenue_previous_year', disabled)} label="Revenue, the year before" />
             </div>
+            {/* PB-67: the business-loan model's two answers that aren't figures. */}
+            <CountInput
+                {...count(form, 'employees', disabled)}
+                label="How many people does the business employ?"
+                hint="Full-time and part-time staff, each counted once. Don’t count yourself. Enter 0 if you run the business alone."
+            />
+            <RadioGroup
+                name="is_franchise"
+                legend="Is the business part of a franchise?"
+                orientation="horizontal"
+                options={[
+                    { value: 'yes', label: 'Yes, it runs under a franchise' },
+                    { value: 'no', label: 'No' },
+                ]}
+                value={form.data.is_franchise ?? undefined}
+                onChange={(value) => form.setData('is_franchise', value)}
+                error={form.errors.is_franchise}
+                disabled={disabled}
+            />
         </div>
     );
 }

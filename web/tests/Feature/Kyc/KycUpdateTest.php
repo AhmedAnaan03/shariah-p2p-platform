@@ -282,7 +282,7 @@ class KycUpdateTest extends TestCase
     public function test_invalid_business_figures_are_refused_with_a_clear_message(array $change, string $field, string $message): void
     {
         $sme = $this->borrower(sme: true);
-        $input = ['monthly_profit' => '20000', 'revenue_latest_year' => '900000', 'revenue_previous_year' => '800000', 'monthly_business_commitments' => '0', ...$change];
+        $input = ['monthly_profit' => '20000', 'revenue_latest_year' => '900000', 'revenue_previous_year' => '800000', 'monthly_business_commitments' => '0', 'employees' => '4', 'is_franchise' => false, ...$change];
 
         $this->actingAs($sme)->put('/borrower/kyc/business', $input)->assertSessionHasErrors([$field => $message]);
         $this->assertSame(0, KycUpdate::count());
@@ -292,7 +292,7 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-B06
         $sme = $this->borrower(sme: true);
-        $this->actingAs($sme)->put('/borrower/kyc/business', ['monthly_profit' => '-2500.50', 'revenue_latest_year' => '900000', 'revenue_previous_year' => '800000', 'monthly_business_commitments' => '0'])
+        $this->actingAs($sme)->put('/borrower/kyc/business', ['monthly_profit' => '-2500.50', 'revenue_latest_year' => '900000', 'revenue_previous_year' => '800000', 'monthly_business_commitments' => '0', 'employees' => '4', 'is_franchise' => false])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('-2500.50', KycUpdate::sole()->changeList()['monthly_profit']['new']);
@@ -507,7 +507,7 @@ class KycUpdateTest extends TestCase
     {
         // TC-62-C04: one review per quarter needs that quarter's statements.
         $sme = $this->borrower(sme: true, reviewedDaysAgo: 85);
-        $this->actingAs($sme)->put('/borrower/kyc/business', ['monthly_profit' => '30000', 'revenue_latest_year' => '900000', 'revenue_previous_year' => '800000', 'monthly_business_commitments' => '0']);
+        $this->actingAs($sme)->put('/borrower/kyc/business', ['monthly_profit' => '30000', 'revenue_latest_year' => '900000', 'revenue_previous_year' => '800000', 'monthly_business_commitments' => '0', 'employees' => '4', 'is_franchise' => false]);
 
         $this->actingAs($this->admin)->get('/admin/kyc-updates/'.KycUpdate::sole()->id)->assertInertia(fn (Assert $page) => $page->where('renewsReview', false));
         $this->decide(KycUpdate::sole(), 'approve');

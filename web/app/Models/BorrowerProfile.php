@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'open_credit_lines', 'late_payments_2y', 'public_records',
     // An SME's business figures (PB-62; on each request in PB-61).
     'monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments',
+    // What the business-loan model needs besides them (PB-67).
+    'employees', 'is_franchise',
 ])]
 // Kept out of arrays/JSON (and so out of React page props) unless a page asks for it.
 #[Hidden(['national_id_no'])]
@@ -77,8 +79,24 @@ class BorrowerProfile extends Model
      * An SME's business figures (PB-62): declared on the profile, checked by an administrator,
      * kept current through Update KYC, and snapshotted with the health check into each request
      * (CampaignBusinessDetails). NULL for an individual.
+     *
+     * PB-67 adds the number of employees and whether the business is a franchise, which the
+     * business-loan model scores. They are declared, checked and snapshotted with the figures,
+     * so an SME that registered before PB-67 is asked for them before its next request.
      */
-    public const BUSINESS_FIGURE_FIELDS = ['monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments'];
+    public const BUSINESS_FIGURE_FIELDS = [...self::BUSINESS_AMOUNT_FIELDS, 'employees', 'is_franchise'];
+
+    /**
+     * The business figures that are amounts in MVR.
+     */
+    public const BUSINESS_AMOUNT_FIELDS = ['monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments'];
+
+    /**
+     * The most employees an SME can declare (PB-67). A sanity limit, not a rule: an SME in the
+     * Maldives is far smaller, and anything above the business-loan model's training range
+     * (125) is still scored, with an out-of-range flag for the administrator.
+     */
+    public const MAX_EMPLOYEES = 1000;
 
     /**
      * Upper limit that catches typing mistakes, not a real rule.
@@ -153,6 +171,8 @@ class BorrowerProfile extends Model
             'revenue_latest_year' => 'decimal:2',
             'revenue_previous_year' => 'decimal:2',
             'monthly_business_commitments' => 'decimal:2',
+            'employees' => 'integer',
+            'is_franchise' => 'boolean',
         ];
     }
 

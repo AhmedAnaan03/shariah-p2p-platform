@@ -27,6 +27,8 @@ class CampaignBusinessDetailsFactory extends Factory
             'monthly_business_commitments' => 2_000,
             'years_trading' => 5,
             'sector' => 'retail',
+            'employees' => 5,
+            'is_franchise' => false,
         ];
     }
 }
