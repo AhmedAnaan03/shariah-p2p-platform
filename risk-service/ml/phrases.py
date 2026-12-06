@@ -31,7 +31,7 @@ Shariah mode: this wording appears in borrower- and investor-facing pages, so no
 
 from dataclasses import dataclass
 
-from ml.dataset import CATEGORICAL_FEATURES, FULL_FEATURES
+from ml.dataset import ALL_CATEGORICAL_FEATURES, CATEGORICAL_FEATURES, FULL_FEATURES
 
 # Wording the platform must never show, in any phrase (CLAUDE.md: Shariah mode never stores
 # or shows an interest rate, and nothing is ever described as guaranteed).
@@ -174,6 +174,80 @@ PHRASES = {
         lowers="The borrower is using little of the credit available to them.",
         higher_is_riskier=True,
     ),
+    # --- The business-loan model (PB-66, ml/sme/dataset.py) ----------------------------------
+    # The expected directions were written down before the model was trained, as for the
+    # LendingClub features: they are what the SHAP check compares the fitted model against.
+    "sector": Phrase(
+        label="Business sector",
+        phrase="The sector the business works in, such as retail, tourism or manufacturing.",
+        raises="Businesses in this sector repaid less often in the training data.",
+        lowers="Businesses in this sector repaid more often in the training data.",
+        higher_is_riskier=None,
+    ),
+    "new_business": Phrase(
+        label="New business",
+        phrase="Whether the business has been trading for two years or less.",
+        raises="The business is new: it has been trading for two years or less.",
+        lowers="The business is established: it has been trading for more than two years.",
+        higher_is_riskier=True,
+    ),
+    "amount_usd": Phrase(
+        label="Amount requested",
+        phrase="The amount requested, converted to US dollars at a fixed rate to compare it with the training data.",
+        raises="The amount requested is small, and smaller business financing was repaid less often in the training data.",
+        lowers="The amount requested is large, and larger business financing was repaid more often in the training data.",
+        # Larger approved amounts go to larger, longer-established businesses that went through
+        # fuller checks, so a larger amount is expected to lower the risk, not raise it. This is
+        # absolute size; the LendingClub model's amount is relative to income instead.
+        higher_is_riskier=False,
+    ),
+    "employees": Phrase(
+        label="Number of employees",
+        phrase="How many people work in the business.",
+        raises="The business has few employees, so it has less to fall back on.",
+        lowers="The business has many employees, which usually means a more established business.",
+        higher_is_riskier=False,
+    ),
+    "franchise": Phrase(
+        label="Franchise",
+        phrase="Whether the business is part of a franchise.",
+        raises="The business is not part of a franchise.",
+        lowers="The business is part of a franchise, with a proven format and the franchisor's support behind it.",
+        higher_is_riskier=False,
+    ),
+    "urban": Phrase(
+        label="City or atoll",
+        phrase="Whether the business is in a city or on an atoll island.",
+        raises="The business is on an atoll island.",
+        lowers="The business is in a city.",
+        # Benchmark only (PB-66): a city business is expected to face less risk, with a larger
+        # market and easier access to suppliers. Whether the US data agrees is what the full
+        # set's SHAP check reports.
+        higher_is_riskier=False,
+    ),
+    "naics_sector": Phrase(
+        label="Industry group",
+        phrase="The business's industry, in the twenty groups of the North American classification.",
+        raises="Businesses in this industry group repaid less often in the training data.",
+        lowers="Businesses in this industry group repaid more often in the training data.",
+        higher_is_riskier=None,
+    ),
+    "jobs_created": Phrase(
+        label="Jobs to be created",
+        phrase="How many new jobs the business expects the financing to create.",
+        raises="The business expects the financing to create many new jobs.",
+        lowers="The business expects the financing to create few new jobs.",
+        # Benchmark only, and no clear expectation: growth plans can mean a strong business or
+        # an ambitious one.
+        higher_is_riskier=None,
+    ),
+    "jobs_retained": Phrase(
+        label="Jobs kept",
+        phrase="How many existing jobs the business expects the financing to keep.",
+        raises="The business expects the financing to keep few existing jobs.",
+        lowers="The business expects the financing to keep many existing jobs.",
+        higher_is_riskier=None,
+    ),
 }
 
 
@@ -206,7 +280,9 @@ def expected_direction(feature):
     """What economics says: "higher raises risk", "higher lowers risk", or "no order"."""
     higher_is_riskier = PHRASES[feature].higher_is_riskier
     if higher_is_riskier is None:
-        return "no order (category)"
+        # Every LendingClub feature without a direction is a category. Two PB-66 benchmark
+        # features are numbers without an agreed direction, and are labelled as such.
+        return "no order (category)" if feature in ALL_CATEGORICAL_FEATURES else "no clear expectation"
     return "higher raises risk" if higher_is_riskier else "higher lowers risk"
 
 

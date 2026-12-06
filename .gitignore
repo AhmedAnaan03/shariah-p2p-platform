@@ -33,6 +33,8 @@ risk-service/data/sba/
 # (risk-service/reports/) and the trained model (risk-service/models/) are committed.
 risk-service/reports/checkpoints/
 risk-service/reports/sample-run/
+risk-service/reports/sme/checkpoints/
+risk-service/reports/sme/sample-run/
 
 # UI screenshots (PB-51): regenerate with `npm run screenshots` in web/ (see web/README.md).
 # Kept out of git for size; only the focus-state shots the report notes reference are tracked.

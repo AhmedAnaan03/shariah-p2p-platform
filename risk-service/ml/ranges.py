@@ -26,7 +26,9 @@ import argparse
 import json
 from pathlib import Path
 
-from ml.dataset import CATEGORICAL_FEATURES
+# Both models' categories (LendingClub and, from PB-66, the business-loan model): the names never
+# overlap, so the LendingClub model is prepared and explained exactly as before.
+from ml.dataset import ALL_CATEGORICAL_FEATURES as CATEGORICAL_FEATURES
 from ml.version import MODEL_DIR, VERSION, version_dir
 
 RANGES_FILE = "training_ranges.json"

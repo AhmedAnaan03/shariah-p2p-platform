@@ -173,16 +173,19 @@ def candidates_for(model_name, scale, seed, balance="class_weight"):
 # ---------------------------------------------------------------------------------------
 
 
-def stage_imbalance(*, X, y, fold_list, pos_weight, seed, progress, store):
-    """Stage 1: class weights against SMOTE, with hyperparameters held still."""
+def stage_imbalance(*, X, y, fold_list, pos_weight, seed, progress, store, feature_sets=None, order=FEATURE_SET_ORDER):
+    """Stage 1: class weights against SMOTE, with hyperparameters held still.
+
+    `feature_sets` and `order` default to the LendingClub sets; the business-loan model
+    (PB-66, `ml.sme.train`) passes its own.
+    """
+    feature_sets = feature_sets or d.FEATURE_SETS
     progress.start_stage("imbalance", "hyperparameters held at their baseline")
     rows = []
-    planned = (
-        len(FEATURE_SET_ORDER) * len(pipelines.MODEL_NAMES) * len(pipelines.BALANCE_STRATEGIES) * len(fold_list)
-    )
+    planned = len(order) * len(pipelines.MODEL_NAMES) * len(pipelines.BALANCE_STRATEGIES) * len(fold_list)
     bar = progress.bar("imbalance", planned)
-    for feature_set in FEATURE_SET_ORDER:
-        features = d.FEATURE_SETS[feature_set]
+    for feature_set in order:
+        features = feature_sets[feature_set]
         for model_name in pipelines.MODEL_NAMES:
             for balance in pipelines.BALANCE_STRATEGIES:
                 name = f"imbalance-{model_name}-{feature_set}-{balance}"
@@ -217,12 +220,16 @@ def best_balance(imbalance_table, model_name, feature_set):
     return str(rows.loc[rows["cv auc"].idxmax(), "balance"])
 
 
-def stage_tuning(*, X, y, fold_list, pos_weight, seed, scale, progress, store, imbalance_table):
+def stage_tuning(
+    *, X, y, fold_list, pos_weight, seed, scale, progress, store, imbalance_table, feature_sets=None,
+    order=FEATURE_SET_ORDER,
+):
     """Stage 2: randomised search per model and feature set, keeping the winner's predictions."""
+    feature_sets = feature_sets or d.FEATURE_SETS
     progress.start_stage("tuning", "searching hyperparameters on cross-validated AUC")
     results = {}
     plan = []
-    for feature_set in FEATURE_SET_ORDER:
+    for feature_set in order:
         for model_name in pipelines.MODEL_NAMES:
             balance = best_balance(imbalance_table, model_name, feature_set)
             plan += progress_module.units(
@@ -232,8 +239,8 @@ def stage_tuning(*, X, y, fold_list, pos_weight, seed, scale, progress, store, i
     progress.plan(plan)
     bar = progress.bar("tuning", len(plan))
 
-    for feature_set in FEATURE_SET_ORDER:
-        features = d.FEATURE_SETS[feature_set]
+    for feature_set in order:
+        features = feature_sets[feature_set]
         for model_name in pipelines.MODEL_NAMES:
             balance = best_balance(imbalance_table, model_name, feature_set)
             name = f"tuning-{model_name}-{feature_set}"
@@ -305,14 +312,17 @@ def stage_tuning(*, X, y, fold_list, pos_weight, seed, scale, progress, store, i
     return results
 
 
-def scored_table(tuned, X, y):
+def scored_table(tuned, X, y, business=True, order=FEATURE_SET_ORDER):
     """One row per model and feature set: AUC, F1 at its own threshold, and the matrix.
 
     The threshold is chosen per combination on its own out-of-fold predictions, because
     class-weighted and SMOTE-trained models put their probabilities on different scales; a
     single shared threshold would hand the comparison to whichever happened to suit it.
+
+    `business=False` (the business-loan model, whose loans are all business loans) skips the
+    business-purpose table and returns None in its place.
     """
-    business = evaluate.business_mask(X)
+    mask = evaluate.business_mask(X) if business else None
     overall_rows, business_rows = [], []
     for (model_name, feature_set), result in tuned.items():
         proba = result["out_of_fold"]
@@ -322,36 +332,34 @@ def scored_table(tuned, X, y):
             "cv auc": result["cv auc"], "cv auc sd": result["cv auc sd"],
         }
         overall_rows.append({**common, **evaluate.metrics(y, proba, threshold)})
-        business_rows.append(
-            {**common, **evaluate.metrics(y[business], proba[business], threshold)}
-        )
+        if mask is not None:
+            business_rows.append({**common, **evaluate.metrics(y[mask], proba[mask], threshold)})
         result["threshold"] = threshold
     columns = [
         "model", "feature set", "balance", "cv auc", "cv auc sd", "auc", "threshold", "f1",
         "precision", "recall", "loans", "defaults", "true_negatives", "false_positives",
         "false_negatives", "true_positives",
     ]
-    order = {name: i for i, name in enumerate(FEATURE_SET_ORDER)}
-    overall = pd.DataFrame(overall_rows)[columns].sort_values(
-        by=["feature set", "cv auc"], key=lambda s: s.map(order) if s.name == "feature set" else -s,
-        ignore_index=True,
-    )
-    business_table = pd.DataFrame(business_rows)[columns].sort_values(
-        by=["feature set", "cv auc"], key=lambda s: s.map(order) if s.name == "feature set" else -s,
-        ignore_index=True,
-    )
-    return overall, business_table
+    position = {name: i for i, name in enumerate(order)}
+
+    def ordered(rows):
+        return pd.DataFrame(rows)[columns].sort_values(
+            by=["feature set", "cv auc"], key=lambda s: s.map(position) if s.name == "feature set" else -s,
+            ignore_index=True,
+        )
+
+    return ordered(overall_rows), (ordered(business_rows) if mask is not None else None)
 
 
-def recommend(table):
+def recommend(table, production=PRODUCTION_FEATURE_SETS):
     """The production model: the best cross-validated AUC among the deployable feature sets."""
-    allowed = table[table["feature set"].isin(PRODUCTION_FEATURE_SETS)]
+    allowed = table[table["feature set"].isin(production)]
     if allowed.empty:
         raise RuntimeError("no deployable feature set produced a result")
     return allowed.loc[allowed["cv auc"].idxmax()].to_dict()
 
 
-def benchmark_gap(table, model_name):
+def benchmark_gap(table, model_name, production=PRODUCTION_FEATURE_SETS):
     """How much cross-validated AUC the deployable sets give up to the full benchmark."""
     rows = table[table["model"] == model_name].set_index("feature set")["cv auc"]
     full = float(rows.get("full", float("nan")))
@@ -360,20 +368,27 @@ def benchmark_gap(table, model_name):
         "full benchmark auc": full,
         **{
             f"{name} auc": float(rows.get(name, float("nan")))
-            for name in PRODUCTION_FEATURE_SETS
+            for name in production
         },
         **{
             f"{name} gap": full - float(rows.get(name, float("nan")))
-            for name in PRODUCTION_FEATURE_SETS
+            for name in production
         },
     }
 
 
-def stage_holdout(*, chosen, tuned, split, pos_weight, seed, progress, bar):
-    """PB-22: refit on the whole development set and score the holdout exactly once."""
+def stage_holdout(
+    *, chosen, tuned, split, pos_weight, seed, progress, bar, feature_sets=None, cutoffs=None, business=True,
+):
+    """PB-22: refit on the whole development set and score the holdout exactly once.
+
+    `cutoffs` fixes the grade cut-offs instead of working them out from the development set:
+    the business-loan model (PB-66) uses the LendingClub model's, so a grade means the same
+    probability band on both. `business=False` skips the business-purpose metrics.
+    """
     model_name, feature_set = chosen["model"], chosen["feature set"]
     result = tuned[(model_name, feature_set)]
-    features = d.FEATURE_SETS[feature_set]
+    features = (feature_sets or d.FEATURE_SETS)[feature_set]
     columns = list(features)
 
     started = time.perf_counter()
@@ -393,11 +408,11 @@ def stage_holdout(*, chosen, tuned, split, pos_weight, seed, progress, bar):
     # the calibrated out-of-fold predictions - and then held fixed. Choosing either on the
     # holdout would make the holdout just another tuning set.
     threshold = evaluate.best_f1_threshold(split.y_dev, dev_calibrated)
-    cutoffs = evaluate.grade_cutoffs(dev_calibrated)
+    cutoffs = evaluate.check_cutoffs(cutoffs) if cutoffs is not None else evaluate.grade_cutoffs(dev_calibrated)
 
     holdout_proba = pipeline.predict_proba(split.X_holdout[columns])[:, 1]
     holdout_raw = raw_pipeline.predict_proba(split.X_holdout[columns])[:, 1]
-    business = evaluate.business_mask(split.X_holdout)
+    mask = evaluate.business_mask(split.X_holdout) if business else None
     return {
         "pipeline": pipeline,
         "raw_pipeline": raw_pipeline,
@@ -413,7 +428,9 @@ def stage_holdout(*, chosen, tuned, split, pos_weight, seed, progress, bar):
             # the price of honest probabilities visible.
             "auc_before_calibration": evaluate.auc(split.y_holdout, holdout_raw),
         },
-        "business_metrics": evaluate.metrics(split.y_holdout[business], holdout_proba[business], threshold),
+        "business_metrics": (
+            evaluate.metrics(split.y_holdout[mask], holdout_proba[mask], threshold) if mask is not None else None
+        ),
         "grades": evaluate.grade_table(split.y_holdout, holdout_proba, cutoffs),
         "dev_grades": evaluate.grade_table(split.y_dev, dev_calibrated, cutoffs),
         "reliability": evaluate.reliability_table(split.y_holdout, holdout_proba),

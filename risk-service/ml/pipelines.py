@@ -39,7 +39,9 @@ from sklearn.pipeline import Pipeline as SklearnPipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
-from ml.dataset import CATEGORICAL_FEATURES
+# Both models' categories (LendingClub and, from PB-66, the business-loan model): the names never
+# overlap, so the LendingClub model is prepared and explained exactly as before.
+from ml.dataset import ALL_CATEGORICAL_FEATURES as CATEGORICAL_FEATURES
 
 # One seed for the whole run, so two runs of `python -m ml.train` on the same data give the
 # same answer: the holdout split, the fold boundaries, the sampled hyperparameters, SMOTE's

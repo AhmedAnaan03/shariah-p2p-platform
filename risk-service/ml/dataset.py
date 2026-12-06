@@ -326,6 +326,13 @@ SELF_DECLARED_FEATURES = FEATURE_SETS["self_declared"]
 FULL_FEATURES = FEATURE_SETS["full"]
 CATEGORICAL_FEATURES = ("purpose_group", "home_ownership")
 
+# The business-loan model's categorical features (PB-66, built in `ml/sme/dataset.py`). The
+# modules both models share - preparation, SHAP grouping, training ranges - need to know every
+# feature that is a category, so the union is declared here. CATEGORICAL_FEATURES itself stays
+# the LendingClub list: the Flask service reads it to type the features it is sent.
+SME_CATEGORICAL_FEATURES = ("sector", "naics_sector")
+ALL_CATEGORICAL_FEATURES = CATEGORICAL_FEATURES + SME_CATEGORICAL_FEATURES
+
 
 def build_features(df, purposes=LENDINGCLUB_PURPOSES):
     """Turn raw LendingClub columns into every candidate feature (the full set).
