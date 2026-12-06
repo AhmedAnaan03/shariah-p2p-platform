@@ -1,0 +1,9 @@
+measure,"default rate, share or AUC",loans,defaults
+standard term,0.03548720842738901,318960,11319
+non-standard term,0.6748281261824511,171783,115924
+240-month term,0.0008454938310264921,31934,27
+300-month term,0.0008035062089116143,13690,11
+charged-off loans on a non-standard term,0.911044222471963,,
+paid loans on a non-standard term,0.15366987620357633,,
+auc of the non-standard flag alone (FY2001-2005),0.871991069798685,,
+auc of the term alone (FY2001-2005),0.8454502375190869,,

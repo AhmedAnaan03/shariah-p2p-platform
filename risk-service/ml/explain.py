@@ -30,7 +30,9 @@ import pandas as pd
 import shap
 from scipy.stats import spearmanr
 
-from ml.dataset import CATEGORICAL_FEATURES
+# Both models' categories (LendingClub and, from PB-66, the business-loan model): the names never
+# overlap, so the LendingClub model is prepared and explained exactly as before.
+from ml.dataset import ALL_CATEGORICAL_FEATURES as CATEGORICAL_FEATURES
 from ml.phrases import describe, expected_direction, phrase_map
 from ml.pipelines import preprocessor
 

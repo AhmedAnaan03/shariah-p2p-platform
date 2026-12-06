@@ -120,7 +120,10 @@ def write_document(path, title, blocks):
     return path
 
 
-def run_log(path, *, mode, command, started, finished, stage_seconds, data, machine, libraries, settings, outputs):
+def run_log(
+    path, *, mode, command, started, finished, stage_seconds, data, machine, libraries, settings, outputs,
+    title="Training run log (PB-21 to PB-23)",
+):
     """The run log PB-21 asks for: what ran, where, for how long, and with which libraries."""
     total = sum(stage_seconds.values())
     stage_rows = pd.DataFrame(
@@ -146,7 +149,7 @@ def run_log(path, *, mode, command, started, finished, stage_seconds, data, mach
         "## Files written",
         "\n".join(f"- `{name}`" for name in outputs),
     ]
-    return write_document(path, "Training run log (PB-21 to PB-23)", blocks)
+    return write_document(path, title, blocks)
 
 
 def utc_now():

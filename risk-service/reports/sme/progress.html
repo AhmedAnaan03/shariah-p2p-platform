@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk model training progress</title>
+<!--
+  A plain static page for watching `python -m ml.train` while it runs (PB-21 to PB-23).
+
+  It reads progress.json, which the training run rewrites after every finished fit, and
+  reloads it every ten seconds. Serve the results folder and open the page:
+
+      cd risk-service
+      python -m http.server 8000 --directory reports
+      ->  http://localhost:8000/progress.html
+
+  No build step, no framework and no network calls: it has to work on a machine that is busy
+  training, and it has to keep working if the run dies. The colours are the platform's design
+  tokens written out by hand, because this is a local developer tool rather than part of the
+  Laravel app, so it cannot use the theme's CSS variables or shared components.
+-->
+<style>
+  :root {
+    --ink: #203135;
+    --ink-secondary: #48595d;
+    --muted: #5f6f73;
+    --line: #e5edee;
+    --surface: #ffffff;
+    --page: #f7fafa;
+    --accent: #3472a3;
+    --raise: #cb6440;
+    --ochre: #bd8b31;
+    --good: #2f7d62;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.5 "Helvetica Neue", Arial, system-ui, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--ink-secondary); margin: 0 0 24px; }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 14px; }
+  .track { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; width: 0; background: var(--accent); transition: width 600ms ease; }
+  .fill.done { background: var(--good); }
+  .numbers { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; }
+  .numbers div { min-width: 110px; }
+  .numbers dt { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .numbers dd { margin: 0; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .stage { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .note { color: var(--ink-secondary); }
+  .current { margin-top: 12px; font-variant-numeric: tabular-nums; color: var(--ink-secondary); }
+  .current strong { color: var(--ink); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.n, th.n { text-align: right; padding-right: 0; }
+  .pill {
+    display: inline-block; padding: 1px 8px; border-radius: 999px;
+    font-size: 12px; background: var(--line); color: var(--ink-secondary);
+  }
+  .best { font-weight: 700; color: var(--accent); }
+  .empty { color: var(--muted); }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 8px; }
+  code { background: var(--page); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Risk model training</h1>
+  <p class="sub">PB-21 to PB-23 &middot; reloads every 10 seconds from <code>progress.json</code></p>
+
+  <section>
+    <h2>Overall</h2>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <dl class="numbers">
+      <div><dt>Progress</dt><dd id="percent">&ndash;</dd></div>
+      <div><dt>Fits done</dt><dd id="fits">&ndash;</dd></div>
+      <div><dt>Elapsed</dt><dd id="elapsed">&ndash;</dd></div>
+      <div><dt>Time left (est.)</dt><dd id="eta">&ndash;</dd></div>
+      <div><dt>Mode</dt><dd id="mode">&ndash;</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Current stage</h2>
+    <div class="stage" id="stage">Waiting for the run to start&hellip;</div>
+    <div class="note" id="note"></div>
+    <div class="current" id="current"></div>
+  </section>
+
+  <section>
+    <h2>Finished combinations</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Stage</th><th>Model</th><th>Feature set</th><th>Imbalance</th>
+          <th class="n">CV AUC</th><th class="n">Time</th>
+        </tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="6" class="empty">Nothing finished yet.</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer id="updated"></footer>
+</main>
+
+<script>
+const MODEL_LABELS = {
+  logistic_regression: "Logistic regression",
+  random_forest: "Random forest",
+  xgboost: "XGBoost",
+};
+const BALANCE_LABELS = { class_weight: "Class weights", smote: "SMOTE" };
+
+function duration(seconds) {
+  if (seconds === null || seconds === undefined || !isFinite(seconds)) return "–";
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h) return h + " h " + m + " min";
+  if (m) return m + " min " + s + " s";
+  return s + " s";
+}
+
+function text(id, value) { document.getElementById(id).textContent = value; }
+
+function render(data) {
+  const fill = document.getElementById("fill");
+  fill.style.width = (data.percent || 0) + "%";
+  fill.classList.toggle("done", Boolean(data.complete));
+
+  text("percent", (data.percent || 0).toFixed(1) + "%");
+  text("fits", (data.fits_done || 0) + " / " + (data.fits_planned || 0));
+  text("elapsed", duration(data.elapsed_seconds));
+  text("eta", data.complete ? "finished" : duration(data.eta_seconds));
+  text("mode", data.mode || "–");
+
+  text("stage", data.complete ? "Run finished" : (data.stage_label || "Starting…"));
+  text("note", data.note || "");
+
+  const c = data.current || {};
+  document.getElementById("current").innerHTML = c.model
+    ? "<strong>" + (MODEL_LABELS[c.model] || c.model) + "</strong> &middot; " + c.feature_set +
+      " &middot; " + (BALANCE_LABELS[c.balance] || c.balance) + " &middot; fold " + c.fold +
+      (c.last_fold_auc !== null && c.last_fold_auc !== undefined
+        ? " &middot; last fold AUC " + c.last_fold_auc.toFixed(4) : "") +
+      (c.last_fit_seconds ? " &middot; last fit " + duration(c.last_fit_seconds) : "")
+    : "";
+
+  const finished = (data.finished || []).slice().reverse();
+  const best = Math.max(...(data.finished || []).map(r => r.cv_auc || 0), 0);
+  const body = document.getElementById("rows");
+  if (!finished.length) {
+    body.innerHTML = '<tr><td colspan="6" class="empty">Nothing finished yet.</td></tr>';
+    return;
+  }
+  body.innerHTML = finished.map(row => {
+    const auc = row.cv_auc === null || row.cv_auc === undefined ? "–" : row.cv_auc.toFixed(4);
+    const isBest = row.cv_auc && row.cv_auc === best;
+    return "<tr>" +
+      '<td><span class="pill">' + row.stage + "</span></td>" +
+      "<td>" + (MODEL_LABELS[row.model] || row.model) + "</td>" +
+      "<td>" + row.feature_set + "</td>" +
+      "<td>" + (BALANCE_LABELS[row.balance] || row.balance) + "</td>" +
+      '<td class="n' + (isBest ? " best" : "") + '">' + auc + "</td>" +
+      '<td class="n">' + duration(row.seconds) + "</td>" +
+      "</tr>";
+  }).join("");
+}
+
+async function poll() {
+  try {
+    const response = await fetch("progress.json?t=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) throw new Error(response.status + " " + response.statusText);
+    render(await response.json());
+    text("updated", "Last read at " + new Date().toLocaleTimeString());
+  } catch (error) {
+    text("updated", "Could not read progress.json (" + error.message + ") — is the run going?");
+  }
+}
+
+poll();
+setInterval(poll, 10000);
+</script>
+</body>
+</html>

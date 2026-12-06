@@ -234,3 +234,53 @@ def _frame_for(features):
         if name not in X.columns:
             X[name] = rng.uniform(1, 700, len(X))
     return X[list(features)]
+
+
+# --- the monotone constraint (PB-66) ------------------------------------------------------
+
+
+def _amount_data(rows=3000, seed=0):
+    """Risk falls with the amount except for a band of risky small loans, as in the SBA data."""
+    rng = np.random.default_rng(seed)
+    X = pd.DataFrame({"sector": rng.choice(["retail", "health"], rows).astype(object),
+                      "amount_usd": rng.uniform(1_000, 200_000, rows), "employees": rng.poisson(5, rows).astype(float)})
+    X["sector"] = X["sector"].astype("string")
+    risk = 0.4 - 0.25 * X["amount_usd"] / 200_000 + 0.4 * X["amount_usd"].between(5_000, 6_000)
+    y = (rng.random(rows) < risk).astype(int).to_numpy()
+    return X, y
+
+
+@pytest.mark.parametrize("model_name", ["random_forest", "xgboost"])
+def test_a_monotone_constraint_on_amount_means_larger_is_never_riskier(model_name):
+    X, y = _amount_data()
+    features = ("sector", "amount_usd", "employees")
+    params = {"n_estimators": 30, "max_depth": 6}
+    pipeline = pipelines.build(model_name, features, "class_weight", 3.0, params, monotone={"amount_usd": -1})
+    pipeline.fit(X, y)
+    grid = pd.DataFrame({"sector": pd.Series(["retail"] * 60, dtype="string"),
+                         "amount_usd": np.linspace(500, 250_000, 60), "employees": 5.0})
+    proba = pipeline.predict_proba(grid)[:, 1]
+    assert (np.diff(proba) <= 1e-9).all()
+    unconstrained = pipelines.build(model_name, features, "class_weight", 3.0, params).fit(X, y)
+    assert (np.diff(unconstrained.predict_proba(grid)[:, 1]) > 1e-9).any()  # the spike, learned without it
+
+
+def test_the_forest_keeps_its_named_constraint_and_refuses_an_unknown_column():
+    forest = pipelines.estimator("random_forest", "class_weight", 3.0, {"n_estimators": 5}, monotone={"amount_usd": -1})
+    assert isinstance(forest, pipelines.NamedMonotonicForest)
+    X, y = _amount_data(500)
+    forest.fit(X[["amount_usd", "employees"]], y)
+    assert forest.get_params()["monotonic_cst"] == {"amount_usd": -1}  # put back after fitting
+    with pytest.raises(ValueError, match="unknown columns"):
+        pipelines.estimator("random_forest", "class_weight", 3.0, {"n_estimators": 5},
+                            monotone={"amount": -1}).fit(X[["amount_usd", "employees"]], y)
+
+
+def test_without_a_constraint_the_models_are_built_exactly_as_before():
+    forest = pipelines.estimator("random_forest", "class_weight", 3.0)
+    booster = pipelines.estimator("xgboost", "class_weight", 3.0)
+    assert type(forest) is pipelines.RandomForestClassifier and forest.monotonic_cst is None
+    assert booster.get_params()["monotone_constraints"] is None
+    assert pipelines.estimator("xgboost", "class_weight", 3.0, monotone={"amount_usd": -1}).get_params()[
+        "monotone_constraints"] == {"amount_usd": -1}
+

@@ -39,7 +39,9 @@ from sklearn.pipeline import Pipeline as SklearnPipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
-from ml.dataset import CATEGORICAL_FEATURES
+# Both models' categories (LendingClub and, from PB-66, the business-loan model): the names never
+# overlap, so the LendingClub model is prepared and explained exactly as before.
+from ml.dataset import ALL_CATEGORICAL_FEATURES as CATEGORICAL_FEATURES
 
 # One seed for the whole run, so two runs of `python -m ml.train` on the same data give the
 # same answer: the holdout split, the fold boundaries, the sampled hyperparameters, SMOTE's
@@ -136,13 +138,43 @@ def encoder(scale):
     ).set_output(transform="pandas")
 
 
-def estimator(model_name, balance, pos_weight, params=None, seed=SEED):
+class NamedMonotonicForest(RandomForestClassifier):
+    """A random forest whose `monotonic_cst` may name its columns: {"amount_usd": -1}.
+
+    scikit-learn only takes the constraints as a list in column order, and the encoded
+    columns are only known once the fold's encoder has been fitted (the one-hot columns and
+    any missing-value indicators come first). So the names are turned into positions at fit
+    time, and the parameter is put back afterwards, so cloning and `get_params` still see the
+    names. A name the columns don't have is an error rather than a silently dropped rule.
+    """
+
+    def fit(self, X, y, sample_weight=None):
+        named = self.monotonic_cst
+        if not isinstance(named, dict):
+            return super().fit(X, y, sample_weight)
+        columns = list(X.columns)
+        missing = set(named) - set(columns)
+        if missing:
+            raise ValueError(f"monotonic constraint on unknown columns {sorted(missing)}")
+        self.monotonic_cst = [named.get(column, 0) for column in columns]
+        try:
+            return super().fit(X, y, sample_weight)
+        finally:
+            self.monotonic_cst = named
+
+
+def estimator(model_name, balance, pos_weight, params=None, seed=SEED, monotone=None):
     """One unfitted model, told how to handle the imbalance.
 
     `pos_weight` is how many non-defaults there are per default. Under `class_weight` the
     model is told to treat one default as worth that many non-defaults; under `smote` the
     classes arrive already even, so no weighting is applied on top. Doing both would
     over-correct and push the predicted probabilities well above the real default rate.
+
+    `monotone` ({"amount_usd": -1}: never riskier as it grows; +1 the other way) constrains
+    the tree models by column name (PB-66). Logistic regression needs none: it gives each
+    numeric feature one coefficient, so it is monotone in every one already. The default,
+    None, builds exactly what it always has.
     """
     weighted = balance == "class_weight"
     params = dict(params or {})
@@ -154,6 +186,14 @@ def estimator(model_name, balance, pos_weight, params=None, seed=SEED):
             **params,
         )
     if model_name == "random_forest":
+        if monotone:
+            return NamedMonotonicForest(
+                class_weight="balanced_subsample" if weighted else None,
+                random_state=seed,
+                n_jobs=-1,
+                monotonic_cst=dict(monotone),
+                **params,
+            )
         return RandomForestClassifier(
             class_weight="balanced_subsample" if weighted else None,
             random_state=seed,
@@ -161,6 +201,8 @@ def estimator(model_name, balance, pos_weight, params=None, seed=SEED):
             **params,
         )
     if model_name == "xgboost":
+        if monotone:
+            params["monotone_constraints"] = dict(monotone)
         return XGBClassifier(
             # Stratified folds keep the development set's default rate, so one ratio worked
             # out once is the right weight in every fold.
@@ -175,7 +217,7 @@ def estimator(model_name, balance, pos_weight, params=None, seed=SEED):
     raise ValueError(f"unknown model {model_name!r}; expected one of {MODEL_NAMES}")
 
 
-def build(model_name, features, balance, pos_weight, params=None, seed=SEED):
+def build(model_name, features, balance, pos_weight, params=None, seed=SEED, monotone=None):
     """The whole thing: impute -> (resample) -> encode -> model, ready to `fit`."""
     if balance not in BALANCE_STRATEGIES:
         raise ValueError(f"unknown balance {balance!r}; expected one of {BALANCE_STRATEGIES}")
@@ -188,7 +230,7 @@ def build(model_name, features, balance, pos_weight, params=None, seed=SEED):
         # neighbours instead. It comes after imputation because it cannot handle gaps.
         steps.append(("smote", SMOTENC(categorical_features=categorical, random_state=seed)))
     steps.append(("encode", encoder(scale=model_name in NEEDS_SCALING)))
-    steps.append(("model", estimator(model_name, balance, pos_weight, params, seed)))
+    steps.append(("model", estimator(model_name, balance, pos_weight, params, seed, monotone)))
     return ImbalancedPipeline(steps)
 
 

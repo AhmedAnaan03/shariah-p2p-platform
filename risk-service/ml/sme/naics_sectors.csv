@@ -1,0 +1,42 @@
+naics_prefix,sector,naics_title,note
+11,agriculture,"Agriculture, forestry, fishing and hunting",
+1125,fisheries,Aquaculture,Fish and seafood farming
+1141,fisheries,Fishing,
+21,other_services,"Mining, quarrying, and oil and gas extraction",No platform sector; rare in the SBA data
+22,other_services,Utilities,No platform sector; rare in the SBA data
+23,construction,Construction,
+31,manufacturing,Manufacturing,
+32,manufacturing,Manufacturing,
+33,manufacturing,Manufacturing,
+31212,alcohol_tobacco,Breweries,
+31213,alcohol_tobacco,Wineries,
+31214,alcohol_tobacco,Distilleries,
+3122,alcohol_tobacco,Tobacco manufacturing,
+42,retail,Wholesale trade,The platform's sector is "Retail and trade"
+4248,alcohol_tobacco,"Beer, wine and distilled alcoholic beverage merchant wholesalers",
+424940,alcohol_tobacco,Tobacco and tobacco product merchant wholesalers,
+44,retail,Retail trade,
+45,retail,Retail trade,
+4453,alcohol_tobacco,"Beer, wine and liquor stores",
+453991,alcohol_tobacco,Tobacco stores,
+48,transport,Transportation and warehousing,
+49,transport,Transportation and warehousing,
+487,tourism,Scenic and sightseeing transportation,Tour boats and sightseeing are tourism in the Maldives
+51,technology,Information,"Publishing, software, telecoms, data processing"
+52,conventional_finance,Finance and insurance,
+53,other_services,Real estate and rental and leasing,No platform sector
+54,other_services,"Professional, scientific, and technical services",
+5415,technology,Computer systems design and related services,
+55,other_services,Management of companies and enterprises,
+56,other_services,Administrative and support and waste management services,
+5615,tourism,Travel arrangement and reservation services,Travel agencies and tour operators
+61,education,Educational services,
+62,health,Health care and social assistance,
+624,other_services,Social assistance,"Child day care, community services: not health care"
+71,other_services,"Arts, entertainment, and recreation",
+7132,gambling_adult_entertainment,Gambling industries,
+72,food_and_beverage,Accommodation and food services,
+721,tourism,Accommodation,"Hotels, guest houses, resorts"
+722410,alcohol_tobacco,Drinking places (alcoholic beverages),Bars
+81,other_services,Other services (except public administration),
+92,other_services,Public administration,No platform sector; rare in the SBA data

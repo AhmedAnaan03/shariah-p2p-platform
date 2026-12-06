@@ -1,0 +1,3036 @@
+{
+ "about": "Scores from the committed production model (v1.0.0) taken before PB-66 changed shared modules. tests/test_production_unchanged.py asserts the model still returns exactly these.",
+ "model_version": "1.0.0",
+ "parity_applicants": [
+  {
+   "probability_of_default": 0.2411,
+   "grade": "E",
+   "flagged": true,
+   "model_version": "1.0.0",
+   "top_factors": [
+    {
+     "feature": "purpose_group",
+     "label": "Purpose of financing",
+     "direction": "raises",
+     "phrase": "What the financing is for: business, education or personal use.",
+     "size": 0.6996,
+     "share": 0.592,
+     "strength": "strong",
+     "value": "business"
+    },
+    {
+     "feature": "home_ownership",
+     "label": "Housing",
+     "direction": "lowers",
+     "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+     "size": 0.1507,
+     "share": 0.1275,
+     "strength": "slight",
+     "value": "MORTGAGE"
+    },
+    {
+     "feature": "delinq_2yrs",
+     "label": "Late payments, past 2 years",
+     "direction": "raises",
+     "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+     "size": 0.0929,
+     "share": 0.0786,
+     "strength": "slight",
+     "value": 1.0
+    },
+    {
+     "feature": "term_months",
+     "label": "Repayment period",
+     "direction": "lowers",
+     "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+     "size": 0.0779,
+     "share": 0.0659,
+     "strength": "slight",
+     "value": 36.0
+    },
+    {
+     "feature": "dti",
+     "label": "Existing repayments",
+     "direction": "lowers",
+     "phrase": "The borrower spends little of their income on existing repayments.",
+     "size": 0.0577,
+     "share": 0.0489,
+     "strength": "slight",
+     "value": 15.0
+    }
+   ]
+  },
+  {
+   "probability_of_default": 0.1967,
+   "grade": "D",
+   "flagged": true,
+   "model_version": "1.0.0",
+   "top_factors": [
+    {
+     "feature": "home_ownership",
+     "label": "Housing",
+     "direction": "raises",
+     "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+     "size": 0.4133,
+     "share": 0.3442,
+     "strength": "strong",
+     "value": "OTHER"
+    },
+    {
+     "feature": "dti",
+     "label": "Existing repayments",
+     "direction": "lowers",
+     "phrase": "The borrower spends little of their income on existing repayments.",
+     "size": 0.2687,
+     "share": 0.2238,
+     "strength": "moderate",
+     "value": 0.0
+    },
+    {
+     "feature": "open_acc",
+     "label": "Open credit facilities",
+     "direction": "raises",
+     "phrase": "The borrower has many facilities open at once.",
+     "size": 0.2425,
+     "share": 0.202,
+     "strength": "moderate",
+     "value": 0.0
+    },
+    {
+     "feature": "term_months",
+     "label": "Repayment period",
+     "direction": "lowers",
+     "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+     "size": 0.0677,
+     "share": 0.0564,
+     "strength": "slight",
+     "value": 12.0
+    },
+    {
+     "feature": "delinq_2yrs",
+     "label": "Late payments, past 2 years",
+     "direction": "lowers",
+     "phrase": "The borrower has no repayment 30 or more days late in the past two years.",
+     "size": 0.0536,
+     "share": 0.0447,
+     "strength": "slight",
+     "value": 0.0
+    }
+   ]
+  },
+  {
+   "probability_of_default": 0.4313,
+   "grade": "E",
+   "flagged": true,
+   "model_version": "1.0.0",
+   "top_factors": [
+    {
+     "feature": "purpose_group",
+     "label": "Purpose of financing",
+     "direction": "raises",
+     "phrase": "What the financing is for: business, education or personal use.",
+     "size": 0.5551,
+     "share": 0.3,
+     "strength": "strong",
+     "value": "education"
+    },
+    {
+     "feature": "term_months",
+     "label": "Repayment period",
+     "direction": "raises",
+     "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+     "size": 0.4837,
+     "share": 0.2614,
+     "strength": "moderate",
+     "value": 60.0
+    },
+    {
+     "feature": "delinq_2yrs",
+     "label": "Late payments, past 2 years",
+     "direction": "raises",
+     "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+     "size": 0.1652,
+     "share": 0.0893,
+     "strength": "slight",
+     "value": 2.0
+    },
+    {
+     "feature": "pub_rec",
+     "label": "Judgments and written-off debts",
+     "direction": "raises",
+     "phrase": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+     "size": 0.1571,
+     "share": 0.0849,
+     "strength": "slight",
+     "value": 1.0
+    },
+    {
+     "feature": "home_ownership",
+     "label": "Housing",
+     "direction": "raises",
+     "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+     "size": 0.1546,
+     "share": 0.0836,
+     "strength": "slight",
+     "value": "RENT"
+    }
+   ]
+  },
+  {
+   "probability_of_default": 0.2725,
+   "grade": "E",
+   "flagged": true,
+   "model_version": "1.0.0",
+   "top_factors": [
+    {
+     "feature": "purpose_group",
+     "label": "Purpose of financing",
+     "direction": "raises",
+     "phrase": "What the financing is for: business, education or personal use.",
+     "size": 0.5365,
+     "share": 0.4488,
+     "strength": "strong",
+     "value": "business"
+    },
+    {
+     "feature": "loan_to_income",
+     "label": "Amount against yearly income",
+     "direction": "raises",
+     "phrase": "The amount requested is large next to the borrower's yearly income.",
+     "size": 0.2378,
+     "share": 0.1989,
+     "strength": "moderate",
+     "value": 1.6667
+    },
+    {
+     "feature": "open_acc",
+     "label": "Open credit facilities",
+     "direction": "raises",
+     "phrase": "The borrower has many facilities open at once.",
+     "size": 0.1013,
+     "share": 0.0848,
+     "strength": "slight",
+     "value": 1.0
+    },
+    {
+     "feature": "term_months",
+     "label": "Repayment period",
+     "direction": "lowers",
+     "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+     "size": 0.0774,
+     "share": 0.0647,
+     "strength": "slight",
+     "value": 48.0
+    },
+    {
+     "feature": "dti",
+     "label": "Existing repayments",
+     "direction": "raises",
+     "phrase": "The borrower already spends a large share of their income on existing repayments.",
+     "size": 0.061,
+     "share": 0.0511,
+     "strength": "slight",
+     "value": 25.0
+    }
+   ]
+  }
+ ],
+ "synthetic_rows": {
+  "generator": "tests/conftest.py synthetic_applications(rows=40, seed=7)",
+  "scores": [
+   {
+    "probability_of_default": 0.1285,
+    "grade": "B",
+    "flagged": false,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1625,
+      "share": 0.3725,
+      "strength": "strong",
+      "value": 9.5809
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0765,
+      "share": 0.1753,
+      "strength": "moderate",
+      "value": 36.0
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.0584,
+      "share": 0.134,
+      "strength": "slight",
+      "value": 0.2471
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.0461,
+      "share": 0.1057,
+      "strength": "slight",
+      "value": "OWN"
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "lowers",
+      "phrase": "The borrower has no court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.0339,
+      "share": 0.0777,
+      "strength": "slight",
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.4313,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.4837,
+      "share": 0.2959,
+      "strength": "moderate",
+      "value": 60.0
+     },
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.4006,
+      "share": 0.2451,
+      "strength": "moderate",
+      "value": "business"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3363,
+      "share": 0.2057,
+      "strength": "moderate",
+      "value": 1.1149
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.2178,
+      "share": 0.1333,
+      "strength": "slight",
+      "value": 41.1959
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1163,
+      "share": 0.0711,
+      "strength": "slight",
+      "value": "RENT"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.342,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.5472,
+      "share": 0.3352,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.405,
+      "share": 0.2481,
+      "strength": "moderate",
+      "value": 37.8076
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3884,
+      "share": 0.2379,
+      "strength": "moderate",
+      "value": 0.6717
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1085,
+      "share": 0.0665,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "lowers",
+      "phrase": "The borrower has few facilities open at once.",
+      "size": 0.0827,
+      "share": 0.0506,
+      "strength": "slight",
+      "value": 5.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2077,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.7326,
+      "share": 0.501,
+      "strength": "strong",
+      "value": "business"
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.2039,
+      "share": 0.1394,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.156,
+      "share": 0.1067,
+      "strength": "slight",
+      "value": 5.0583
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0812,
+      "share": 0.0555,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0799,
+      "share": 0.0547,
+      "strength": "slight",
+      "value": 0.2589
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2247,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3992,
+      "share": 0.3816,
+      "strength": "strong",
+      "value": 1.0632
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1801,
+      "share": 0.1721,
+      "strength": "moderate",
+      "value": 27.1701
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1391,
+      "share": 0.1329,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.1077,
+      "share": 0.1029,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0805,
+      "share": 0.077,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.342,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.5732,
+      "share": 0.4421,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3842,
+      "share": 0.2963,
+      "strength": "moderate",
+      "value": 0.7771
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1578,
+      "share": 0.1217,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.0646,
+      "share": 0.0498,
+      "strength": "slight",
+      "value": 21.5638
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "lowers",
+      "phrase": "The borrower has few facilities open at once.",
+      "size": 0.0318,
+      "share": 0.0246,
+      "strength": "slight",
+      "value": 4.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1967,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3921,
+      "share": 0.4081,
+      "strength": "strong",
+      "value": 0.6922
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1965,
+      "share": 0.2046,
+      "strength": "moderate",
+      "value": 26.7608
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.164,
+      "share": 0.1706,
+      "strength": "moderate",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0827,
+      "share": 0.086,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "lowers",
+      "phrase": "The borrower has no court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.0538,
+      "share": 0.056,
+      "strength": "slight",
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.3052,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.5049,
+      "share": 0.3325,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.2802,
+      "share": 0.1845,
+      "strength": "moderate",
+      "value": 0.464
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1467,
+      "share": 0.0966,
+      "strength": "slight",
+      "value": 29.6674
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "raises",
+      "phrase": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.1446,
+      "share": 0.0952,
+      "strength": "slight",
+      "value": 2.0
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1214,
+      "share": 0.0799,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.3109,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.6779,
+      "share": 0.4173,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4996,
+      "share": 0.3075,
+      "strength": "strong",
+      "value": 0.5049
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.136,
+      "share": 0.0837,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1076,
+      "share": 0.0662,
+      "strength": "slight",
+      "value": 13.7997
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0544,
+      "share": 0.0335,
+      "strength": "slight",
+      "value": 0.0938
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.238,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.5126,
+      "share": 0.3653,
+      "strength": "strong",
+      "value": "business"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.31,
+      "share": 0.2209,
+      "strength": "moderate",
+      "value": 43.2608
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1546,
+      "share": 0.1102,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.141,
+      "share": 0.1005,
+      "strength": "slight",
+      "value": 0.3026
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "lowers",
+      "phrase": "The borrower has few facilities open at once.",
+      "size": 0.0846,
+      "share": 0.0603,
+      "strength": "slight",
+      "value": 4.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1511,
+    "grade": "C",
+    "flagged": false,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1861,
+      "share": 0.322,
+      "strength": "strong",
+      "value": "RENT"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "lowers",
+      "phrase": "The amount requested is small next to the borrower's yearly income.",
+      "size": 0.1251,
+      "share": 0.2164,
+      "strength": "moderate",
+      "value": 0.0649
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0656,
+      "share": 0.1135,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.0526,
+      "share": 0.091,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "lowers",
+      "phrase": "The borrower has no court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.0519,
+      "share": 0.0897,
+      "strength": "slight",
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2077,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3557,
+      "share": 0.3356,
+      "strength": "strong",
+      "value": 1.0539
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1805,
+      "share": 0.1703,
+      "strength": "moderate",
+      "value": 28.2645
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1398,
+      "share": 0.1319,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.1373,
+      "share": 0.1295,
+      "strength": "slight",
+      "value": 2.0
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0795,
+      "share": 0.075,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2307,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.2971,
+      "share": 0.3105,
+      "strength": "strong",
+      "value": 0.5719
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.2663,
+      "share": 0.2782,
+      "strength": "moderate",
+      "value": 3.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1355,
+      "share": 0.1416,
+      "strength": "slight",
+      "value": 28.5852
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0735,
+      "share": 0.0768,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.0595,
+      "share": 0.0622,
+      "strength": "slight",
+      "value": "OWN"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1787,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4167,
+      "share": 0.5062,
+      "strength": "strong",
+      "value": 0.6662
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1171,
+      "share": 0.1423,
+      "strength": "slight",
+      "value": 8.275
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0848,
+      "share": 0.103,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "lowers",
+      "phrase": "The borrower has no court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.0451,
+      "share": 0.0547,
+      "strength": "slight",
+      "value": 0.0
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "lowers",
+      "phrase": "The borrower has no repayment 30 or more days late in the past two years.",
+      "size": 0.0393,
+      "share": 0.0477,
+      "strength": "slight",
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1967,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.296,
+      "share": 0.3288,
+      "strength": "strong",
+      "value": 0.4002
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1876,
+      "share": 0.2084,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1264,
+      "share": 0.1404,
+      "strength": "slight",
+      "value": 2.7839
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0811,
+      "share": 0.0902,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.0519,
+      "share": 0.0577,
+      "strength": "slight",
+      "value": 18.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1706,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3252,
+      "share": 0.3392,
+      "strength": "strong",
+      "value": 0.9066
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.2148,
+      "share": 0.2241,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "lowers",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.092,
+      "share": 0.0959,
+      "strength": "slight",
+      "value": 0.225
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0849,
+      "share": 0.0885,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "emp_length_years",
+      "label": "Years in the job or business",
+      "direction": "lowers",
+      "phrase": "The borrower has been in their current job or business for a long time.",
+      "size": 0.0629,
+      "share": 0.0656,
+      "strength": "slight",
+      "value": 10.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.3109,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.4962,
+      "share": 0.291,
+      "strength": "moderate",
+      "value": 60.0
+     },
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.4905,
+      "share": 0.2877,
+      "strength": "moderate",
+      "value": "business"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "lowers",
+      "phrase": "The amount requested is small next to the borrower's yearly income.",
+      "size": 0.2233,
+      "share": 0.131,
+      "strength": "slight",
+      "value": 0.0497
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1581,
+      "share": 0.0927,
+      "strength": "slight",
+      "value": 34.3814
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1415,
+      "share": 0.083,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.342,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.4965,
+      "share": 0.3453,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.3635,
+      "share": 0.2527,
+      "strength": "moderate",
+      "value": 36.685
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.2312,
+      "share": 0.1607,
+      "strength": "moderate",
+      "value": 0.4592
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1572,
+      "share": 0.1093,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "lowers",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0687,
+      "share": 0.0478,
+      "strength": "slight",
+      "value": 0.2602
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1799,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.4844,
+      "share": 0.3736,
+      "strength": "strong",
+      "value": "education"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.2091,
+      "share": 0.1613,
+      "strength": "moderate",
+      "value": 32.8495
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1914,
+      "share": 0.1476,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "lowers",
+      "phrase": "The amount requested is small next to the borrower's yearly income.",
+      "size": 0.1814,
+      "share": 0.1399,
+      "strength": "slight",
+      "value": 0.0558
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.066,
+      "share": 0.0509,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2267,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.5963,
+      "share": 0.5093,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1663,
+      "share": 0.1421,
+      "strength": "slight",
+      "value": 5.0942
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.1103,
+      "share": 0.0942,
+      "strength": "slight",
+      "value": 0.4488
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "lowers",
+      "phrase": "The amount requested is small next to the borrower's yearly income.",
+      "size": 0.084,
+      "share": 0.0717,
+      "strength": "slight",
+      "value": 0.165
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.0656,
+      "share": 0.0561,
+      "strength": "slight",
+      "value": "OWN"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2952,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.5281,
+      "share": 0.4206,
+      "strength": "strong",
+      "value": 41.101
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3278,
+      "share": 0.2611,
+      "strength": "moderate",
+      "value": 1.1612
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1772,
+      "share": 0.1411,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "lowers",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0698,
+      "share": 0.0556,
+      "strength": "slight",
+      "value": 0.3727
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0695,
+      "share": 0.0553,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2741,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.5092,
+      "share": 0.4144,
+      "strength": "strong",
+      "value": 36.0916
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3042,
+      "share": 0.2476,
+      "strength": "moderate",
+      "value": 0.7962
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1671,
+      "share": 0.136,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.07,
+      "share": 0.057,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "lowers",
+      "phrase": "The borrower has no court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.0517,
+      "share": 0.0421,
+      "strength": "slight",
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2952,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.5246,
+      "share": 0.383,
+      "strength": "strong",
+      "value": 39.4961
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4075,
+      "share": 0.2975,
+      "strength": "moderate",
+      "value": 0.5253
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1333,
+      "share": 0.0973,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.0858,
+      "share": 0.0626,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.0801,
+      "share": 0.0585,
+      "strength": "slight",
+      "value": 21.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1524,
+    "grade": "C",
+    "flagged": false,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3718,
+      "share": 0.4229,
+      "strength": "strong",
+      "value": 0.638
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.166,
+      "share": 0.1888,
+      "strength": "moderate",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0855,
+      "share": 0.0972,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.0842,
+      "share": 0.0957,
+      "strength": "slight",
+      "value": 23.5487
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "lowers",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0591,
+      "share": 0.0672,
+      "strength": "slight",
+      "value": 0.4397
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2952,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.4306,
+      "share": 0.3651,
+      "strength": "strong",
+      "value": 41.2036
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3352,
+      "share": 0.2843,
+      "strength": "moderate",
+      "value": 1.0499
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.154,
+      "share": 0.1306,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.076,
+      "share": 0.0645,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0679,
+      "share": 0.0576,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1706,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.2423,
+      "share": 0.3132,
+      "strength": "strong",
+      "value": 0.4262
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1842,
+      "share": 0.2382,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1251,
+      "share": 0.1617,
+      "strength": "moderate",
+      "value": 2.0994
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0811,
+      "share": 0.1049,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "lowers",
+      "phrase": "The borrower has no repayment 30 or more days late in the past two years.",
+      "size": 0.0465,
+      "share": 0.0601,
+      "strength": "slight",
+      "value": 0.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.193,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4521,
+      "share": 0.3608,
+      "strength": "strong",
+      "value": 0.7165
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.2922,
+      "share": 0.2332,
+      "strength": "moderate",
+      "value": 1.363
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.2261,
+      "share": 0.1805,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0789,
+      "share": 0.063,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0628,
+      "share": 0.0502,
+      "strength": "slight",
+      "value": 0.039
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.4029,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.6039,
+      "share": 0.3018,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4684,
+      "share": 0.2341,
+      "strength": "moderate",
+      "value": 0.8267
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.3362,
+      "share": 0.168,
+      "strength": "moderate",
+      "value": 2.0
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1608,
+      "share": 0.0804,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.1404,
+      "share": 0.0702,
+      "strength": "slight",
+      "value": 22.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.3861,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.7303,
+      "share": 0.3619,
+      "strength": "strong",
+      "value": "education"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4128,
+      "share": 0.2046,
+      "strength": "moderate",
+      "value": 0.4394
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "raises",
+      "phrase": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.2289,
+      "share": 0.1134,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.173,
+      "share": 0.0857,
+      "strength": "slight",
+      "value": 21.0
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1513,
+      "share": 0.075,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2339,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4141,
+      "share": 0.3765,
+      "strength": "strong",
+      "value": 0.6325
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.2351,
+      "share": 0.2138,
+      "strength": "moderate",
+      "value": 2.0
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1606,
+      "share": 0.146,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1169,
+      "share": 0.1063,
+      "strength": "slight",
+      "value": 11.1856
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0792,
+      "share": 0.072,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.1967,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4367,
+      "share": 0.4361,
+      "strength": "strong",
+      "value": 0.923
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1791,
+      "share": 0.1788,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.1462,
+      "share": 0.146,
+      "strength": "slight",
+      "value": 8.4377
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0807,
+      "share": 0.0806,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0438,
+      "share": 0.0438,
+      "strength": "slight",
+      "value": 0.1292
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.3052,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3612,
+      "share": 0.261,
+      "strength": "moderate",
+      "value": 1.0928
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "raises",
+      "phrase": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.2874,
+      "share": 0.2076,
+      "strength": "moderate",
+      "value": 2.0
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.2474,
+      "share": 0.1787,
+      "strength": "moderate",
+      "value": 2.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1444,
+      "share": 0.1044,
+      "strength": "slight",
+      "value": 25.5175
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1362,
+      "share": 0.0984,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2741,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.6089,
+      "share": 0.4311,
+      "strength": "strong",
+      "value": "business"
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.2112,
+      "share": 0.1495,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.195,
+      "share": 0.1381,
+      "strength": "slight",
+      "value": 1.7544
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "raises",
+      "phrase": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.1648,
+      "share": 0.1167,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0693,
+      "share": 0.0491,
+      "strength": "slight",
+      "value": 36.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2319,
+    "grade": "D",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.342,
+      "share": 0.362,
+      "strength": "strong",
+      "value": 1.1214
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1688,
+      "share": 0.1787,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1465,
+      "share": 0.155,
+      "strength": "moderate",
+      "value": 26.5675
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "lowers",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0788,
+      "share": 0.0834,
+      "strength": "slight",
+      "value": 0.36
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.0746,
+      "share": 0.0789,
+      "strength": "slight",
+      "value": 1.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.0999,
+    "grade": "A",
+    "flagged": false,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "lowers",
+      "phrase": "The amount requested is small next to the borrower's yearly income.",
+      "size": 0.2923,
+      "share": 0.3031,
+      "strength": "strong",
+      "value": 0.0261
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.2399,
+      "share": 0.2488,
+      "strength": "moderate",
+      "value": 7.4705
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.191,
+      "share": 0.1981,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0687,
+      "share": 0.0712,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0601,
+      "share": 0.0623,
+      "strength": "slight",
+      "value": 0.3167
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.342,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.4788,
+      "share": 0.2937,
+      "strength": "moderate",
+      "value": "business"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3507,
+      "share": 0.2151,
+      "strength": "moderate",
+      "value": 0.9085
+     },
+     {
+      "feature": "pub_rec",
+      "label": "Judgments and written-off debts",
+      "direction": "raises",
+      "phrase": "The borrower has a court judgment, bankruptcy or written-off debt on record.",
+      "size": 0.2314,
+      "share": 0.142,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1888,
+      "share": 0.1158,
+      "strength": "slight",
+      "value": 30.5043
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1535,
+      "share": 0.0942,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.3112,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.5621,
+      "share": 0.3609,
+      "strength": "strong",
+      "value": "business"
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.3265,
+      "share": 0.2096,
+      "strength": "moderate",
+      "value": 0.9764
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.188,
+      "share": 0.1207,
+      "strength": "slight",
+      "value": "RENT"
+     },
+     {
+      "feature": "open_acc",
+      "label": "Open credit facilities",
+      "direction": "raises",
+      "phrase": "The borrower has many facilities open at once.",
+      "size": 0.145,
+      "share": 0.0931,
+      "strength": "slight",
+      "value": 2.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.137,
+      "share": 0.088,
+      "strength": "slight",
+      "value": 0.9484
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.2469,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "purpose_group",
+      "label": "Purpose of financing",
+      "direction": "raises",
+      "phrase": "What the financing is for: business, education or personal use.",
+      "size": 0.7675,
+      "share": 0.5627,
+      "strength": "strong",
+      "value": "business"
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1562,
+      "share": 0.1145,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.0855,
+      "share": 0.0627,
+      "strength": "slight",
+      "value": 1.0
+     },
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "lowers",
+      "phrase": "The repayment period is short, so there is less time for the borrower's position to change.",
+      "size": 0.0781,
+      "share": 0.0572,
+      "strength": "slight",
+      "value": 36.0
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "lowers",
+      "phrase": "The borrower spends little of their income on existing repayments.",
+      "size": 0.0561,
+      "share": 0.0412,
+      "strength": "slight",
+      "value": 13.9757
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.4029,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "term_months",
+      "label": "Repayment period",
+      "direction": "raises",
+      "phrase": "The repayment period is long, which leaves more time for things to go wrong.",
+      "size": 0.5412,
+      "share": 0.3325,
+      "strength": "strong",
+      "value": 60.0
+     },
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.4383,
+      "share": 0.2693,
+      "strength": "moderate",
+      "value": 0.5143
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.413,
+      "share": 0.2537,
+      "strength": "moderate",
+      "value": 42.2254
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "lowers",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.1054,
+      "share": 0.0648,
+      "strength": "slight",
+      "value": "MORTGAGE"
+     },
+     {
+      "feature": "delinq_2yrs",
+      "label": "Late payments, past 2 years",
+      "direction": "raises",
+      "phrase": "The borrower has been 30 or more days late on a repayment in the past two years.",
+      "size": 0.0585,
+      "share": 0.0359,
+      "strength": "slight",
+      "value": 1.0
+     }
+    ]
+   },
+   {
+    "probability_of_default": 0.342,
+    "grade": "E",
+    "flagged": true,
+    "model_version": "1.0.0",
+    "top_factors": [
+     {
+      "feature": "loan_to_income",
+      "label": "Amount against yearly income",
+      "direction": "raises",
+      "phrase": "The amount requested is large next to the borrower's yearly income.",
+      "size": 0.363,
+      "share": 0.2774,
+      "strength": "moderate",
+      "value": 0.982
+     },
+     {
+      "feature": "emp_length_years",
+      "label": "Years in the job or business",
+      "direction": "raises",
+      "phrase": "The borrower has been in their current job or business for a short time, or did not say how long.",
+      "size": 0.3298,
+      "share": 0.2519,
+      "strength": "moderate",
+      "value": null
+     },
+     {
+      "feature": "home_ownership",
+      "label": "Housing",
+      "direction": "raises",
+      "phrase": "Whether the borrower rents, owns, owns with a home loan, or lives in family housing.",
+      "size": 0.2033,
+      "share": 0.1553,
+      "strength": "moderate",
+      "value": "RENT"
+     },
+     {
+      "feature": "dti",
+      "label": "Existing repayments",
+      "direction": "raises",
+      "phrase": "The borrower already spends a large share of their income on existing repayments.",
+      "size": 0.1222,
+      "share": 0.0934,
+      "strength": "slight",
+      "value": 24.2278
+     },
+     {
+      "feature": "repayment_burden",
+      "label": "Repayment against monthly income",
+      "direction": "raises",
+      "phrase": "The monthly repayment compared with the borrower's monthly income.",
+      "size": 0.0895,
+      "share": 0.0684,
+      "strength": "slight",
+      "value": 0.0301
+     }
+    ]
+   }
+  ],
+  "raw_proba": [
+   0.45026829838752747,
+   0.8192480206489563,
+   0.7423352003097534,
+   0.6016592979431152,
+   0.6157891750335693,
+   0.7490466833114624,
+   0.5647801160812378,
+   0.7064380049705505,
+   0.7213958501815796,
+   0.6312143206596375,
+   0.49035656452178955,
+   0.5955270528793335,
+   0.6242164969444275,
+   0.5425810813903809,
+   0.5637781620025635,
+   0.5309396386146545,
+   0.7119153141975403,
+   0.7429088950157166,
+   0.5500830411911011,
+   0.6178262233734131,
+   0.695639431476593,
+   0.6842264533042908,
+   0.6964004635810852,
+   0.5113685727119446,
+   0.6931862235069275,
+   0.5329925417900085,
+   0.5576878786087036,
+   0.7898016571998596,
+   0.7763174772262573,
+   0.6283312439918518,
+   0.57942134141922,
+   0.7044035792350769,
+   0.6836347579956055,
+   0.6274880766868591,
+   0.3880583345890045,
+   0.7395783066749573,
+   0.7276490926742554,
+   0.6428174376487732,
+   0.7875461578369141,
+   0.7444875240325928
+  ],
+  "range_flags": [
+   [],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.1149287079985388,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.31608866419381393,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 41.19589787057587,
+     "reason": "Above the training range (99.5th percentile 38.73)."
+    },
+    {
+     "feature": "open_acc",
+     "value": 2,
+     "reason": "Below the training range (0.5th percentile 3)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.6717452554473713,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.3975467107585269,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.2589367734969932,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.0631871351518345,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.36429546317278816,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.7770546121625272,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.6922392438790933,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.18474784052242404,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.5049272329454132,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.17630041236067684,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 43.26078801314056,
+     "reason": "Above the training range (99.5th percentile 38.73)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.4743214103983533,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.0539381935689398,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.28879969521750487,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "open_acc",
+     "value": 2,
+     "reason": "Below the training range (0.5th percentile 3)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.5719216558406334,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.17333369337331572,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.6662095350722076,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.4762595479002235,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.9065634054288149,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.22501671377532106,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.4902954016858918,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.26018372120760414,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "purpose_group",
+     "value": "education",
+     "reason": "Few training loans in this category (0.1%), so the model knows little about it."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.26297723386798083,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.4487875592394204,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.1612349177688939,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.3726698720164446,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 41.10096876889705,
+     "reason": "Above the training range (99.5th percentile 38.73)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.796157661445447,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.29242316760714715,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.5252998907395879,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.21619150439894788,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 39.49611149922901,
+     "reason": "Above the training range (99.5th percentile 38.73)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.6380133273343668,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.43970299041204886,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.0499148661064337,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.20876484420390976,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 41.20359457953296,
+     "reason": "Above the training range (99.5th percentile 38.73)."
+    },
+    {
+     "feature": "open_acc",
+     "value": 1,
+     "reason": "Below the training range (0.5th percentile 3)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.46176599020339143,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.7165433591018633,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.8267475605406616,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.21784844664107572,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 0.9097008010266094,
+     "reason": "Below the training range (0.5th percentile 1.08)."
+    }
+   ],
+   [
+    {
+     "feature": "purpose_group",
+     "value": "education",
+     "reason": "Few training loans in this category (0.1%), so the model knows little about it."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.26215983583954017,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.6325362140652683,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.47571440681301563,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.9229919122686566,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.0928315905088493,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.4039893778947439,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.3398532439993037,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 1.1214348829227656,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.35995752261915587,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.31666298050590075,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.9085134542453497,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.4859225506884821,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.9764216597743492,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "repayment_burden",
+     "value": 0.1696773223096058,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    },
+    {
+     "feature": "dti",
+     "value": 0.9483909499750987,
+     "reason": "Below the training range (0.5th percentile 1.08)."
+    },
+    {
+     "feature": "open_acc",
+     "value": 2,
+     "reason": "Below the training range (0.5th percentile 3)."
+    }
+   ],
+   [
+    {
+     "feature": "repayment_burden",
+     "value": 0.20214640204128842,
+     "reason": "Above the training range (99.5th percentile 0.163)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.5143063080775584,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    },
+    {
+     "feature": "dti",
+     "value": 42.225357908907625,
+     "reason": "Above the training range (99.5th percentile 38.73)."
+    }
+   ],
+   [
+    {
+     "feature": "loan_to_income",
+     "value": 0.9820024080341538,
+     "reason": "Above the training range (99.5th percentile 0.4988)."
+    }
+   ]
+  ]
+ }
+}

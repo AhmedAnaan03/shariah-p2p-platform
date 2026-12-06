@@ -26,7 +26,9 @@ import argparse
 import json
 from pathlib import Path
 
-from ml.dataset import CATEGORICAL_FEATURES
+# Both models' categories (LendingClub and, from PB-66, the business-loan model): the names never
+# overlap, so the LendingClub model is prepared and explained exactly as before.
+from ml.dataset import ALL_CATEGORICAL_FEATURES as CATEGORICAL_FEATURES
 from ml.version import MODEL_DIR, VERSION, version_dir
 
 RANGES_FILE = "training_ranges.json"
@@ -83,7 +85,9 @@ def check(features, ranges):
     """Every way `features` (one application, as a dict) falls outside `ranges`.
 
     Returns a list of `{feature, value, reason}`, empty when the application is inside the
-    training range everywhere. A missing value is not flagged: the model was trained with gaps
+    training range everywhere. A category listed under `pooled` (a group of rare categories the
+    model treats as one, PB-66) is always flagged, with the reason saved there; ranges without
+    that key, such as the LendingClub model's, are checked exactly as before. A missing value is not flagged: the model was trained with gaps
     and has its own "was missing" indicators.
     """
     flags = []
@@ -102,7 +106,12 @@ def check(features, ranges):
                 flags.append(_flag(feature, value, f"Above the training range (99.5th percentile {entry['high']:.4g})."))
         elif feature in ranges.get("categorical", {}):
             share = ranges["categorical"][feature].get(str(value), 0.0)
-            if share == 0.0:
+            pooled = ranges.get("pooled", {}).get(feature, {}).get(str(value))
+            if pooled:
+                # A category made of rare ones (PB-66's less_common sectors): rare by construction,
+                # however many loans the pool holds in total.
+                flags.append(_flag(feature, value, pooled["reason"]))
+            elif share == 0.0:
                 flags.append(_flag(feature, value, "A category the model never saw in training."))
             elif share < ranges.get("sparse_share", SPARSE_SHARE):
                 flags.append(_flag(feature, value, f"Few training loans in this category ({share:.1%}), so the model knows little about it."))

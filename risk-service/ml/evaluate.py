@@ -62,28 +62,34 @@ class Split:
         return {"development": len(self.X_dev), "holdout": len(self.X_holdout)}
 
 
-def split_holdout(X, y, fraction=HOLDOUT_FRACTION, seed=42):
+def split_holdout(X, y, fraction=HOLDOUT_FRACTION, seed=42, strata=None):
     """Split off the untouched holdout, stratified so both halves share the default rate.
 
     Stratifying matters at a 15% default rate: an unstratified 20% holdout could differ from
     the development half by a few tenths of a percentage point purely by chance, which is
     about the size of the differences PB-21 is trying to measure.
+
+    `strata` stratifies on something finer than the label: the business-loan model (PB-66)
+    passes approval year x default, so both halves also share the mix of years, whose default
+    rates differ widely. Left out, the split is exactly the one the LendingClub model used.
     """
     y = np.asarray(y)
     X_dev, X_holdout, y_dev, y_holdout = train_test_split(
-        X, y, test_size=fraction, stratify=y, random_state=seed, shuffle=True
+        X, y, test_size=fraction, stratify=y if strata is None else np.asarray(strata),
+        random_state=seed, shuffle=True,
     )
     return Split(X_dev=X_dev, y_dev=y_dev, X_holdout=X_holdout, y_holdout=y_holdout)
 
 
-def folds(y, n_splits=N_SPLITS, seed=42):
+def folds(y, n_splits=N_SPLITS, seed=42, strata=None):
     """The cross-validation folds as a list of (train positions, test positions).
 
     A list, not a generator, because the training run walks the same folds twice (once while
     tuning, once to collect out-of-fold predictions) and reports the fold number as it goes.
+    `strata`, as in `split_holdout`, stratifies on something finer than the label.
     """
     splitter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-    return list(splitter.split(np.zeros(len(y)), y))
+    return list(splitter.split(np.zeros(len(y)), y if strata is None else np.asarray(strata)))
 
 
 def _check_probabilities(proba):
@@ -105,6 +111,33 @@ def auc(y_true, proba):
     if len(np.unique(y_true)) < 2:
         return float("nan")
     return float(roc_auc_score(y_true, proba))
+
+
+def auc_interval(y_true, proba, z=1.96):
+    """An approximate 95% confidence interval for the AUC (Hanley and McNeil, 1982).
+
+    A closed-form standard error from the AUC and the two class sizes, so no resampling is
+    needed. It matters when two AUCs measured on different samples are compared: on a few
+    thousand loans an AUC is only known to within a few hundredths. NaN when one class is empty.
+    """
+    y_true = np.asarray(y_true)
+    return hanley_mcneil(auc(y_true, proba), int((y_true == 1).sum()), int((y_true == 0).sum()), z)
+
+
+def hanley_mcneil(area, positives, negatives, z=1.96):
+    """The interval in `auc_interval`, from an AUC and its class sizes alone.
+
+    For an AUC whose predictions are no longer at hand, such as the LendingClub model's
+    business-loan figure, which survives only as a number and two counts in its metadata.
+    """
+    if area is None or np.isnan(area) or not positives or not negatives:
+        return float("nan"), float("nan")
+    q1, q2 = area / (2 - area), 2 * area**2 / (1 + area)
+    variance = (
+        area * (1 - area) + (positives - 1) * (q1 - area**2) + (negatives - 1) * (q2 - area**2)
+    ) / (positives * negatives)
+    margin = z * float(np.sqrt(max(variance, 0.0)))
+    return max(0.0, area - margin), min(1.0, area + margin)
 
 
 def best_f1_threshold(y_true, proba, round_to=4):
