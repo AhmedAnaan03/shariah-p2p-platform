@@ -67,7 +67,8 @@ length (median 84 months) while the platform finances 3–60 months.
 ### Modelling population
 
 Loans with an outcome, approved **FY2001–2007**, that are **not revolving lines of credit**
-(`RevLineCr` N or 0): 267,807 loans, 22.4% charged off.
+(`RevLineCr` N or 0) and were **not made by two lenders whose portfolios are standardised
+small-loan programmes** (below): 247,744 loans, 20.4% charged off.
 
 - **Why from FY2001.** NAICS is missing for about half the loans before FY2001 and urban/rural
   is undefined for nearly all before FY2000, so in earlier years a missing value would encode
@@ -77,8 +78,34 @@ Loans with an outcome, approved **FY2001–2007**, that are **not revolving line
   approved up to FY2007.
 - **Survivorship.** The file holds only loans that had ended by 2014. Later years are missing
   their loans still running, mostly long, healthy ones, so their default rates are inflated:
-  FY2001 12.1%, FY2005 24.5%, FY2007 41.0% in the population. This is why FY2006–2007 are a
+  FY2001 12.1%, FY2005 22.8%, FY2007 37.4% in the population. This is why FY2006–2007 are a
   stress test judged on ranking only.
+
+### Two lenders' programmes are left out
+
+The first model showed a spike at USD 5,000 to 5,999: 7,101 development loans defaulting 44%
+of the time, between 4% below and 25% above. It was two lenders, not the amount
+(`reports/sme/amount-spike-breakdown.md`, `excluded-lenders.md`):
+
+| FY2001–2005, USD 5,000–5,999 | Loans | Share of the band | Default rate |
+|---|---:|---:|---:|
+| BBCN Bank | 5,385 | 75.8% | 56.4% |
+| Innovative Bank | 1,252 | 17.6% | 0.2% |
+| Every other lender | 464 | 6.5% | 16.4% |
+
+7,061 of the band's loans are for exactly USD 5,000. No year, LowDoc or RevLineCr code or
+sector explains the band: it is spread over FY2003–2005 (43% to 46% default in each), 99.9%
+LowDoc N, and its five largest sectors all default between 39% and 48% inside it. Both lenders' whole portfolios have the same shape:
+BBCN's 17,497 loans (FY2001–2007) are 78% under USD 25,000 and default 54% (51% at amounts
+other than USD 5,000), Innovative's 2,566 are 91% under USD 25,000 and default 1%. Both are
+left out, in every year (20,063 loans, 7.5% of the population): leaving out only BBCN would
+have left Innovative's near-zero-default USD 5,000 loans to bend the curve the other way.
+
+The rule is `EXCLUDED_LENDERS` in `ml/sme/dataset.py`. Other volume lenders remain, and the
+small bands are still lender-heavy: Citizens Bank makes 53% of the 464 loans left at USD 5,000
+to 5,999, and Bank of America 37% of those at USD 10,000 to 14,999 (where its loans default
+40%). No band is any longer made of two lenders with opposite outcomes, and the monotone
+constraint on the amount (`ml/sme/train.py`) stops what remains from bending the grades.
 
 ### Features
 
@@ -96,12 +123,12 @@ Loans with an outcome, approved **FY2001–2007**, that are **not revolving line
 **The sector table.** `naics_sectors.csv` maps NAICS prefixes to our 15 sectors; the longest
 matching prefix wins, so bars (722410) are alcohol and tobacco while other food service (72) is
 food and beverage. It maps 99.97% of the development loans and uses all 15 sectors. Two
-caveats matter for the Maldives: **fisheries** has only 257 loans in FY2001–2005 (0.13%), and
+caveats matter for the Maldives: **fisheries** has only 256 loans in FY2001–2005 (0.14%), and
 US **accommodation** (721, mapped to tourism) is small US hotels and motels (NAICS 721110 is
 "hotels (except casino hotels) and motels"), not island resorts or guest houses.
 
 **The amount.** Converted at a fixed **MVR 15.42 per US dollar**, the Maldives Monetary
 Authority's official mid-rate since April 2011. The training amounts are nominal 2001–07
 dollars, and the platform's range (MVR 10,000 to 2,000,000, USD 649 to 129,702) sits low in
-the training data's: the smallest training loan is USD 4,000 and the median USD 125,000, so the
+the training data's: the smallest training loan is USD 4,000 and the median USD 139,000, so the
 smallest requests are flagged as outside the training range.

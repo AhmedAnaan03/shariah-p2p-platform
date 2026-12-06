@@ -22,7 +22,7 @@ Maldives, none are available to this project.
   run to the end of its term.
 - **The US datasets are large, public and real.** LendingClub (CC0, 777,399 individual loans
   in its modelling population) is peer-to-peer lending, the platform's own business model.
-  The SBA 7(a) data (CC BY-SA 4.0, 267,807 small-business loans in PB-66's population) is
+  The SBA 7(a) data (CC BY-SA 4.0, 247,744 small-business loans in PB-66's population) is
   lending to small businesses with the business facts an SME form can collect. Both have real
   outcomes and enough loans for honest cross-validation and an untouched holdout.
 
@@ -34,12 +34,12 @@ all. A human administrator reviews every request either way (PB-15), and the gra
 
 | | LendingClub model (individuals) | Business-loan model (SMEs) |
 |---|---|---|
-| Trained on | US consumer peer-to-peer loans, 2007–2018 | US SBA-guaranteed small-business loans, approved FY2001–2005 |
-| Features | 10 the borrower declares: amount and debt against income, term, purpose, housing, years employed, three credit-history answers | 5 the SME declares: sector, new business (two years or less), amount, number of employees, franchise |
-| Holdout AUC | 0.625 (0.621 – 0.629) | 0.687 (0.679 – 0.695) on the primary holdout; 0.671 (0.666 – 0.675) on the FY2006–07 stress test |
-| On business loans | 0.582 (0.552 – 0.612), close to chance | Business loans are its whole population; the 0.687 is on SBA loans, so it is not comparable with the 0.582 (`reports/sme/lendingclub-comparison.md`) |
-| Grades | A–E at 0.100 / 0.135 / 0.170 / 0.240; default rates rise A to E | The same cut-offs; default rates rise A to E on the primary holdout (7.7% to 33.0%) and on the stress test |
-| Biggest factor | Housing (21.9% of SHAP) | Amount (52.1% of SHAP), then sector (22.6%) |
+| Trained on | US consumer peer-to-peer loans, 2007–2018 | US SBA-guaranteed small-business loans, approved FY2001–2005, less two lenders' standardised programmes |
+| Features | 10 the borrower declares: amount and debt against income, term, purpose, housing, years employed, three credit-history answers | 5 the SME declares: sector, new business (two years or less), amount (a larger amount never riskier), number of employees, franchise |
+| Holdout AUC | 0.625 (0.621 – 0.629) | 0.654 (0.645 – 0.662) on the primary holdout; 0.642 (0.637 – 0.646) on the FY2006–07 stress test |
+| On business loans | 0.582 (0.552 – 0.612), close to chance | Business loans are its whole population; the 0.654 is on SBA loans, so it is not comparable with the 0.582 (`reports/sme/lendingclub-comparison.md`) |
+| Grades | A–E at 0.100 / 0.135 / 0.170 / 0.240; default rates rise A to E | The same cut-offs; default rates rise A to E on the primary holdout (7.6% to 28.9%) and on the stress test |
+| Biggest factor | Housing (21.9% of SHAP) | Amount (48.3% of SHAP), then sector (26.2%) |
 
 Both AUCs sit in the weak-to-moderate range. That is expected for models that see neither a
 credit score nor the business's accounts, and it is the reason the grade is advice to a human,
@@ -75,10 +75,10 @@ do, because they depend on the local economy, the local law and who chooses to a
 ### What should not be expected to transfer
 
 - **Every probability and every grade's default rate.** LendingClub's population defaulted
-  15.2% of the time and the SBA development set 16.6%; a Maldivian platform's rate is unknown.
+  15.2% of the time and the SBA development set 15.2%; a Maldivian platform's rate is unknown.
   The business-loan model's own stress test shows how far a level can move inside one country:
-  on FY2006–07 loans it predicted 19.1% on average against 36.8% observed, while still
-  ranking them (AUC 0.671, grades rising A to E). Until local outcomes exist, a grade should be read as "the band a US
+  on FY2006–07 loans it predicted 17.0% on average against 34.1% observed, while still
+  ranking them (AUC 0.642, grades rising A to E). Until local outcomes exist, a grade should be read as "the band a US
   borrower like this would fall in".
 - **Housing.** The LendingClub model's largest factor is a US mortgage-market signal. Family
   housing, common in the Maldives, has no LendingClub equivalent and maps to its sparse
@@ -87,15 +87,15 @@ do, because they depend on the local economy, the local law and who chooses to a
 - **Location.** The SBA data says urban businesses default slightly more than rural ones; in
   the Maldives the reverse is at least as plausible, since atoll businesses face smaller
   markets and dearer supplies. The business-loan model therefore does not use urban/atoll at
-  all; its share in the benchmark set is 4.2% of SHAP.
-- **Sectors that matter most here.** **Fisheries** has only 257 SBA loans in FY2001–2005 (0.13%
-  of them), and 52% of them defaulted. With so few loans the model barely uses that: a typical
-  fisheries request grades C, like construction. Either way it knows almost nothing about
-  Maldivian fishing businesses, and the training-range check flags the sector as rare. **Tourism** is
+  all; its share in the benchmark set is 4.9% of SHAP.
+- **Sectors that matter most here.** **Fisheries** has only 256 SBA loans in FY2001–2005 (0.14%
+  of them), and 52% of them defaulted, so a typical fisheries request grades E. That is the
+  record of a handful of US fishing businesses; the model knows almost nothing about Maldivian
+  ones, and the training-range check flags the sector as rare. **Tourism** is
   mapped from US accommodation, which is small US hotels and motels (NAICS 721110), not island
   resorts or guest houses, whose seasonality, capital needs and exposure to foreign arrivals
-  are different. US accommodation defaulted 6.1%, among the lowest of any sector, so a tourism
-  request is graded favourably on the strength of motels. A tourism or fisheries grade deserves
+  are different. US accommodation defaulted 6.0%, among the lowest of any sector, so a tourism
+  request is graded more favourably than most on the strength of motels. A tourism or fisheries grade deserves
   the most scepticism of any.
 - **Loan length.** LendingClub loans are 36 or 60 months only; SBA loans are of every length
   (median 84 months), because the SBA term column leaks the outcome and cannot be used even to
@@ -103,12 +103,14 @@ do, because they depend on the local economy, the local law and who chooses to a
 - **Amounts in the business model.** SBA amounts are nominal 2001–07 US dollars, converted at
   the fixed MVR 15.42 per dollar. The platform's range (MVR 10,000 to 2,000,000) sits at the
   bottom of the SBA range: the smallest SBA loan is USD 4,000 (MVR 61,680), and half the
-  SBA loans are larger than our largest request. Worse, the model has learned a US pattern
-  at the small end: loans of USD 5,000 to 6,000 defaulted 44% of the time (7,101 loans) and
-  the 48 below USD 5,000 only 4%. So a request of MVR 10,000 to 61,680 grades A and one of
-  MVR 77,100 to 100,000 grades E, for the amount alone. The first range is flagged as
-  outside the training data; the second is not. Small SME requests are where the business
-  grade is least trustworthy (PB-66 report notes).
+  SBA loans are larger than our largest request. At the small end the US data reflects
+  lenders' programmes as much as borrowers: two lenders' standardised USD 5,000 loans
+  (defaulting 56% and 0.2%) were left out for that reason, and the model is constrained so a
+  larger request never scores riskier. Even so, every request below USD 8,000 (MVR 123,360) is
+  outside the training range and flagged, and the platform will show its grade as indicative
+  only, next to the business health check. Held at one firm size, US risk rises with the
+  amount up to about USD 75,000 before it falls, so how the model should treat amounts inside
+  our range is itself an open question (PB-66 report notes).
 - **The guarantee and who applies.** Every SBA loan was made by a bank with a government
   guarantee, to businesses the bank would not finance unaided; every LendingClub loan passed
   LendingClub's own screen first. Neither population is "everyone who applies", and neither is
