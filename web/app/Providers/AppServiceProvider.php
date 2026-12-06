@@ -13,6 +13,8 @@ use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -47,6 +49,18 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $connection = config('database.default');
             DestructiveCommandGuard::apply($this->app->environment(), config("database.connections.{$connection}.database"), $_SERVER['argv'] ?? []);
+        }
+
+        // PB-44: served over HTTPS (APP_URL https://…), every link and redirect the app writes is
+        // https too, even behind a proxy that speaks plain HTTP to PHP.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
+        // PB-44: a server can be pointed at another hot file (VITE_HOT_FILE) to serve the built
+        // assets, with the CSP enforced, while the Vite dev server keeps running for another one.
+        if ($hot = config('app.vite_hot_file')) {
+            Vite::useHotFile($hot);
         }
 
         // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole

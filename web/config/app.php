@@ -55,6 +55,12 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | PB-44: another Vite hot file for this server, so it serves the built assets (and enforces
+    | the CSP) while the dev server runs for another. Unset: Laravel's public/hot.
+    */
+    'vite_hot_file' => env('VITE_HOT_FILE'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

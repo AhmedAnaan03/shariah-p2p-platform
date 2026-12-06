@@ -2,6 +2,7 @@ import * as RadixSelect from '@radix-ui/react-select';
 import cx from '../lib/cx';
 import Field, { describedBy } from './Field';
 import Icon from './Icon';
+import { CSP_NONCE } from '../lib/cspNonce';
 
 // v2 control heights: 40 / 48 / 56 px.
 const SIZES = {
@@ -20,21 +21,7 @@ const SIZES = {
  *
  * With a `label` it comes in a Field; without one it is the bare control.
  */
-export default function Select({
-    id,
-    label,
-    hint,
-    error,
-    invalid,
-    options,
-    placeholder,
-    value,
-    defaultValue,
-    onChange,
-    size = 'md',
-    disabled = false,
-    className = '',
-}) {
+export default function Select({ id, label, hint, error, invalid, options, placeholder, value, defaultValue, onChange, size = 'md', disabled = false, className = '' }) {
     const isInvalid = invalid ?? Boolean(error);
 
     const control = (
@@ -68,7 +55,8 @@ export default function Select({
                     sideOffset={4}
                     className="z-(--z-overlay) max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) animate-pop overflow-hidden rounded-md bg-surface-raised p-1 shadow-float"
                 >
-                    <RadixSelect.Viewport>
+                    {/* PB-44: Radix adds a <style> here (hiding the scrollbar); it needs the CSP nonce. */}
+                    <RadixSelect.Viewport nonce={CSP_NONCE}>
                         {options.map((option) => (
                             <RadixSelect.Item
                                 key={option.value}

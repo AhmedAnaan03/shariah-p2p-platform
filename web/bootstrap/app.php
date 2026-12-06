@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureCapability;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireCurrentLegalAcceptance;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\GuestTheme;
 use App\Support\LandingMode;
 use Illuminate\Auth\AuthenticationException;
@@ -21,6 +22,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // PB-44: the security headers (CSP with a per-request nonce, framing, sniffing, referrer,
+        // permissions, HSTS over HTTPS). Global, not in the web group, so they are on every
+        // response: a 404 for an unknown URL never reaches the web group's middleware.
+        $middleware->prepend(SecurityHeaders::class);
+
+        // PB-44: the demo's HTTPS proxy (npm run serve:https) runs on this machine and says the
+        // request arrived over HTTPS. Only a proxy on this machine is believed; behind a real load
+        // balancer, list its address here.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         $middleware->web(append: [
             // PB-65: a session whose password hash no longer matches the user's (after "Sign out
             // of other devices") is signed out on its next request. A no-op for guests.
