@@ -25,8 +25,8 @@ The same stages as the LendingClub run (`ml.train`), reusing its functions, on t
 3. **Fixed grade cut-offs**: the LendingClub model's 0.100 / 0.135 / 0.170 / 0.240, so a grade
    means the same probability band whichever model gave it.
 4. **The benchmark set's SHAP** is reported too, for the share `urban` would have had.
-5. **A monotone constraint on the amount** (`MONOTONE`) on both tree models, everywhere they are
-   fitted: a larger request is never scored riskier, all else equal.
+5. **Rare sectors pooled** (`sd.POOLED_SECTORS` into `less_common`), with the rule checked on the
+   development set. (`MONOTONE` would constrain the amount; it is empty: see its comment.)
 
 Everything else - the imbalance comparison, the tuning with checkpoints and --resume, the
 isotonic calibration on out-of-fold predictions, SHAP with the economic direction check and the
@@ -74,20 +74,21 @@ STAGES = {
     "report": "Writing the results",
 }
 
-# A larger amount never raises the predicted risk, all else equal. Without it the trees learned
-# the shape of individual lenders' programmes at small amounts (a request of MVR 10,000 graded
-# A and one of MVR 77,100 graded E). With the two lenders left out, default rates fall with the
-# amount over the bulk of the data (reports/sme/amount-curve.md), so -1 is the direction the
-# cleaned data supports. Logistic regression is monotone in every feature already.
-MONOTONE = {"amount_usd": -1}
+# No monotone constraint (decided after review, docs/decisions.md). A -1 constraint on the amount
+# was tried: with the two lenders left out the overall default rate falls as the amount grows,
+# but held at one firm size it rises up to USD 50,000-75,000 and only then falls
+# (reports/sme/amount-curve-by-size.md), so -1 forced every smaller request up to that peak (a
+# typical retail request graded E from MVR 10,000 to 500,000). The option stays, as a keyword on
+# `pipelines.build`; empty means none.
+MONOTONE = {}
 
 AMOUNT_BY_SIZE_TITLE = "PB-66: default rate by amount within each firm size"
 AMOUNT_BY_SIZE_NOTE = (
     "Development years (FY2001-2005), the two lenders left out. A monotone constraint acts with everything else "
     "held equal, so this, not the overall curve, is the shape it should follow. Within a firm size the rate rises "
     "with the amount up to USD 50,000-75,000 and falls above it: an inverted U inside the platform's range "
-    "(up to USD 129,702), so neither direction fits it everywhere. With -1 the model scores every smaller amount at "
-    "least as risky as the peak (docs/report-notes/PB-66.md)."
+    "(up to USD 129,702), so neither direction fits it everywhere, which is why the saved model has no monotone "
+    "constraint (docs/report-notes/PB-66.md)."
 )
 
 MVR_SOURCE = "Maldives Monetary Authority official mid-rate, MVR 15.42 per US dollar, in force since April 2011"
@@ -121,6 +122,8 @@ def load_population(path=sd.CSV, fraction=1.0, seed=42):
         "term_leak": sd.term_leak(raw), "cohorts": sd.cohorts(raw), "amount_curve": sd.amount_curve(raw),
         "spike_breakdown": sd.spike_breakdown(raw), "excluded_portfolios": sd.excluded_portfolios(raw),
         "amount_curve_by_size": sd.amount_curve_by_size(raw),
+        # Each loan's own sector, before pooling, for the per-sector table and the pooling rule.
+        "sector_detail": sd.naics_to_sector(population["NAICS"].to_numpy()).reset_index(drop=True),
     }
     facts["loans from the excluded lenders"] = int(
         len(sd.modelling_population(raw, exclude_lenders=False)) - len(population)
@@ -129,6 +132,7 @@ def load_population(path=sd.CSV, fraction=1.0, seed=42):
         keep, _ = train_test_split(np.arange(len(X)), train_size=fraction, stratify=strata(years, y), random_state=seed)
         keep = np.sort(keep)
         X, y, years = X.iloc[keep].reset_index(drop=True), y[keep], years[keep]
+        audits["sector_detail"] = audits["sector_detail"].iloc[keep].reset_index(drop=True)
         facts["loans used"] = len(X)
     return X, y, years, facts, audits
 
@@ -211,6 +215,43 @@ def stress_test(pipeline, X, y, years, features, threshold, cutoffs):
             "observed minus predicted": float(y.mean() - proba.mean()),
         },
     }
+
+
+def sector_pooling(detail, y):
+    """Each sector's development loans and default rate, which are pooled, and the pooled group's.
+
+    `detail` is every development loan's own sector (before pooling). Returns the per-sector
+    table, the pooled group's figures, and whether `sd.POOLED_SECTORS` still matches the rule.
+    """
+    detail = pd.Series(detail, dtype="string").fillna("(unknown or missing)")
+    y = np.asarray(y)
+    rows = (
+        pd.DataFrame({"sector": detail.to_numpy(), "default": y})
+        .groupby("sector")["default"].agg(loans="size", defaults="sum", rate="mean").reset_index()
+    )
+    rows["share of loans"] = rows["loans"] / len(detail)
+    rows["pooled as less_common"] = rows["sector"].isin([*sd.POOLED_SECTORS, "(unknown or missing)"])
+    rows = rows.sort_values("loans", ascending=False, ignore_index=True)
+    pooled = rows[rows["pooled as less_common"]]
+    rule = sd.sectors_to_pool(detail.replace("(unknown or missing)", pd.NA))
+    group = {
+        "into": sd.POOLED_SECTOR,
+        "members": [*sd.POOLED_SECTORS, "unknown or missing"],
+        "rule": f"platform sectors with under {sd.POOL_SHARE:.0%} of the development loans, plus unknown or missing",
+        "loans": int(pooled["loans"].sum()),
+        "share_of_loans": float(pooled["loans"].sum() / len(detail)),
+        "default_rate": float(pooled["defaults"].sum() / pooled["loans"].sum()) if len(pooled) else float("nan"),
+        "member_shares": dict(zip(pooled["sector"], pooled["share of loans"].round(6).astype(float))),
+        "member_default_rates": dict(zip(pooled["sector"], pooled["rate"].round(4).astype(float))),
+        "rule_matches": set(rule) == set(sd.POOLED_SECTORS),
+        "rule_now_gives": rule,
+    }
+    total = pd.DataFrame([{
+        "sector": f"{sd.POOLED_SECTOR} (the pooled group)", "loans": group["loans"],
+        "defaults": int(pooled["defaults"].sum()), "rate": group["default_rate"],
+        "share of loans": group["share_of_loans"], "pooled as less_common": True,
+    }])
+    return pd.concat([rows, total], ignore_index=True), group
 
 
 def benchmark_shap(*, comparison, tuned, split, pos_weight, seed):
@@ -349,6 +390,15 @@ def main(argv=None):
         parts = divide(X, y, years, args.holdout_fraction, args.folds, args.seed)
         split = parts["split"]
         pos_weight = pipelines.positive_weight(split.y_dev)
+        sector_rows, pooling = sector_pooling(audits["sector_detail"].loc[split.X_dev.index], split.y_dev)
+    facts.update(
+        {
+            "pooled sectors (less_common) share": pooling["share_of_loans"],
+            "pooled sectors (less_common) default rate": pooling["default_rate"],
+        }
+    )
+    if not pooling["rule_matches"]:
+        print(f"CHECK: the 1% rule now pools {pooling['rule_now_gives']}, not {list(sd.POOLED_SECTORS)}.")
     facts.update(
         {
             "development": len(split.X_dev), "development default rate": float(split.y_dev.mean()),
@@ -493,6 +543,7 @@ def main(argv=None):
             ),
             "excluded_lenders": sd.EXCLUDED_LENDERS,
             "monotone_constraints": MONOTONE,
+            "sector_pooling": pooling,
             "development_years": list(sd.DEVELOPMENT_YEARS),
             "stress_years": list(sd.STRESS_YEARS),
             "split": "primary holdout a stratified random share of the development years (approval year x default)",
@@ -509,7 +560,16 @@ def main(argv=None):
     saved = model_store.save(final["pipeline"], metadata, args.version, args.model_dir)
     ranges.write(
         ranges.feature_ranges(split.X_dev, features), args.version, args.model_dir,
-        extra={"population": "development set (the primary holdout and the stress test are excluded)", "rows": len(split.X_dev)},
+        extra={
+            "population": "development set (the primary holdout and the stress test are excluded)", "rows": len(split.X_dev),
+            "pooled": {"sector": {sd.POOLED_SECTOR: {
+                "members": pooling["members"],
+                "reason": (
+                    "A rare sector: pooled with the others that each had under 1% of training loans "
+                    f"({', '.join(pooling['members'])}), so the model knows little about it."
+                ),
+            }}},
+        },
     )
     print(f"Saved model v{args.version}: {saved['pipeline']} ({saved['bytes'] / 1e6:.2f} MB)")
 
@@ -523,7 +583,7 @@ def main(argv=None):
             gaps=gaps, chosen=chosen, tuned=tuned, final=final, holdout_interval=holdout_interval,
             holdout_checks=holdout_checks, stress=stress, parts=parts, shap_values=shap_values,
             shap_summary=shap_summary, full_model=full_model, full_summary=full_summary,
-            comparison_lc=comparison_lc, model=model,
+            comparison_lc=comparison_lc, model=model, sector_rows=sector_rows,
         )
     log = reporting.run_log(
         out / "run-log.md",
@@ -538,7 +598,7 @@ def main(argv=None):
             "figures": not args.no_figures, "resumed from checkpoints": args.resume,
             "grade cut-offs": ", ".join(f"{c:.3f}" for c in FIXED_CUTOFFS), "MVR per USD": sd.MVR_PER_USD,
             "excluded lenders": ", ".join(sorted(sd.EXCLUDED_LENDERS)),
-            "monotone constraints": ", ".join(f"{k} {v:+d}" for k, v in MONOTONE.items()),
+            "monotone constraints": ", ".join(f"{k} {v:+d}" for k, v in MONOTONE.items()) or "none",
         },
         outputs=sorted({p.name for p in outputs} | {"run-log.md"}),
         title="Training run log (PB-66, business-loan model)",
@@ -551,6 +611,8 @@ def main(argv=None):
         if checks["grade balance"]:
             warnings.append(f"unbalanced grades on the {where}: {', '.join(checks['grade balance'])}")
     print(f"Wrote {len(outputs) + 1} files to {out}, log in {log.name}. Total {reporting.human_duration(sum(timings.values()))}.")
+    if not pooling["rule_matches"]:
+        warnings.append(f"the 1% rule now pools {pooling['rule_now_gives']}, not {list(sd.POOLED_SECTORS)}")
     for warning in warnings:
         print(f"CHECK: {warning}")
     return 0
@@ -564,6 +626,7 @@ def main(argv=None):
 def write_results(
     *, out, args, facts, audits, imbalance_table, comparison, gaps, chosen, tuned, final, holdout_interval,
     holdout_checks, stress, parts, shap_values, shap_summary, full_model, full_summary, comparison_lc, model,
+    sector_rows,
 ):
     """Every table, document and figure the report needs. main() adds the run log."""
     written = []
@@ -622,22 +685,22 @@ def write_results(
         audits["amount_curve"], "amount-curve",
         "PB-66: default rate by amount, before and after leaving the two lenders out",
         "Development years (FY2001-2005). Without the two lenders the rate falls with the amount over the bulk of the "
-        "data, which is the direction the monotone constraint enforces. It is not perfectly monotone at the small end: "
-        "the few loans under USD 10,000 default less than those of USD 10,000 to 14,999, where other volume lenders' "
-        "USD 10,000 loans sit; the constraint pools them.",
+        "data. It is not monotone at the small end: the few loans under USD 10,000 default less than those of USD "
+        "10,000 to 14,999, where other volume lenders' USD 10,000 loans sit. This overall curve mixes firm sizes; "
+        "`amount-curve-by-size.md` holds size fixed, which is why the saved model has no monotone constraint.",
         percent=["default rate, all lenders", "default rate, without the two lenders"],
     )
     table(audits["amount_curve_by_size"], "amount-curve-by-size", AMOUNT_BY_SIZE_TITLE, AMOUNT_BY_SIZE_NOTE, percent=["default rate"])
     table(sd.column_catalogue(), "leakage-audit", "PB-66: every raw column, kept or dropped", "Roles and reasons from `ml/sme/dataset.py`.")
     table(sd.feature_table(), "features", "PB-66: the features and the three sets", "Built by `ml.sme.dataset.build_features`.")
-    sector_rows = (
-        pd.DataFrame({"sector": parts["split"].X_dev["sector"].fillna("(missing)"), "default": parts["split"].y_dev})
-        .groupby("sector")["default"].agg(loans="size", defaults="sum", rate="mean").reset_index()
-        .sort_values("loans", ascending=False, ignore_index=True)
-    )
     table(
-        sector_rows, "sectors-development", "PB-66: our 15 sectors in the development set",
-        "NAICS codes mapped by `ml/sme/naics_sectors.csv` (longest prefix wins).", percent=["rate"],
+        sector_rows, "sectors-development", "PB-66: our 15 sectors in the development set, and the pooled group",
+        "NAICS codes mapped by `ml/sme/naics_sectors.csv` (longest prefix wins). Each sector's own figures, before "
+        "pooling. Sectors with under 1% of the development loans, and unknown or missing ones, are pooled as "
+        "`less_common` for the model (last row): too few loans each to estimate a default rate the model should act "
+        "on (202 fishing loans, 53% charged off, would grade every Maldivian fishing business E). The training-range "
+        "check flags a pooled request as a rare sector.",
+        percent=["rate", "share of loans"],
     )
 
     table(

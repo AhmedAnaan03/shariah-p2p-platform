@@ -243,7 +243,7 @@ def test_blank_and_unknown_answers_become_gaps():
     features = sd.platform_features(
         [_request(sector="space_mining", years_operating=None, is_franchise=None), _request(is_franchise=True)]
     )
-    assert pd.isna(features.iloc[0]["sector"])
+    assert features.iloc[0]["sector"] == sd.POOLED_SECTOR  # unknown sectors join the pooled group
     assert np.isnan(features.iloc[0]["new_business"]) and np.isnan(features.iloc[0]["franchise"])
     assert features.iloc[1]["franchise"] == 1.0
 
@@ -318,4 +318,31 @@ def test_amount_curve_by_size_has_every_size_and_band_without_the_two_lenders(ra
     development = sd.modelling_population(raw)
     development = development[development["approval_year"].isin(sd.DEVELOPMENT_YEARS)]
     assert table["loans"].sum() == sd.number(development["NoEmp"]).notna().sum()
+
+
+# --- rare sectors pooled (PB-66) ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "sector, expected",
+    [("fisheries", "less_common"), ("agriculture", "less_common"), ("gambling_adult_entertainment", "less_common"),
+     ("education", "education"), ("retail", "retail"), ("tourism", "tourism"),
+     (None, "less_common"), ("", "less_common"), ("space_mining", "less_common")],
+)
+def test_rare_unknown_and_missing_sectors_are_pooled(sector, expected):
+    assert sd.pool_sector([sector]).tolist() == [expected]
+
+
+def test_the_pooling_rule_takes_sectors_under_one_percent_of_loans():
+    sectors = ["retail"] * 980 + ["fisheries"] * 9 + ["education"] * 10 + [None]
+    assert sd.sectors_to_pool(sectors) == sorted(set(sd.PLATFORM_SECTORS) - {"retail", "education"})
+    assert "fisheries" in sd.sectors_to_pool(sectors) and "education" not in sd.sectors_to_pool(sectors)
+
+
+def test_training_and_platform_requests_pool_the_same_way(raw):
+    features = sd.build_features(sd.modelling_population(raw))
+    assert sd.POOLED_SECTOR in set(features["sector"]) and not set(sd.POOLED_SECTORS) & set(features["sector"])
+    assert features["sector"].notna().all()
+    requests = [_request(sector=s) for s in ("fisheries", "agriculture", "tourism", "education")]
+    assert sd.platform_features(requests)["sector"].tolist() == ["less_common", "less_common", "tourism", "education"]
 

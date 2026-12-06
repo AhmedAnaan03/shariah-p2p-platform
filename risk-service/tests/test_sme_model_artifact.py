@@ -102,14 +102,32 @@ def test_the_production_model_is_a_different_artifact():
     assert model_store.load().metadata["feature_set"] == "self_declared"
 
 
+PLATFORM_AMOUNTS = [10_000, 25_000, 50_000, 77_000, 100_000, 250_000, 500_000, 1_000_000, 2_000_000]
+
+
 @COMMITTED
-def test_a_larger_request_never_scores_riskier(model):
-    amounts = [10_000, 25_000, 50_000, 77_100, 100_000, 250_000, 500_000, 1_000_000, 2_000_000]
-    for sector in ("retail", "tourism", "fisheries"):
-        requests = [_request(sector=sector, amount_requested=a) for a in amounts]
-        proba = model_store.probabilities(model, sd.platform_features(requests, model.feature_set))
-        assert (np.diff(proba) <= 1e-9).all(), sector
-    assert model.metadata["training"]["monotone_constraints"] == {"amount_usd": -1}
+def test_no_step_in_the_platform_range_moves_the_retail_example_more_than_one_grade(model):
+    # No monotone constraint (PB-66, after review), so no guarantee of direction; instead, moving
+    # to the next amount in the platform's range never jumps more than one grade.
+    requests = [_request(amount_requested=a) for a in PLATFORM_AMOUNTS]
+    grades = [r["grade"] for r in model_store.score(model, sd.platform_features(requests, model.feature_set), explain_scores=False)]
+    steps = [abs(evaluate.GRADES.index(b) - evaluate.GRADES.index(a)) for a, b in zip(grades, grades[1:])]
+    assert max(steps) <= 1, list(zip(PLATFORM_AMOUNTS, grades))
+    assert model.metadata["training"]["monotone_constraints"] == {}
+
+
+@COMMITTED
+def test_pooled_sectors_score_alike_and_are_flagged_as_rare(model):
+    saved = ranges.load(sme_train.VERSION, ROOT)
+    for amount in (100_000, 500_000):
+        requests = [_request(sector=s, amount_requested=amount) for s in ("fisheries", "agriculture", "tourism")]
+        features = sd.platform_features(requests, model.feature_set)
+        proba = model_store.probabilities(model, features)
+        assert proba[0] == proba[1]  # fisheries and agriculture are both less_common to the model
+        sector_flags = [[f for f in ranges.check(row, saved) if f["feature"] == "sector"]
+                        for row in features.to_dict("records")]
+        assert sector_flags[0] and sector_flags[1] and not sector_flags[2]
+        assert "rare sector" in sector_flags[0][0]["reason"]
 
 
 @COMMITTED

@@ -106,3 +106,22 @@ def test_the_committed_model_has_ranges_for_every_feature():
     assert saved["rows"] == metadata["training"]["development_rows"]
     assert set(saved["numeric"]) | set(saved["categorical"]) == set(SELF_DECLARED_FEATURES)
     assert saved["numeric"]["term_months"]["values"] == [36, 60]
+
+
+POOLED = {
+    **RANGES,
+    "categorical": {"sector": {"less_common": 0.0109, "retail": 0.23, "tourism": 0.025}},
+    "pooled": {"sector": {"less_common": {"members": ["fisheries", "agriculture"], "reason": "A rare sector: pooled."}}},
+}
+
+
+def test_a_pooled_category_is_flagged_as_rare_however_many_loans_the_pool_holds():
+    flags = ranges.check({"sector": "less_common"}, POOLED)
+    assert flags == [{"feature": "sector", "value": "less_common", "reason": "A rare sector: pooled."}]
+    assert ranges.check({"sector": "tourism"}, POOLED) == []
+
+
+def test_ranges_without_a_pooled_key_are_checked_as_before():
+    assert ranges.check({"home_ownership": "OTHER"}, RANGES)[0]["reason"].startswith("Few training loans")
+    assert ranges.check({"home_ownership": "RENT"}, RANGES) == []
+

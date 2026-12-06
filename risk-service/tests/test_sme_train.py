@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ml import evaluate, pipelines, reporting
+from ml import evaluate, pipelines, ranges, reporting
 from ml import model as model_store
 from ml.sme import dataset as sd
 from ml.sme import train as sme_train
@@ -205,7 +205,10 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
     assert set(model.features) <= set(sd.FEATURE_SETS["deployable"]) and "urban" not in model.features
     assert tuple(metadata["grade_cutoffs"]) == sme_train.FIXED_CUTOFFS
     assert metadata["currency"]["mvr_per_usd"] == 15.42
-    assert metadata["training"]["monotone_constraints"] == {"amount_usd": -1} == sme_train.MONOTONE
+    assert metadata["training"]["monotone_constraints"] == {} == sme_train.MONOTONE
+    pooling = metadata["training"]["sector_pooling"]
+    assert pooling["into"] == sd.POOLED_SECTOR and pooling["members"][:-1] == list(sd.POOLED_SECTORS)
+    assert 0 <= pooling["default_rate"] <= 1
     assert set(metadata["training"]["excluded_lenders"]) == set(sd.EXCLUDED_LENDERS)
     assert metadata["training"]["stress_rows"] > 0 and metadata["training"]["holdout_rows"] > 0
     assert set(metadata["metrics"]) == {"cross_validation", "primary_holdout", "stress_test"}
@@ -217,9 +220,11 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
     request = {"sector": "tourism", "years_operating": 1, "amount_requested": 500_000, "employees": 3, "is_franchise": False}
     scored = model_store.score(model, sd.platform_features([request], metadata["feature_set"]))[0]
     assert scored["grade"] in evaluate.GRADES and 0 <= scored["probability_of_default"] <= 1
-    amounts = [{**request, "amount_requested": a} for a in (10_000, 50_000, 77_100, 100_000, 500_000, 2_000_000)]
-    proba = model_store.probabilities(model, sd.platform_features(amounts, metadata["feature_set"]))
-    assert (np.diff(proba) <= 1e-9).all()  # a larger request never scores riskier
+    # A pooled sector is scored as less_common and flagged as rare by the saved ranges.
+    fishing = sd.platform_features([{**request, "sector": "fisheries"}], metadata["feature_set"]).iloc[0]
+    assert fishing["sector"] == sd.POOLED_SECTOR
+    saved = ranges.load("1.0.0", models)
+    assert any(f["feature"] == "sector" and "rare sector" in f["reason"] for f in ranges.check({"sector": fishing["sector"]}, saved))
 
     for name in [
         "term-leak.md", "population-by-year.md", "leakage-audit.md", "features.md", "sectors-development.md",
@@ -235,3 +240,16 @@ def test_the_whole_run_trains_saves_and_reports(tmp_path, tiny_search):
     assert "different populations" in (out / "lendingclub-comparison.md").read_text(encoding="utf-8")
     by_year = (out / "stress-test-by-year.md").read_text(encoding="utf-8")
     assert "| 2006 |" in by_year and "2,006" not in by_year  # years print as years, not counts
+
+
+def test_sector_pooling_keeps_each_sector_and_adds_the_pooled_group():
+    detail = ["retail"] * 900 + ["fisheries"] * 6 + ["agriculture"] * 4 + [None] * 2 + ["education"] * 88
+    y = np.array([0] * 900 + [1] * 6 + [0] * 4 + [1, 0] + [0] * 88)
+    rows, group = sme_train.sector_pooling(detail, y)
+    assert set(rows["sector"]) >= {"retail", "fisheries", "agriculture", "(unknown or missing)", "education"}
+    last = rows.iloc[-1]
+    assert last["sector"].startswith("less_common") and last["loans"] == 12 and group["loans"] == 12
+    assert group["default_rate"] == pytest.approx(7 / 12)
+    assert rows.set_index("sector").loc["fisheries", "pooled as less_common"]
+    assert not rows.set_index("sector").loc["education", "pooled as less_common"]
+

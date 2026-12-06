@@ -193,6 +193,36 @@ def sector_for(code):
     return None
 
 
+# Sectors holding under POOL_SHARE of the development loans are pooled into one category the
+# model sees, POOLED_SECTOR, with unknown and missing sectors (PB-66, docs/decisions.md). With 202
+# US fishing loans the fisheries estimate (53% default) is not reliable, and on its own it would
+# grade every Maldivian fishing business E. The list is the rule applied to the development set
+# (agriculture 0.91%, fisheries 0.14%, gambling and adult entertainment 0.01%; education, at
+# 1.03%, stays its own sector); the training run checks it still holds and warns if not. The
+# per-sector table in reports/sme/sectors-development.md keeps every sector's own figures, and
+# the training-range check flags a pooled request as a rare sector.
+POOL_SHARE = 0.01
+POOLED_SECTOR = "less_common"
+POOLED_SECTORS = ("agriculture", "fisheries", "gambling_adult_entertainment")
+
+
+def pool_sector(sectors):
+    """Our sector -> the model's: the POOLED_SECTORS, and unknown or missing ones, become less_common."""
+    sectors = pd.Series(sectors, dtype="string")
+    own = sectors.isin(PLATFORM_SECTORS).fillna(False) & ~sectors.isin(POOLED_SECTORS).fillna(False)
+    return sectors.where(own, POOLED_SECTOR).astype("string")
+
+
+def sectors_to_pool(sectors, share=POOL_SHARE):
+    """The platform sectors holding under `share` of these loans (missing ones count in the total).
+
+    The rule POOLED_SECTORS was set by; the training run applies it to the development set.
+    """
+    sectors = pd.Series(sectors, dtype="string")
+    counts = sectors.value_counts()
+    return sorted(s for s in PLATFORM_SECTORS if counts.get(s, 0) / max(len(sectors), 1) < share)
+
+
 def naics_to_sector(codes):
     """NAICS codes -> our 15 sectors (pandas strings, <NA> when missing or unmatched)."""
     codes = pd.Series(codes, dtype="string")
@@ -233,7 +263,9 @@ BENCHMARK = "benchmark"  # the platform can't or won't collect it: the full set 
 FEATURES = (
     Feature(
         "sector", "business", EXISTING, ("NAICS",),
-        "One of our 15 SME sectors, mapped from the NAICS industry code by naics_sectors.csv.",
+        "One of our 15 SME sectors, mapped from the NAICS industry code by naics_sectors.csv; the "
+        "sectors with under 1% of development loans (agriculture, fisheries, gambling and adult "
+        "entertainment), and unknown or missing ones, pooled as less_common.",
         "Yes: the SME profile's sector. Fisheries has only 256 loans in FY2001-2005 and US "
         "accommodation is hotels and motels, not resorts, so the two sectors that matter most in the "
         "Maldives are the ones the data knows least about (docs/model-transfer.md).",
@@ -308,7 +340,7 @@ def build_features(df):
     """Raw SBA columns -> every candidate feature (the full set)."""
     out = pd.DataFrame(
         {
-            "sector": naics_to_sector(df["NAICS"].to_numpy()),
+            "sector": pool_sector(naics_to_sector(df["NAICS"].to_numpy()).to_numpy()),
             "new_business": new_business(df["NewExist"].to_numpy()),
             "amount_usd": money(df["GrAppv"].to_numpy()),
             "employees": number(df["NoEmp"].to_numpy()),
@@ -336,8 +368,8 @@ PLATFORM_FIELDS = ("sector", "years_operating", "amount_requested", "employees",
 def platform_features(applications, feature_set="deployable"):
     """Model features for our SME requests (dicts with the fields in PLATFORM_FIELDS).
 
-    An unknown sector becomes <NA>, which the model scores as "unknown", as it would a loan
-    whose NAICS code was missing. The benchmark set can't be built: the platform has no
+    The sector goes through `pool_sector`, as in training: a rare sector, or one the platform
+    does not know, becomes less_common. The benchmark set can't be built: the platform has no
     values for its extra fields.
     """
     if feature_set not in PRODUCTION_FEATURE_SETS:
@@ -347,7 +379,7 @@ def platform_features(applications, feature_set="deployable"):
     sector = pd.Series(apps["sector"], dtype="string")
     out = pd.DataFrame(
         {
-            "sector": sector.where(sector.isin(PLATFORM_SECTORS)).astype("string"),
+            "sector": pool_sector(sector.to_numpy()),
             "new_business": (years <= NEW_BUSINESS_MAX_YEARS).astype("float64").where(years.notna()),
             "amount_usd": pd.Series(apps["amount_requested"], dtype="float64") / MVR_PER_USD,
         }
@@ -621,8 +653,9 @@ def amount_curve_by_size(raw):
     """Default rate by amount within each firm size, FY2001-2005, the two lenders left out.
 
     The overall curve falls with the amount partly because larger loans go to larger firms. A
-    monotone constraint acts "all else equal", so the curve that matters for it is this one:
-    the amount's effect with the firm's size held roughly fixed.
+    monotone constraint acts "all else equal", so the curve that would matter for one is this
+    one: the amount's effect with the firm's size held roughly fixed. Its inverted U is why the
+    saved model has none.
     """
     population = _development(raw)
     population = population[~population["excluded"]]
