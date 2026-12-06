@@ -1,4 +1,4 @@
 model,scored on,loans,defaults,auc,auc low,auc high
 LendingClub model v1.0.0 (self_declared set),"business-purpose loans in its holdout: US consumer-platform loans, 2007-2018",1947,499,0.5819788748768255,0.5523189571410587,0.6116387926125924
-Business-loan model v1.0.0,primary holdout: SBA loans approved FY2001-2005,38288,6366,0.6871263829878449,0.6794449605216988,0.694807805453991
-Business-loan model v1.0.0,stress test: SBA loans approved FY2006-2007,76371,28140,0.6704522089611478,0.6663940771052752,0.6745103408170203
+Business-loan model v1.0.0,primary holdout: SBA loans approved FY2001-2005,35869,5445,0.653479552052449,0.6450830894976688,0.6618760146072292
+Business-loan model v1.0.0,stress test: SBA loans approved FY2006-2007,68403,23306,0.6417869811530393,0.6373172436662671,0.6462567186398116

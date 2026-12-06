@@ -9,7 +9,7 @@ Roles and reasons from `ml/sme/dataset.py`.
 | City | protected_or_proxy | US location; can stand in for protected characteristics. Left out for fairness, as in PB-12. | US city. |
 | State | protected_or_proxy | US location; can stand in for protected characteristics. Left out for fairness, as in PB-12. | US state; PB-12 left out the LendingClub equivalent for the same reason. |
 | Zip | protected_or_proxy | US location; can stand in for protected characteristics. Left out for fairness, as in PB-12. | US ZIP code: a known proxy for race and income area. |
-| Bank | lender | Describes the lender, not the borrower. |  |
+| Bank | lender | Describes the lender, not the borrower. | Not a feature. Used once, to leave out two lenders' standardised small-loan programmes (EXCLUDED_LENDERS). |
 | BankState | lender | Describes the lender, not the borrower. |  |
 | NAICS | feature | Used to build a feature (see FEATURES). | Mapped to our 15 sectors (deployable) and to its 2-digit sector (full benchmark). |
 | ApprovalDate | population_filter | Only used to choose the modelling population or the split. | Redundant with ApprovalFY for the population; never a feature. |

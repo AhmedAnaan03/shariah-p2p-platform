@@ -20,6 +20,10 @@ The saved model goes to `models/sme/v1.0.0/`. The LendingClub model's results ar
 | `run-log.md` | Where and when this ran, how long each stage took, which library versions |
 | `term-leak.md` | **Why the loan term is neither a feature nor a filter**: the leak, in numbers |
 | `population-by-year.md` | Loans and default rate by approval year, and the missing loans in later years (survivorship) |
+| `amount-spike-breakdown.md` | The USD 5,000-5,999 spike against its neighbours, by lender, year, LowDoc, RevLineCr and sector |
+| `excluded-lenders.md` | **The two lenders left out**, across their whole portfolios, against everyone else |
+| `amount-curve.md` | Default rate by amount, before and after leaving them out: the direction of the monotone constraint |
+| `amount-curve-by-size.md` | The same within each firm size: an inverted U inside the platform's range, which reopens the constraint's direction |
 | `leakage-audit.md` | Every one of the 27 raw columns, kept or dropped, with the reason |
 | `features.md` | The features, where each comes from on our form, and the three sets |
 | `sectors-development.md` | Our 15 sectors in the development set, with their default rates |

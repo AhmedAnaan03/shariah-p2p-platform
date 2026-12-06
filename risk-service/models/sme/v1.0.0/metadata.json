@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "created_at": "2026-12-06T06:08:59+00:00",
+  "created_at": "2026-12-06T11:10:07+00:00",
   "model": "xgboost",
   "model_label": "XGBoost",
   "purpose": "SME financing requests only; individuals are scored by the LendingClub model (models/v1.0.0)",
@@ -14,15 +14,15 @@
   ],
   "balance": "class_weight",
   "hyperparameters": {
-    "subsample": 0.7,
-    "reg_lambda": 20.0,
+    "subsample": 1.0,
+    "reg_lambda": 5.0,
     "n_estimators": 500,
-    "min_child_weight": 1,
+    "min_child_weight": 20,
     "max_depth": 6,
     "learning_rate": 0.02,
     "colsample_bytree": 0.85
   },
-  "decision_threshold": 0.1921,
+  "decision_threshold": 0.1642,
   "grade_cutoffs": [
     0.1,
     0.135,
@@ -40,9 +40,9 @@
   "calibration": {
     "method": "isotonic regression on the development set's out-of-fold predictions",
     "brier": {
-      "before calibration": 0.2212075805764073,
-      "after calibration": 0.12928645079270065,
-      "always predicting the base rate": 0.13862174612626285
+      "before calibration": 0.23201234745380647,
+      "after calibration": 0.12390179266696134,
+      "always predicting the base rate": 0.12875842722216668
     }
   },
   "currency": {
@@ -103,54 +103,61 @@
   },
   "metrics": {
     "cross_validation": {
-      "auc_mean": 0.6882738269741768,
-      "auc_sd": 0.0025727936893796158,
-      "f1": 0.37258028384308245,
-      "precision": 0.2803680859925034,
-      "recall": 0.5551759346528432
+      "auc_mean": 0.6512956117388479,
+      "auc_sd": 0.0025166170143670393,
+      "f1": 0.3241656804733728,
+      "precision": 0.21834645920352008,
+      "recall": 0.6290070726554606
     },
     "primary_holdout": {
-      "loans": 38288,
-      "defaults": 6366,
-      "auc": 0.6871263829878449,
-      "threshold": 0.1921,
-      "f1": 0.37046809858040003,
-      "precision": 0.27894778669633635,
-      "recall": 0.5513666352497644,
-      "true_negatives": 22849,
-      "false_positives": 9073,
-      "false_negatives": 2856,
-      "true_positives": 3510,
-      "auc_before_calibration": 0.6876311133072696,
-      "auc_low": 0.6794449605216988,
-      "auc_high": 0.694807805453991
+      "loans": 35869,
+      "defaults": 5445,
+      "auc": 0.653479552052449,
+      "threshold": 0.1642,
+      "f1": 0.32460082225834214,
+      "precision": 0.21941446390486655,
+      "recall": 0.6235078053259872,
+      "true_negatives": 18346,
+      "false_positives": 12078,
+      "false_negatives": 2050,
+      "true_positives": 3395,
+      "auc_before_calibration": 0.6535605861401286,
+      "auc_low": 0.6450830894976688,
+      "auc_high": 0.6618760146072292
     },
     "stress_test": {
-      "loans": 76371,
-      "defaults": 28140,
-      "auc": 0.6704522089611478,
-      "threshold": 0.1921,
-      "f1": 0.5510207333981418,
-      "precision": 0.4995232453985957,
-      "recall": 0.6143567874911159,
-      "true_negatives": 30910,
-      "false_positives": 17321,
-      "false_negatives": 10852,
-      "true_positives": 17288,
-      "auc_low": 0.6663940771052752,
-      "auc_high": 0.6745103408170203,
+      "loans": 68403,
+      "defaults": 23306,
+      "auc": 0.6417869811530393,
+      "threshold": 0.1642,
+      "f1": 0.5336374371168374,
+      "precision": 0.42827469816954433,
+      "recall": 0.7077576589719385,
+      "true_negatives": 23077,
+      "false_positives": 22020,
+      "false_negatives": 6811,
+      "true_positives": 16495,
+      "auc_low": 0.6373172436662671,
+      "auc_high": 0.6462567186398116,
       "grades_rise": true,
       "level_shift": {
-        "mean predicted": 0.19107936588630653,
-        "observed default rate": 0.36846446949758416,
-        "observed minus predicted": 0.17738510361127763
+        "mean predicted": 0.17045816937238895,
+        "observed default rate": 0.34071605046562287,
+        "observed minus predicted": 0.17025788109323392
       }
     }
   },
   "training": {
     "mode": "full",
     "dataset": "US SBA 7(a) loans (Li, Mickel & Taylor 2018; Kaggle, CC BY-SA 4.0); see risk-service/DATA-SBA.md",
-    "population": "loans with an outcome, approved FY2001-FY2007, not revolving lines of credit; no filter on the loan term, which leaks the outcome",
+    "population": "loans with an outcome, approved FY2001-FY2007, not revolving lines of credit, not made by the excluded lenders; no filter on the loan term, which leaks the outcome",
+    "excluded_lenders": {
+      "BBCN BANK": "standardised small loans (40% exactly USD 5,000), 54% charged off across the portfolio",
+      "INNOVATIVE BANK": "standardised small loans (52% exactly USD 5,000), 1% charged off across the portfolio"
+    },
+    "monotone_constraints": {
+      "amount_usd": -1
+    },
     "development_years": [
       2001,
       2002,
@@ -163,11 +170,11 @@
       2007
     ],
     "split": "primary holdout a stratified random share of the development years (approval year x default)",
-    "population_rows": 267807,
-    "development_rows": 153148,
-    "holdout_rows": 38288,
-    "stress_rows": 76371,
-    "default_rate": 0.2239299196809643,
+    "population_rows": 247744,
+    "development_rows": 143472,
+    "holdout_rows": 35869,
+    "stress_rows": 68403,
+    "default_rate": 0.2039403577886851,
     "seed": 42,
     "folds": 5,
     "libraries": {

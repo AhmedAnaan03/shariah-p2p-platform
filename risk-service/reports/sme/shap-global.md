@@ -4,8 +4,8 @@ Over the primary holdout. `measured direction` is the sign of the rank correlati
 
 | feature | plain label | mean abs shap | value vs shap (spearman) | measured direction | expected direction | agrees with economics | wording | share of total |
 |---|---|---:|---:|---|---|---|---|---:|
-| amount_usd | Amount requested | 0.4163 | -0.8770 | higher lowers risk | higher lowers risk | yes | direction | 52.11% |
-| sector | Business sector | 0.1808 | - | no order (category) | no order (category) | yes | neutral | 22.63% |
-| employees | Number of employees | 0.1018 | -0.7233 | higher lowers risk | higher lowers risk | yes | direction | 12.74% |
-| new_business | New business | 0.0740 | 0.6271 | higher raises risk | higher raises risk | yes | direction | 9.26% |
-| franchise | Franchise | 0.0261 | 0.3884 | higher raises risk | higher lowers risk | no | neutral | 3.26% |
+| amount_usd | Amount requested | 0.3494 | -0.9740 | higher lowers risk | higher lowers risk | yes | direction | 48.30% |
+| sector | Business sector | 0.1896 | - | no order (category) | no order (category) | yes | neutral | 26.21% |
+| employees | Number of employees | 0.0897 | -0.6348 | higher lowers risk | higher lowers risk | yes | direction | 12.40% |
+| new_business | New business | 0.0724 | 0.6810 | higher raises risk | higher raises risk | yes | direction | 10.00% |
+| franchise | Franchise | 0.0223 | 0.4817 | higher raises risk | higher lowers risk | no | neutral | 3.09% |

@@ -4,81 +4,81 @@ Out-of-fold predictions on the development set, each at its own best-F1 threshol
 
 ## XGBoost, existing (Class weights)
 
-Threshold 0.5272 - AUC 0.6836, F1 0.3706, precision 0.2821, recall 0.5400.
+Threshold 0.5281 - AUC 0.6465, F1 0.3210, precision 0.2259, recall 0.5546.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 92,683 | 35,001 |
-| actually defaulted | 11,713 | 13,751 |
+| actually repaid | 80,318 | 41,380 |
+| actually defaulted | 9,699 | 12,075 |
 
 ## Random forest, existing (Class weights)
 
-Threshold 0.5220 - AUC 0.6793, F1 0.3631, precision 0.2698, recall 0.5552.
+Threshold 0.4942 - AUC 0.6436, F1 0.3176, precision 0.2048, recall 0.7066.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 89,418 | 38,266 |
-| actually defaulted | 11,327 | 14,137 |
+| actually repaid | 61,966 | 59,732 |
+| actually defaulted | 6,389 | 15,385 |
 
 ## Logistic regression, existing (Class weights)
 
-Threshold 0.5253 - AUC 0.6414, F1 0.3395, precision 0.2278, recall 0.6660.
+Threshold 0.5079 - AUC 0.6232, F1 0.3108, precision 0.1986, recall 0.7144.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 70,195 | 57,489 |
-| actually defaulted | 8,505 | 16,959 |
+| actually repaid | 58,930 | 62,768 |
+| actually defaulted | 6,219 | 15,555 |
 
 ## XGBoost, deployable (Class weights)
 
-Threshold 0.5270 - AUC 0.6881, F1 0.3726, precision 0.2804, recall 0.5552.
+Threshold 0.5140 - AUC 0.6511, F1 0.3242, precision 0.2183, recall 0.6290.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 91,398 | 36,286 |
-| actually defaulted | 11,327 | 14,137 |
+| actually repaid | 72,668 | 49,030 |
+| actually defaulted | 8,078 | 13,696 |
 
 ## Random forest, deployable (Class weights)
 
-Threshold 0.5252 - AUC 0.6838, F1 0.3679, precision 0.2830, recall 0.5254.
+Threshold 0.5094 - AUC 0.6481, F1 0.3219, precision 0.2140, recall 0.6495.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 93,791 | 33,893 |
-| actually defaulted | 12,086 | 13,378 |
+| actually repaid | 69,751 | 51,947 |
+| actually defaulted | 7,632 | 14,142 |
 
 ## Logistic regression, deployable (Class weights)
 
-Threshold 0.5251 - AUC 0.6426, F1 0.3411, precision 0.2286, recall 0.6724.
+Threshold 0.5081 - AUC 0.6251, F1 0.3113, precision 0.1990, recall 0.7146.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 69,894 | 57,790 |
-| actually defaulted | 8,343 | 17,121 |
+| actually repaid | 59,062 | 62,636 |
+| actually defaulted | 6,214 | 15,560 |
 
 ## XGBoost, full (Class weights)
 
-Threshold 0.5362 - AUC 0.7014, F1 0.3792, precision 0.2907, recall 0.5451.
+Threshold 0.5142 - AUC 0.6689, F1 0.3317, precision 0.2249, recall 0.6320.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 93,817 | 33,867 |
-| actually defaulted | 11,584 | 13,880 |
+| actually repaid | 74,262 | 47,436 |
+| actually defaulted | 8,012 | 13,762 |
 
 ## Random forest, full (Class weights)
 
-Threshold 0.5078 - AUC 0.6979, F1 0.3749, precision 0.2845, recall 0.5495.
+Threshold 0.5216 - AUC 0.6639, F1 0.3280, precision 0.2273, recall 0.5890.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 92,499 | 35,185 |
-| actually defaulted | 11,471 | 13,993 |
+| actually repaid | 78,090 | 43,608 |
+| actually defaulted | 8,949 | 12,825 |
 
 ## Logistic regression, full (Class weights)
 
-Threshold 0.5097 - AUC 0.6486, F1 0.3403, precision 0.2269, recall 0.6805.
+Threshold 0.5097 - AUC 0.6287, F1 0.3107, precision 0.2005, recall 0.6895.
 
 |  | predicted repaid | predicted default |
 |---|---:|---:|
-| actually repaid | 68,642 | 59,042 |
-| actually defaulted | 8,137 | 17,327 |
+| actually repaid | 61,831 | 59,867 |
+| actually defaulted | 6,761 | 15,013 |

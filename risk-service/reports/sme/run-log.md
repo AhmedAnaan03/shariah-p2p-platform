@@ -10,35 +10,37 @@ Written by `python -m ml.sme.train --full` on 06 Dec 2026. Mode: **full**.
 
 ## Timing
 
-Started 06 Dec 2026 13:50, finished 14:09 (local time), **18 min 24 s** in total.
+Started 06 Dec 2026 18:53, finished 19:10 (local time), **16 min 17 s** in total.
 
 | stage | time | share of run |
 |---|---|---:|
-| load | 5 s | 0.49% |
-| imbalance | 5 min 31 s | 30.01% |
-| tuning | 12 min 24 s | 67.36% |
-| holdout | 2 s | 0.17% |
+| load | 10 s | 1.00% |
+| imbalance | 4 min 36 s | 28.21% |
+| tuning | 11 min 13 s | 68.85% |
+| holdout | 2 s | 0.22% |
 | stress | 0 s | 0.02% |
-| shap | 19 s | 1.71% |
-| report | 3 s | 0.25% |
+| shap | 14 s | 1.42% |
+| report | 3 s | 0.27% |
 
 ## Data
 
-| loans in file | modelling population | default rate | approval years | sampled fraction | development | development default rate | primary holdout | primary holdout default rate | stress test | stress test default rate | non-defaults per default |
-|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 899,164 | 267,807 | 0.2239 | FY2001-FY2007 | 1.0000 | 153,148 | 0.1663 | 38,288 | 0.1663 | 76,371 | 0.3685 | 5.0140 |
+| loans in file | modelling population | default rate | approval years | sampled fraction | loans from the excluded lenders | development | development default rate | primary holdout | primary holdout default rate | stress test | stress test default rate | non-defaults per default |
+|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 899,164 | 247,744 | 0.2039 | FY2001-FY2007 | 1.0000 | 20,063 | 143,472 | 0.1518 | 35,869 | 0.1518 | 68,403 | 0.3407 | 5.5890 |
 
 ## Settings
 
 | setting | value |
 |---|---|
 | MVR per USD | 15.4200 |
+| excluded lenders | BBCN BANK, INNOVATIVE BANK |
 | figures | yes |
 | folds | 5 |
 | grade cut-offs | 0.100, 0.135, 0.170, 0.240 |
 | holdout fraction | 0.2000 |
 | model directory | C:\dev\shariah-p2p-platform\risk-service\models\sme |
 | model version | 1.0.0 |
+| monotone constraints | amount_usd -1 |
 | resumed from checkpoints | no |
 | search size scale | 1.0000 |
 | seed | 42 |
@@ -70,9 +72,12 @@ Started 06 Dec 2026 13:50, finished 14:09 (local time), **18 min 24 s** in total
 - `PB-66-roc-out-of-fold.png`
 - `PB-66-shap-importance.png`
 - `PB-66-shap-summary.png`
+- `amount-curve.md`
+- `amount-spike-breakdown.md`
 - `calibration-holdout.md`
 - `confusion-matrices.md`
 - `example-explanations.md`
+- `excluded-lenders.md`
 - `feature-set-gap.md`
 - `features.md`
 - `grade-bands-development.md`

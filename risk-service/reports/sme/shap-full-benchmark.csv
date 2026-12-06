@@ -1,10 +1,10 @@
 feature,plain label,mean abs shap,value vs shap (spearman),measured direction,expected direction,agrees with economics,wording,share of total
-amount_usd,Amount requested,0.3914034962654114,-0.8946194535707243,higher lowers risk,higher lowers risk,True,direction,0.36073150534499493
-sector,Business sector,0.13789092004299164,,no order (category),no order (category),True,neutral,0.12708521930725125
-jobs_created,Jobs to be created,0.12303047627210617,-0.6787264512278744,higher lowers risk,no clear expectation,False,neutral,0.11338930114935337
-jobs_retained,Jobs kept,0.10362577438354492,0.6893839705690713,higher raises risk,no clear expectation,False,neutral,0.09550523166652757
-employees,Number of employees,0.09943924844264984,-0.8507858901129074,higher lowers risk,higher lowers risk,True,direction,0.09164677915081249
-new_business,New business,0.08207734674215317,0.7298054700575481,higher raises risk,higher raises risk,True,direction,0.07564542761504325
-naics_sector,Industry group,0.07266294211149216,,no order (category),no order (category),True,neutral,0.06696877452750323
-urban,City or atoll,0.04530801996588707,0.686048019004364,higher raises risk,higher lowers risk,False,neutral,0.04175749680941177
-franchise,Franchise,0.029588978737592697,0.44513892903349506,higher raises risk,higher lowers risk,False,neutral,0.02727026442910214
+amount_usd,Amount requested,0.3597295880317688,-0.9657792290165915,higher lowers risk,higher lowers risk,True,direction,0.32880203947874803
+jobs_created,Jobs to be created,0.14438572525978088,-0.7360503115613144,higher lowers risk,no clear expectation,False,neutral,0.13197224392017912
+sector,Business sector,0.1400218904018402,,no order (category),no order (category),True,neutral,0.1279835873042751
+jobs_retained,Jobs kept,0.10655567049980164,0.7283721656003839,higher raises risk,no clear expectation,False,neutral,0.0973946067935511
+employees,Number of employees,0.088732048869133,-0.7041243211421847,higher lowers risk,higher lowers risk,True,direction,0.08110336098548088
+naics_sector,Industry group,0.08834666758775711,,no order (category),no order (category),True,neutral,0.08075111264253353
+new_business,New business,0.0859932005405426,0.7813142309349406,higher raises risk,higher raises risk,True,direction,0.07859998359806411
+urban,City or atoll,0.0531306266784668,0.7109325263743322,higher raises risk,higher lowers risk,False,neutral,0.04856275099928973
+franchise,Franchise,0.027165886014699936,0.4953686692095388,higher raises risk,higher lowers risk,False,neutral,0.024830314277878383

@@ -4,6 +4,6 @@
 
 | model | full benchmark auc | existing auc | deployable auc | existing gap | deployable gap |
 |---|---:|---:|---:|---:|---:|
-| logistic_regression | 0.6486 | 0.6416 | 0.6427 | 0.0070 | 0.0059 |
-| random_forest | 0.6979 | 0.6797 | 0.6839 | 0.0182 | 0.0140 |
-| xgboost | 0.7015 | 0.6838 | 0.6883 | 0.0177 | 0.0132 |
+| logistic_regression | 0.6287 | 0.6232 | 0.6251 | 0.0055 | 0.0036 |
+| random_forest | 0.6640 | 0.6437 | 0.6482 | 0.0203 | 0.0157 |
+| xgboost | 0.6689 | 0.6468 | 0.6513 | 0.0222 | 0.0176 |
