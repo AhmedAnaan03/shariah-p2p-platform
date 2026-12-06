@@ -28,8 +28,8 @@ final class LegalDocuments
     /** slug => [title, URL path, version in force, effective date] */
     public const CURRENT = [
         self::TERMS => ['title' => 'Terms of Use', 'path' => '/terms', 'version' => '1.0', 'effective' => '2026-12-05'],
-        self::PRIVACY => ['title' => 'Privacy Policy', 'path' => '/privacy', 'version' => '1.0', 'effective' => '2026-12-05'],
-        self::RISK => ['title' => 'Risk Disclosure', 'path' => '/risk-disclosure', 'version' => '1.0', 'effective' => '2026-12-05'],
+        self::PRIVACY => ['title' => 'Privacy Policy', 'path' => '/privacy', 'version' => '1.1', 'effective' => '2026-12-08'],
+        self::RISK => ['title' => 'Risk Disclosure', 'path' => '/risk-disclosure', 'version' => '1.1', 'effective' => '2026-12-08'],
     ];
 
     /**

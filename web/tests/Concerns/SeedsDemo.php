@@ -21,6 +21,7 @@ trait SeedsDemo
         Http::fake($up ? [
             '*/health' => Http::response(['status' => 'ok', 'service' => 'risk-service', 'model_version' => '1.0.0']),
             '*/score' => fn (Request $request) => Http::response(SampleRiskClient::responseFor($request['features'])),
+            '*/score/sme' => fn (Request $request) => Http::response(SampleRiskClient::smeResponseFor($request['features'])),
         ] : [
             '*' => Http::failedConnection(),
         ]);

@@ -82,7 +82,7 @@ class ScreenshotSeeder extends Seeder
         foreach ([['Mariyam Shifza', 'individual', 5, 'kulhudhuffushi'], ['Ahmed Saleem', 'sme', 4, 'male'], ['Fathimath Zaha Ali', 'individual', 1, 'fuvahmulah']] as $i => [$name, $type, $daysAgo, $address]) {
             $user = $account($type, $name, "queue-{$i}@example.com", ['verification_submitted_at' => now()->subDays($daysAgo), 'created_at' => now()->subDays($daysAgo + 1)]);
             $type === 'sme'
-                ? $cast->borrowerProfile($user, $address, [31_000, 4_000, 8, 'own', 2, 0], ['Saleem Traders', 'SP-0911/2020', 'retail', 5, 12_000, 400_000, 380_000, 1_000])
+                ? $cast->borrowerProfile($user, $address, [31_000, 4_000, 8, 'own', 2, 0], ['Saleem Traders', 'SP-0911/2020', 'retail', 5, 12_000, 400_000, 380_000, 1_000, 3, false])
                 : BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([...DemoData::address($address), 'phone' => '+960 96'.(10_000 + $i), 'national_id_no' => 'A7'.(10_000 + $i)]);
             DemoData::documents($user);
         }

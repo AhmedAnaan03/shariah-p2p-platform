@@ -113,7 +113,7 @@ class LegalUpdatesTest extends TestCase
     {
         $user = $this->userWhoAcceptedVersionOne('investor');
         LegalAcceptances::record($user, [LegalDocuments::RISK], LegalAcceptance::SOURCE_START_INVESTING, null);
-        LegalDocuments::publishForTesting([LegalDocuments::RISK => ['version' => '1.1', 'effective' => '2027-01-05']]);
+        LegalDocuments::publishForTesting([LegalDocuments::RISK => ['version' => '1.2', 'effective' => '2027-01-05']]);
 
         $this->assertSame([LegalDocuments::RISK], LegalAcceptances::outdated($user));
         $this->actingAs($user)->get('/investor/campaigns')->assertRedirect('/legal/accept');

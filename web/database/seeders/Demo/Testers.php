@@ -2,8 +2,10 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Models\LegalAcceptance;
 use App\Models\User;
 use App\Services\WalletLedger;
+use App\Support\Legal\LegalDocuments;
 
 /**
  * UAT tester accounts (PB-46), separate from the demo's characters so testers start clean:
@@ -22,8 +24,11 @@ use App\Services\WalletLedger;
  *
  * The borrower testers' financial profiles differ on purpose, from strong to weak, so the same
  * UAT task ("apply and check your risk grade") shows different grades: with the v1.0.0 model a
- * MVR 20,000 personal Murabahah over 36 months gives roughly A, B, D and E in that order, and a
- * MVR 40,000 growth request gives the two SMEs B and E. The guide tells testers this is expected.
+ * MVR 20,000 personal Murabahah over 36 months gives roughly A, B, D and E in that order. PB-67:
+ * the SMEs are graded by the business-loan model; a MVR 40,000 growth request gives Lagoon Bites
+ * Cafe B and Baa Atoll Reef Fish C, both "Indicative only" (the amount is below MVR 123,360, and
+ * fisheries is a sector the model does not assess), and MVR 300,000 gives Lagoon Bites Cafe D
+ * with no notice. The guide tells testers this is expected.
  */
 final class Testers
 {
@@ -55,15 +60,22 @@ final class Testers
         ['individual-tester2@amanah.test', 'Ismail Shafeeq', 'male'],
     ];
 
-    /** [email, name, address, finances, business] — both in sectors the Shariah rules allow. */
+    /** [email, name, address, finances, business (with employees and franchise, PB-67)] — both in sectors the Shariah rules allow. */
     public const SMES = [
         ['sme-tester1@amanah.test', 'Ali Fazeel', 'hulhumale', [85_000, 4_000, 8, 'own_with_home_loan', 5, 0],
-            ['Lagoon Bites Cafe', 'SP-1201/2018', 'food_and_beverage', 8, 36_000, 950_000, 880_000, 2_500]],
+            ['Lagoon Bites Cafe', 'SP-1201/2018', 'food_and_beverage', 8, 36_000, 950_000, 880_000, 2_500, 6, false]],
         ['sme-tester2@amanah.test', 'Shiham Rasheed', 'eydhafushi', [40_000, 6_000, 3, 'rent', 2, 0],
-            ['Baa Atoll Reef Fish', 'SP-1202/2023', 'fisheries', 3, 11_000, 290_000, 300_000, 4_000]],
+            ['Baa Atoll Reef Fish', 'SP-1202/2023', 'fisheries', 3, 11_000, 290_000, 300_000, 4_000, 2, false]],
     ];
 
     public const ADMIN = ['admin-tester@amanah.test', 'UAT Administrator'];
+
+    /**
+     * PB-67: an investor who accepted the Privacy Policy and Risk Disclosure at 1.0 only, so the
+     * first page they open asks them to accept 1.1 (the "updated documents" UAT task). Every
+     * other account has accepted the versions in force.
+     */
+    public const RETURNING = ['returning-tester@amanah.test', 'Shafiu Hameed'];
 
     /** What a tester can invest with. */
     public const TOP_UP_CENTS = 50_000_00;
@@ -102,6 +114,28 @@ final class Testers
             $user = self::withPassword($cast->user('individual', $name, $email, 7, 7));
             $cast->identityProfile($user, $address);
             $cast->documents($user, 7, null);
+        }
+    }
+
+    /**
+     * The returning tester, created after every other account has had the documents in force
+     * recorded (LegalAcceptances::backfill), with acceptances of the earlier versions only: the
+     * Terms of Use as in force (still 1.0), the Privacy Policy and Risk Disclosure at 1.0.
+     */
+    public static function createReturning(Cast $cast): void
+    {
+        $user = self::withPassword($cast->user('investor', self::RETURNING[1], self::RETURNING[0], 7, 7));
+        $cast->investorProfile($user, 'villimale', 7);
+        $cast->documents($user, 7, null);
+        app(WalletLedger::class)->topUp($user, self::TOP_UP_CENTS);
+
+        $versions = [LegalDocuments::TERMS => LegalDocuments::version(LegalDocuments::TERMS), LegalDocuments::PRIVACY => '1.0', LegalDocuments::RISK => '1.0'];
+        foreach ($versions as $slug => $version) {
+            LegalAcceptance::create([
+                'user_id' => $user->id, 'document' => $slug, 'version' => $version,
+                'accepted_at' => $slug === LegalDocuments::RISK ? $user->investing_enabled_at : $user->created_at,
+                'ip_address' => null, 'source' => $slug === LegalDocuments::RISK ? LegalAcceptance::SOURCE_START_INVESTING : LegalAcceptance::SOURCE_REGISTRATION,
+            ]);
         }
     }
 

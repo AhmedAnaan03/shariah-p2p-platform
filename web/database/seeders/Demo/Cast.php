@@ -30,58 +30,61 @@ final class Cast
      * Borrowers: [name, email (null: from the name), joined days ago, KYC reviewed days ago,
      * address, finances [income, repayments, years employed, housing, open lines, late payments],
      * business (null for an individual) [name, registration no, sector, years trading, monthly
-     * profit, revenue latest year, revenue previous year, monthly commitments], bank statement
-     * days old].
+     * profit, revenue latest year, revenue previous year, monthly commitments, employees (PB-67),
+     * part of a franchise (PB-67)], bank statement days old].
      *
      * The finances are chosen for the grade each person's requests should get from the real
      * model (checked against risk-service's v1.0.0 before seeding). The business figures are
-     * chosen for a spread of health checks, from 6 of 6 down to 2 of 6.
+     * chosen for a spread of health checks, from 6 of 6 down to 2 of 6. PB-67: an SME's request
+     * is graded by the business-loan model (models/sme/v1.0.0) on its sector, years, employees,
+     * franchise and amount; the employee counts are chosen (scored against it before seeding)
+     * so the requests testers see span grades A to D. The expected grades are in the UAT guide.
      */
     private const BORROWERS = [
         // The presenter's characters (logins in DatabaseSeeder).
         'shiyam' => ['Ahmed Shiyam', 'borrower@example.com', 300, 97, 'male', [28_500, 3_200, 6, 'rent', 2, 0], null, null],
         'zoona' => ['Mariyam Zoona', 'sme@example.com', 280, 80, 'fuvahmulah', [95_000, 18_000, 7, 'own_with_home_loan', 3, 1],
-            ['Reef Breeze Guest House', 'SP-0217/2018', 'tourism', 7, 38_000, 1_200_000, 1_260_000, 9_500], 25],
+            ['Reef Breeze Guest House', 'SP-0217/2018', 'tourism', 7, 38_000, 1_200_000, 1_260_000, 9_500, 5, false], 25],
         'cellar' => ['Ali Rasheed', 'prohibited-sector-borrower@example.com', 210, 40, 'male', [70_000, 6_000, 6, 'own', 3, 0],
-            ['Resort Cellar Supplies', 'SP-0388/2019', 'alcohol_tobacco', 6, 26_000, 980_000, 940_000, 4_000], 30],
+            ['Resort Cellar Supplies', 'SP-0388/2019', 'alcohol_tobacco', 6, 26_000, 980_000, 940_000, 4_000, 5, false], 30],
 
         // SMEs.
         'nuha' => ['Aishath Nuha', null, 330, 30, 'hulhumale', [60_000, 4_000, 9, 'own', 3, 0],
-            ['Hulhumalé Bakes', 'SP-0142/2016', 'food_and_beverage', 9, 30_000, 820_000, 700_000, 2_000], 20],
+            ['Hulhumalé Bakes', 'SP-0142/2016', 'food_and_beverage', 9, 30_000, 820_000, 700_000, 2_000, 5, false], 20],
         'nihad' => ['Mohamed Nihad', null, 200, 35, 'male_maafannu', [70_000, 9_000, 8, 'own_with_home_loan', 4, 0],
-            ['Island Movers', 'SP-0561/2017', 'transport', 8, 24_000, 690_000, 655_000, 6_000], 28],
+            ['Island Movers', 'SP-0561/2017', 'transport', 8, 24_000, 690_000, 655_000, 6_000, 6, false], 28],
         'naseer' => ['Ismail Naseer', null, 190, 50, 'addu', [55_000, 7_000, 10, 'own', 3, 0],
-            ['Addu Fresh Catch', 'SP-0093/2014', 'fisheries', 11, 21_000, 610_000, 640_000, 5_500], 35],
+            ['Addu Fresh Catch', 'SP-0093/2014', 'fisheries', 11, 21_000, 610_000, 640_000, 5_500, 12, false], 35],
         'waheed' => ['Ibrahim Waheed', null, 170, 45, 'male', [80_000, 2_000, 10, 'own_with_home_loan', 6, 0],
-            ['Atoll Cover Brokers', 'SP-0410/2013', 'conventional_finance', 12, 32_000, 900_000, 870_000, 2_000], 30],
+            ['Atoll Cover Brokers', 'SP-0410/2013', 'conventional_finance', 12, 32_000, 900_000, 870_000, 2_000, 4, false], 30],
         'shareef' => ['Ali Shareef', null, 260, 20, 'kulhudhuffushi', [45_000, 3_000, 10, 'own', 2, 0],
-            ['Atoll Mart', 'SP-0275/2015', 'retail', 10, 18_000, 540_000, 520_000, 1_500], 22],
+            ['Atoll Mart', 'SP-0275/2015', 'retail', 10, 18_000, 540_000, 520_000, 1_500, 8, false], 22],
         'raniya' => ['Aminath Raniya', null, 250, 25, 'thinadhoo', [65_000, 2_500, 8, 'own_with_home_loan', 6, 0],
-            ['Thinadhoo Family Pharmacy', 'SP-0333/2017', 'health', 8, 27_000, 760_000, 700_000, 0], 18],
+            ['Thinadhoo Family Pharmacy', 'SP-0333/2017', 'health', 8, 27_000, 760_000, 700_000, 0, 4, false], 18],
         'fayaz' => ['Hassan Fayaz', null, 270, 60, 'maafushi', [40_000, 2_000, 5, 'rent', 2, 0],
-            ['Maafushi Kayak and Snorkel Hire', 'SP-0702/2020', 'tourism', 5, 15_000, 380_000, 340_000, 0], 40],
+            ['Maafushi Kayak and Snorkel Hire', 'SP-0702/2020', 'tourism', 5, 15_000, 380_000, 340_000, 0, 3, false], 40],
         'arif' => ['Mohamed Arif', null, 120, 55, 'kaashidhoo', [30_000, 5_000, 3, 'family_home', 2, 0],
-            ['Kaashidhoo Coconut Co.', 'SP-0911/2023', 'manufacturing', 3, 9_000, 260_000, 250_000, 3_000], 45],
+            ['Kaashidhoo Coconut Co.', 'SP-0911/2023', 'manufacturing', 3, 9_000, 260_000, 250_000, 3_000, 2, false], 45],
         'hawwa' => ['Hawwa Nashida', null, 150, 40, 'maafushi', [75_000, 12_000, 6, 'own_with_home_loan', 3, 0],
-            ['Reef Dive Supplies', 'SP-0634/2020', 'tourism', 6, 29_000, 870_000, 830_000, 7_000], 26],
+            ['Reef Dive Supplies', 'SP-0634/2020', 'tourism', 6, 29_000, 870_000, 830_000, 7_000, 2, false], 26],
         'shifa' => ['Shifa Abdulla', null, 110, 30, 'eydhafushi', [85_000, 10_000, 9, 'own', 4, 0],
-            ['Sunset View Inn', 'SP-0488/2017', 'tourism', 9, 34_000, 1_050_000, 1_150_000, 9_000], 15],
+            ['Sunset View Inn', 'SP-0488/2017', 'tourism', 9, 34_000, 1_050_000, 1_150_000, 9_000, 5, false], 15],
         'faisal' => ['Ahmed Faisal', null, 90, 25, 'naifaru', [35_000, 3_000, 3, 'family_home', 1, 0],
-            ['Green Atoll Farms', 'SP-1004/2023', 'agriculture', 3, 12_000, 300_000, 210_000, 2_500], 24],
+            ['Green Atoll Farms', 'SP-1004/2023', 'agriculture', 3, 12_000, 300_000, 210_000, 2_500, 2, false], 24],
         'leena' => ['Aminath Leena', null, 100, 35, 'villimale', [38_000, 2_000, 5, 'own_with_home_loan', 3, 0],
-            ['Bright Minds Tutoring', 'SP-0822/2021', 'education', 5, 14_000, 330_000, 300_000, 1_000], 30],
+            ['Bright Minds Tutoring', 'SP-0822/2021', 'education', 5, 14_000, 330_000, 300_000, 1_000, 2, false], 30],
         'zahir' => ['Hussain Zahir', null, 140, 20, 'thinadhoo', [120_000, 22_000, 10, 'own', 5, 0],
-            ['Thinadhoo Marine Works', 'SP-0051/2011', 'manufacturing', 15, 45_000, 2_100_000, 2_350_000, 18_000], 20],
+            ['Thinadhoo Marine Works', 'SP-0051/2011', 'manufacturing', 15, 45_000, 2_100_000, 2_350_000, 18_000, 5, false], 20],
         'rishfa' => ['Fathimath Rishfa', null, 130, 30, 'addu', [90_000, 8_000, 10, 'own_with_home_loan', 3, 0],
-            ['Care Plus Clinic', 'SP-0390/2016', 'health', 10, 40_000, 1_300_000, 1_220_000, 6_000], 30],
+            ['Care Plus Clinic', 'SP-0390/2016', 'health', 10, 40_000, 1_300_000, 1_220_000, 6_000, 12, false], 30],
         'nizar' => ['Ali Nizar', null, 95, 15, 'hulhumale', [95_000, 5_000, 10, 'own', 4, 0],
-            ['Maldives Spice Kitchen', 'SP-0517/2016', 'food_and_beverage', 10, 42_000, 1_150_000, 1_000_000, 3_000], 12],
+            ['Maldives Spice Kitchen', 'SP-0517/2016', 'food_and_beverage', 10, 42_000, 1_150_000, 1_000_000, 3_000, 12, false], 12],
         'inaan' => ['Moosa Inaan', null, 80, 20, 'villimale', [50_000, 4_000, 4, 'rent', 2, 0],
-            ['Island Events and Sound', 'SP-0950/2022', 'other_services', 4, 16_000, 410_000, 390_000, 2_000], 20],
+            ['Island Events and Sound', 'SP-0950/2022', 'other_services', 4, 16_000, 410_000, 390_000, 2_000, 5, false], 20],
         // The weak one (2 of 6): profit that can't cover the payment, heavy commitments, statements
         // over a quarter old and a seasonal sector; only its two years and steady revenue pass.
         'shazna' => ['Hawwa Shazna', null, 70, 30, 'fuvahmulah', [26_000, 7_500, 1, 'family_home', 3, 2],
-            ['Fuvahmulah Fresh Produce', 'SP-1120/2024', 'agriculture', 2, 6_500, 205_000, 210_000, 5_000], 120],
+            ['Fuvahmulah Fresh Produce', 'SP-1120/2024', 'agriculture', 2, 6_500, 205_000, 210_000, 5_000, 2, false], 120],
 
         // Individuals.
         'abdulla' => ['Abdulla Rasheed', null, 160, 50, 'eydhafushi', [22_000, 3_500, 10, 'own', 2, 0], null, null],
@@ -234,7 +237,7 @@ final class Cast
 
     /**
      * @param  array{0: int, 1: int, 2: int, 3: string, 4: int, 5: int}  $finances
-     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int}|null  $business
+     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int, 8: int, 9: bool}|null  $business
      */
     public function borrowerProfile(User $user, string $address, array $finances, ?array $business): BorrowerProfile
     {
@@ -248,6 +251,7 @@ final class Cast
             ...($business === null ? [] : [
                 'business_name' => $business[0], 'business_registration_no' => $business[1], 'sector' => $business[2], 'years_operating' => $business[3],
                 'monthly_profit' => $business[4], 'revenue_latest_year' => $business[5], 'revenue_previous_year' => $business[6], 'monthly_business_commitments' => $business[7],
+                'employees' => $business[8], 'is_franchise' => $business[9],
             ]),
         ]);
         // ACCOUNTS-1: an SME profile makes the account an SME (BorrowerProfileFactory); read it

@@ -27,25 +27,26 @@ class LegalDocumentsTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: string}>
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string, 4: string}>
      */
     public static function pages(): array
     {
         return [
-            'TC-65-L01 Terms of Use' => ['/terms', 'Terms of Use', 'Who can use it'],
-            'TC-65-L02 Privacy Policy' => ['/privacy', 'Privacy Policy', 'How long we keep it'],
-            'TC-65-L03 Risk Disclosure' => ['/risk-disclosure', 'Risk Disclosure', 'Your capital is at risk'],
+            'TC-65-L01 Terms of Use' => ['/terms', 'Terms of Use', 'Who can use it', '1.0', '2026-12-05'],
+            // PB-67: the Privacy Policy and Risk Disclosure are at 1.1, for the business-loan model.
+            'TC-65-L02 Privacy Policy' => ['/privacy', 'Privacy Policy', 'How long we keep it', '1.1', '2026-12-08'],
+            'TC-65-L03 Risk Disclosure' => ['/risk-disclosure', 'Risk Disclosure', 'Your capital is at risk', '1.1', '2026-12-08'],
         ];
     }
 
     #[DataProvider('pages')]
-    public function test_each_document_is_public_with_its_version_date_and_contents(string $url, string $title, string $section): void
+    public function test_each_document_is_public_with_its_version_date_and_contents(string $url, string $title, string $section, string $version, string $effective): void
     {
         $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Legal/Show')
             ->where('document.title', $title)
-            ->where('document.version', '1.0')
-            ->where('document.effective', '2026-12-05')
+            ->where('document.version', $version)
+            ->where('document.effective', $effective)
             ->where('document.contents', fn ($contents) => collect($contents)->pluck('title')->contains($section))
             ->where('document.notice.title', 'Amanah P2P is an academic prototype.')
             ->where('document.sections', fn ($sections) => collect($sections)->every(fn ($section) => $section['id'] !== '' && $section['html'] !== ''))
@@ -87,7 +88,7 @@ class LegalDocumentsTest extends TestCase
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/individual');
         $rows = LegalAcceptance::get()->sortBy('document')->values();
-        $this->assertSame([['privacy', '1.0', 'registration', '203.0.113.5'], ['terms', '1.0', 'registration', '203.0.113.5']], $rows->map(fn ($r) => [$r->document, $r->version, $r->source, $r->ip_address])->all());
+        $this->assertSame([['privacy', '1.1', 'registration', '203.0.113.5'], ['terms', '1.0', 'registration', '203.0.113.5']], $rows->map(fn ($r) => [$r->document, $r->version, $r->source, $r->ip_address])->all());
         $this->assertSame('2026-12-05 09:00:00', $rows[0]->accepted_at->toDateTimeString());
     }
 
@@ -101,11 +102,11 @@ class LegalDocumentsTest extends TestCase
         $user = User::factory()->individual()->verified()->create();
         BorrowerProfile::factory()->for($user)->individual()->withoutFinances()->create();
 
-        $this->actingAs($user)->get('/individual/start-investing')->assertInertia(fn (Assert $page) => $page->where('riskDisclosure.version', '1.0'));
+        $this->actingAs($user)->get('/individual/start-investing')->assertInertia(fn (Assert $page) => $page->where('riskDisclosure.version', '1.1'));
         $this->actingAs($user)->post('/individual/start-investing', ['accepted' => true])->assertSessionHasNoErrors();
 
         $row = LegalAcceptance::where('user_id', $user->id)->sole();
-        $this->assertSame(['risk_disclosure', '1.0', 'start_investing'], [$row->document, $row->version, $row->source]);
+        $this->assertSame(['risk_disclosure', '1.1', 'start_investing'], [$row->document, $row->version, $row->source]);
     }
 
     public function test_tc_65_l09_the_backfill_gives_existing_accounts_a_record_once_marked_as_backfilled(): void

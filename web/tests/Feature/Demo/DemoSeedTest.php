@@ -7,6 +7,7 @@ use App\Models\BusinessReport;
 use App\Models\Campaign;
 use App\Models\InvestorPayout;
 use App\Models\KycUpdate;
+use App\Models\LegalAcceptance;
 use App\Models\Pledge;
 use App\Models\Repayment;
 use App\Models\RepaymentSchedule;
@@ -19,6 +20,8 @@ use App\Services\WalletLedger;
 use App\Support\ActivityHistory;
 use App\Support\KycReview;
 use App\Support\LedgerReconciler;
+use App\Support\Legal\LegalAcceptances;
+use App\Support\Legal\LegalDocuments;
 use App\Support\Reference;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Demo\Environment;
@@ -68,7 +71,7 @@ class DemoSeedTest extends TestCase
         // Live: two close within 3 days; nothing is past its deadline; one has MVR 3,000 left.
         $live = Campaign::where('status', Campaign::STATUS_LIVE)->withFunding()->get();
         $this->assertSame(0, $live->filter(fn (Campaign $c) => $c->funding_deadline->isPast())->count());
-        $this->assertSame(2, $live->filter(fn (Campaign $c) => $c->funding_deadline->lessThan(now()->addDays(3)->endOfDay()))->count());
+        $this->assertSame(2, $live->filter(fn (Campaign $c) => $c->funding_deadline->lessThan(now(Campaign::LOCAL_TIMEZONE)->addDays(3)->endOfDay()))->count());
         $this->assertSame(3_000.0, (float) $live->firstWhere('title', 'Bakery deck oven and mixer')->amount_requested - (float) $live->firstWhere('title', 'Bakery deck oven and mixer')->raised_amount);
 
         // Repaying on time and overdue, paid off early.
@@ -89,6 +92,14 @@ class DemoSeedTest extends TestCase
         // Every request was scored, by the (faked) risk service, and every grade appears.
         $this->assertSame(0, Campaign::whereDoesntHave('currentRiskScore')->count());
         $this->assertSame(RiskScore::GRADES, RiskScore::distinct()->orderBy('grade')->pluck('grade')->all());
+
+        // PB-67: every SME request is on the business-loan model, every individual's on LendingClub.
+        $families = Campaign::with(['currentRiskScore', 'borrower'])->get()->groupBy(fn (Campaign $c) => $c->borrower->isSme() ? 'sme' : 'individual')
+            ->map(fn ($campaigns) => $campaigns->pluck('currentRiskScore.model_family')->unique()->values()->all());
+        $this->assertSame(['sme'], $families['sme']);
+        $this->assertSame(['individual'], $families['individual']);
+        $this->assertGreaterThan(0, RiskScore::whereJsonContains('indicative', ['code' => RiskScore::SECTOR_NOT_ASSESSED])->count());
+        $this->assertGreaterThan(0, RiskScore::whereJsonContains('indicative', ['code' => RiskScore::BELOW_TRAINING_RANGE])->count());
 
         // Health checks from strong (6 of 6) to weak (2 of 6).
         $passed = Campaign::with('businessDetails')->get()->map(fn (Campaign $c) => $c->businessDetails?->result['passed'])->filter(fn ($n) => $n !== null);
@@ -117,7 +128,7 @@ class DemoSeedTest extends TestCase
         // The presenter's investor: diversified, with payouts, money in escrow and a refund.
         $investor = User::where('email', 'investor@example.com')->sole();
         $grades = Pledge::where('investor_id', $investor->id)->with('campaign.currentRiskScore')->get()->pluck('campaign.currentRiskScore.grade')->unique()->sort()->values()->all();
-        // With the real model these are A to E; the sample rule CI uses gives at least four.
+        // At least four grades, with the real models and with the sample rule CI uses.
         $this->assertGreaterThanOrEqual(4, count($grades));
         $this->assertGreaterThan(0, Pledge::where('investor_id', $investor->id)->where('status', 'held')->count());
         $this->assertGreaterThan(0, Pledge::where('investor_id', $investor->id)->where('status', 'refunded')->count());
@@ -136,6 +147,7 @@ class DemoSeedTest extends TestCase
         $this->assertSame(app(WalletLedger::class)->balanceFor($shiyam), ActivityHistory::for($shiyam)->whereNotNull('cents')->sum('cents'));
 
         $this->assertTestersAreClean();
+        $this->assertLegalAcceptances();
         $this->assertDemoAccountsSignIn();
 
         // The same data as every other run (dates aside). If the seed changes on purpose, run
@@ -231,6 +243,24 @@ class DemoSeedTest extends TestCase
             // Allowed sectors: both Shariah contracts are open to them.
             $this->assertSame([], ShariahRuleVersion::current()->unavailableContractsFor($tester->borrowerProfile), $email);
         }
+    }
+
+    /**
+     * PB-67: every account has accepted the documents in force (1.1), except the returning
+     * tester, who is asked to accept the new Privacy Policy and Risk Disclosure.
+     */
+    private function assertLegalAcceptances(): void
+    {
+        $returning = User::where('email', Testers::RETURNING[0])->sole();
+        foreach (User::where('id', '!=', $returning->id)->get() as $user) {
+            $this->assertSame([], LegalAcceptances::outdated($user), $user->email);
+            $this->assertTrue(LegalAcceptance::where(['user_id' => $user->id, 'document' => LegalDocuments::PRIVACY, 'version' => LegalDocuments::version(LegalDocuments::PRIVACY)])->exists(), $user->email);
+        }
+        $this->assertSame([LegalDocuments::PRIVACY, LegalDocuments::RISK], LegalAcceptances::outdated($returning));
+        $this->assertTrue($returning->canInvest());
+        $this->post('/login', ['email' => $returning->email, 'password' => Testers::PASSWORD])->assertRedirect('/individual');
+        $this->get('/individual')->assertRedirect('/legal/accept');
+        $this->post('/logout');
     }
 
     private function assertDemoAccountsSignIn(): void
