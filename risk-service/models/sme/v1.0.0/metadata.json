@@ -1,0 +1,186 @@
+{
+  "version": "1.0.0",
+  "created_at": "2026-12-06T06:08:59+00:00",
+  "model": "xgboost",
+  "model_label": "XGBoost",
+  "purpose": "SME financing requests only; individuals are scored by the LendingClub model (models/v1.0.0)",
+  "feature_set": "deployable",
+  "features": [
+    "sector",
+    "new_business",
+    "amount_usd",
+    "employees",
+    "franchise"
+  ],
+  "balance": "class_weight",
+  "hyperparameters": {
+    "subsample": 0.7,
+    "reg_lambda": 20.0,
+    "n_estimators": 500,
+    "min_child_weight": 1,
+    "max_depth": 6,
+    "learning_rate": 0.02,
+    "colsample_bytree": 0.85
+  },
+  "decision_threshold": 0.1921,
+  "grade_cutoffs": [
+    0.1,
+    0.135,
+    0.17,
+    0.24
+  ],
+  "grade_cutoffs_source": "fixed: the LendingClub model's cut-offs, so a grade means the same band on both models",
+  "grade_bands": {
+    "A": "under 10.0%",
+    "B": "10.0% to under 13.5%",
+    "C": "13.5% to under 17.0%",
+    "D": "17.0% to under 24.0%",
+    "E": "24.0% and above"
+  },
+  "calibration": {
+    "method": "isotonic regression on the development set's out-of-fold predictions",
+    "brier": {
+      "before calibration": 0.2212075805764073,
+      "after calibration": 0.12928645079270065,
+      "always predicting the base rate": 0.13862174612626285
+    }
+  },
+  "currency": {
+    "mvr_per_usd": 15.42,
+    "source": "Maldives Monetary Authority official mid-rate, MVR 15.42 per US dollar, in force since April 2011",
+    "feature": "amount_usd"
+  },
+  "platform_fields": [
+    "sector",
+    "years_operating",
+    "amount_requested",
+    "employees",
+    "is_franchise"
+  ],
+  "phrases": {
+    "sector": {
+      "label": "Business sector",
+      "phrase": "The sector the business works in, such as retail, tourism or manufacturing.",
+      "raises": "Businesses in this sector repaid less often in the training data.",
+      "lowers": "Businesses in this sector repaid more often in the training data.",
+      "higher_is_riskier": null
+    },
+    "new_business": {
+      "label": "New business",
+      "phrase": "Whether the business has been trading for two years or less.",
+      "raises": "The business is new: it has been trading for two years or less.",
+      "lowers": "The business is established: it has been trading for more than two years.",
+      "higher_is_riskier": true
+    },
+    "amount_usd": {
+      "label": "Amount requested",
+      "phrase": "The amount requested, converted to US dollars at a fixed rate to compare it with the training data.",
+      "raises": "The amount requested is small, and smaller business financing was repaid less often in the training data.",
+      "lowers": "The amount requested is large, and larger business financing was repaid more often in the training data.",
+      "higher_is_riskier": false
+    },
+    "employees": {
+      "label": "Number of employees",
+      "phrase": "How many people work in the business.",
+      "raises": "The business has few employees, so it has less to fall back on.",
+      "lowers": "The business has many employees, which usually means a more established business.",
+      "higher_is_riskier": false
+    },
+    "franchise": {
+      "label": "Franchise",
+      "phrase": "Whether the business is part of a franchise.",
+      "raises": "The business is not part of a franchise.",
+      "lowers": "The business is part of a franchise, with a proven format and the franchisor's support behind it.",
+      "higher_is_riskier": false
+    }
+  },
+  "direction_wording": {
+    "amount_usd": true,
+    "sector": false,
+    "employees": true,
+    "new_business": true,
+    "franchise": false
+  },
+  "metrics": {
+    "cross_validation": {
+      "auc_mean": 0.6882738269741768,
+      "auc_sd": 0.0025727936893796158,
+      "f1": 0.37258028384308245,
+      "precision": 0.2803680859925034,
+      "recall": 0.5551759346528432
+    },
+    "primary_holdout": {
+      "loans": 38288,
+      "defaults": 6366,
+      "auc": 0.6871263829878449,
+      "threshold": 0.1921,
+      "f1": 0.37046809858040003,
+      "precision": 0.27894778669633635,
+      "recall": 0.5513666352497644,
+      "true_negatives": 22849,
+      "false_positives": 9073,
+      "false_negatives": 2856,
+      "true_positives": 3510,
+      "auc_before_calibration": 0.6876311133072696,
+      "auc_low": 0.6794449605216988,
+      "auc_high": 0.694807805453991
+    },
+    "stress_test": {
+      "loans": 76371,
+      "defaults": 28140,
+      "auc": 0.6704522089611478,
+      "threshold": 0.1921,
+      "f1": 0.5510207333981418,
+      "precision": 0.4995232453985957,
+      "recall": 0.6143567874911159,
+      "true_negatives": 30910,
+      "false_positives": 17321,
+      "false_negatives": 10852,
+      "true_positives": 17288,
+      "auc_low": 0.6663940771052752,
+      "auc_high": 0.6745103408170203,
+      "grades_rise": true,
+      "level_shift": {
+        "mean predicted": 0.19107936588630653,
+        "observed default rate": 0.36846446949758416,
+        "observed minus predicted": 0.17738510361127763
+      }
+    }
+  },
+  "training": {
+    "mode": "full",
+    "dataset": "US SBA 7(a) loans (Li, Mickel & Taylor 2018; Kaggle, CC BY-SA 4.0); see risk-service/DATA-SBA.md",
+    "population": "loans with an outcome, approved FY2001-FY2007, not revolving lines of credit; no filter on the loan term, which leaks the outcome",
+    "development_years": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005
+    ],
+    "stress_years": [
+      2006,
+      2007
+    ],
+    "split": "primary holdout a stratified random share of the development years (approval year x default)",
+    "population_rows": 267807,
+    "development_rows": 153148,
+    "holdout_rows": 38288,
+    "stress_rows": 76371,
+    "default_rate": 0.2239299196809643,
+    "seed": 42,
+    "folds": 5,
+    "libraries": {
+      "python": "3.12.10",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "xgboost": "3.4.1",
+      "imbalanced-learn": "0.14.2",
+      "shap": "0.54.1",
+      "scipy": "1.18.1",
+      "pyarrow": "26.0.1",
+      "joblib": "1.6.0"
+    }
+  }
+}

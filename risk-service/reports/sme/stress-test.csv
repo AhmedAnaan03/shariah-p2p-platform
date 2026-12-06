@@ -1,0 +1,2 @@
+measured on,loans,defaults,auc,threshold,f1,precision,recall,true_negatives,false_positives,false_negatives,true_positives,auc low,auc high
+stress test (FY2006-2007),76371,28140,0.6704522089611478,0.1921,0.5510207333981418,0.4995232453985957,0.6143567874911159,30910,17321,10852,17288,0.6663940771052752,0.6745103408170203

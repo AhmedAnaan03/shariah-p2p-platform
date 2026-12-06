@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "population": "development set (the primary holdout and the stress test are excluded)",
+  "rows": 153148,
+  "quantiles": [
+    0.005,
+    0.995
+  ],
+  "sparse_share": 0.01,
+  "numeric": {
+    "new_business": {
+      "low": 0.0,
+      "high": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "values": [
+        0,
+        1
+      ]
+    },
+    "amount_usd": {
+      "low": 5000.0,
+      "high": 1756411.999999988,
+      "min": 4000.0,
+      "max": 4000000.0
+    },
+    "employees": {
+      "low": 1.0,
+      "high": 120.0,
+      "min": 0.0,
+      "max": 7991.0
+    },
+    "franchise": {
+      "low": 0.0,
+      "high": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "values": [
+        0,
+        1
+      ]
+    }
+  },
+  "categorical": {
+    "sector": {
+      "agriculture": 0.008478,
+      "alcohol_tobacco": 0.019334,
+      "construction": 0.066447,
+      "conventional_finance": 0.013926,
+      "education": 0.010817,
+      "fisheries": 0.001313,
+      "food_and_beverage": 0.129896,
+      "gambling_adult_entertainment": 5.9e-05,
+      "health": 0.062607,
+      "manufacturing": 0.096336,
+      "other_services": 0.273359,
+      "retail": 0.236879,
+      "technology": 0.02631,
+      "tourism": 0.023834,
+      "transport": 0.030405
+    }
+  }
+}

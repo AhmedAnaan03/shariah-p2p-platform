@@ -1,0 +1,6 @@
+feature,plain label,mean abs shap,value vs shap (spearman),measured direction,expected direction,agrees with economics,wording,share of total
+amount_usd,Amount requested,0.41634610295295715,-0.8770398126550618,higher lowers risk,higher lowers risk,True,direction,0.5210889687212612
+sector,Business sector,0.18078847229480743,,no order (category),no order (category),True,neutral,0.22627059054144175
+employees,Number of employees,0.10177187621593475,-0.7233239355270101,higher lowers risk,higher lowers risk,True,direction,0.12737528139702894
+new_business,New business,0.07402389496564865,0.6271265034300018,higher raises risk,higher raises risk,True,direction,0.09264656211454722
+franchise,Franchise,0.02606200985610485,0.3884155882947921,higher raises risk,higher lowers risk,False,neutral,0.032618597225720865
