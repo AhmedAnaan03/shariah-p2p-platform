@@ -1,10 +1,13 @@
 // PB-44: HTTPS for the demo environment. `php artisan serve` speaks only plain HTTP, so this small
 // proxy serves https://localhost:8443 and passes each request to the app on 127.0.0.1:8000,
 // telling Laravel it arrived over HTTPS (X-Forwarded-Proto; bootstrap/app.php trusts only a proxy
-// on this machine). The app then sends HSTS and `upgrade-insecure-requests`, and with
-// SESSION_SECURE_COOKIE=true its cookies are HTTPS-only.
+// on this machine). The app then sends `upgrade-insecure-requests`, and with
+// SESSION_SECURE_COOKIE=true its cookies are HTTPS-only. Neither the app nor this proxy sends HSTS
+// here: a browser would remember it for localhost on every port and force the plain-HTTP app on
+// localhost:8000 onto HTTPS too.
 //
-//   npm run build && php artisan serve       the built app (the Vite dev server is plain HTTP)
+//   npm run build && php artisan serve       the built app (the Vite dev server is plain HTTP;
+//                                            see docs/uat/UAT-GUIDE.md to keep composer run dev)
 //   npm run serve:https                      then open https://localhost:8443
 //
 // The certificate is self-signed for localhost (made once with openssl, kept in
@@ -29,7 +32,6 @@ const TARGET = new URL(process.env.HTTPS_TARGET ?? 'http://127.0.0.1:8000');
 const STATIC_HEADERS = {
     'x-content-type-options': 'nosniff',
     'cross-origin-resource-policy': 'same-origin',
-    'strict-transport-security': 'max-age=31536000; includeSubDomains',
     'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
 };
 

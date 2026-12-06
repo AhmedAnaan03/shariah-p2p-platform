@@ -55,10 +55,11 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
-    | PB-44: another Vite hot file for this server, so it serves the built assets (and enforces
-    | the CSP) while the dev server runs for another. Unset: Laravel's public/hot.
+    | PB-44: true serves the built assets (npm run build), with the Content-Security-Policy on,
+    | even while the Vite dev server runs (composer run dev): for UAT, the viva demo and the
+    | security scans. False (the default): the dev server's hot reload, without the CSP.
     */
-    'vite_hot_file' => env('VITE_HOT_FILE'),
+    'use_built_assets' => (bool) env('USE_BUILT_ASSETS', false),
 
     /*
     |--------------------------------------------------------------------------

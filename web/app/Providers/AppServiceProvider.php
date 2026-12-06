@@ -40,6 +40,17 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * PB-44: serve the built assets (`npm run build`), with the CSP on, even while the Vite dev
+     * server runs (USE_BUILT_ASSETS=true with `composer run dev`, for UAT and the viva demo).
+     * Laravel decides "dev server or built assets" by whether its hot file exists; this points it
+     * at one that never does, so the dev server's public/hot is ignored.
+     */
+    public static function useBuiltAssets(): void
+    {
+        Vite::useHotFile(storage_path('framework/vite-dev-server-not-used'));
+    }
+
+    /**
      * Bootstrap any application services.
      */
     public function boot(): void
@@ -57,10 +68,8 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // PB-44: a server can be pointed at another hot file (VITE_HOT_FILE) to serve the built
-        // assets, with the CSP enforced, while the Vite dev server keeps running for another one.
-        if ($hot = config('app.vite_hot_file')) {
-            Vite::useHotFile($hot);
+        if (config('app.use_built_assets')) {
+            self::useBuiltAssets();
         }
 
         // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole

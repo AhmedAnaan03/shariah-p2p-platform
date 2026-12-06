@@ -4,6 +4,7 @@ namespace Tests\Feature\Security;
 
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\User;
+use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
@@ -91,9 +92,51 @@ class SecurityHeadersTest extends TestCase
         $this->assertFalse($http->headers->has('Strict-Transport-Security'));
         $this->assertStringNotContainsString('upgrade-insecure-requests', $http->headers->get('Content-Security-Policy'));
 
-        $https = $this->get('https://localhost/login');
+        $https = $this->get('https://amanah.example/login');
         $this->assertSame(SecurityHeaders::HSTS, $https->headers->get('Strict-Transport-Security'));
         $this->assertStringContainsString('upgrade-insecure-requests', $https->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_tc_44_20_hsts_is_never_sent_for_localhost_or_an_ip_address(): void
+    {
+        // A browser keeps HSTS per host on every port: from the HTTPS demo on localhost:8443 it
+        // would force http://localhost:8000 onto HTTPS, where nothing answers.
+        foreach (['https://localhost:8443/login', 'https://127.0.0.1/login', 'https://demo.localhost/login', 'https://192.168.1.20/login'] as $url) {
+            $response = $this->get($url)->assertOk();
+            $this->assertFalse($response->headers->has('Strict-Transport-Security'), "HSTS sent for {$url}");
+            // Still HTTPS-only within the page.
+            $this->assertStringContainsString('upgrade-insecure-requests', $response->headers->get('Content-Security-Policy'), $url);
+        }
+
+        foreach (['localhost', 'LOCALHOST', 'app.localhost', '127.0.0.1', '::1', '[::1]', '10.0.0.5'] as $host) {
+            $this->assertTrue(SecurityHeaders::isLocalHost($host), $host);
+        }
+        foreach (['amanah.example', 'localhost.example', 'mylocalhost'] as $host) {
+            $this->assertFalse(SecurityHeaders::isLocalHost($host), $host);
+        }
+    }
+
+    public function test_tc_44_21_use_built_assets_serves_the_built_app_with_the_csp_while_the_dev_server_runs(): void
+    {
+        $hot = storage_path('framework/testing/vite-hot');
+        @mkdir(dirname($hot), 0777, true);
+        file_put_contents($hot, 'http://[::1]:5173');
+        Vite::useHotFile($hot);
+
+        try {
+            $this->assertTrue(Vite::isRunningHot());
+            $this->assertFalse($this->get('/login')->headers->has('Content-Security-Policy'));
+
+            // USE_BUILT_ASSETS=true: the dev server's hot file is ignored.
+            AppServiceProvider::useBuiltAssets();
+            $this->assertFalse(Vite::isRunningHot());
+            $page = $this->get('/login')->assertOk();
+            $this->assertTrue($page->headers->has('Content-Security-Policy'));
+            $this->assertStringContainsString('/build/assets/', $page->getContent());
+            $this->assertStringNotContainsString('5173', $page->getContent());
+        } finally {
+            unlink($hot);
+        }
     }
 
     public function test_tc_44_06_no_csp_while_the_vite_dev_server_runs(): void

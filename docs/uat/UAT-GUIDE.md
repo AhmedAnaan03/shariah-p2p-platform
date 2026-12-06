@@ -37,8 +37,10 @@ Do this on the morning of the session, on the machine the testers will use.
       - `php artisan demo:advance-schedule <campaign ref> --overdue`: the next instalment 7 days late
       - `php artisan demo:sample-report <campaign ref>`: a Mudarabah report waiting for review
       - `php artisan demo:kyc-review <email> --overdue`: a user's KYC review overdue
-- [ ] **Start everything:** `cd web && composer run dev`. This runs the web app, queue worker,
-      scheduler and risk service. Leave it running for the whole session.
+- [ ] **Start everything with the security policy on:** follow "Running with the security
+      policy on" below (option A for a UAT session). In short: `npm run build`, set
+      `USE_BUILT_ASSETS=true` in `web/.env`, then `cd web && composer run dev`. This runs the web
+      app, queue worker, scheduler and risk service. Leave it running for the whole session.
 - [ ] **Check the risk service:** open <http://127.0.0.1:5001/health>. It should answer
       `"status": "ok"` and `"model_version": "1.0.0"`. Without it, new requests stay
       "Score pending".
@@ -46,6 +48,51 @@ Do this on the morning of the session, on the machine the testers will use.
       check it works, then sign out.
 - [ ] Give each tester one account from the table below, a printed or open copy of this guide,
       and the questionnaire (see the end).
+
+---
+
+## Running with the security policy on (UAT and the viva demo)
+
+While the Vite dev server runs (it starts with `composer run dev`), the app leaves its
+Content-Security-Policy off: the dev server's address can't be named in one. Testers and the
+viva should see the app as it would be deployed, with the policy on. Two ways, both from `web/`:
+
+**A. Built assets over HTTP: for UAT sessions.**
+
+1. Build the front end: `npm run build`.
+2. In `web/.env`, set `USE_BUILT_ASSETS=true`.
+3. Start everything as usual: `composer run dev`. The dev server still starts but the app ignores
+   it and serves the built files.
+4. Open <http://localhost:8000>.
+5. **Check it took:** `curl -sI http://localhost:8000/login | grep -i content-security-policy`
+   prints one line. If it prints nothing, run `php artisan config:clear` and check again.
+
+Front-end edits now show only after another `npm run build`.
+
+**B. HTTPS: for the viva, to show the HTTPS criterion (PB-44).** Do A first, then:
+
+1. In `web/.env` also set `APP_URL=https://localhost:8443` and `SESSION_SECURE_COOKIE=true`,
+   then restart `composer run dev`.
+2. In a second terminal, from `web/`: `npm run serve:https`.
+3. Open <https://localhost:8443>. The first time, the browser warns about the self-signed
+   certificate: choose to continue (Chrome: Advanced, Proceed; Safari: Show Details, visit this
+   website; Firefox: Advanced, Accept the Risk).
+4. Use only `https://localhost:8443` for the demo. The session cookie is now HTTPS-only, so
+   `http://localhost:8000` may not keep you signed in.
+5. To show it in the viva: open the browser's developer tools, then Network, then select the
+   page. The response headers show `content-security-policy` and the other security headers.
+   Application (Chrome) or Storage (Safari, Firefox) then Cookies shows the session cookie as
+   Secure and HttpOnly.
+
+**Afterwards:** set `USE_BUILT_ASSETS=false`, `APP_URL=http://localhost:8000` and
+`SESSION_SECURE_COOKIE=false` again, stop `serve:https` (Ctrl+C) and restart `composer run dev`
+for hot reload.
+
+The app never sends HSTS for localhost, so the HTTPS demo can't make a browser force
+`http://localhost:8000` onto HTTPS later. A browser that opened `https://localhost:8443` before
+this was fixed (PR D's first commit) may still do so. To clear it in Chrome, open
+`chrome://net-internals/#hsts` and delete the domain `localhost`. In Firefox, open the History,
+right-click a localhost page and choose "Forget About This Site".
 
 ---
 

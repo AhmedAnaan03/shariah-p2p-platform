@@ -27,7 +27,9 @@ use Symfony\Component\HttpFoundation\Response;
  *  - Cross-Origin-Resource-Policy: no other site can load the app's responses (a KYC document,
  *    an export) into its own page; Cross-Origin-Embedder-Policy (with the CSP): the pages load
  *    nothing from other sites that hasn't agreed to it.
- *  - Strict-Transport-Security, only over HTTPS: the browser keeps to HTTPS from then on.
+ *  - Strict-Transport-Security, only over HTTPS and never for this machine (localhost or an IP
+ *    address): the browser keeps to HTTPS for that host, on every port, for a year. Sent to
+ *    localhost by the HTTPS demo, it would force http://localhost:8000 onto HTTPS too.
  *  - Cache-Control: no-store on a signed-in user's responses, and Inertia's history encryption
  *    (on HTTPS or this machine), so nothing personal is left in the browser after signing out.
  *  - No X-Powered-By: the PHP version isn't advertised.
@@ -66,7 +68,7 @@ class SecurityHeaders
         if ($trustworthy) {
             $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         }
-        if ($request->isSecure()) {
+        if ($request->isSecure() && ! self::isLocalHost($request->getHost())) {
             $headers->set('Strict-Transport-Security', self::HSTS);
         }
         if (self::isHtml($response) && ! Vite::isRunningHot()) {
@@ -106,6 +108,18 @@ class SecurityHeaders
             "frame-ancestors 'none'",
             $secure ? 'upgrade-insecure-requests' : null,
         ]));
+    }
+
+    /**
+     * localhost, a *.localhost name or an IP address: never given HSTS. A browser remembers HSTS
+     * per host, whatever the port, so the HTTPS demo on localhost:8443 would otherwise break the
+     * plain-HTTP app on localhost:8000; browsers ignore it from an IP address anyway.
+     */
+    public static function isLocalHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+
+        return $host === 'localhost' || str_ends_with($host, '.localhost') || filter_var($host, FILTER_VALIDATE_IP) !== false;
     }
 
     private static function isHtml(Response $response): bool

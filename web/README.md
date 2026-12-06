@@ -250,10 +250,15 @@ included:
   `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that switches off
   the camera, microphone, location and payment, and `Cross-Origin-Resource-Policy: same-origin`;
 - `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` on HTTPS or this machine;
-- HSTS over HTTPS.
+- HSTS over HTTPS, but never for localhost or an IP address: a browser keeps HSTS for a host on
+  every port, so the HTTPS demo on `localhost:8443` would otherwise force `http://localhost:8000`
+  onto HTTPS too.
 
 The CSP is left off while the Vite dev server runs, because a CSP can't name its `[::1]`
-address. Everywhere else it is enforced.
+address. Everywhere else it is enforced. To see the app with the CSP on while `composer run dev`
+runs (UAT, the viva demo), run `npm run build` and set `USE_BUILT_ASSETS=true` in `.env`: the app
+then ignores the dev server and serves the built files. The UAT guide has both setups, built
+assets over HTTP and HTTPS (`docs/uat/UAT-GUIDE.md`, "Running with the security policy on").
 
 **Session cookies** (`.env.example`):
 
@@ -275,8 +280,8 @@ the app on HTTPS:
 
 ```sh
 npm run build                       # the built assets: the Vite dev server is plain HTTP
-# in .env: APP_URL=https://localhost:8443 and SESSION_SECURE_COOKIE=true
-php artisan serve                   # the app on 127.0.0.1:8000
+# in .env: USE_BUILT_ASSETS=true, APP_URL=https://localhost:8443, SESSION_SECURE_COOKIE=true
+composer run dev                    # the app on 127.0.0.1:8000 (or just php artisan serve)
 npm run serve:https                 # https://localhost:8443 (accept the self-signed certificate once)
 ```
 
@@ -284,9 +289,9 @@ Laravel trusts the forwarded "this came over HTTPS" headers only from a proxy on
 (`trustProxies` in `bootstrap/app.php`). A real deployment gets its certificate and its
 static-file headers from the web server.
 
-**Scanning the built app while `composer run dev` runs:** start a second server with
-`VITE_HOT_FILE=/nonexistent php artisan serve --port=8010`. It serves the built assets, with the
-CSP on, and leaves the dev server alone. The OWASP ZAP results are in `docs/report-notes/PB-44.md`.
+**Scanning the built app beside `composer run dev`:** start a second server with
+`USE_BUILT_ASSETS=true php artisan serve --port=8010`. It serves the built assets, with the CSP
+on, and leaves the dev server alone. The OWASP ZAP results are in `docs/report-notes/PB-44.md`.
 
 ## Tests
 
