@@ -206,3 +206,6 @@ request. `App\Support\SmeRiskWording` words each factor by its direction instead
   requests still waiting for review whose features have changed (an SME request moving to the
   business-loan model counts); approved, live and decided requests keep the score they were
   decided on.
+- `php artisan risk:compare-models [--output=PATH]` sends every SME request to both endpoints and
+  writes the two answers side by side to a CSV (default
+  `docs/report-notes/evidence/PB-67-model-comparison.csv`). It never saves a score.

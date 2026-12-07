@@ -168,6 +168,7 @@ php artisan risk:rescore --sync          # score everything unscored, pending or
 php artisan risk:rescore                 # the same, through the queue worker
 php artisan risk:rescore --campaign=12   # score campaign 12 again, even if it has a score
 php artisan risk:rescore --refresh --sync  # PB-67: rescore requests awaiting review whose features changed
+php artisan risk:compare-models          # PB-67: both models on every SME request, to a CSV; saves nothing
 ```
 
 - **Two models (PB-67).** An Individual's request is scored by the LendingClub model
