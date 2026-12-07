@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from credit_report import generate
-from credit_report.parse import Unreadable, parse, public
+from credit_report.parse import Unreadable, check_format, parse, public
 
 OUT = Path(__file__).resolve().parents[2] / "web" / "tests" / "fixtures" / "credit-reports"
 
@@ -35,11 +35,20 @@ def render(variant):
     return json.dumps(answer(variant), indent=2, sort_keys=True) + "\n"
 
 
+def render_format():
+    """What POST /credit-report/format answers for the clean report: names and true/false only."""
+    pdf = io.BytesIO()
+    generate.build(pdf, generate.build_report(**PERSON))
+    return json.dumps(check_format(pdf.getvalue()), indent=2, sort_keys=True) + "\n"
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for variant in generate.VARIANTS:
         (OUT / f"{variant}.json").write_text(render(variant))
         print(OUT / f"{variant}.json")
+    (OUT / "format-clean.json").write_text(render_format())
+    print(OUT / "format-clean.json")
 
 
 if __name__ == "__main__":

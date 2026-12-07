@@ -33,3 +33,10 @@ def test_tc_69_p26_the_generator_can_write_the_pdf_to_stdout_for_the_web_app(cap
     assert out.startswith(b"%PDF")
     assert json.loads(err)["variant"] == "overdue"
     assert parse(out)["national_id"] == "A990001"
+
+
+def test_tc_69_p27_the_format_fixture_matches_and_holds_no_value():
+    path = fixtures.OUT / "format-clean.json"
+    assert path.read_text() == fixtures.render_format()
+    for person_value in ("AISHA", "A990001", "1990", "W-0000"):
+        assert person_value not in path.read_text()
