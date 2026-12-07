@@ -7,12 +7,18 @@ use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\InvestorProfile;
 use App\Models\User;
+use App\Services\CreditReportChecker;
 use App\Services\KycDocumentStore;
 use App\Services\PledgeService;
 use App\Services\WalletLedger;
+use App\Support\Age;
+use App\Support\CreditReportPresenter;
+use App\Support\CreditReports;
 use App\Support\OutstandingWording;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -42,7 +48,9 @@ class ShariahModeWordingTest extends TestCase
     use GivesCreditReports, MakesWallets, RefreshDatabase;
 
     private const GENERIC_PAGES = ['/individual', '/individual/wallet', '/individual/cash-flow', '/individual/cash-flow?month=2027-01', '/individual/kyc',
-        '/individual/history', '/individual/settings', '/investor/campaigns', '/investor/investments', '/borrower/campaigns', '/borrower/campaigns/create'];
+        '/individual/history', '/individual/settings', '/investor/campaigns', '/investor/investments', '/borrower/campaigns', '/borrower/campaigns/create',
+        // PB-69: the documents page, where the credit report slot is.
+        '/individual/kyc/documents'];
 
     private User $user;
 
@@ -79,6 +87,31 @@ class ShariahModeWordingTest extends TestCase
             $json = json_encode($page['props'], JSON_UNESCAPED_UNICODE);
             $this->assertDoesNotMatchRegularExpression(ShariahWording::FORBIDDEN, $json, "{$url} says interest or guaranteed in Shariah mode.");
         }
+    }
+
+    /**
+     * PB-69: every sentence the credit report and age checks can show, to borrowers or to
+     * administrators, and the new pages and components. The credit report itself has a
+     * "Guaranteed Loans" figure: it is kept as "backed_for_others" and never shown.
+     */
+    public function test_tc_69_w01_the_credit_report_and_age_wording_never_says_interest_or_guaranteed(): void
+    {
+        $sentences = [
+            ...array_values((new \ReflectionClass(CreditReports::class))->getConstants()),
+            ...array_values((new \ReflectionClass(Age::class))->getConstants()),
+            ...array_values((new \ReflectionClass(CreditReportPresenter::class))->getConstants()),
+            ...CreditReportChecker::LABELS, ...CreditReportChecker::UNREADABLE,
+            CreditReports::staleMessage(CarbonImmutable::parse('2026-01-01')),
+        ];
+        foreach ($sentences as $sentence) {
+            if (is_string($sentence)) {
+                $this->assertDoesNotMatchRegularExpression(ShariahWording::FORBIDDEN, $sentence);
+            }
+        }
+        foreach (['components/CreditReportPanel.jsx', 'components/DaysPastDueStrip.jsx', 'components/CreditReportBadge.jsx', 'components/DocumentSlot.jsx', 'pages/Account/DateOfBirth.jsx', 'pages/Auth/Register.jsx'] as $file) {
+            $this->assertDoesNotMatchRegularExpression(ShariahWording::FORBIDDEN, file_get_contents(resource_path("js/{$file}")), $file);
+        }
+        $this->assertDoesNotMatchRegularExpression('/guarantee/i', json_encode(File::json(base_path('tests/fixtures/credit-reports/clean.json'))));
     }
 
     public function test_tc_65_w02_the_cash_flow_rows_carry_their_contract_type_for_the_badge(): void

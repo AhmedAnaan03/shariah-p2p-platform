@@ -3,6 +3,7 @@ import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ContractBadge from '../../../components/ContractBadge';
+import CreditReportBadge from '../../../components/CreditReportBadge';
 import EmptyState from '../../../components/EmptyState';
 import ExpandableTable, { CellNote, CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
@@ -70,6 +71,8 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
         { key: 'contract', label: 'Contract', show: 'wider', nowrap: true, render: (row) => <Contract row={row} /> },
         { key: 'amount', label: 'Amount', show: 'wide', align: 'right', sortable: true, render: (row) => <Money value={row.amount_requested} /> },
         { key: 'status', label: 'Status', show: 'wide', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
+        // PB-69: the checks on the credit report the request was submitted with.
+        { key: 'credit_report', label: 'Credit report', show: 'wider', nowrap: true, sortable: true, render: (row) => <CreditReportBadge report={row.credit_report} /> },
         {
             key: 'figure',
             label: 'Amount',
@@ -96,6 +99,7 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
             { label: 'Contract', value: <ContractBadge type={row.contract_type} size="sm" />, hideFrom: 'wider' },
             { label: 'Raised', value: formatPercent(row.raised_percent), mono: true },
             { label: 'Grade', value: row.grade ? <RiskGrade grade={row.grade} size="sm" /> : 'Not scored' },
+            { label: 'Credit report', value: <CreditReportBadge report={row.credit_report} />, hideFrom: 'wider' },
             { label: 'Tenure', value: `${row.tenure_months} months`, mono: true },
             { label: 'Submitted', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
             { label: 'Funding deadline', value: row.funding_deadline_label ?? '—', mono: true },
@@ -123,6 +127,7 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
                     fields={[
                         { name: 'contract', label: 'Contract', allLabel: 'All contracts', options: filterOptions.contract },
                         { name: 'purpose', label: 'Purpose', allLabel: 'All purposes', options: filterOptions.purpose },
+                        { name: 'credit_report', label: 'Credit report', allLabel: 'Any credit report', options: filterOptions.credit_report },
                     ]}
                 />
             </div>

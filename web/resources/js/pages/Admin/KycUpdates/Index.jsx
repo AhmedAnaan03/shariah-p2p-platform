@@ -2,6 +2,7 @@ import { usePage, usePoll } from '@inertiajs/react';
 import Badge from '../../../components/Badge';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import CreditReportBadge from '../../../components/CreditReportBadge';
 import EmptyState from '../../../components/EmptyState';
 import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
@@ -58,6 +59,8 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
             ),
         },
         { key: 'submitted', label: 'Sent', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.submitted_at) },
+        // PB-69: the checks on a credit report sent with the update; a dash when none was.
+        { key: 'credit_report', label: 'Credit report', show: 'wide', sortable: true, render: (row) => (row.credit_report ? <CreditReportBadge report={row.credit_report} /> : '—') },
     ];
 
     const details = (row) => ({
@@ -67,6 +70,7 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
             { label: 'Email', value: row.email },
             { label: 'What changed', value: row.summary },
             { label: 'Sent', value: formatDate(row.submitted_at), mono: true, hideFrom: 'wider' },
+            { label: 'Credit report', value: row.credit_report ? <CreditReportBadge report={row.credit_report} /> : 'None sent', hideFrom: 'wide' },
         ],
         action: (
             <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
@@ -87,6 +91,7 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
                         fields={[
                             { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
                             { name: 'kind', label: 'Type', allLabel: 'All types', options: filterOptions.kind },
+                            { name: 'credit_report', label: 'Credit report', allLabel: 'Any credit report', options: filterOptions.credit_report },
                         ]}
                         resultCount={updates.total}
                         resultNoun={['update', 'updates']}

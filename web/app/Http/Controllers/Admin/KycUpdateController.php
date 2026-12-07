@@ -34,16 +34,23 @@ class KycUpdateController extends Controller
     public function index(Request $request): Response
     {
         // ACCOUNTS-1: filtered by account type, and by the new "Financing application" kind.
-        $filters = ListFilters::from($request, ['type' => AccountType::SELF_REGISTER, 'kind' => array_keys(KycUpdate::KIND_LABELS)]);
+        // PB-69: and the check status of a credit report sent with it.
+        $filters = ListFilters::from($request, ['type' => AccountType::SELF_REGISTER, 'kind' => array_keys(KycUpdate::KIND_LABELS), 'credit_report' => array_keys(CreditReportPresenter::QUEUE_FILTERS)]);
         $query = KycUpdate::where('status', KycUpdate::STATUS_PENDING)
-            ->with('user')
+            ->with(['user', 'creditReport.creditReportCheck'])
             ->when($filters->get('type'), fn ($q, $type) => $q->whereHas('user', fn ($users) => $users->where('account_type', $type)))
             ->when($filters->get('kind'), fn ($q, $kind) => $q->where('kind', $kind));
+        CreditReportPresenter::filter($query, 'creditReport', $filters->get('credit_report'));
         $filters->applySearch($query, ['ref', 'user.ref', 'user.name', 'user.email']);
         // PB-68: a dense, sortable table, oldest first by default.
         $user = fn (string $column) => fn ($q, $dir) => $q->orderBy(User::select($column)->whereColumn('users.id', 'kyc_updates.user_id'), $dir);
         $table = TableQuery::from($request, [
             'ref' => 'ref', 'name' => $user('name'), 'account' => $user('account_type'), 'kind' => 'kind', 'submitted' => 'submitted_at',
+            'credit_report' => fn ($q, $dir) => CreditReportPresenter::orderBy($q, fn ($checks) => $checks
+                ->join('kyc_documents', 'kyc_documents.id', '=', 'credit_report_checks.kyc_document_id')
+                ->whereColumn('kyc_documents.kyc_update_id', 'kyc_updates.id')
+                ->where('kyc_documents.document_type', KycDocument::TYPE_CREDIT_REPORT)
+                ->whereNull('kyc_documents.replaced_at'), $dir),
         ], 'submitted', 'asc');
 
         return Inertia::render('Admin/KycUpdates/Index', [
@@ -57,6 +64,8 @@ class KycUpdateController extends Controller
                 'kind' => $update->kind,
                 'kind_label' => KycUpdate::KIND_LABELS[$update->kind],
                 'summary' => self::summary($update),
+                // PB-69: only an update that brought a credit report has one.
+                'credit_report' => $update->creditReport ? CreditReportPresenter::forQueue($update->creditReport) : null,
                 'submitted_at' => $update->submitted_at->toIso8601String(),
                 'url' => route('admin.kyc-updates.show', $update),
             ]),
@@ -66,6 +75,7 @@ class KycUpdateController extends Controller
             'filterOptions' => [
                 'type' => ListFilters::options(VerificationController::TYPE_FILTERS),
                 'kind' => ListFilters::options(KycUpdate::KIND_LABELS),
+                'credit_report' => ListFilters::options(CreditReportPresenter::QUEUE_FILTERS),
             ],
         ]);
     }

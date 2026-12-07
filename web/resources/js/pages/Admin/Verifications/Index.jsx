@@ -2,6 +2,7 @@ import { usePage, usePoll } from '@inertiajs/react';
 import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import CreditReportBadge from '../../../components/CreditReportBadge';
 import EmptyState from '../../../components/EmptyState';
 import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
@@ -20,6 +21,8 @@ const ONLY = ['applicants', 'incompleteCount'];
  * submitted account setup (PB-53), oldest first, with the shared search-and-filter bar (PB-54).
  *
  * PB-68: a dense, sortable, paginated table; each row opens the account's review.
+ *
+ * PB-69: a Credit report column (the automatic checks' status), sortable and filterable.
  *
  * The list refreshes itself every 30 s (a partial reload of just these props), so when another
  * administrator decides an account, its row leaves the queue with the 200 ms collapse (PB-51)
@@ -52,6 +55,8 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
         { key: 'type', label: 'Type', sortable: true, sortKey: 'account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
         { key: 'registered', label: 'Registered', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.registered_at) },
         { key: 'documents', label: 'Documents to review', show: 'wider', sortable: true, align: 'right', mono: true, render: (row) => row.documents_count },
+        // PB-69: sorted ascending, reports needing manual review come first.
+        { key: 'credit_report', label: 'Credit report', show: 'wide', sortable: true, render: (row) => <CreditReportBadge report={row.credit_report} /> },
     ];
 
     const details = (row) => ({
@@ -61,6 +66,7 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
             { label: 'Registered', value: formatDate(row.registered_at), mono: true, hideFrom: 'wider' },
             { label: 'Submitted for review', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
             { label: 'Documents to review', value: row.documents_count, mono: true, hideFrom: 'wider' },
+            { label: 'Credit report', value: <CreditReportBadge report={row.credit_report} />, hideFrom: 'wide' },
         ],
         action: (
             <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
@@ -78,7 +84,10 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
                         only={ONLY}
                         searchLabel="Search by reference, name or email"
                         searchPlaceholder="USR-…, Aishath or aishath@example.com"
-                        fields={[{ name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type }]}
+                        fields={[
+                            { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
+                            { name: 'credit_report', label: 'Credit report', allLabel: 'Any credit report', options: filterOptions.credit_report },
+                        ]}
                         resultCount={applicants.total}
                         resultNoun={['account', 'accounts']}
                     />

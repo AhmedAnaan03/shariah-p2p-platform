@@ -6,6 +6,8 @@ use App\Models\CreditReportCheck;
 use App\Models\KycDocument;
 use App\Services\CreditReportChecker;
 use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * PB-69: the Credit report panel on the administrator's review pages (account verification, KYC
@@ -51,6 +53,66 @@ final class CreditReportPresenter
             'recheckUrl' => $check === null ? null : route('admin.credit-report-checks.recheck', $check),
             'needsNote' => CreditReports::needsNote($check),
         ];
+    }
+
+    /** The queue filter: each value and its label. */
+    public const QUEUE_FILTERS = [
+        'review' => 'Manual review needed',
+        'checking' => 'Checking',
+        'clear' => 'No manual review needed',
+        'none' => 'No checked report',
+    ];
+
+    /** Sorting the column ascending puts what needs attention first. */
+    private const QUEUE_RANK = ['review' => 0, 'checking' => 1, 'clear' => 2, 'none' => 3];
+
+    /**
+     * The credit report column in a review queue: a short status, its pill and its sort rank.
+     * "none" is no report, or one attached before reports were checked automatically.
+     *
+     * @return array{status: string, label: string, tone: string, rank: int}
+     */
+    public static function forQueue(?KycDocument $document): array
+    {
+        $check = $document?->creditReportCheck;
+        $status = $check?->status ?? 'none';
+
+        return [
+            'status' => $status,
+            'label' => match (true) {
+                $document === null => 'No report',
+                $check === null => self::NOT_CHECKED_LABEL,
+                default => self::label($check),
+            },
+            'tone' => ['review' => 'warning', 'clear' => 'success'][$status] ?? 'neutral',
+            'rank' => self::QUEUE_RANK[$status],
+        ];
+    }
+
+    /**
+     * A queue's credit report filter, through the relation to the report ("creditReport" on a
+     * KYC update, "usedCreditReport" on a request). "none": no report, or one never checked.
+     */
+    public static function filter(Builder $query, string $relation, ?string $status): Builder
+    {
+        return match ($status) {
+            null => $query,
+            'none' => $query->whereDoesntHave("{$relation}.creditReportCheck"),
+            default => $query->whereHas("{$relation}.creditReportCheck", fn ($checks) => $checks->where('status', $status)),
+        };
+    }
+
+    /**
+     * Order a queue by its credit report column: `$checkFor` narrows credit_report_checks to the
+     * row's report. Ascending puts reports needing manual review first and rows without one last.
+     */
+    public static function orderBy(Builder $query, Closure $checkFor, string $direction): Builder
+    {
+        $rank = $checkFor(CreditReportCheck::query()->toBase()
+            ->selectRaw("case credit_report_checks.status when 'review' then 0 when 'checking' then 1 else 2 end")
+            ->limit(1));
+
+        return $query->orderByRaw('coalesce(('.$rank->toSql().'), 3) '.($direction === 'desc' ? 'desc' : 'asc'), $rank->getBindings());
     }
 
     private static function label(?CreditReportCheck $check): string
