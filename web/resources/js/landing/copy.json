@@ -9,6 +9,10 @@
         "home": "Amanah P2P, back to the top",
         "links": [
             {
+                "href": "#modes",
+                "label": "Two modes"
+            },
+            {
                 "href": "#how",
                 "label": "How it works"
             },
@@ -43,17 +47,7 @@
         "invest": "Start investing",
         "apply": "Apply for financing",
         "dashboard": "Go to dashboard",
-        "toggleLabel": "View the platform as",
-        "modeLabels": [
-            {
-                "value": "conventional",
-                "label": "Conventional"
-            },
-            {
-                "value": "shariah",
-                "label": "Shariah"
-            }
-        ],
+        "modesLink": "Conventional or Shariah? See what each mode means",
         "illustrationLabel": "Example product tiles on a tilted plane: a campaign 72% funded and open for funding, a grade B risk assessment, a payment chart, and this week's cash-flow calendar.",
         "tiles": {
             "campaign": {
@@ -132,6 +126,103 @@
             "label": "ledger entries for every movement"
         }
     ],
+    "modes": {
+        "eyebrow": "Two modes",
+        "title": "Conventional or Shariah: what the choice changes.",
+        "intro": "The mode decides which contracts you see and how their returns are described. The checks on every request, and everything that protects your money, are the same in both.",
+        "toggleLabel": "Preview a mode",
+        "toggleHint": "A preview, not a commitment. If you sign up after previewing, your account starts in this mode, and you can change it at any time in Settings.",
+        "modeLabels": [
+            {
+                "value": "conventional",
+                "label": "Conventional"
+            },
+            {
+                "value": "shariah",
+                "label": "Shariah"
+            }
+        ],
+        "previewing": "Previewing",
+        "labels": {
+            "who": "Who it’s for",
+            "contracts": "Contracts shown",
+            "returns": "How returns are described",
+            "example": "Example"
+        },
+        "shariah": {
+            "title": "Shariah mode",
+            "who": "Investors and businesses who want only Shariah-structured contracts.",
+            "contractsNote": "Conventional loans are not listed in the marketplace or offered on a new request.",
+            "returns": "A fixed markup on a Murabahah and a share of the reported profit on a Mudarabah, described as payments and distributions, never as a rate on money lent.",
+            "example": "The same MVR 50,000 over 12 months: as a Murabahah, a fixed markup of MVR 4,000.00 and 12 equal payments of MVR 4,500.00; as a Mudarabah, investors receive 60.0% of the reported profit, with no fixed figure."
+        },
+        "conventional": {
+            "title": "Conventional mode",
+            "who": {
+                "conventional": "Investors and businesses comfortable with interest-based loans, or who want to compare every contract type.",
+                "shariah": "Investors and businesses who want to compare every contract type, including term loans at a yearly rate."
+            },
+            "loan": {
+                "conventional": "Conventional loan: investors lend capital, and the business repays it in monthly instalments with interest at a yearly rate set before funding.",
+                "shariah": "Term loan: investors lend capital, and the business repays it in monthly instalments at a yearly rate set before funding."
+            },
+            "contractsNote": "Murabahah and Mudarabah are listed alongside, with the same terms as in Shariah mode.",
+            "returns": {
+                "conventional": "Interest at a yearly rate on a conventional loan. Murabahah and Mudarabah keep their markup and profit share.",
+                "shariah": "A yearly rate on a term loan. Murabahah and Mudarabah keep their markup and profit share."
+            },
+            "example": {
+                "conventional": "The same MVR 50,000 over 12 months as a conventional loan at 8.0% a year: 12 monthly instalments of MVR 4,349.42 (the last MVR 4,349.44), with MVR 2,193.06 of interest in all.",
+                "shariah": "The same MVR 50,000 over 12 months as a term loan at 8.0% a year: 12 monthly instalments of MVR 4,349.42 (the last MVR 4,349.44), MVR 2,193.06 above the capital in all."
+            }
+        },
+        "marketplace": {
+            "title": {
+                "conventional": "The same MVR 50,000 request, as Conventional mode lists it",
+                "shariah": "The same MVR 50,000 request, as Shariah mode lists it"
+            },
+            "rows": {
+                "conventional": {
+                    "conventional": "Interest rate 8.0% a year",
+                    "shariah": null
+                },
+                "murabahah": "Fixed markup MVR 4,000.00 · Total sale price MVR 54,000.00",
+                "mudarabah": "Investors’ profit share 60.0% of the profit"
+            },
+            "hidden": {
+                "conventional": null,
+                "shariah": "A conventional version of the request is not listed in Shariah mode."
+            }
+        },
+        "stays": {
+            "title": "What stays the same in both modes",
+            "items": [
+                {
+                    "icon": "gauge",
+                    "title": "Risk grades",
+                    "body": "Every request gets an A–E grade with its reasons, and a person reviews it."
+                },
+                {
+                    "icon": "identification-card",
+                    "title": "Identity checks",
+                    "body": "The same KYC checks before anyone invests or borrows."
+                },
+                {
+                    "icon": "wallet",
+                    "title": "Your wallet",
+                    "body": "One wallet and ledger, with the same references and every movement recorded twice."
+                },
+                {
+                    "icon": "shield-check",
+                    "title": "Protections",
+                    "body": "Escrow until a campaign is fully funded, and the same risk warnings."
+                }
+            ],
+            "signed": "Switching mode never changes a contract already signed: each contract keeps its own terms.",
+            "settings": "You can change the mode at any time in Settings, or with the switch in the top bar.",
+            "disclaimer": "Shariah mode follows the platform’s own rule-based checks. It is not a formal Shariah certification, and no Shariah board has reviewed the platform. Amanah is an academic prototype, not a licensed investment platform."
+        }
+    },
     "how": {
         "eyebrow": "How it works",
         "title": "From application to payout, in four steps.",
@@ -320,7 +411,7 @@
     "risk": {
         "eyebrow": "Transparent risk",
         "title": "Every campaign graded A to E. With the reasons.",
-        "lead": "An AI model proposes a grade and the factors behind it. A reviewer checks it before the campaign goes live, and the full explanation sits on every campaign page.",
+        "lead": "An AI model proposes a grade and the factors behind it: for individuals, a model trained on LendingClub personal loans; for SMEs, one trained on US Small Business Administration (SBA) business loans. A reviewer checks it before the campaign goes live, and the full explanation sits on every campaign page.",
         "sample": "Sample campaign",
         "sampleGrade": "Grade C · Moderate risk",
         "explainTitle": "Why this sample is a C",
@@ -351,7 +442,7 @@
             }
         ],
         "promise": "Grades describe risk. They don’t promise outcomes: a campaign at any grade can pay less than expected, or lose money.",
-        "meterCaption": "Default rate by grade on historical test data (LendingClub, {loans} loans)",
+        "meterCaption": "Default rate by grade on historical test data (the individuals’ model, LendingClub, {loans} loans)",
         "meterLabel": "Default rate by grade on historical test data: {rates}. This sample is graded C."
     },
     "audiences": {
@@ -486,7 +577,7 @@
             {
                 "id": "grades",
                 "question": "How are risk grades decided?",
-                "answer": "An AI model proposes a grade from A to E with the factors behind it, and a member of the platform team reviews it before the campaign goes live. Grades describe risk; they don’t promise outcomes."
+                "answer": "An AI model proposes a grade from A to E with the factors behind it. Individuals’ requests are scored by a model trained on LendingClub loans, and SMEs’ by one trained on US Small Business Administration (SBA) business loans. A member of the platform team reviews every grade before the campaign goes live. Grades describe risk; they don’t promise outcomes."
             },
             {
                 "id": "shariah",

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
  *   components/ModeScope.jsx    re-applies the server's `mode` prop on every page
  *   components/ModeSwitch.jsx   the toggle (useShariahSwitch), the only user-driven change
  *   landing/*, components/landing/*, pages/Landing.jsx
- *                               the public landing page's "View the platform as" preview, for
+ *                               the public landing page's "Preview a mode" control, for
  *                               guests (it becomes the account's mode once, at sign-up)
  *   pages/Dev/Design.jsx        the local-only design preview
  *
