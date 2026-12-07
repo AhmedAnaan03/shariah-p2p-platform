@@ -13,3 +13,10 @@ pyarrow==26.0.1
 # Lets `flask run` read risk-service/.env (RISK_SERVICE_KEY, MODEL_VERSION), so the shared
 # secret lives in a git-ignored file rather than the code or the shell (PB-24).
 python-dotenv==1.2.4
+# PB-69: reads an uploaded credit report's tables (pdfplumber, built on pdfminer.six) and
+# tells a text PDF from a scanned one. pypdfium2 and Pillow are its own dependencies, pinned
+# here so every machine reads a report the same way.
+pdfplumber==0.11.11
+pdfminer.six==20260107
+pypdfium2==5.15.2
+pillow==13.0.0
