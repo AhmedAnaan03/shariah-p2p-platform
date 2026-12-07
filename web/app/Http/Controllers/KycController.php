@@ -18,6 +18,7 @@ use App\Models\KycUpdate;
 use App\Models\User;
 use App\Services\KycUpdateService;
 use App\Support\Age;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
 use App\Support\KycFields;
@@ -166,7 +167,7 @@ class KycController extends Controller
         $kyc->addDocument($user, $request->file('file'), $type);
 
         return to_route($user->portalPrefix().'.kyc.edit', 'documents')
-            ->with('status', DocumentSlots::labelFor($user, $type).' uploaded. It is checked with your other changes; your verified document stays in force until then.');
+            ->with('status', ($type === KycDocument::TYPE_CREDIT_REPORT ? CreditReports::RECEIVED : DocumentSlots::labelFor($user, $type).' uploaded').'. It is checked with your other changes; your verified document stays in force until then.');
     }
 
     public function confirm(KycConfirmRequest $request, KycUpdateService $kyc): RedirectResponse

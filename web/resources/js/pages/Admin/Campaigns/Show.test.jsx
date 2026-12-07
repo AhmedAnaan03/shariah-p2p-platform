@@ -5,6 +5,8 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: '/admin/campaigns/7', props: {} }),
     useForm: (initial) => ({ data: initial, errors: {}, processing: false, setData: () => {}, post: () => {}, reset: () => {} }),
     router: { on: () => () => {}, post: () => {}, reload: () => {} },
+    // PB-69: the Credit report panel polls while its checks run.
+    usePoll: () => ({ start: () => {}, stop: () => {} }),
     Link: ({ children, href, ...props }) => (
         <a href={href} {...props}>
             {children}

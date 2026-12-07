@@ -45,7 +45,7 @@ class CreditReportCheck extends Model
             'overview' => 'array',
             'open_accounts' => 'array',
             'closed_accounts' => 'array',
-            'checks' => 'array',
+            'checks' => 'encrypted:array',
             'checked_at' => 'datetime',
             'attempts' => 'integer',
             'suits' => 'integer',

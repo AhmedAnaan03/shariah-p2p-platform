@@ -13,6 +13,7 @@ use App\Models\CampaignFinancials;
 use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\KycDocumentStore;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
 use App\Support\OnboardingSteps;
@@ -153,8 +154,10 @@ class OnboardingController extends Controller
         $store->storeInSlot($user, $request->file('file'), $type);
         $label = DocumentSlots::labelFor($user, $type);
 
-        return redirect(OnboardingSteps::for($user)->url(OnboardingSteps::DOCUMENTS))
-            ->with('status', $replacing ? "{$label} replaced." : "{$label} uploaded.");
+        // PB-69: a borrower is only told the credit report arrived, never how its checks went.
+        $message = $type === KycDocument::TYPE_CREDIT_REPORT ? CreditReports::RECEIVED.'.' : ($replacing ? "{$label} replaced." : "{$label} uploaded.");
+
+        return redirect(OnboardingSteps::for($user)->url(OnboardingSteps::DOCUMENTS))->with('status', $message);
     }
 
     /**

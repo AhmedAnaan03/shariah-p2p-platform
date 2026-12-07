@@ -17,6 +17,8 @@ use App\Services\ShariahCompliance;
 use App\Support\AccountType;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
+use App\Support\CreditReportPresenter;
+use App\Support\CreditReports;
 use App\Support\KycFields;
 use App\Support\ListFilters;
 use App\Support\Money;
@@ -26,6 +28,7 @@ use App\Support\RiskPresenter;
 use App\Support\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -139,6 +142,8 @@ class CampaignController extends Controller
             'finances' => CampaignPresenter::finances($campaign->financials),
             'creditHistory' => CampaignPresenter::creditHistory($campaign->financials),
             'creditReport' => $campaign->creditReportDocument()?->toListItem(),
+            // PB-69: the automatic checks on the report the request was submitted with.
+            'creditReportPanel' => CreditReportPresenter::forAdmin($campaign->creditReportDocument()?->loadMissing('creditReportCheck')),
             // What the request's risk model works from, so the admin can sanity-check it (PB-67:
             // the business's five features for an SME, the owner's ratios for an individual).
             'ratios' => $family === RiskScore::FAMILY_SME ? self::smeInputs($campaign) : self::ratios($campaign),
@@ -294,7 +299,15 @@ class CampaignController extends Controller
         $reason = $request->validated('reason');
 
         $campaign = match ($decision) {
-            CampaignReviewService::APPROVE => $reviews->approve($campaign, $admin),
+            CampaignReviewService::APPROVE => DB::transaction(function () use ($request, $campaign, $admin, $reviews) {
+                $approved = $reviews->approve($campaign, $admin);
+                // PB-69: approved although the request's credit report needed manual review.
+                if (CreditReports::needsNote($check = $request->creditReportCheck())) {
+                    CreditReports::recordOverride($check, $approved, $admin, $request->validated('credit_report_note'));
+                }
+
+                return $approved;
+            }),
             CampaignReviewService::REJECT => $reviews->reject($campaign, $admin, $reason),
             CampaignReviewService::SUSPEND => $reviews->suspend($campaign, $admin, $reason),
         };

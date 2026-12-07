@@ -10,6 +10,7 @@ use App\Http\Controllers\Account\ThemePreferenceController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BusinessReportController as AdminBusinessReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
+use App\Http\Controllers\Admin\CreditReportCheckController;
 use App\Http\Controllers\Admin\KycUpdateController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RiskNoteController;
@@ -290,6 +291,9 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
     Route::get('/kyc-updates', [KycUpdateController::class, 'index'])->name('kyc-updates.index');
     Route::get('/kyc-updates/{kycUpdate}', [KycUpdateController::class, 'show'])->name('kyc-updates.show');
     Route::post('/kyc-updates/{kycUpdate}/decision', [KycUpdateController::class, 'decide'])->name('kyc-updates.decide');
+    // PB-69: run a credit report's automatic checks again.
+    Route::post('/credit-report-checks/{check}/recheck', [CreditReportCheckController::class, 'recheck'])
+        ->middleware('throttle:10,1')->name('credit-report-checks.recheck');
 
     // Campaign review (PB-15): approve, reject or suspend.
     Route::get('/campaigns', [AdminCampaignController::class, 'index'])->name('campaigns.index');

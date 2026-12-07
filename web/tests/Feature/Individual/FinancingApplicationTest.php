@@ -167,7 +167,9 @@ class FinancingApplicationTest extends TestCase
         $this->apply($user);
         $update = KycUpdate::sole();
 
-        $this->actingAs($this->admin)->post("/admin/kyc-updates/{$update->id}/decision", ['decision' => 'approve'])
+        // PB-69: the credit report is still being checked here (no risk service in this test),
+        // so approving takes a note on what the administrator checked.
+        $this->actingAs($this->admin)->post("/admin/kyc-updates/{$update->id}/decision", ['decision' => 'approve', 'credit_report_note' => 'Read the report myself: nothing overdue.'])
             ->assertRedirect('/admin/kyc-updates')
             ->assertSessionHas('status', "{$user->name}’s financing application has been approved. Borrowing is now switched on and they have been notified.");
 

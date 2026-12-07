@@ -18,6 +18,10 @@ import Icon from './Icon';
  * goes up as soon as it is chosen and "Upload" is pressed, so each slot saves on its own.
  * A rejected document shows the administrator's reason and asks for a replacement.
  *
+ * PB-69: `slot.pdfOnly` limits the upload box to PDFs (the credit report, which is read
+ * automatically), and `slot.receivedLabel` ("Credit report received") heads the uploaded file:
+ * all its owner is told, as the automatic checks are for administrators only.
+ *
  * PB-62, Update KYC: `slot.pendingDocument` is a new upload waiting with the user's KYC update.
  * It is shown under the verified document, which stays current until an administrator approves
  * the update; uploading again replaces the waiting one.
@@ -68,7 +72,7 @@ export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessag
             {document && (
                 <div className="mt-2">
                     <DocumentRow
-                        title={null}
+                        title={rejected ? null : (slot.receivedLabel ?? null)}
                         name={document.original_name}
                         size={formatBytes(document.size_bytes)}
                         uploaded={formatDate(document.uploaded_at)}
@@ -105,8 +109,8 @@ export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessag
                         key={inputKey}
                         id={id}
                         label={document ? `New file for: ${slot.label}` : `${slot.label} file`}
-                        hint="PDF, JPG or PNG. Files must be 5 MB or smaller."
-                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                        hint={slot.pdfOnly ? 'PDF only, as downloaded. Files must be 5 MB or smaller.' : 'PDF, JPG or PNG. Files must be 5 MB or smaller.'}
+                        accept={slot.pdfOnly ? '.pdf,application/pdf' : '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'}
                         maxBytes={maxBytes}
                         tooLargeMessage={tooLargeMessage}
                         progress={form.progress?.percentage}

@@ -53,6 +53,12 @@ class KycDocumentStore
             $document->kycUpdate()->associate($update);
             $document->save();
 
+            // PB-69: a credit report on the profile is read and checked in the background
+            // (after this upload has committed). One attached to a request before PB-69 isn't.
+            if ($documentType === KycDocument::TYPE_CREDIT_REPORT && $campaign === null) {
+                CreditReportChecks::begin($document);
+            }
+
             return $document;
         } catch (Throwable $e) {
             // No row means no way to reach the file, so don't leave it behind.

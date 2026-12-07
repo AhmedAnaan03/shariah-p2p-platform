@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Services\VerificationService;
 use App\Support\AccountType;
 use App\Support\Age;
+use App\Support\CreditReportPresenter;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use App\Support\ListFilters;
 use App\Support\ProfilePresenter;
@@ -17,6 +19,7 @@ use App\Support\TableQuery;
 use App\Support\VerificationChecklist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -109,6 +112,9 @@ class VerificationController extends Controller
             'canDecide' => $user->isPending(),
             'canApprove' => $checklist->isReadyForReview(),
             'decideUrl' => route('admin.verifications.decide', $user),
+            // PB-69: the account's credit report and its automatic checks (an SME gives one in
+            // onboarding; an Individual only later, with Apply for financing).
+            'creditReport' => CreditReportPresenter::forAdmin(CreditReports::current($user)),
             // PB-54: back to wherever the admin came from (a campaign review, the queue, ...).
             'back' => ReturnUrl::back($request, 'admin.verifications.index'),
         ]);
@@ -119,7 +125,13 @@ class VerificationController extends Controller
         abort_if($user->isAdmin(), 404);
 
         if ($request->validated('decision') === 'approve') {
-            $verifications->approve($user, $request->user(), ['date_of_birth_checked' => true]);
+            DB::transaction(function () use ($request, $user, $verifications) {
+                $verifications->approve($user, $request->user(), ['date_of_birth_checked' => true]);
+                // PB-69: approved although the credit report needed manual review.
+                if (CreditReports::needsNote($check = $request->creditReportCheck())) {
+                    CreditReports::recordOverride($check, $user, $request->user(), $request->validated('credit_report_note'));
+                }
+            });
             $message = "{$user->name} has been verified and notified.";
         } else {
             $verifications->reject($user, $request->user(), $request->validated('reason'));

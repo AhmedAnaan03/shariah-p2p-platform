@@ -100,6 +100,10 @@ final class DocumentSlots
             'type' => $type,
             ...self::SLOTS[$user->account_type][$type],
             'document' => $current->get($type)?->toListItem(),
+            // PB-69: the credit report is read automatically, so it must be a PDF, and its
+            // owner sees only that it was received.
+            'pdfOnly' => $type === KycDocument::TYPE_CREDIT_REPORT,
+            'receivedLabel' => $type === KycDocument::TYPE_CREDIT_REPORT ? CreditReports::RECEIVED : null,
         ], $types ?? self::typesFor($user));
     }
 

@@ -9,6 +9,8 @@ use App\Models\KycUpdate;
 use App\Models\User;
 use App\Services\KycUpdateService;
 use App\Support\AccountType;
+use App\Support\CreditReportPresenter;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use App\Support\KycFields;
 use App\Support\KycReview;
@@ -17,6 +19,7 @@ use App\Support\ReturnUrl;
 use App\Support\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -107,6 +110,10 @@ class KycUpdateController extends Controller
             'renewsReview' => KycUpdateService::renewsReview($user, $proposed->pluck('document_type')->all()),
             'canDecide' => $kycUpdate->isPending(),
             'decideUrl' => route('admin.kyc-updates.decide', $kycUpdate),
+            // PB-69: a corrected date of birth needs the "matches ID" tick, and a credit report
+            // sent with the update shows its automatic checks.
+            'checksDateOfBirth' => array_key_exists('date_of_birth', $kycUpdate->changeList()),
+            'creditReport' => CreditReportPresenter::forAdmin($proposed->firstWhere('document_type', KycDocument::TYPE_CREDIT_REPORT)?->load('creditReportCheck')),
             'back' => ReturnUrl::back($request, 'admin.kyc-updates.index'),
         ]);
     }
@@ -115,7 +122,13 @@ class KycUpdateController extends Controller
     {
         $name = $kycUpdate->user->name;
         if ($request->validated('decision') === 'approve') {
-            $kyc->approve($kycUpdate, $request->user(), $request->checksDateOfBirth() ? ['date_of_birth_checked' => true] : []);
+            DB::transaction(function () use ($request, $kycUpdate, $kyc) {
+                $kyc->approve($kycUpdate, $request->user(), $request->checksDateOfBirth() ? ['date_of_birth_checked' => true] : []);
+                // PB-69: approved although the credit report sent with it needed manual review.
+                if (CreditReports::needsNote($check = $request->creditReportCheck())) {
+                    CreditReports::recordOverride($check, $kycUpdate, $request->user(), $request->validated('credit_report_note'));
+                }
+            });
             $message = $kycUpdate->kind === KycUpdate::KIND_FINANCING
                 ? "{$name}’s financing application has been approved. Borrowing is now switched on and they have been notified."
                 : "{$name}’s updated details have been approved and they have been notified.";

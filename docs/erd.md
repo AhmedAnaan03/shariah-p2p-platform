@@ -218,7 +218,7 @@ erDiagram
         smallint suits "nullable"
         smallint dishonours "nullable"
         smallint inquiries "nullable"
-        json checks "nullable: each check, passed or not, with both values"
+        text checks "nullable, encrypted JSON: each check, passed or not, with both values"
         timestamp checked_at "nullable"
     }
 

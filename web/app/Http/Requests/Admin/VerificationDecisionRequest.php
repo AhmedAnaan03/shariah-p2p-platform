@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\CreditReportCheck;
 use App\Models\KycUpdate;
+use App\Models\User;
+use App\Support\CreditReports;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,8 +35,23 @@ class VerificationDecisionRequest extends FormRequest
             // PB-69: the administrator confirms the date of birth matches the national ID card:
             // always when verifying an account, and for a KYC update only when it changes the date.
             'dob_matches' => [$this->checksDateOfBirth() ? 'exclude_unless:decision,approve' : 'exclude', 'accepted'],
+            // PB-69: approving while the credit report needs manual review takes a short note.
+            ...CreditReports::noteRules($this->creditReportCheck()),
         ];
     }
+
+    /**
+     * The credit report check this decision covers: the account's current report when verifying
+     * an account, or the report sent with a KYC update or financing application.
+     */
+    public function creditReportCheck(): ?CreditReportCheck
+    {
+        return $this->creditReportCheck ??= ($update = $this->route('kycUpdate')) instanceof KycUpdate
+            ? CreditReports::checkForUpdate($update)
+            : (($user = $this->route('user')) instanceof User ? CreditReports::checkForAccount($user) : null);
+    }
+
+    private ?CreditReportCheck $creditReportCheck = null;
 
     /**
      * Whether this decision needs the "Date of birth matches ID" tick: verifying an account, or
@@ -60,6 +78,7 @@ class VerificationDecisionRequest extends FormRequest
             'reason.min' => 'Write at least 10 characters so the user knows what to fix.',
             'reason.max' => 'The reason must be 255 characters or fewer.',
             'dob_matches.accepted' => self::DOB_NOT_CHECKED,
+            ...CreditReports::noteMessages(),
         ];
     }
 }

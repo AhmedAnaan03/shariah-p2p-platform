@@ -3,7 +3,9 @@ import { useState } from 'react';
 import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import Checkbox from '../../../components/Checkbox';
 import ConfirmDialog from '../../../components/ConfirmDialog';
+import CreditReportPanel from '../../../components/CreditReportPanel';
 import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
 import RadioCards from '../../../components/RadioCards';
@@ -31,8 +33,8 @@ const KIND_DESCRIPTIONS = {
     financing: 'Financing application: approving it switches borrowing on',
 };
 
-export default function KycUpdateShow({ update, applicant, changes, documents, renewsReview, canDecide, decideUrl, back }) {
-    const form = useForm({ decision: '', reason: '', return_to: back.fromLink ? back.url : '' });
+export default function KycUpdateShow({ update, applicant, changes, documents, renewsReview, canDecide, decideUrl, checksDateOfBirth = false, creditReport = null, back }) {
+    const form = useForm({ decision: '', reason: '', dob_matches: false, credit_report_note: '', return_to: back.fromLink ? back.url : '' });
     const [confirming, setConfirming] = useState(false);
     const rejecting = form.data.decision === 'reject';
 
@@ -100,6 +102,8 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
                 </Card>
             )}
 
+            <CreditReportPanel report={creditReport} />
+
             {documents.length > 0 && (
                 <div className="grid gap-6 @bp-lg/shell:grid-cols-2">
                     <Card title="New documents" description="Each opens in a new tab.">
@@ -125,6 +129,27 @@ export default function KycUpdateShow({ update, applicant, changes, documents, r
                             </Alert>
                         )}
                         <RadioCards name="decision" legend="Your decision" options={DECISIONS} value={form.data.decision} onChange={(value) => form.setData('decision', value)} />
+                        {form.data.decision === 'approve' && checksDateOfBirth && (
+                            <Checkbox
+                                id="dob_matches"
+                                label="Date of birth matches ID"
+                                description="This update corrects the date of birth. Compare the proposed date with the national ID card before you approve."
+                                checked={form.data.dob_matches}
+                                onChange={(checked) => form.setData('dob_matches', checked)}
+                                error={form.errors.dob_matches}
+                            />
+                        )}
+                        {form.data.decision === 'approve' && creditReport?.needsNote && (
+                            <Textarea
+                                id="credit_report_note"
+                                label="Note on the credit report"
+                                hint="The credit report needs manual review. 10 to 500 characters on what you checked, e.g. “The overdue loan was settled; the borrower sent the closure letter.”"
+                                maxLength={500}
+                                value={form.data.credit_report_note}
+                                onChange={(e) => form.setData('credit_report_note', e.target.value)}
+                                error={form.errors.credit_report_note}
+                            />
+                        )}
                         {rejecting && (
                             <Textarea
                                 id="reason"
