@@ -207,6 +207,17 @@ class DemoSeedTest extends TestCase
         $this->assertModelExists($admin);
     }
 
+    public function test_tc_69_g05_demo_reset_stops_when_the_risk_service_is_too_old_to_read_credit_reports(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->app['env'] = 'local';
+        $this->fakeRiskService(readsCreditReports: false);
+
+        $this->artisan('demo:reset --force')->expectsOutput(Environment::RISK_SERVICE_OLD)->assertFailed();
+
+        $this->assertModelExists($admin);
+    }
+
     public function test_demo_reset_asks_before_wiping(): void
     {
         $admin = User::factory()->admin()->create();

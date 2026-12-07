@@ -17,10 +17,10 @@ use Illuminate\Support\Facades\Storage;
  */
 trait SeedsDemo
 {
-    protected function fakeRiskService(bool $up = true): void
+    protected function fakeRiskService(bool $up = true, bool $readsCreditReports = true): void
     {
         Http::fake($up ? [
-            '*/health' => Http::response(['status' => 'ok', 'service' => 'risk-service', 'model_version' => '1.0.0']),
+            '*/health' => Http::response(['status' => 'ok', 'service' => 'risk-service', 'model_version' => '1.0.0', 'credit_report' => $readsCreditReports]),
             '*/score' => fn (Request $request) => Http::response(SampleRiskClient::responseFor($request['features'])),
             '*/score/sme' => fn (Request $request) => Http::response(SampleRiskClient::smeResponseFor($request['features'])),
             // PB-69: the fake generator's PDFs aren't real reports, so Flask can't read them.

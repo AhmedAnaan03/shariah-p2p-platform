@@ -32,7 +32,13 @@ Do this on the morning of the session, on the machine the testers will use.
 - [ ] **Read the end of the reset output.** It should say "The ledger reconciles", show requests
       at every grade from A to E, and list the tester logins below. The risk service must be the
       current version: its <http://127.0.0.1:5001/health> lists two models, `individual` and
-      `sme`. If it lists only `model_version`, stop `composer run dev` and start it again.
+      `sme`, and says `"credit_report": true`. If it doesn't, stop `composer run dev` and start
+      it again (the reset also stops and says so).
+- [ ] **Make the testers' SAMPLE credit reports:** `php artisan demo:make-credit-report --uat`.
+      It writes one report per borrowing tester into `docs/uat/sample-documents/`, matching the
+      account the reset just made, plus `individual-tester2`'s deliberate name mismatch. A report
+      counts as recent for 30 days after it was generated, so make them again before every
+      session. They are made up, marked SAMPLE, for fictional A99xxxx ID numbers.
 - [ ] **Only if a state needs showing again** (for example, a tester has already paid the late
       instalment): run a local-only demo command before the session, not during it. Run one
       without an id to list its choices. These are the only demo tools; the app itself has none.
@@ -415,14 +421,24 @@ pledge. With Shariah-only chosen, you see only Murabahah and Mudarabah campaigns
 ### N2. Apply for financing (**shared**: needs the admin tester)
 
 1. Open **Financing requests** in the menu, then **Apply for financing**.
-2. Fill in your finances and credit history, attach your salary slip and your SAMPLE credit
-   report (the file with your account's name in `sample-documents`), and send the application.
+2. Fill in your finances and credit history. Use **2,000** for **Monthly repayments outside
+   this platform** and **1** for **Open loans, financing facilities and credit cards** (your
+   SAMPLE credit report shows one facility of MVR 2,000 a month). Attach your salary slip and your
+   SAMPLE credit report from `sample-documents`:
+   - `individual-tester1`: `SAMPLE-credit-report-individual-tester1.pdf`;
+   - `individual-tester2`: `SAMPLE-credit-report-individual-tester2-name-mismatch.pdf`, the
+     wrong one on purpose (part of your name is missing from it).
+
+   Send the application.
 3. Open **Financing requests** again.
 4. Tell the admin tester you have applied. When they have approved it, open **Financing
    requests** once more.
 
-**Expected:** After sending, the page says your application is with an administrator, and you
-can't submit a request yet. Once it is approved, **New request** is available and your
+**Expected:** The credit report shows as **Credit report received**; you don't see the
+automatic checks. After sending, the page says your application is with an administrator, and you
+can't submit a request yet. `individual-tester2`: the admin tester sends the application back
+with a reason about the credit report; upload `SAMPLE-credit-report-individual-tester2.pdf`
+through **Update KYC** and apply again. Once it is approved, **New request** is available and your
 Overview shows your borrowing figures. Your KYC review date is now 90 days away (borrowing is
 reviewed every 90 days; investing alone, yearly).
 
@@ -511,10 +527,13 @@ page itself is a known limitation of the prototype.)
 1. Sign in as `admin-tester@amanah.test` with `Uat#2026`.
 2. Open **Campaigns** and look at the requests waiting for review.
 3. Open **Roof and kitchen repairs after the monsoon**.
-4. Read the risk assessment and the borrower's finances.
-5. Choose **Approve**, then confirm.
+4. Read the risk assessment, the borrower's finances and the **Credit report** panel.
+5. Choose **Approve**, write a short note on what you checked in the credit report (for example,
+   that the overdue amount was a one-off and has been paid), then confirm.
 
-**Expected:** The request becomes live with a 30-day deadline and leaves the waiting list. An
+**Expected:** The credit report shows **Manual review needed**: one facility is overdue, and the
+24-month strip shows the late months. Approving asks for the note first (at least 10
+characters). The request then becomes live with a 30-day deadline and leaves the waiting list. An
 investor tester can now find it in **Marketplace**.
 
 | Did it work? | What happened, or what was confusing | Severity |
@@ -527,9 +546,12 @@ investor tester can now find it in **Marketplace**.
 2. Look at its business health check (2 of 6) and grade: **Business risk (model): B**, with two
    **Indicative only** notes (the amount is below MVR 123,360, and agriculture is a sector the
    model does not assess) and a grey **Not assessed** label on its sector.
-3. Choose **Reject**, write a reason the business would understand, and confirm.
+3. Read the **Credit report** panel: the repayments on the report are well above what the
+   business declared.
+4. Choose **Reject**, write a reason the business would understand, and confirm.
 
-**Expected:** A reason is required. The request shows as rejected, with your reason.
+**Expected:** The credit report shows **Manual review needed**, with the declared commitments
+check failing and both amounts shown. A reason is required. The request shows as rejected, with your reason.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -576,10 +598,16 @@ be approved yet.
 
 1. When an `individual-tester` says they have applied for financing, open **KYC updates** and
    their **Financing application**.
-2. Check their finances and salary slip, then approve.
+2. Check their finances and salary slip, and read the **Credit report** panel.
+3. For `individual-tester1`, approve. For `individual-tester2`, reject with a reason that tells
+   them which report to upload instead.
 
-**Expected:** The application leaves the queue, and the tester can now submit financing
-requests. Rejecting with a reason would tell them what to fix instead.
+**Expected:** The panel says the checks can't confirm the report was issued by MMA, and lists
+each check. `individual-tester1`'s report shows **No manual review needed** (it may show
+**Checking** for a few seconds first). `individual-tester2`'s shows **Manual review needed**, with
+the name check failing and both names shown. Approving that one would need a note on the credit
+report first. Approved, the tester can submit financing requests; rejected, they see your
+reason.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -626,6 +654,24 @@ separate thing.
 |---|---|---|
 | | | |
 
+
+### A10. Find the requests whose credit report needs a look (look only)
+
+1. In **Campaigns**, find the **Credit report** column, then sort by it and filter it to
+   **Manual review needed**.
+2. Open **Laptop and course fees for an accounting diploma** and read its **Credit report**
+   panel. Choose **Open PDF**.
+3. Go back to the list. Please don't decide this request.
+
+**Expected:** The filter keeps the requests whose report needs manual review, the list stays
+filtered when you come back, and **Clear** shows them all again. On the laptop request, the name
+check fails: the report's name is missing part of the account's name. **Open PDF** opens the
+SAMPLE report in a new tab.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
 ---
 
 ## Updated documents (`returning-tester`)
@@ -637,11 +683,12 @@ separate thing.
 3. Accept, then open **Settings** and find the documents.
 
 **Expected:** Instead of the home page, a screen asks you to accept the updated **Privacy
-Policy** and **Risk Disclosure** (version 1.1), with links to read them; the Terms of Use are not
-listed. The Risk Disclosure explains that individuals and businesses are graded by two
-different models trained on US data. Until you accept, other pages bring you back to this
+Policy** (version 1.2) and **Risk Disclosure** (version 1.1), with links to read them; the Terms
+of Use are not listed. The Risk Disclosure explains that individuals and businesses are graded by
+two different models trained on US data. The Privacy Policy explains the age check and what is
+read and kept from an MMA credit report. Until you accept, other pages bring you back to this
 screen, but you can still read the documents or sign out. After accepting you reach your home
-page, and **Settings** shows version 1.1 of both, accepted today.
+page, and **Settings** shows the two new versions, accepted today.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|

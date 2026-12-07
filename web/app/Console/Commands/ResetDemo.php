@@ -66,6 +66,11 @@ class ResetDemo extends Command
 
             return self::FAILURE;
         }
+        if (! $health['credit_report']) {
+            $this->error(Environment::RISK_SERVICE_OLD);
+
+            return self::FAILURE;
+        }
         $this->info("Risk service is up (model {$health['model_version']}).");
 
         $this->deleteDocumentFiles();
