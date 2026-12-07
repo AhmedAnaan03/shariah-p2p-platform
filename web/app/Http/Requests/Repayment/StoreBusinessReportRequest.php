@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * A Mudarabah business report (PB-29): revenue, costs and the capital returned, each an amount
- * in MVR (0 allowed), and an optional supporting document (PDF, JPG or PNG up to 5 MB, the
+ * in MVR (0 allowed), and a supporting document (required since PB-69; PDF, JPG or PNG up to 5 MB, the
  * same rule as every document). The period, the planned date and the limits on capital are
  * checked by BusinessReportService under the campaign's lock.
  */
@@ -43,7 +43,7 @@ class StoreBusinessReportRequest extends FormRequest
             'revenue' => ['required', $amount],
             'costs' => ['required', $amount],
             'capital_returned' => ['required', $amount],
-            'document' => ['nullable', 'file', 'mimes:'.implode(',', KycDocument::ALLOWED_EXTENSIONS), 'max:'.KycDocument::MAX_KILOBYTES],
+            'document' => ['required', 'file', 'mimes:'.implode(',', KycDocument::ALLOWED_EXTENSIONS), 'max:'.KycDocument::MAX_KILOBYTES],
         ];
     }
 
@@ -56,6 +56,7 @@ class StoreBusinessReportRequest extends FormRequest
             'revenue.required' => 'Enter the period’s revenue. Enter 0 if there was none.',
             'costs.required' => 'Enter the period’s costs. Enter 0 if there were none.',
             'capital_returned.required' => 'Enter the capital you are returning. Enter 0 if none this period.',
+            'document.required' => 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.',
             'document.file' => 'Choose a file to upload.',
             'document.mimes' => 'The document must be a PDF, JPG or PNG file.',
             'document.max' => StoreKycDocumentRequest::TOO_LARGE,

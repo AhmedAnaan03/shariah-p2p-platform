@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\LegalAcceptance;
 use App\Models\User;
 use App\Support\AccountType;
+use App\Support\Age;
 use App\Support\IntendedUrl;
 use App\Support\LandingMode;
 use App\Support\Legal\LegalAcceptances;
@@ -56,6 +57,9 @@ class RegisterController extends Controller
             'initialType' => $intent === null && in_array($type, AccountType::SELF_REGISTER, true) ? $type : null,
             'intent' => $intent,
             // PB-65: the documents agreed to by ticking the consent box, linked beside it.
+            // PB-69: the date picker's upper bound (18 years ago today, in Malé). The server checks
+            // it again; this only stops the picker offering dates that would be refused.
+            'latestBirthDate' => Age::latestAdultBirthDate(),
             'legal' => array_values(array_filter(LegalDocuments::links(), fn (array $link) => in_array($link['slug'], LegalDocuments::AT_REGISTRATION, true))),
         ]);
     }
@@ -71,6 +75,8 @@ class RegisterController extends Controller
         // from the validated choice, and status is left to its default ('pending_verification').
         $user = new User($request->safe()->only(['name', 'email', 'password']));
         $user->account_type = $request->validated('account_type');
+        // PB-69: not mass-assignable; carried into KYC, so it is never asked twice.
+        $user->date_of_birth = $request->validated('date_of_birth');
         if ($user->isSme()) {
             // An SME is a borrowing account from sign-up; verification gates submitting a request.
             $user->enableBorrowing();

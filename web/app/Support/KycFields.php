@@ -22,6 +22,10 @@ use App\Models\User;
  * ACCOUNTS-1: every field is on the borrower profile, the account's identity profile, for an
  * Individual and an SME alike.
  *
+ * PB-69: date of birth is in "details" too. It is stored on the user, not the profile (it is
+ * given at registration, before there is a profile), so current() and assign() read and write
+ * it there; everything else about it works like any other field.
+ *
  * Phone is the only field that changes at once: it is how the platform reaches the user, not
  * part of their identity, address or finances (approved with the plan, 30 Nov 2026). Every
  * other change waits for an administrator.
@@ -42,6 +46,7 @@ final class KycFields
     private const LABELS = [
         'phone' => 'Phone',
         'national_id_no' => 'National ID card number',
+        'date_of_birth' => 'Date of birth',
         'business_name' => 'Business name',
         'business_registration_no' => 'Business registration number',
         'sector' => 'Sector',
@@ -82,7 +87,7 @@ final class KycFields
         $sme = $user->isSme();
 
         return [
-            self::DETAILS => ['phone', 'national_id_no', ...($sme ? BorrowerProfile::BUSINESS_FIELDS : [])],
+            self::DETAILS => ['phone', 'national_id_no', 'date_of_birth', ...($sme ? BorrowerProfile::BUSINESS_FIELDS : [])],
             self::ADDRESS => ['address_house', 'address_road', 'island_id', 'postcode'],
             // An Individual gives their finances with "Apply for financing"; until borrowing is on
             // there is nothing here to keep up to date.
@@ -102,6 +107,32 @@ final class KycFields
     public static function profile(User $user): ?BorrowerProfile
     {
         return $user->identityProfile();
+    }
+
+    /**
+     * The value on file now: the user's date of birth, or the profile's field.
+     */
+    public static function current(User $user, string $field, ?BorrowerProfile $profile = null): mixed
+    {
+        if ($field === 'date_of_birth') {
+            return $user->date_of_birth;
+        }
+        $profile ??= self::profile($user);
+
+        return $field === 'national_id_no' ? $profile?->makeVisible('national_id_no')->national_id_no : $profile?->{$field};
+    }
+
+    /**
+     * Set a field to an approved value: on the user for the date of birth, else on the profile.
+     * The caller saves both.
+     */
+    public static function assign(User $user, BorrowerProfile $profile, string $field, mixed $value): void
+    {
+        if ($field === 'date_of_birth') {
+            $user->date_of_birth = $value;
+        } else {
+            $profile->{$field} = $value;
+        }
     }
 
     public static function label(string $field): string
@@ -149,13 +180,14 @@ final class KycFields
             $field === 'island_id' => self::islandName((int) $value),
             $field === 'employees' => self::employeesLabel((int) $value),
             $field === 'is_franchise' => filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'Yes' : 'No',
+            $field === 'date_of_birth' => Age::display((string) $value),
             default => (string) $value,
         };
     }
 
     public static function isMono(string $field): bool
     {
-        return in_array($field, [...self::MONEY, 'phone', 'national_id_no', 'business_registration_no', 'postcode', 'open_credit_lines', 'late_payments_2y', 'public_records', 'employees'], true);
+        return in_array($field, [...self::MONEY, 'phone', 'national_id_no', 'date_of_birth', 'business_registration_no', 'postcode', 'open_credit_lines', 'late_payments_2y', 'public_records', 'employees'], true);
     }
 
     /**
@@ -177,12 +209,12 @@ final class KycFields
      */
     public static function rows(User $user, string $section): array
     {
-        $profile = self::profile($user)?->makeVisible('national_id_no');
+        $profile = self::profile($user);
 
         return array_map(fn (string $field) => [
             'field' => $field,
             'label' => self::label($field),
-            'value' => self::display($field, $profile?->{$field}),
+            'value' => self::display($field, self::current($user, $field, $profile)),
             'mono' => self::isMono($field),
         ], self::sections($user)[$section] ?? []);
     }

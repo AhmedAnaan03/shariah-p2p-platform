@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 // Review fields (status, reviewed_by, reviewed_at, rejection_reason) are set by admin code,
 // not mass-assigned from an upload form. storage_path is only ever set by KycDocumentStore,
@@ -23,10 +24,10 @@ class KycDocument extends Model
     use HasFactory;
 
     /**
-     * The MMA Credit Information System report a borrower can attach to a financing request
-     * (PB-14). It always belongs to a request (kyc_documents.campaign_id; a CHECK constraint
-     * enforces it), is uploaded on the request form rather than the documents page, and is
-     * decided with the request, not with the account.
+     * The MMA Credit Information System report (PB-14). PB-69 made it a required slot on the
+     * borrower's profile (campaign_id NULL), checked automatically when uploaded and reused by
+     * each financing request (campaigns.credit_report_document_id). Reports attached to requests
+     * before PB-69 keep their campaign_id and stay viewable.
      */
     public const TYPE_CREDIT_REPORT = 'credit_report';
 
@@ -137,6 +138,14 @@ class KycDocument extends Model
     public function kycUpdate(): BelongsTo
     {
         return $this->belongsTo(KycUpdate::class);
+    }
+
+    /**
+     * PB-69: what was read from a credit report and the checks on it (credit reports only).
+     */
+    public function creditReportCheck(): HasOne
+    {
+        return $this->hasOne(CreditReportCheck::class);
     }
 
     public function reviewer(): BelongsTo

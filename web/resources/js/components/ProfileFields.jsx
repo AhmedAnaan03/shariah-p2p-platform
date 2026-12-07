@@ -41,12 +41,35 @@ const count = (form, name, disabled) => ({
     disabled,
 });
 
-export function PersonalFields({ form, disabled = false }) {
+/** PB-69: in onboarding, where date of birth is shown but not changed. */
+export const DOB_SET_AT_REGISTRATION = 'From your registration. Once your account is verified, you can correct it in Update KYC.';
+
+/**
+ * PB-69: date of birth is editable when the form has a date_of_birth field (Update KYC, with
+ * `latestBirthDate` as the picker's limit); otherwise `dateOfBirth` (YYYY-MM-DD, set at
+ * registration) is shown read-only and isn't sent.
+ */
+export function PersonalFields({ form, disabled = false, dateOfBirth = null, latestBirthDate }) {
+    const editable = 'date_of_birth' in form.data;
+
     return (
         <fieldset className="grid gap-5 @bp-sm/shell:grid-cols-2">
             <legend className="sr-only">Personal details</legend>
             <Input {...text(form, 'phone', disabled)} type="tel" label="Phone number" autoComplete="tel" hint="For example 7771234 or +960 7771234." />
             <Input {...text(form, 'national_id_no', disabled)} label="National ID card number" hint="The letter A and 6 digits, like A123456." />
+            {editable ? (
+                <Input
+                    {...text(form, 'date_of_birth', disabled)}
+                    type="date"
+                    label="Date of birth"
+                    autoComplete="bday"
+                    max={latestBirthDate}
+                    min="1900-01-02"
+                    hint="As on your national ID card. You must be 18 or over."
+                />
+            ) : (
+                dateOfBirth && <Input id="date_of_birth" type="date" label="Date of birth" value={dateOfBirth} readOnly disabled hint={DOB_SET_AT_REGISTRATION} />
+            )}
         </fieldset>
     );
 }

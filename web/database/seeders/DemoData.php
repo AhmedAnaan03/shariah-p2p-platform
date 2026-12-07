@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\Island;
+use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\KycDocumentStore;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use Illuminate\Http\UploadedFile;
 
@@ -98,6 +100,31 @@ final class DemoData
         }
 
         $user->unsetRelations();
+    }
+
+    /**
+     * PB-69: make sure the borrower's credit report can be used by a request submitted now
+     * (generated within 90 days); if not, a new one replaces it, approved as an administrator
+     * would. Returns the report in use.
+     */
+    public static function freshCreditReport(User $user): KycDocument
+    {
+        $current = CreditReports::forRequest($user->unsetRelations());
+        if ($current['state'] === CreditReports::USABLE) {
+            return $current['document'];
+        }
+
+        KycDocument::where('user_id', $user->id)->where('document_type', KycDocument::TYPE_CREDIT_REPORT)
+            ->whereNull('campaign_id')->whereNull('replaced_at')->whereNull('kyc_update_id')
+            ->update(['replaced_at' => now()]);
+        $file = UploadedFile::fake()->createWithContent('SAMPLE-credit-report.pdf', self::pdf("SAMPLE credit report - {$user->name}"));
+        $document = app(KycDocumentStore::class)->store($user, $file, KycDocument::TYPE_CREDIT_REPORT);
+        $document->status = 'approved';
+        $document->reviewed_at = now();
+        $document->save();
+        $user->unsetRelations();
+
+        return $document;
     }
 
     /**

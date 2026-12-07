@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\DataExportController;
+use App\Http\Controllers\Account\DateOfBirthController;
 use App\Http\Controllers\Account\NotificationController;
 use App\Http\Controllers\Account\OtherDevicesController;
 use App\Http\Controllers\Account\SettingsController;
@@ -87,6 +88,9 @@ Route::middleware('auth')->group(function () {
 
     // PB-65: the Settings page's saves. No user id in any URL: always the signed-in user's own.
     Route::patch('/account/phone', [SettingsController::class, 'phone'])->name('account.phone');
+    // PB-69: an account made before date of birth was asked at registration adds it here, once.
+    Route::get('/account/date-of-birth', [DateOfBirthController::class, 'show'])->name('account.date-of-birth');
+    Route::post('/account/date-of-birth', [DateOfBirthController::class, 'store'])->name('account.date-of-birth.store');
     Route::patch('/account/appearance', [SettingsController::class, 'appearance'])->name('account.appearance');
     Route::patch('/account/notifications', [SettingsController::class, 'notifications'])->name('account.notifications');
     Route::delete('/account/other-devices', OtherDevicesController::class)->name('account.other-devices');

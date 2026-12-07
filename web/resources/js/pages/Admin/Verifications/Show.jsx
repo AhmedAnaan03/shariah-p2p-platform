@@ -4,6 +4,7 @@ import Alert from '../../../components/Alert';
 import BulletList from '../../../components/BulletList';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import Checkbox from '../../../components/Checkbox';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
@@ -23,10 +24,13 @@ const DECISIONS = [
  * Review one account (PB-11): profile, documents (opened through the protected document route)
  * and the approve / reject decision. Rejecting is a Danger action, so it asks for confirmation
  * first (PB-51).
+ *
+ * PB-69: approving needs the "Date of birth matches ID" tick, after comparing the date of birth
+ * in the profile with the national ID card. The server refuses an approval without it.
  */
 export default function VerificationShow({ applicant, profile, documents, missingDocuments, missingSteps = [], canDecide, canApprove, decideUrl, back }) {
     // After the decision the server goes back to where the record was opened from (PB-54).
-    const form = useForm({ decision: '', reason: '', return_to: back.fromLink ? back.url : '' });
+    const form = useForm({ decision: '', reason: '', dob_matches: false, return_to: back.fromLink ? back.url : '' });
     const [confirming, setConfirming] = useState(false);
     const rejecting = form.data.decision === 'reject';
 
@@ -113,6 +117,17 @@ export default function VerificationShow({ applicant, profile, documents, missin
                             value={form.data.decision}
                             onChange={(value) => form.setData('decision', value)}
                         />
+
+                        {form.data.decision === 'approve' && (
+                            <Checkbox
+                                id="dob_matches"
+                                label="Date of birth matches ID"
+                                description={`The profile says ${applicant.date_of_birth ?? 'nothing yet'}. Compare it with the national ID card before you approve.`}
+                                checked={form.data.dob_matches}
+                                onChange={(checked) => form.setData('dob_matches', checked)}
+                                error={form.errors.dob_matches}
+                            />
+                        )}
 
                         {rejecting && (
                             <Textarea

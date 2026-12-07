@@ -30,7 +30,7 @@ export const REPORT_TEXT = {
         'A loss shares no profit. An administrator decides whether it was a genuine business loss, borne by the investors in proportion to their capital, or caused by negligence or misconduct, which the business is responsible for.',
     walletShort: (balance) => `Your wallet holds ${balance}. Top up before the report is approved, or approval can’t pay the investors.`,
     documentTitle: 'Supporting document',
-    documentNote: 'Optional: accounts or a sales summary for the period. Stored privately and encrypted; only you and administrators can open it.',
+    documentNote: 'Required: accounts or a sales summary for the period. Stored privately and encrypted; only you and administrators can open it.',
     submit: 'Submit report for review',
     cardTitle: 'Business reports',
     noReportsTitle: 'No reports yet',

@@ -8,6 +8,7 @@ use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\VerificationService;
 use App\Support\AccountType;
+use App\Support\Age;
 use App\Support\DocumentSlots;
 use App\Support\ListFilters;
 use App\Support\ProfilePresenter;
@@ -90,6 +91,8 @@ class VerificationController extends Controller
                 'status' => $user->status,
                 'status_reason' => $user->status_reason,
                 'registered_at' => $user->created_at->toIso8601String(),
+                // PB-69: compared with the national ID card before approving.
+                'date_of_birth' => Age::display($user->date_of_birth),
             ],
             'profile' => ProfilePresenter::details($user),
             'documents' => $user->kycDocuments->sortByDesc('id')->values()->map(fn (KycDocument $document) => [
@@ -116,7 +119,7 @@ class VerificationController extends Controller
         abort_if($user->isAdmin(), 404);
 
         if ($request->validated('decision') === 'approve') {
-            $verifications->approve($user, $request->user());
+            $verifications->approve($user, $request->user(), ['date_of_birth_checked' => true]);
             $message = "{$user->name} has been verified and notified.";
         } else {
             $verifications->reject($user, $request->user(), $request->validated('reason'));

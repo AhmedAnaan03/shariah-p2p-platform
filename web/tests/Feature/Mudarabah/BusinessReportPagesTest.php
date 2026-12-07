@@ -84,7 +84,8 @@ class BusinessReportPagesTest extends TestCase
      */
     public static function invalidReports(): array
     {
-        $valid = ['revenue' => '5000', 'costs' => '3000', 'capital_returned' => '0'];
+        // PB-69: the supporting document is required.
+        $valid = ['revenue' => '5000', 'costs' => '3000', 'capital_returned' => '0', 'document' => UploadedFile::fake()->create('SAMPLE-accounts.pdf', 20, 'application/pdf')];
 
         return [
             'TC1 blank revenue' => [[...$valid, 'revenue' => ''], 'revenue', 'Enter the period’s revenue. Enter 0 if there was none.'],
@@ -93,6 +94,7 @@ class BusinessReportPagesTest extends TestCase
             'TC4 negative costs' => [[...$valid, 'costs' => '-5'], 'costs', 'Enter an amount in MVR, like 5000 or 5000.50. Enter 0 if there was none.'],
             'TC5 three decimals' => [[...$valid, 'revenue' => '10.123'], 'revenue', 'Enter an amount in MVR, like 5000 or 5000.50. Enter 0 if there was none.'],
             'TC6 more capital than invested' => [[...$valid, 'capital_returned' => '10000.01'], 'capital_returned', 'The capital returned can be at most the capital still invested, MVR 10,000.00.'],
+            'TC-69-B01 no supporting document' => [[...$valid, 'document' => null], 'document', 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.'],
         ];
     }
 
@@ -122,7 +124,7 @@ class BusinessReportPagesTest extends TestCase
     public function test_only_the_campaigns_own_business_can_report(): void
     {
         $other = User::factory()->borrower()->verified()->create();
-        $data = ['revenue' => '1', 'costs' => '0', 'capital_returned' => '0'];
+        $data = ['revenue' => '1', 'costs' => '0', 'capital_returned' => '0', 'document' => UploadedFile::fake()->create('SAMPLE-accounts.pdf', 20, 'application/pdf')];
 
         $this->actingAs($other)->get("/borrower/campaigns/{$this->campaign->id}/reports/create")->assertNotFound();
         $this->actingAs($other)->post($this->storeUrl(), $data)->assertNotFound();

@@ -18,6 +18,7 @@ use App\Models\WalletAccount;
 use App\Models\WalletTransaction;
 use App\Services\WalletLedger;
 use App\Support\ActivityHistory;
+use App\Support\Age;
 use App\Support\KycReview;
 use App\Support\LedgerReconciler;
 use App\Support\Legal\LegalAcceptances;
@@ -50,6 +51,15 @@ class DemoSeedTest extends TestCase
     public function test_the_demo_is_built_through_the_services_and_reconciles(): void
     {
         $this->seedDemo();
+
+        // PB-69: every seeded person (not the administrators) is an adult, with a date of birth.
+        $people = User::where('account_type', '!=', 'admin')->get();
+        $this->assertNotEmpty($people);
+        foreach ($people as $person) {
+            $this->assertNotNull($person->date_of_birth, $person->email);
+            $this->assertTrue(Age::isAdult($person->date_of_birth), $person->email);
+            $this->assertFalse($person->isAgeRestricted(), $person->email);
+        }
 
         // Every money movement went through the services: the ledger reconciles.
         $this->assertSame([], LedgerReconciler::problems());

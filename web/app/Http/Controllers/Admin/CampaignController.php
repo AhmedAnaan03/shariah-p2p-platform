@@ -116,7 +116,7 @@ class CampaignController extends Controller
 
     public function show(Request $request, Campaign $campaign): Response
     {
-        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement']);
+        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'usedCreditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement']);
         $borrower = $campaign->borrower;
         $profile = $borrower->borrowerProfile;
         $family = RiskFeatures::familyFor($campaign);
@@ -138,7 +138,7 @@ class CampaignController extends Controller
             ],
             'finances' => CampaignPresenter::finances($campaign->financials),
             'creditHistory' => CampaignPresenter::creditHistory($campaign->financials),
-            'creditReport' => $campaign->creditReport?->toListItem(),
+            'creditReport' => $campaign->creditReportDocument()?->toListItem(),
             // What the request's risk model works from, so the admin can sanity-check it (PB-67:
             // the business's five features for an SME, the owner's ratios for an individual).
             'ratios' => $family === RiskScore::FAMILY_SME ? self::smeInputs($campaign) : self::ratios($campaign),

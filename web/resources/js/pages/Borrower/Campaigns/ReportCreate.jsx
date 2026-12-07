@@ -14,7 +14,7 @@ import { usePortal } from '../../../lib/portal';
 
 /**
  * A Mudarabah business reports one period (PB-29): its revenue and costs (so its profit or loss),
- * the capital it is returning, and an optional supporting document. As the figures are typed, a
+ * the capital it is returning, and a supporting document (required since PB-69). As the figures are typed, a
  * preview shows what approval would do: a profit first restores any genuine losses the investors
  * bore earlier, and what is left is shared at the agreed ratio (lib/mudarabah.js mirrors the
  * server's rule; the server works it out again when the report is approved). No money moves until
@@ -35,7 +35,7 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
 
     function submit(event) {
         event.preventDefault();
-        // forceFormData: multipart, which the optional document needs.
+        // forceFormData: multipart, which the document needs.
         form.post(storeUrl, { forceFormData: true, preserveScroll: true });
     }
 
@@ -115,7 +115,7 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
             <Card title={TEXT.documentTitle} description={TEXT.documentNote}>
                 <FileDropzone
                     id="document"
-                    label="Supporting document (optional)"
+                    label="Supporting document"
                     hint="PDF, JPG or PNG. Files must be 5 MB or smaller."
                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                     maxBytes={maxBytes}

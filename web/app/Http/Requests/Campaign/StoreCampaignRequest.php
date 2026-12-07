@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Campaign;
 
-use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Models\ShariahRuleVersion;
@@ -126,8 +125,7 @@ class StoreCampaignRequest extends FormRequest
                 'nullable', 'numeric', 'decimal:0,2', 'min:'.Campaign::MIN_PROFIT_SHARE, 'max:'.Campaign::MAX_PROFIT_SHARE,
             ],
 
-            // Optional MMA credit report: the same checks as a KYC upload (PB-09).
-            'credit_report' => ['nullable', 'file', "mimes:{$extensions}", "extensions:{$extensions}", 'max:'.KycDocument::MAX_KILOBYTES],
+            // PB-69: no credit report here any more. A request uses the one on the profile.
 
             // PB-62: no business figures or bank statements here any more. An SME's come from its
             // verified business profile (Update KYC), so anything else sent is ignored.
@@ -190,12 +188,6 @@ class StoreCampaignRequest extends FormRequest
             'investor_profit_share_percent.decimal' => 'Enter the profit share with at most 2 decimal places.',
             'investor_profit_share_percent.min' => 'The investors\' share must be between '.Campaign::MIN_PROFIT_SHARE.'% and '.Campaign::MAX_PROFIT_SHARE.'%, so both sides share the profit.',
             'investor_profit_share_percent.max' => 'The investors\' share must be between '.Campaign::MIN_PROFIT_SHARE.'% and '.Campaign::MAX_PROFIT_SHARE.'%, so both sides share the profit.',
-
-            'credit_report.file' => 'Choose a file to upload.',
-            'credit_report.uploaded' => 'The file could not be uploaded. '.StoreKycDocumentRequest::TOO_LARGE,
-            'credit_report.mimes' => StoreKycDocumentRequest::WRONG_TYPE,
-            'credit_report.extensions' => StoreKycDocumentRequest::WRONG_TYPE,
-            'credit_report.max' => StoreKycDocumentRequest::TOO_LARGE,
 
         ];
     }

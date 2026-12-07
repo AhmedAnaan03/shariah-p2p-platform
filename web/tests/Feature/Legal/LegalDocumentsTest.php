@@ -81,9 +81,9 @@ class LegalDocumentsTest extends TestCase
     public function test_tc_65_l06_registration_requires_consent_and_records_the_versions_time_and_ip(): void
     {
         Carbon::setTestNow('2026-12-05 09:00:00');
-        $input = ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => 'Secure#2026', 'password_confirmation' => 'Secure#2026', 'account_type' => 'individual'];
+        $input = ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => 'Secure#2026', 'password_confirmation' => 'Secure#2026', 'account_type' => 'individual', 'date_of_birth' => '1990-03-12'];
 
-        $this->post('/register', $input)->assertSessionHasErrors(['terms' => 'To create an account, confirm you’re 18 or over and agree to the Terms and Privacy Policy.']);
+        $this->post('/register', $input)->assertSessionHasErrors(['terms' => 'To create an account, agree to the Terms and Privacy Policy.']);
         $this->assertSame(0, User::count());
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/individual');
@@ -195,10 +195,15 @@ class LegalDocumentsTest extends TestCase
         $this->assertStringContainsString('up to five years', LegalDocuments::render(LegalDocuments::RISK)['text']);
     }
 
-    public function test_tc_65_l16_the_age_requirement_is_in_the_terms_and_on_the_checkbox(): void
+    public function test_tc_65_l16_the_age_requirement_is_in_the_terms_and_checked_by_date_of_birth(): void
     {
+        // PB-69: the Terms keep their 18+ clause; the form asks for the date of birth instead of
+        // a self-declared box, and the consent box is only about the documents.
         $this->assertStringContainsString('You must be 18 or over to register.', LegalDocuments::render(LegalDocuments::TERMS)['text']);
-        $this->assertStringContainsString('I’m 18 or over and agree to the Terms and Privacy Policy', file_get_contents(resource_path('js/pages/Auth/Register.jsx')));
+        $page = file_get_contents(resource_path('js/pages/Auth/Register.jsx'));
+        $this->assertStringContainsString('I agree to the Terms and Privacy Policy', $page);
+        $this->assertStringContainsString('id="date_of_birth"', $page);
+        $this->assertStringNotContainsString('18 or over and agree', $page);
     }
 
     public function test_tc_65_l17_the_terms_and_privacy_policy_describe_the_reacceptance_that_is_built(): void

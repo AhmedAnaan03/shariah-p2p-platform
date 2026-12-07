@@ -10,10 +10,15 @@ use App\Models\User;
  * one current document; uploading again replaces it. A type that isn't one of the user's slots
  * can't be uploaded at all.
  *
- *   individual  national ID, proof of address (verified in onboarding); salary slip (PB-58),
- *               given with "Apply for financing" and a slot once borrowing is on (ACCOUNTS-1)
+ *   individual  national ID, proof of address (verified in onboarding); salary slip (PB-58)
+ *               and MMA credit report (PB-69), given with "Apply for financing" and slots once
+ *               borrowing is on (ACCOUNTS-1)
  *   SME         national ID, business registration, proof of address, financial statement,
- *               bank statements for the last 3 months (PB-62), all in onboarding
+ *               bank statements for the last 3 months (PB-62), and the owner or director's MMA
+ *               credit report (PB-69), all in onboarding
+ *
+ * PB-69: every upload in onboarding, Update KYC and Apply for financing is required; none is
+ * optional. The credit report is read and checked automatically (CreditReportChecker).
  *
  * One place, so the wizard, the upload validation, the checklist and the admin review always
  * agree on what is needed.
@@ -22,6 +27,12 @@ final class DocumentSlots
 {
     /** The Individual slots verified in onboarding: identity only. */
     private const IDENTITY = ['national_id', 'proof_of_address'];
+
+    /** PB-69: what the credit report slot asks for, for an Individual. */
+    public const CREDIT_REPORT_INDIVIDUAL = 'Your Self Inquiry Consumer Credit Report from the MMA Credit Information System, as the PDF it gives you (not a scan or photo). Generated in the last 30 days.';
+
+    /** PB-69: what it asks an SME for: the owner or a director's own consumer report. */
+    public const CREDIT_REPORT_SME = 'The Self Inquiry Consumer Credit Report of the business owner or the director who registered, from the MMA Credit Information System, as the PDF it gives (not a scan or photo). Generated in the last 30 days.';
 
     /**
      * What each slot asks for, per kind of user. The label names the document; the
@@ -35,6 +46,7 @@ final class DocumentSlots
             'proof_of_address' => ['label' => 'Proof of address', 'description' => 'A utility bill, tenancy agreement or island council letter from the last 3 months, showing your name and address.'],
             // PB-58: lets the administrator check the monthly income in the financial profile.
             'salary_slip' => ['label' => 'Salary slip', 'description' => 'Your salary slips for the last 3 months, showing your monthly income before tax. One PDF can contain several months.'],
+            KycDocument::TYPE_CREDIT_REPORT => ['label' => 'MMA credit report', 'description' => self::CREDIT_REPORT_INDIVIDUAL],
         ],
         AccountType::SME => [
             'national_id' => ['label' => 'National ID card', 'description' => 'Both sides of the national ID card of the business owner or a director.'],
@@ -43,6 +55,7 @@ final class DocumentSlots
             'financial_statement' => ['label' => 'Financial statement', 'description' => 'Your most recent annual accounts.'],
             // PB-62: renewed at every quarterly review, for the business health check.
             'bank_statement' => ['label' => 'Business bank statements', 'description' => 'Statements for the business’s bank account covering the last 3 months. You upload new ones at each quarterly review.'],
+            KycDocument::TYPE_CREDIT_REPORT => ['label' => 'Owner’s MMA credit report', 'description' => self::CREDIT_REPORT_SME],
         ],
     ];
 

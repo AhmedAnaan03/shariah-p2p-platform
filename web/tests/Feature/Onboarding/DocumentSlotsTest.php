@@ -68,7 +68,8 @@ class DocumentSlotsTest extends TestCase
         return [
             // The salary slip comes with Apply for financing, after verification (ACCOUNTS-1).
             'Individual' => ['individual', 'individual', ['national_id', 'proof_of_address'], 'National ID card'],
-            'SME' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], 'National ID card'],
+            // PB-69: and the owner or director's MMA credit report.
+            'SME' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement', 'credit_report'], 'National ID card'],
         ];
     }
 
@@ -109,7 +110,8 @@ class DocumentSlotsTest extends TestCase
             'individual uploads a financial statement' => ['individual', 'financial_statement'],
             'individual uploads a salary slip in onboarding' => ['individual', 'salary_slip'],
             "anyone uploads 'other'" => ['sme', 'other'],
-            'anyone uploads a credit report' => ['sme', 'credit_report'],
+            // PB-69: an SME gives its credit report in onboarding; an Individual with Apply for financing.
+            'individual uploads a credit report in onboarding' => ['individual', 'credit_report'],
             'an unknown type' => ['individual', 'passport'],
         ];
     }
@@ -235,6 +237,6 @@ class DocumentSlotsTest extends TestCase
 
         $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/review');
         $this->actingAs($user)->get('/borrower/onboarding/documents')
-            ->assertInertia(fn (Assert $page) => $page->has('slots', 5));
+            ->assertInertia(fn (Assert $page) => $page->has('slots', 6));
     }
 }

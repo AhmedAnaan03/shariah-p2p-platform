@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import Badge from '../../../components/Badge';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import EmptyState from '../../../components/EmptyState';
@@ -24,10 +25,18 @@ export default function UsersIndex({ users, filters, filterOptions, table }) {
     const { url } = usePage();
     const controls = tableControls(table, ONLY);
     const open = (row) => withReturn(row.url, url);
+    // PB-69: an account restricted because its date of birth is under 18 is flagged in the row.
     const status = (row) => (
-        <StatusBadge status={row.status} size="sm">
-            {row.status_label}
-        </StatusBadge>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+            <StatusBadge status={row.status} size="sm">
+                {row.status_label}
+            </StatusBadge>
+            {row.age_restricted_at && (
+                <Badge tone="danger" size="sm">
+                    Under 18
+                </Badge>
+            )}
+        </span>
     );
 
     const columns = [
@@ -61,6 +70,7 @@ export default function UsersIndex({ users, filters, filterOptions, table }) {
             { label: 'Registered', value: formatDate(row.registered_at), mono: true, hideFrom: 'wider' },
             { label: 'KYC last reviewed', value: row.kyc_reviewed_at ? formatDate(row.kyc_reviewed_at) : '—', mono: true },
             ...(row.suspended_at ? [{ label: 'Suspended on', value: formatDate(row.suspended_at), mono: true }] : []),
+            ...(row.age_restricted_at ? [{ label: 'Restricted: under 18', value: formatDate(row.age_restricted_at), mono: true }] : []),
         ],
         action: (
             <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">

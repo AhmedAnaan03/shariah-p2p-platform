@@ -58,6 +58,8 @@ class FinancingApplicationTest extends TestCase
             'monthly_income' => '32000', 'monthly_debt_repayments' => '3000', 'employment_years' => '6', 'housing' => 'rent',
             'open_credit_lines' => '2', 'late_payments_2y' => '0', 'public_records' => '0',
             'salary_slip' => $this->pdfFile('slips.pdf'),
+            // PB-69: required with the application.
+            'credit_report' => $this->pdfFile('SAMPLE-credit-report.pdf'),
             ...$change,
         ];
     }
@@ -75,6 +77,7 @@ class FinancingApplicationTest extends TestCase
                 ->component('Individual/ApplyForFinancing')
                 ->where('finances.monthly_income', '')
                 ->where('salarySlip.type', 'salary_slip')
+                ->where('creditReport.type', 'credit_report')
                 ->where('salarySlip.label', 'Salary slip')
                 ->has('housing', 4)
                 ->where('submitUrl', route('individual.apply-for-financing.store'))
@@ -92,10 +95,11 @@ class FinancingApplicationTest extends TestCase
         $this->assertSame(KycUpdate::STATUS_PENDING, $update->status);
         $this->assertSame(['old' => null, 'new' => '32000.00'], $update->changeList()['monthly_income']);
         $this->assertCount(7, $update->changeList());
-        $slip = KycDocument::sole();
-        $this->assertSame([$slip->id], $update->documentIds());
-        $this->assertSame('salary_slip', $slip->document_type);
+        $slip = KycDocument::where('document_type', 'salary_slip')->sole();
+        $report = KycDocument::where('document_type', 'credit_report')->sole();
+        $this->assertSame([$slip->id, $report->id], $update->documentIds());
         $this->assertSame($update->id, $slip->kyc_update_id, 'It waits with the application.');
+        $this->assertSame($update->id, $report->kyc_update_id, 'So does the credit report (PB-69).');
 
         $user->refresh();
         $this->assertFalse($user->canBorrow());
@@ -121,6 +125,10 @@ class FinancingApplicationTest extends TestCase
             'no salary slip' => [['salary_slip' => null], 'salary_slip', 'Upload your salary slips for the last 3 months.'],
             'salary slip of the wrong type' => [['salary_slip' => UploadedFile::fake()->create('slips.exe', 10, 'application/x-msdownload')], 'salary_slip', 'Upload a PDF, JPG or PNG file.'],
             'salary slip over 5 MB' => [['salary_slip' => UploadedFile::fake()->create('slips.pdf', 5121, 'application/pdf')], 'salary_slip', 'Files must be 5 MB or smaller.'],
+            // PB-69: the credit report is required, and must be the PDF.
+            'TC-69-A01 no credit report' => [['credit_report' => null], 'credit_report', 'Upload your MMA credit report.'],
+            'TC-69-A02 credit report as a photo' => [['credit_report' => UploadedFile::fake()->image('report.jpg')], 'credit_report', 'Upload your credit report as the PDF from the MMA Credit Information System, not a photo.'],
+            'TC-69-A03 credit report over 5 MB' => [['credit_report' => UploadedFile::fake()->create('report.pdf', 5121, 'application/pdf')], 'credit_report', 'Files must be 5 MB or smaller.'],
         ];
     }
 
@@ -144,7 +152,7 @@ class FinancingApplicationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('updates.data', 1)
                 ->where('updates.data.0.kind_label', 'Financing application')
-                ->where('updates.data.0.summary', 'Financial profile and salary slips')
+                ->where('updates.data.0.summary', 'Financial profile, salary slips and credit report')
                 ->where('updates.data.0.account_type', 'individual'));
         $this->actingAs($this->admin)->get("/admin/kyc-updates/{$update->id}")
             ->assertInertia(fn (Assert $page) => $page

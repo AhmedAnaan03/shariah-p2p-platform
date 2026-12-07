@@ -17,6 +17,7 @@ use App\Models\KycDocument;
 use App\Models\KycUpdate;
 use App\Models\User;
 use App\Services\KycUpdateService;
+use App\Support\Age;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
 use App\Support\KycFields;
@@ -111,7 +112,7 @@ class KycController extends Controller
             // Opened from the financing request form (PB-54): a way back there.
             'backLabel' => $returnTo ? 'Back to your financing request' : 'Back to Update KYC',
             ...match ($section) {
-                KycFields::DETAILS => ['sectors' => self::options(BorrowerProfile::SECTORS)],
+                KycFields::DETAILS => ['sectors' => self::options(BorrowerProfile::SECTORS), 'latestBirthDate' => Age::latestAdultBirthDate()],
                 KycFields::ADDRESS => ['atolls' => Atoll::options()],
                 KycFields::FINANCES => [
                     // PB-17: what investors will see on the campaign page, and what they never see.
@@ -191,11 +192,11 @@ class KycController extends Controller
      */
     private static function formValues(User $user, string $section, ?KycUpdate $pending): array
     {
-        $profile = KycFields::profile($user)?->makeVisible('national_id_no');
+        $profile = KycFields::profile($user);
         $changes = $pending?->changeList() ?? [];
         $values = [];
         foreach (KycFields::sections($user)[$section] as $field) {
-            $value = array_key_exists($field, $changes) ? $changes[$field]['new'] : $profile?->{$field};
+            $value = array_key_exists($field, $changes) ? $changes[$field]['new'] : KycFields::current($user, $field, $profile);
             $values[$field] = $value === null ? '' : (string) $value;
         }
         if ($section === KycFields::ADDRESS) {

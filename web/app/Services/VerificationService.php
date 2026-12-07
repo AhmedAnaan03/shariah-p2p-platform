@@ -20,9 +20,13 @@ use Illuminate\Validation\ValidationException;
  */
 class VerificationService
 {
-    public function approve(User $applicant, User $admin): User
+    /**
+     * @param  array<string, mixed>  $checked  what the administrator confirmed, kept in the audit
+     *                                         entry (PB-69: date_of_birth_checked)
+     */
+    public function approve(User $applicant, User $admin, array $checked = []): User
     {
-        return $this->decide($applicant, $admin, approved: true, reason: null);
+        return $this->decide($applicant, $admin, approved: true, reason: null, checked: $checked);
     }
 
     public function reject(User $applicant, User $admin, string $reason): User
@@ -30,10 +34,13 @@ class VerificationService
         return $this->decide($applicant, $admin, approved: false, reason: $reason);
     }
 
-    private function decide(User $applicant, User $admin, bool $approved, ?string $reason): User
+    /**
+     * @param  array<string, mixed>  $checked
+     */
+    private function decide(User $applicant, User $admin, bool $approved, ?string $reason, array $checked = []): User
     {
         $decisionRef = null;
-        $applicant = DB::transaction(function () use ($applicant, $admin, $approved, $reason, &$decisionRef) {
+        $applicant = DB::transaction(function () use ($applicant, $admin, $approved, $reason, $checked, &$decisionRef) {
             // Lock the user's row until the transaction ends: if two admins decide at the same
             // moment, the second waits, then sees the account is no longer pending.
             $applicant = User::whereKey($applicant->id)->lockForUpdate()->firstOrFail();
@@ -48,6 +55,13 @@ class VerificationService
             if ($approved && ! $checklist->isReadyForReview()) {
                 throw ValidationException::withMessages([
                     'decision' => 'This account can\'t be approved yet: it has not completed and submitted every onboarding step.',
+                ]);
+            }
+
+            // PB-69: an account from before PB-69 has to add its date of birth first.
+            if ($approved && $applicant->needsDateOfBirth()) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This account can\'t be approved yet: it has no date of birth to check against the ID card.',
                 ]);
             }
 
@@ -89,6 +103,7 @@ class VerificationService
                 'status_after' => $applicant->status,
                 'document_ids' => $documentIds,
                 'decision_ref' => $decision->ref,
+                ...$checked,
             ], $admin);
             DB::table('verification_decisions')->where('id', $decision->id)->update(['audit_log_id' => $entry->id]);
             $decisionRef = $decision->ref;

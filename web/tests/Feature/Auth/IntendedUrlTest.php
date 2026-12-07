@@ -260,12 +260,12 @@ class IntendedUrlTest extends TestCase
     public function test_registering_goes_to_the_intended_page_only_if_the_new_account_may_open_it(): void
     {
         $this->openWhileSignedOut('/investor/campaigns');
-        $this->post('/register', ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'account_type' => 'individual', 'terms' => '1'])
+        $this->post('/register', ['name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'account_type' => 'individual', 'date_of_birth' => '1990-03-12', 'terms' => '1'])
             ->assertRedirect('/investor/campaigns')->assertSessionHas('status', 'Your account has been created.');
         $this->post('/logout');
 
         $this->openWhileSignedOut('/investor/campaigns');
-        $this->post('/register', ['name' => 'Hassan Ali', 'email' => 'hassan@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'account_type' => 'sme', 'terms' => '1'])
+        $this->post('/register', ['name' => 'Hassan Ali', 'email' => 'hassan@example.com', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'account_type' => 'sme', 'date_of_birth' => '1985-07-01', 'terms' => '1'])
             ->assertRedirect('/borrower')->assertSessionHas('status', 'Your account has been created.');
         $this->assertNull(session('url.intended'));
     }

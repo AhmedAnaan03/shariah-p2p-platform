@@ -45,6 +45,11 @@ class VerificationDecisionTest extends TestCase
     {
         $applicant ??= $this->applicant;
 
+        // PB-69: an approval carries the "Date of birth matches ID" tick unless a test says otherwise.
+        if (($input['decision'] ?? null) === 'approve' && ! array_key_exists('dob_matches', $input)) {
+            $input['dob_matches'] = '1';
+        }
+
         return $this->actingAs($this->admin)
             ->from("/admin/verifications/{$applicant->id}")
             ->post("/admin/verifications/{$applicant->id}/decision", $input);
@@ -88,6 +93,8 @@ class VerificationDecisionTest extends TestCase
             'document_ids' => $this->applicant->kycDocuments()->orderBy('id')->pluck('id')->all(),
             // PB-68: the decision's own record and reference.
             'decision_ref' => VerificationDecision::sole()->ref,
+            // PB-69: the administrator ticked "Date of birth matches ID".
+            'date_of_birth_checked' => true,
         ], $entry->details);
         $this->assertSame('127.0.0.1', $entry->ip_address);
         $this->assertTrue($entry->created_at->equalTo(now()));

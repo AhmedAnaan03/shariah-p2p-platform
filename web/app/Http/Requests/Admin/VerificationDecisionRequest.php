@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\KycUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
  */
 class VerificationDecisionRequest extends FormRequest
 {
+    public const DOB_NOT_CHECKED = 'Compare the date of birth with the national ID card, then tick “Date of birth matches ID” to approve.';
+
     public function authorize(): bool
     {
         return true;
@@ -26,7 +29,21 @@ class VerificationDecisionRequest extends FormRequest
             // A reason only for a rejection, where it is required. 255 = the column size
             // (users.status_reason and kyc_documents.rejection_reason).
             'reason' => ['exclude_unless:decision,reject', 'required', 'string', 'min:10', 'max:255'],
+            // PB-69: the administrator confirms the date of birth matches the national ID card:
+            // always when verifying an account, and for a KYC update only when it changes the date.
+            'dob_matches' => [$this->checksDateOfBirth() ? 'exclude_unless:decision,approve' : 'exclude', 'accepted'],
         ];
+    }
+
+    /**
+     * Whether this decision needs the "Date of birth matches ID" tick: verifying an account, or
+     * a KYC update that corrects the date of birth (the same form serves both).
+     */
+    public function checksDateOfBirth(): bool
+    {
+        $update = $this->route('kycUpdate');
+
+        return $update instanceof KycUpdate ? array_key_exists('date_of_birth', $update->changeList()) : true;
     }
 
     /**
@@ -42,6 +59,7 @@ class VerificationDecisionRequest extends FormRequest
             'reason.string' => 'Give a reason for the rejection. The user will see it.',
             'reason.min' => 'Write at least 10 characters so the user knows what to fix.',
             'reason.max' => 'The reason must be 255 characters or fewer.',
+            'dob_matches.accepted' => self::DOB_NOT_CHECKED,
         ];
     }
 }

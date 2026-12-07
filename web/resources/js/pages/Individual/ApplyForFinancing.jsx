@@ -13,12 +13,13 @@ import { toNumber } from '../../lib/format';
  * administrator checks them in the KYC updates queue; borrowing switches on when they approve
  * it, because these figures feed the risk score and the credit decision.
  */
-export default function ApplyForFinancing({ finances, salarySlip, housing, employmentYears, investorDisclosure, submitUrl, maxBytes, tooLargeMessage }) {
+export default function ApplyForFinancing({ finances, salarySlip, creditReport, housing, employmentYears, investorDisclosure, submitUrl, maxBytes, tooLargeMessage }) {
     const form = useForm({
         ...finances,
         monthly_income: toNumber(finances.monthly_income),
         monthly_debt_repayments: toNumber(finances.monthly_debt_repayments),
         salary_slip: null,
+        credit_report: null,
     });
 
     function submit(event) {
@@ -42,7 +43,7 @@ export default function ApplyForFinancing({ finances, salarySlip, housing, emplo
             <div className="grid items-start gap-6 @bp-lg/shell:grid-cols-2">
                 <Card
                     title="Your credit history"
-                    description="Answer from your MMA Credit Information System report. An administrator checks your answers against the report you attach to a financing request."
+                    description="Answer from your MMA Credit Information System report. Your report is checked against these answers when you send it below."
                 >
                     <div className="space-y-5">
                         <CreditHistoryFields form={form} />
@@ -65,6 +66,21 @@ export default function ApplyForFinancing({ finances, salarySlip, housing, emplo
                     />
                 </Card>
             </div>
+
+            {/* PB-69: required. Read automatically and compared with your details; an administrator decides. */}
+            <Card title={creditReport.label} description="Your financing requests use it, so you don’t upload it each time.">
+                <FileDropzone
+                    id="credit_report"
+                    label={creditReport.label}
+                    hint={`${creditReport.description} PDF only, 5 MB or smaller.`}
+                    accept=".pdf,application/pdf"
+                    maxBytes={maxBytes}
+                    tooLargeMessage={tooLargeMessage}
+                    progress={form.progress?.percentage}
+                    onChange={(file) => form.setData('credit_report', file)}
+                    error={form.errors.credit_report}
+                />
+            </Card>
 
             <Button type="submit" loading={form.processing} iconRight="arrow-right">
                 Send my application

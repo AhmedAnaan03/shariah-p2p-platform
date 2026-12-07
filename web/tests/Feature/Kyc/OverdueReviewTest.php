@@ -11,6 +11,7 @@ use App\Models\RepaymentSchedule;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
 use App\Services\BusinessReportService;
+use App\Services\KycDocumentStore;
 use App\Services\RepaymentService;
 use App\Services\SettlementService;
 use App\Services\WalletLedger;
@@ -19,7 +20,10 @@ use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\GivesCreditReports;
+use Tests\Concerns\MakesKycFiles;
 use Tests\Concerns\MakesWallets;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\TestCase;
@@ -37,13 +41,14 @@ use Tests\TestCase;
  */
 class OverdueReviewTest extends TestCase
 {
-    use MakesWallets, RefreshDatabase;
+    use GivesCreditReports, MakesKycFiles, MakesWallets, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Carbon::setTestNow('2026-11-26 10:00:00');
         Notification::fake();
+        Storage::fake(KycDocumentStore::DISK);
     }
 
     private static function makeOverdue(User $user): User
@@ -141,6 +146,7 @@ class OverdueReviewTest extends TestCase
         $underReview->forceFill(['kyc_reviewed_at' => now()->subDays(120)])->save();
 
         foreach ([$dueSoon, $underReview->fresh()] as $borrower) {
+            self::giveCreditReport($borrower);
             $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['purpose' => 'personal']))->assertSessionHasNoErrors();
         }
         $this->assertSame(2, Campaign::count());
@@ -214,7 +220,7 @@ class OverdueReviewTest extends TestCase
         app(WalletLedger::class)->topUp($owner, 5_000_00);
         $this->firstRow($campaign)->forceFill(['due_date' => now()->toDateString()])->save();
 
-        $this->actingAs($owner)->post("/borrower/campaigns/{$campaign->id}/reports", ['revenue' => '1200', 'costs' => '800', 'capital_returned' => '3333.33'])
+        $this->actingAs($owner)->post("/borrower/campaigns/{$campaign->id}/reports", ['revenue' => '1200', 'costs' => '800', 'capital_returned' => '3333.33', 'document' => $this->pdfFile('SAMPLE-accounts.pdf')])
             ->assertSessionHasNoErrors();
         $report = BusinessReport::sole();
         app(BusinessReportService::class)->approve(User::factory()->admin()->create(), $report);

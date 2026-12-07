@@ -230,9 +230,23 @@ final class Cast
             'kyc_reviewed_at' => $kyc === null ? null : $this->timeline->daysAgo($kyc, '11:30'),
             'verification_submitted_at' => $this->timeline->daysAgo($joined, '18:00'),
             'created_at' => $this->timeline->daysAgo($joined, '09:00'),
+            // PB-69: every demo person is an adult, with the same date of birth on each reset,
+            // so the generated credit report made for them matches.
+            'date_of_birth' => self::dateOfBirth($name),
             ...($borrows ? ['borrowing_enabled_at' => $enabled] : []),
             ...($invests ? ['investing_enabled_at' => $enabled] : []),
         ]);
+    }
+
+    /**
+     * PB-69: a fixed adult date of birth for a demo person, worked out from their name: between
+     * 1966 and 1999 (27 to 60 years old in 2026), the same on every reset.
+     */
+    public static function dateOfBirth(string $name): string
+    {
+        $seed = crc32($name);
+
+        return sprintf('%d-%02d-%02d', 1966 + $seed % 34, 1 + intdiv($seed, 34) % 12, 1 + intdiv($seed, 408) % 28);
     }
 
     /**

@@ -127,6 +127,14 @@ class AppServiceProvider extends ServiceProvider
                 return Response::deny('Your account must be verified before you can pledge.');
             }
 
+            // PB-69: an older account adds its date of birth first; under 18 can't pledge at all.
+            if ($user->isAgeRestricted()) {
+                return Response::deny(CampaignPolicy::AGE_RESTRICTED);
+            }
+            if ($user->needsDateOfBirth()) {
+                return Response::deny('Add your date of birth before you pledge. We now ask every account for it.', CampaignPolicy::NEEDS_DATE_OF_BIRTH);
+            }
+
             // PB-62: an overdue KYC review blocks new investments only. Existing pledges, payouts
             // and the wallet are untouched (the move-money gate doesn't look at the review).
             if (KycReview::blocksNewExposure($user)) {

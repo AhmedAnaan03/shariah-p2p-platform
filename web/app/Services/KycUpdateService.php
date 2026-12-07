@@ -62,7 +62,7 @@ class KycUpdateService
                 if (! array_key_exists($field, $values)) {
                     continue;
                 }
-                $old = KycFields::normalise($field, $profile->{$field});
+                $old = KycFields::normalise($field, KycFields::current($user, $field, $profile));
                 $new = KycFields::normalise($field, $values[$field]);
                 if (in_array($field, KycFields::IMMEDIATE, true)) {
                     if ($old !== $new) {
@@ -160,12 +160,13 @@ class KycUpdateService
      *
      * @param  array<string, mixed>  $finances  the validated financial profile
      */
-    public function applyForFinancing(User $user, array $finances, UploadedFile $salarySlip): KycUpdate
+    public function applyForFinancing(User $user, array $finances, UploadedFile $salarySlip, UploadedFile $creditReport): KycUpdate
     {
         $document = null;
+        $report = null;
 
         try {
-            return DB::transaction(function () use ($user, $finances, $salarySlip, &$document) {
+            return DB::transaction(function () use ($user, $finances, $salarySlip, $creditReport, &$document, &$report) {
                 $user = self::locked($user);
                 if (! $user->isIndividual() || $user->canBorrow()) {
                     throw ValidationException::withMessages(['application' => 'Borrowing is already switched on for this account.']);
@@ -192,16 +193,20 @@ class KycUpdateService
                 $update->save();
 
                 $document = $this->documents->store($user, $salarySlip, KycDocument::TYPE_SALARY_SLIP, null, $update);
-                $update->document_ids = [$document->id];
+                // PB-69: the credit report goes with the application and is checked on upload.
+                $report = $this->documents->store($user, $creditReport, KycDocument::TYPE_CREDIT_REPORT, null, $update);
+                $update->document_ids = [$document->id, $report->id];
                 $update->save();
 
-                AuditLog::record('account.financing_applied', $user, ['update_id' => $update->id, 'document_id' => $document->id], $user);
+                AuditLog::record('account.financing_applied', $user, ['update_id' => $update->id, 'document_id' => $document->id, 'credit_report_id' => $report->id], $user);
 
                 return $update;
             });
         } catch (Throwable $e) {
-            if ($document !== null) {
-                $this->documents->discard($document);
+            foreach ([$document, $report] as $stored) {
+                if ($stored !== null) {
+                    $this->documents->discard($stored);
+                }
             }
             throw $e;
         }
@@ -249,15 +254,23 @@ class KycUpdateService
      * the user's requests still awaiting review, which rescores them through RescoreOnChange.
      * An SME's review only renews when the update brings new bank statements (one per quarter).
      */
-    public function approve(KycUpdate $update, User $admin): KycUpdate
+    /**
+     * @param  array<string, mixed>  $checked  what the administrator confirmed, kept in the audit
+     *                                         entry (PB-69: date_of_birth_checked)
+     */
+    public function approve(KycUpdate $update, User $admin, array $checked = []): KycUpdate
     {
-        [$update, $user, $renewed] = DB::transaction(function () use ($update, $admin) {
+        [$update, $user, $renewed] = DB::transaction(function () use ($update, $admin, $checked) {
             [$update, $user] = self::lockedPending($update);
             $profile = KycFields::profile($user);
             foreach ($update->changeList() as $field => $change) {
-                $profile->{$field} = $change['new'];
+                KycFields::assign($user, $profile, $field, $change['new']);
             }
             $profile->save();
+            // PB-69: a corrected date of birth is on the user.
+            if ($user->isDirty('date_of_birth')) {
+                $user->save();
+            }
 
             $documents = KycDocument::where('kyc_update_id', $update->id)->whereNull('replaced_at')->get();
             foreach ($documents as $document) {
@@ -295,6 +308,7 @@ class KycUpdateService
                 'review_renewed' => $renewed,
                 'requests_refreshed' => $refreshed,
                 'borrowing_enabled' => $financing,
+                ...$checked,
             ], $admin);
 
             return [$update, $user, $renewed];

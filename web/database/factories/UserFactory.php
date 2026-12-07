@@ -35,6 +35,8 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'status' => 'pending_verification',
             'remember_token' => Str::random(10),
+            // PB-69: every customer gives a date of birth at registration (18 or over).
+            'date_of_birth' => fake()->dateTimeBetween('-60 years', '-21 years')->format('Y-m-d'),
         ];
     }
 

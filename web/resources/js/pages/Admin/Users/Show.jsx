@@ -45,6 +45,11 @@ export default function UserShow({ account, sessions, legal, activity, activityU
             >
                 <div className="space-y-5">
                     <StatusNotice account={account} />
+                    {account.age_restricted_at && (
+                        <Alert tone="danger" role="note" title="Restricted: under 18">
+                            The date of birth added on {formatDate(account.age_restricted_at)} shows this account holder is under 18. The account can’t pledge or submit financing requests. Contact them, and close the account if the date is right.
+                        </Alert>
+                    )}
                     <DescriptionList
                         items={[
                             ['Business', account.business_name ?? '—'],

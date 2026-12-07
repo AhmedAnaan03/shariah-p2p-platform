@@ -17,6 +17,19 @@ class StoreKycDocumentRequest extends FormRequest
 
     public const WRONG_TYPE = 'Upload a PDF, JPG or PNG file.';
 
+    /** PB-69: the credit report is read automatically, so it must be the PDF the MMA gives. */
+    public const CREDIT_REPORT_PDF = 'Upload your credit report as the PDF from the MMA Credit Information System, not a photo.';
+
+    /**
+     * PB-69: the file rules for a credit report: a PDF only, 5 MB at most.
+     *
+     * @return list<string>
+     */
+    public static function creditReportRules(): array
+    {
+        return ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:'.KycDocument::MAX_KILOBYTES];
+    }
+
     /**
      * Only while the account is pending or rejected; once verified the documents are locked.
      */
@@ -47,6 +60,10 @@ class StoreKycDocumentRequest extends FormRequest
     public function rules(): array
     {
         $extensions = implode(',', KycDocument::ALLOWED_EXTENSIONS);
+        // PB-69: a credit report must be a PDF (it is read automatically).
+        if ($this->input('document_type') === KycDocument::TYPE_CREDIT_REPORT) {
+            $extensions = 'pdf';
+        }
 
         return [
             // Only one of the user's own slots (PB-53): an Individual can't upload a business
@@ -79,8 +96,8 @@ class StoreKycDocumentRequest extends FormRequest
             // PHP refused the file before Laravel saw it; by far the commonest cause is that
             // it was larger than upload_max_filesize.
             'file.uploaded' => 'The file could not be uploaded. '.self::TOO_LARGE,
-            'file.mimes' => self::WRONG_TYPE,
-            'file.extensions' => self::WRONG_TYPE,
+            'file.mimes' => $this->input('document_type') === KycDocument::TYPE_CREDIT_REPORT ? self::CREDIT_REPORT_PDF : self::WRONG_TYPE,
+            'file.extensions' => $this->input('document_type') === KycDocument::TYPE_CREDIT_REPORT ? self::CREDIT_REPORT_PDF : self::WRONG_TYPE,
             'file.max' => self::TOO_LARGE,
         ];
     }

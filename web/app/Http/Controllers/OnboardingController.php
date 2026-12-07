@@ -237,6 +237,8 @@ class OnboardingController extends Controller
                 'phone', 'national_id_no', 'business_name', 'business_registration_no',
                 'sector', 'years_operating',
             ]),
+            // PB-69: set at registration and shown here, read-only (corrected in Update KYC).
+            'dateOfBirth' => $user->date_of_birth,
             'isSme' => $user->isSme(),
             'sectors' => self::options(BorrowerProfile::SECTORS),
         ];

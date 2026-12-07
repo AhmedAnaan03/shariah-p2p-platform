@@ -77,6 +77,8 @@ class WatchDeadlinesSeeder extends Seeder
     private function campaign(User $borrower, int $minutes, array $data): Campaign
     {
         $admin = User::where('email', 'admin@example.com')->sole();
+        // PB-69: a request needs a credit report generated in the last 90 days.
+        DemoData::freshCreditReport($borrower->fresh());
         $campaign = app(CampaignSubmissionService::class)->submit($borrower->fresh(), $data);
         $campaign = app(CampaignReviewService::class)->approve($campaign->fresh(), $admin);
 

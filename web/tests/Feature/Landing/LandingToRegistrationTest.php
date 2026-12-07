@@ -177,7 +177,7 @@ class LandingToRegistrationTest extends TestCase
             'password' => 'Secret#2026',
             'password_confirmation' => 'Secret#2026',
             'account_type' => 'individual',
-            'terms' => '1',
+            'date_of_birth' => '1990-03-12', 'terms' => '1',
         ];
     }
 

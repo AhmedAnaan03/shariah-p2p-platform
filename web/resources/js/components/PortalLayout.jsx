@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { Banner } from './Alert';
 import Breadcrumbs from './Breadcrumbs';
+import Button from './Button';
 import KycReviewNotice from './KycReviewNotice';
 import { useShariahSwitch } from './ModeSwitch';
 import NavRail from './NavRail';
@@ -147,6 +148,50 @@ function AccountStatusNotice({ user }) {
         return (
             <Banner tone="danger" role="note" title="Your account is suspended">
                 {user.status_reason}
+            </Banner>
+        );
+    }
+
+    // PB-69: a date of birth under 18 restricts the account; an older account adds its date of
+    // birth; a borrower without a credit report uploads one. Prompts, not errors.
+    if (user?.age_restricted) {
+        return (
+            <Banner tone="danger" role="note" title="Your account is restricted">
+                The date of birth on your account is under 18, so you can’t pledge or submit financing requests. An administrator will contact you.
+            </Banner>
+        );
+    }
+
+    if (user?.needs_date_of_birth) {
+        return (
+            <Banner
+                tone="warning"
+                role="note"
+                title="Add your date of birth"
+                action={
+                    <Button href="/account/date-of-birth" variant="secondary" size="sm" iconLeft="calendar-blank">
+                        Add your date of birth
+                    </Button>
+                }
+            >
+                We now ask every account for a date of birth. Until you add it, you can’t pledge or submit financing requests.
+            </Banner>
+        );
+    }
+
+    if (user?.needs_credit_report) {
+        return (
+            <Banner
+                tone="warning"
+                role="note"
+                title="Upload required"
+                action={
+                    <Button href={`/${user.portal}/kyc/documents`} variant="secondary" size="sm" iconLeft="upload-simple">
+                        Upload your credit report
+                    </Button>
+                }
+            >
+                Every borrower now keeps an MMA credit report on their account. Upload yours in Update KYC before you submit a financing request.
             </Banner>
         );
     }

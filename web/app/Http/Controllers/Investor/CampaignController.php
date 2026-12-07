@@ -179,14 +179,19 @@ class CampaignController extends Controller
      * Whether the investor may pledge, why not, and (PB-62) where to fix it when the reason is
      * an overdue KYC review.
      *
-     * @return array{allowed: bool, reason: ?string, actionUrl: ?string}
+     * @return array{allowed: bool, reason: ?string, actionUrl: ?string, actionLabel: string}
      */
     private static function pledgeProps(AccessResponse $pledge): array
     {
         return [
             'allowed' => $pledge->allowed(),
             'reason' => $pledge->message(),
-            'actionUrl' => $pledge->code() === CampaignPolicy::NEEDS_KYC ? route('individual.kyc.show') : null,
+            'actionUrl' => match ($pledge->code()) {
+                CampaignPolicy::NEEDS_KYC => route('individual.kyc.show'),
+                CampaignPolicy::NEEDS_DATE_OF_BIRTH => route('account.date-of-birth'),
+                default => null,
+            },
+            'actionLabel' => $pledge->code() === CampaignPolicy::NEEDS_DATE_OF_BIRTH ? 'Add your date of birth' : 'Go to Update KYC',
         ];
     }
 }

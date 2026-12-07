@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\Feature\Risk\AutoScoringTest;
 use Tests\Feature\Risk\SmeScoringTest;
@@ -29,7 +30,7 @@ use Tests\TestCase;
  */
 class KycRescoreTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesCreditReports, RefreshDatabase;
 
     private User $sme;
 
@@ -53,6 +54,7 @@ class KycRescoreTest extends TestCase
             'monthly_profit' => 20_000, 'revenue_latest_year' => 900_000, 'revenue_previous_year' => 800_000, 'monthly_business_commitments' => 2_000,
         ])->user;
         $this->sme->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()->subDays(30)])->save();
+        self::giveCreditReport($this->sme);
     }
 
     private function submit(string $title): Campaign

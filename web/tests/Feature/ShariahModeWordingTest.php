@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Concerns\MakesWallets;
 use Tests\Concerns\ShariahWording;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
@@ -38,7 +39,7 @@ use Tests\TestCase;
  */
 class ShariahModeWordingTest extends TestCase
 {
-    use MakesWallets, RefreshDatabase;
+    use GivesCreditReports, MakesWallets, RefreshDatabase;
 
     private const GENERIC_PAGES = ['/individual', '/individual/wallet', '/individual/cash-flow', '/individual/cash-flow?month=2027-01', '/individual/kyc',
         '/individual/history', '/individual/settings', '/investor/campaigns', '/investor/investments', '/borrower/campaigns', '/borrower/campaigns/create'];
@@ -158,6 +159,7 @@ class ShariahModeWordingTest extends TestCase
             'housing' => 'own_with_home_loan', 'open_credit_lines' => 3, 'late_payments_2y' => 1, 'public_records' => 0,
         ])->user;
         $borrower->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now(), 'shariah_mode' => true])->save();
+        self::giveCreditReport($borrower);
 
         $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())
             ->assertSessionHasErrors(['contract_type' => StoreCampaignRequest::CONVENTIONAL_NEEDS_TOGGLE]);

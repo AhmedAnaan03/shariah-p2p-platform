@@ -29,7 +29,7 @@ final class AuditActions
 
     /** The action names' first part, by area. */
     private const AREA_PREFIXES = [
-        'accounts' => ['user', 'account', 'kyc', 'investor'],
+        'accounts' => ['user', 'account', 'kyc', 'investor', 'credit_report'],
         'campaigns' => ['campaign', 'risk_note', 'business_report'],
         'money' => ['pledge', 'wallet', 'repayment'],
         'shariah' => ['shariah', 'shariah_rules'],
@@ -56,6 +56,13 @@ final class AuditActions
         'user.reinstated' => 'Account reinstated',
         'user.closed' => 'Account closed at the user’s request',
         'account.data_exported' => 'Data exported',
+        // PB-69
+        'account.date_of_birth_added' => 'Date of birth added',
+        'account.age_restricted' => 'Account restricted: under 18',
+        'credit_report.checked' => 'Credit report checked',
+        'credit_report.rechecked' => 'Credit report checks re-run',
+        'credit_report.unavailable' => 'Credit report couldn’t be checked automatically',
+        'credit_report.override' => 'Approved despite credit report findings',
         'account.financing_applied' => 'Applied for financing',
         'account.investing_enabled' => 'Investing switched on',
         'account.logged_out_other_devices' => 'Signed out of other devices',

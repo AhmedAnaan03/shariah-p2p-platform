@@ -138,6 +138,9 @@ class AccountAccessTest extends TestCase
         $this->actingAs(self::make('both'))->get('/individual')->assertInertia(fn (Assert $page) => $page
             ->has('auth.user', fn (Assert $props) => $props
                 ->hasAll(['id', 'name', 'email', 'account_type', 'account_label', 'portal', 'can_invest', 'can_borrow', 'status', 'status_reason', 'kyc'])
+                // PB-69: the standing notices, as flags only: never the date of birth itself.
+                ->hasAll(['needs_date_of_birth', 'age_restricted', 'needs_credit_report'])
+                ->missing('date_of_birth')
                 ->where('can_invest', true)
                 ->where('can_borrow', true)
                 ->missing('password')

@@ -115,7 +115,7 @@ class KycUpdateController extends Controller
     {
         $name = $kycUpdate->user->name;
         if ($request->validated('decision') === 'approve') {
-            $kyc->approve($kycUpdate, $request->user());
+            $kyc->approve($kycUpdate, $request->user(), $request->checksDateOfBirth() ? ['date_of_birth_checked' => true] : []);
             $message = $kycUpdate->kind === KycUpdate::KIND_FINANCING
                 ? "{$name}’s financing application has been approved. Borrowing is now switched on and they have been notified."
                 : "{$name}’s updated details have been approved and they have been notified.";
@@ -137,7 +137,7 @@ class KycUpdateController extends Controller
     private static function summary(KycUpdate $update): string
     {
         if ($update->kind === KycUpdate::KIND_FINANCING) {
-            return 'Financial profile and salary slips';
+            return 'Financial profile, salary slips and credit report';
         }
         $parts = array_map(fn (string $field) => KycFields::label($field), array_keys($update->changeList()));
         $documents = count($update->documentIds());

@@ -12,7 +12,7 @@ import { BusinessDetailsFields, PersonalFields } from '../../components/ProfileF
  * business details; an Individual only their own. The Shariah mode choice moved to "Start
  * investing", where it belongs to the investing side.
  */
-export default function OnboardingProfile({ wizard, profile, isSme, sectors }) {
+export default function OnboardingProfile({ wizard, profile, dateOfBirth = null, isSme, sectors }) {
     const form = useForm({
         phone: profile?.phone ?? '',
         national_id_no: profile?.national_id_no ?? '',
@@ -34,7 +34,7 @@ export default function OnboardingProfile({ wizard, profile, isSme, sectors }) {
     return (
         <OnboardingFrame wizard={wizard} onSubmit={submit} processing={form.processing}>
             <Card title="About you" description="An administrator checks these details against your documents.">
-                <PersonalFields form={form} disabled={wizard.locked} />
+                <PersonalFields form={form} disabled={wizard.locked} dateOfBirth={dateOfBirth} />
             </Card>
 
             {isSme && (

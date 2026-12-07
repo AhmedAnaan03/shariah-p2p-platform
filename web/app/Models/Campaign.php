@@ -417,11 +417,30 @@ class Campaign extends Model
     }
 
     /**
-     * The MMA credit report the borrower attached to this request, if any (PB-14).
+     * The MMA credit report the borrower attached to this request, if any (PB-14). Only requests
+     * from before PB-69 have one; since then a request uses the report on the profile
+     * (usedCreditReport). Use creditReportDocument() for whichever applies.
      */
     public function creditReport(): HasOne
     {
         return $this->hasOne(KycDocument::class)->where('document_type', KycDocument::TYPE_CREDIT_REPORT);
+    }
+
+    /**
+     * PB-69: the profile's credit report that was current when this request was submitted.
+     */
+    public function usedCreditReport(): BelongsTo
+    {
+        return $this->belongsTo(KycDocument::class, 'credit_report_document_id');
+    }
+
+    /**
+     * PB-69: the credit report to show with this request: the profile's report it was submitted
+     * with, or, for a request from before PB-69, the one attached to it.
+     */
+    public function creditReportDocument(): ?KycDocument
+    {
+        return $this->usedCreditReport ?? $this->creditReport;
     }
 
     /**

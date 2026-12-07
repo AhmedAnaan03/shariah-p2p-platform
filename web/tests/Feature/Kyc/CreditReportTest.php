@@ -92,9 +92,11 @@ class CreditReportTest extends TestCase
 
     public function test_the_database_keeps_reports_and_identity_documents_apart(): void
     {
-        // A credit report must belong to a request ...
+        // PB-69: a credit report may now sit on the profile (no request) as well as on a request
+        // from before PB-69; a business report document must still belong to a request ...
+        KycDocument::factory()->for($this->borrower)->ofType(KycDocument::TYPE_CREDIT_REPORT)->create();
         $this->assertCheckViolated('kyc_documents_campaign_link_check', fn () => KycDocument::factory()
-            ->for($this->borrower)->ofType(KycDocument::TYPE_CREDIT_REPORT)->create());
+            ->for($this->borrower)->ofType(KycDocument::TYPE_BUSINESS_REPORT)->create());
 
         // ... and an identity document never does.
         $this->assertCheckViolated('kyc_documents_campaign_link_check', fn () => KycDocument::factory()

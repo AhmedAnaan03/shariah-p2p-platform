@@ -151,6 +151,25 @@ Severity: **1** = I couldn't finish the task. **2** = I finished, but it was con
 
 ---
 
+## Anyone, signed out (no tester account needed)
+
+### G1. Try to register when you're under 18
+
+1. Sign out, open **Create account**, and fill in the form with a made-up email address.
+2. For the date of birth, enter a date that makes you 17 (for example, today's date 17 years
+   ago), and send the form.
+3. Change the date to one that makes you 18 today (today's date 18 years ago) and send it again.
+
+**Expected:** The first time, the form says "You must be 18 or over to use Amanah P2P." and no
+account is created. The second time, the account is created (it is a test account; the
+facilitator removes it at the next reset).
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+---
+
 ## Investor tasks (`tester1` to `tester4`)
 
 ### I1. Sign in and look around
@@ -396,7 +415,8 @@ pledge. With Shariah-only chosen, you see only Murabahah and Mudarabah campaigns
 ### N2. Apply for financing (**shared**: needs the admin tester)
 
 1. Open **Financing requests** in the menu, then **Apply for financing**.
-2. Fill in your finances and credit history, attach your salary slip, and send the application.
+2. Fill in your finances and credit history, attach your salary slip and your SAMPLE credit
+   report (the file with your account's name in `sample-documents`), and send the application.
 3. Open **Financing requests** again.
 4. Tell the admin tester you have applied. When they have approved it, open **Financing
    requests** once more.
@@ -568,9 +588,11 @@ requests. Rejecting with a reason would tell them what to fix instead.
 ### A7. Verify a new account
 
 1. Open **Verifications** and **Fathimath Shaheema**.
-2. Check her profile and documents, then approve.
+2. Check her profile and documents. Compare the date of birth with the one on her national ID
+   card, tick **Date of birth matches ID**, then approve.
 
-**Expected:** Her account becomes verified and leaves the queue.
+**Expected:** Approve needs the tick first. Her account then becomes verified and leaves the
+queue.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|

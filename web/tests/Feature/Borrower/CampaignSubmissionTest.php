@@ -9,14 +9,15 @@ use App\Models\CampaignFinancials;
 use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\KycDocumentStore;
+use App\Support\CreditReports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Concerns\MakesKycFiles;
 use Tests\TestCase;
 
@@ -24,10 +25,15 @@ use Tests\TestCase;
  * PB-13: a verified borrower creates a financing request with amount, purpose, tenure and
  * contract; it enters 'submitted'. PB-14: the scoring fields are captured as structured data,
  * missing ones block submission with clear messages, and an MMA credit report can be attached.
+ *
+ * PB-69: the request uses the credit report on the profile (generated within 90 days) and records
+ * it, instead of an optional upload.
  */
 class CampaignSubmissionTest extends TestCase
 {
-    use MakesKycFiles, RefreshDatabase;
+    use GivesCreditReports, MakesKycFiles, RefreshDatabase;
+
+    private KycDocument $report;
 
     private User $borrower;
 
@@ -43,6 +49,7 @@ class CampaignSubmissionTest extends TestCase
             'housing' => 'own_with_home_loan', 'open_credit_lines' => 3, 'late_payments_2y' => 1, 'public_records' => 0,
         ])->user;
         $this->borrower->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        $this->report = $this->giveCreditReport($this->borrower);
     }
 
     /**
@@ -433,51 +440,87 @@ class CampaignSubmissionTest extends TestCase
         $this->assertSame(Campaign::class, $entry->subject_type);
         $this->assertSame(Campaign::sole()->id, $entry->subject_id);
         $this->assertSame('conventional', $entry->details['contract_type']);
-        $this->assertNull($entry->details['credit_report_id']);
+        $this->assertSame($this->report->id, $entry->details['credit_report_id']);
     }
 
-    // ---- Optional MMA credit report (PB-14) ------------------------------------------------
+    // ---- The credit report on the profile (PB-69) -------------------------------------------
 
-    public function test_a_credit_report_is_stored_privately_encrypted_and_linked_to_the_request(): void
-    {
-        $file = $this->pdfFile('cis-report.pdf');
-        $plain = $file->get();
-
-        $this->submit(self::validInput(['credit_report' => $file]))->assertSessionHasNoErrors();
-
-        $campaign = Campaign::sole();
-        $report = $campaign->creditReport;
-        $this->assertNotNull($report);
-        $this->assertSame('credit_report', $report->document_type);
-        $this->assertSame($campaign->id, $report->campaign_id);
-        $this->assertSame($this->borrower->id, $report->user_id);
-        $this->assertSame('cis-report.pdf', $report->original_name);
-        $this->assertSame('pending', $report->status);
-
-        Storage::disk(KycDocumentStore::DISK)->assertExists($report->storage_path);
-        $stored = Storage::disk(KycDocumentStore::DISK)->get($report->storage_path);
-        $this->assertNotSame($plain, $stored);
-        $this->assertSame($plain, Crypt::decryptString($stored));
-
-        $this->assertSame($report->id, AuditLog::where('action', 'campaign.submitted')->sole()->details['credit_report_id']);
-    }
-
-    public function test_a_request_without_a_credit_report_is_accepted(): void
+    public function test_tc_69_r01_a_request_records_the_profile_report_it_was_submitted_with(): void
     {
         $this->submit(self::validInput())->assertSessionHasNoErrors();
 
-        $this->assertNull(Campaign::sole()->creditReport);
-        $this->assertSame(0, KycDocument::withoutGlobalScopes()->count());
+        $campaign = Campaign::sole();
+        $this->assertSame($this->report->id, $campaign->credit_report_document_id);
+        $this->assertSame($this->report->id, $campaign->creditReportDocument()->id);
+        // Nothing new is uploaded: the request reuses the profile's report.
+        $this->assertSame(1, KycDocument::count());
+        $this->assertNull($this->report->fresh()->campaign_id);
     }
 
-    public function test_a_credit_report_of_the_wrong_type_or_size_blocks_submission(): void
+    public function test_tc_69_r02_without_a_report_on_the_profile_the_form_says_upload_required(): void
     {
-        $this->submit(self::validInput(['credit_report' => $this->fileWithContent('report.pdf', '<?php echo "hi";')]))
-            ->assertSessionHasErrors(['credit_report' => 'Upload a PDF, JPG or PNG file.']);
-        $this->submit(self::validInput(['credit_report' => $this->pdfFile('report.pdf', KycDocument::MAX_KILOBYTES * 1024 + 1)]))
-            ->assertSessionHasErrors(['credit_report' => 'Files must be 5 MB or smaller.']);
+        $this->report->forceFill(['replaced_at' => now()])->save();
 
+        $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canSubmit', false)
+                ->where('blockedReason', CreditReports::UPLOAD_REQUIRED)
+                ->where('blockedAction.label', 'Upload your credit report')
+                ->where('blockedAction.href', route('borrower.kyc.edit', 'documents')));
+        $this->submit(self::validInput())->assertForbidden();
         $this->assertSame(0, Campaign::count());
+    }
+
+    #[DataProvider('reportAges')]
+    public function test_tc_69_r03_a_report_must_be_generated_within_90_days_of_submission(int $daysOld, bool $usable): void
+    {
+        $this->report->creditReportCheck->forceFill(['generated_on' => now()->subDays($daysOld)->toDateString()])->save();
+
+        $response = $this->submit(self::validInput());
+
+        if ($usable) {
+            $response->assertSessionHasNoErrors();
+            $this->assertSame(1, Campaign::count());
+        } else {
+            $response->assertForbidden();
+            $this->assertSame(0, Campaign::count());
+            $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('canSubmit', false)
+                    ->where('blockedReason', fn (string $reason) => str_starts_with($reason, 'Upload a recent credit report.')));
+        }
+    }
+
+    /** @return array<string, array{int, bool}> */
+    public static function reportAges(): array
+    {
+        return ['generated today' => [0, true], '89 days before' => [89, true], '90 days before' => [90, true], '91 days before' => [91, false], 'a year before' => [365, false]];
+    }
+
+    public function test_tc_69_r04_a_new_report_waiting_for_an_administrator_blocks_with_its_own_message(): void
+    {
+        $this->report->creditReportCheck->forceFill(['generated_on' => now()->subDays(120)->toDateString()])->save();
+        $update = $this->borrower->kycUpdates()->forceCreate(['kind' => 'update', 'submitted_at' => now()]);
+        KycDocument::factory()->ofType(KycDocument::TYPE_CREDIT_REPORT)->for($this->borrower)->create(['kyc_update_id' => $update->id]);
+
+        $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
+            ->assertInertia(fn (Assert $page) => $page->where('canSubmit', false)->where('blockedReason', CreditReports::WAITING_MESSAGE));
+    }
+
+    public function test_tc_69_r05_the_form_shows_the_report_it_will_use_with_its_generated_date(): void
+    {
+        $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canSubmit', true)
+                ->where('creditReport.document.id', $this->report->id)
+                ->where('creditReport.generatedOn', now()->toDateString()));
+    }
+
+    public function test_tc_69_r06_a_credit_report_sent_with_the_form_is_ignored(): void
+    {
+        $this->submit(self::validInput(['credit_report' => $this->pdfFile('report.pdf')]))->assertSessionHasNoErrors();
+
+        $this->assertSame(1, KycDocument::count());
         $this->assertSame([], Storage::disk(KycDocumentStore::DISK)->allFiles());
     }
 
@@ -488,7 +531,7 @@ class CampaignSubmissionTest extends TestCase
 
         $this->withoutExceptionHandling();
         try {
-            $this->submit(self::validInput(['credit_report' => $this->pdfFile()]));
+            $this->submit(self::validInput());
             $this->fail('The submission should have failed.');
         } catch (RuntimeException $e) {
             $this->assertSame('Audit log unavailable', $e->getMessage());
@@ -496,7 +539,8 @@ class CampaignSubmissionTest extends TestCase
 
         $this->assertSame(0, Campaign::count());
         $this->assertSame(0, CampaignFinancials::count());
-        $this->assertSame(0, KycDocument::count());
+        // Only the profile's report, untouched.
+        $this->assertSame(1, KycDocument::count());
         $this->assertSame([], Storage::disk(KycDocumentStore::DISK)->allFiles());
     }
 

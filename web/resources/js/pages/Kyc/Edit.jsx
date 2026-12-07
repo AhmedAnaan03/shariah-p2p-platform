@@ -61,7 +61,7 @@ function SectionForm({ section, title, isSme, values, pendingFields, saveUrl, ba
                 <div className="space-y-6">
                     {section === 'details' && (
                         <>
-                            <PersonalFields form={form} />
+                            <PersonalFields form={form} latestBirthDate={options.latestBirthDate} />
                             {isSme && <BusinessDetailsFields form={form} sectors={options.sectors} />}
                         </>
                     )}
