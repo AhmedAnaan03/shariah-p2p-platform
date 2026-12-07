@@ -347,7 +347,8 @@ final class Cast
 
         return [
             'phone' => "+960 {$prefix}".str_pad((string) (310_000 + $n * 7_919 % 680_000), 6, '0', STR_PAD_LEFT),
-            'national_id_no' => 'A'.str_pad((string) (104_729 + $n * 15_485 % 890_000), 6, '0', STR_PAD_LEFT),
+            // PB-69: in the fictional A99xxxx range, like the SAMPLE credit reports made for them.
+            'national_id_no' => 'A99'.str_pad((string) (1_000 + $n * 37 % 9_000), 4, '0', STR_PAD_LEFT),
         ];
     }
 }

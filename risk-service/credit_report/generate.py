@@ -639,7 +639,7 @@ def report_from_json(data):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Generate a SAMPLE credit report (dummy data only).")
-    parser.add_argument("--out", required=True, help="Where to write the PDF")
+    parser.add_argument("--out", required=True, help="Where to write the PDF, or - for stdout")
     parser.add_argument("--name", default="AMINATH SHIFANA IBRAHIM")
     parser.add_argument("--dob", default="14-Mar-1988", help="DD-Mon-YYYY or YYYY-MM-DD")
     parser.add_argument("--nid", default="A999123", help="A99xxxx")
@@ -664,9 +664,18 @@ def main(argv=None):
         report = build_report(args.name, args.dob, args.nid, args.report_date or date.today(), args.accounts,
                               args.monthly_repayments, args.report_number, args.gender)
     report = apply_variant(report, args.variant)
-    build(args.out, report)
-    print(json.dumps({"out": args.out, "variant": args.variant, "report_number": report.report_number,
-                      "generated": report.generated, "open_accounts": len(report.open_accounts)}))
+    summary = json.dumps({"out": args.out, "variant": args.variant, "report_number": report.report_number,
+                          "generated": report.generated, "open_accounts": len(report.open_accounts)})
+    if args.out == "-":
+        # The PDF on stdout and the summary on stderr, for the web app's demo tools.
+        pdf = io.BytesIO()
+        build(pdf, report)
+        sys.stdout.buffer.write(pdf.getvalue())
+        sys.stdout.flush()
+        print(summary, file=sys.stderr)
+    else:
+        build(args.out, report)
+        print(summary)
     return 0
 
 

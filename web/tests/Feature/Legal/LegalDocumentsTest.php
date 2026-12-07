@@ -34,7 +34,7 @@ class LegalDocumentsTest extends TestCase
         return [
             'TC-65-L01 Terms of Use' => ['/terms', 'Terms of Use', 'Who can use it', '1.0', '2026-12-05'],
             // PB-67: the Privacy Policy and Risk Disclosure are at 1.1, for the business-loan model.
-            'TC-65-L02 Privacy Policy' => ['/privacy', 'Privacy Policy', 'How long we keep it', '1.1', '2026-12-08'],
+            'TC-65-L02 Privacy Policy' => ['/privacy', 'Privacy Policy', 'Credit report checks', '1.2', '2026-12-09'],
             'TC-65-L03 Risk Disclosure' => ['/risk-disclosure', 'Risk Disclosure', 'Your capital is at risk', '1.1', '2026-12-08'],
         ];
     }
@@ -88,7 +88,7 @@ class LegalDocumentsTest extends TestCase
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->post('/register', [...$input, 'terms' => '1'])->assertRedirect('/individual');
         $rows = LegalAcceptance::get()->sortBy('document')->values();
-        $this->assertSame([['privacy', '1.1', 'registration', '203.0.113.5'], ['terms', '1.0', 'registration', '203.0.113.5']], $rows->map(fn ($r) => [$r->document, $r->version, $r->source, $r->ip_address])->all());
+        $this->assertSame([['privacy', '1.2', 'registration', '203.0.113.5'], ['terms', '1.0', 'registration', '203.0.113.5']], $rows->map(fn ($r) => [$r->document, $r->version, $r->source, $r->ip_address])->all());
         $this->assertSame('2026-12-05 09:00:00', $rows[0]->accepted_at->toDateTimeString());
     }
 

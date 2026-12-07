@@ -19,3 +19,17 @@ def test_tc_69_p25_every_fixture_is_for_a_fictional_a99_person():
         answer = fixtures.answer(variant)
         if answer["readable"]:
             assert answer["report"]["national_id"].startswith("A99")
+
+
+def test_tc_69_p26_the_generator_can_write_the_pdf_to_stdout_for_the_web_app(capsysbinary):
+    """`--out -`: the PDF on stdout and the summary on stderr (demo:make-credit-report reads it)."""
+    import json
+
+    from credit_report.parse import parse
+
+    assert generate.main(["--out", "-", "--name", "Aisha Mohamed Ibrahim", "--dob", "1990-03-12", "--nid", "A990001",
+                          "--report-date", "2026-11-30", "--variant", "overdue"]) == 0
+    out, err = capsysbinary.readouterr()
+    assert out.startswith(b"%PDF")
+    assert json.loads(err)["variant"] == "overdue"
+    assert parse(out)["national_id"] == "A990001"
