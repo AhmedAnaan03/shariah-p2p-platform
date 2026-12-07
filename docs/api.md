@@ -42,7 +42,8 @@ code. The comparison takes constant time (`hmac.compare_digest`).
 PB-67: `models` gives each family's version and whether it loaded; `libraries` compares the
 installed scikit-learn, xgboost and numpy with the versions each model was trained with
 (`match` is false on any difference, and the service logs a warning at startup). The Python
-version is reported but not compared.
+version is reported but not compared. PB-69: `credit_report: true` says this version has the
+two credit report endpoints below; `demo:reset` stops if it is missing (an older Flask).
 
 ## `POST /score`
 
@@ -192,6 +193,45 @@ As `/score`, plus:
 The web app does not show `phrase` for this model: the model has no monotone constraint, so
 its amount and employee sentences ("the amount requested is large…") can be wrong for the
 request. `App\Support\SmeRiskWording` words each factor by its direction instead.
+
+## `POST /credit-report/parse` (PB-69)
+
+Reads an MMA Self Inquiry Consumer Credit Report. Needs the key. The body is the PDF itself
+(`Content-Type: application/pdf`), at most 10 MB. The PDF is read in memory: nothing from it is
+logged or stored. Only SAMPLE reports are used in development and tests.
+
+A report it can read, with the whitelisted fields only (amounts are numbers; "ND" is `null`;
+`days_past_due` is 24 months, each `"OK"`, a number of days or `null`):
+
+```json
+{"readable": true, "report": {
+  "report_number": "W-0000102321/2026", "generated_on": "2026-11-30",
+  "name": "AISHA MOHAMED IBRAHIM", "date_of_birth": "1990-03-12", "national_id": "A990001",
+  "overview": {"performing": 2, "non_performing": 0, "max_days_overdue_12m": 0, "facilities_overdue_12m": 0,
+               "secured_open": 1, "unsecured_open": 1, "suits": 0, "dishonours": 0, "backed_for_others": 0, "inquiries_6m": 0},
+  "open_accounts": [{"product": "Personal Loan", "sanctioned": 59000, "outstanding": 45500, "instalment": 1500,
+                     "overdue": null, "classification": "Pass", "restructured_on": null, "days_past_due": ["OK", "..."]}],
+  "closed_accounts": [{"classification_at_closure": "Pass", "written_off": null}],
+  "suits": 0, "dishonours": 0, "inquiries": 0}}
+```
+
+One it can't: `{"readable": false, "reason": "image_only"}`, where `reason` is `image_only` (a
+scan or photo), `unrecognised` (a PDF that isn't this report) or `invalid` (not a PDF).
+
+Errors: `401` without the key, `400` with no body, `413` over 10 MB.
+
+## `POST /credit-report/format` (PB-69)
+
+The same body and key. Answers only whether each part was found, never a value; used by
+`php artisan credit-report:check-format`:
+
+```json
+{"pdf_type": "text", "title_found": true,
+ "sections": {"report": true, "subject": true, "overview": true, "open": true, "closed": true, "suits": true, "dishonours": true, "inquiries": true},
+ "fields": {"report_number": true, "generated_on": true, "name": true, "...": true, "open_accounts.days_past_due": true}}
+```
+
+`pdf_type` is `text`, `image_only` or `invalid`.
 
 ## How the web app uses it (PB-25)
 
