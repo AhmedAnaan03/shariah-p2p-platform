@@ -36,7 +36,8 @@ Do this on the morning of the session, on the machine the testers will use.
       it again (the reset also stops and says so).
 - [ ] **Make the testers' SAMPLE credit reports:** `php artisan demo:make-credit-report --uat`.
       It writes one report per borrowing tester into `docs/uat/sample-documents/`, matching the
-      account the reset just made, plus `individual-tester2`'s deliberate name mismatch. A report
+      account the reset just made, plus `individual-tester2`'s deliberate name mismatch, and a
+      labelled SAMPLE PDF for every other document a tester may be asked for. A report
       counts as recent for 30 days after it was generated, so make them again before every
       session. They are made up, marked SAMPLE, for fictional A99xxxx ID numbers.
 - [ ] **Only if a state needs showing again** (for example, a tester has already paid the late
@@ -399,8 +400,9 @@ request by its title, and its amounts add up to your wallet balance.
 
 ## Individual tasks: switching a side on (`individual-tester1`, `individual-tester2`)
 
-You will need a small file to upload as a salary slip: any PDF, JPG or PNG under 5 MB is fine
-(for example, a photo of any page). Nothing in it is checked except by the admin tester.
+The files to upload are in `docs/uat/sample-documents/`: `SAMPLE-salary-slip.pdf` and your own
+SAMPLE credit report. They are made up and say so; nothing in the salary slip is checked except by
+the admin tester.
 
 ### N1. Start investing
 
@@ -423,7 +425,7 @@ pledge. With Shariah-only chosen, you see only Murabahah and Mudarabah campaigns
 1. Open **Financing requests** in the menu, then **Apply for financing**.
 2. Fill in your finances and credit history. Use **2,000** for **Monthly repayments outside
    this platform** and **1** for **Open loans, financing facilities and credit cards** (your
-   SAMPLE credit report shows one facility of MVR 2,000 a month). Attach your salary slip and your
+   SAMPLE credit report shows one facility of MVR 2,000 a month). Attach `SAMPLE-salary-slip.pdf` and your
    SAMPLE credit report from `sample-documents`:
    - `individual-tester1`: `SAMPLE-credit-report-individual-tester1.pdf`;
    - `individual-tester2`: `SAMPLE-credit-report-individual-tester2-name-mismatch.pdf`, the

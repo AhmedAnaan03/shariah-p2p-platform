@@ -77,6 +77,12 @@ class ScreenshotSeeder extends Seeder
         $cast->investorProfile($fresh, 'hulhumale', 1);
         $cast->documents($fresh, 1, null);
 
+        // PB-69: an account from before dates of birth were asked, for the page that asks once.
+        $older = $cast->user('investor', 'Ahmed Zuhair', 'no-date-of-birth@example.com', 40, 39);
+        $cast->investorProfile($older, 'hulhumale', 40);
+        $cast->documents($older, 40, null);
+        $older->forceFill(['date_of_birth' => null])->save();
+
         // More of the verification queue: three complete, submitted accounts, and one incomplete.
         // ACCOUNTS-1: Individuals (identity only) and an SME.
         foreach ([['Mariyam Shifza', 'individual', 5, 'kulhudhuffushi'], ['Ahmed Saleem', 'sme', 4, 'male'], ['Fathimath Zaha Ali', 'individual', 1, 'fuvahmulah']] as $i => [$name, $type, $daysAgo, $address]) {

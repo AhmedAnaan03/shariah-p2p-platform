@@ -49,7 +49,7 @@ class MakeCreditReportTest extends TestCase
         return $user;
     }
 
-    public function test_tc_69_g01_a_report_matches_the_account_and_has_the_variant_asked_for(): void
+    public function test_tc_69_m01_a_report_matches_the_account_and_has_the_variant_asked_for(): void
     {
         $this->local();
         $this->aisha();
@@ -68,7 +68,7 @@ class MakeCreditReportTest extends TestCase
         });
     }
 
-    public function test_tc_69_g02_only_fictional_a99_ids_and_known_variants(): void
+    public function test_tc_69_m02_only_fictional_a99_ids_and_known_variants(): void
     {
         $this->local();
         $this->aisha('A123456');
@@ -80,7 +80,7 @@ class MakeCreditReportTest extends TestCase
         Process::assertNothingRan();
     }
 
-    public function test_tc_69_g03_it_only_runs_in_the_local_environment(): void
+    public function test_tc_69_m03_it_only_runs_in_the_local_environment(): void
     {
         $this->aisha();
 
@@ -88,20 +88,23 @@ class MakeCreditReportTest extends TestCase
         Process::assertNothingRan();
     }
 
-    public function test_tc_69_g04_the_uat_files_are_one_matching_report_per_borrowing_tester_and_one_mismatch(): void
+    public function test_tc_69_m04_the_uat_files_are_one_matching_report_per_borrowing_tester_and_one_mismatch(): void
     {
         $this->seedDemo();
         $this->local();
         $this->artisan('demo:make-credit-report', ['--uat' => true, '--to' => $this->folder, '--date' => '2027-01-15'])->assertSuccessful();
 
         $files = array_map('basename', File::files($this->folder));
-        sort($files);
-        $this->assertSame([
+        $this->assertEqualsCanonicalizing([
             'SAMPLE-credit-report-borrower-tester1.pdf', 'SAMPLE-credit-report-borrower-tester2.pdf', 'SAMPLE-credit-report-borrower-tester3.pdf',
             'SAMPLE-credit-report-borrower-tester4.pdf', 'SAMPLE-credit-report-individual-tester1.pdf', 'SAMPLE-credit-report-individual-tester2-name-mismatch.pdf',
             'SAMPLE-credit-report-individual-tester2.pdf', 'SAMPLE-credit-report-sme-tester1.pdf', 'SAMPLE-credit-report-sme-tester2.pdf',
             'SAMPLE-credit-report-tester1.pdf', 'SAMPLE-credit-report-tester2.pdf',
+            // Every other required upload, as a labelled dummy.
+            'SAMPLE-business-bank-statements.pdf', 'SAMPLE-business-registration-certificate.pdf', 'SAMPLE-business-report-document.pdf',
+            'SAMPLE-financial-statement.pdf', 'SAMPLE-national-id-card.pdf', 'SAMPLE-proof-of-address.pdf', 'SAMPLE-salary-slip.pdf',
         ], $files);
+        $this->assertStringContainsString('Not a real document.', file_get_contents("{$this->folder}/SAMPLE-salary-slip.pdf"));
         // Every tester's report uses their fictional A99 ID, and a tester who hasn't given
         // finances yet gets the repayments the UAT guide tells them to declare.
         // (The demo seed ran the generator too, so only this run's date is counted.)

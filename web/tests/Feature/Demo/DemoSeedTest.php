@@ -207,7 +207,7 @@ class DemoSeedTest extends TestCase
         $this->assertModelExists($admin);
     }
 
-    public function test_tc_69_g05_demo_reset_stops_when_the_risk_service_is_too_old_to_read_credit_reports(): void
+    public function test_tc_69_m05_demo_reset_stops_when_the_risk_service_is_too_old_to_read_credit_reports(): void
     {
         $admin = User::factory()->admin()->create();
         $this->app['env'] = 'local';

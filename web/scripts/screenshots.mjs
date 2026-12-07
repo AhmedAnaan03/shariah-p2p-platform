@@ -104,6 +104,7 @@ const ACCOUNTS = {
     mudarabahBorrower: 'borrower@example.com', // ACCOUNTS-2: a two-sided Individual: the food truck, the juice kiosk and a pledge
     borrowingIndividual: 'abdulla.rasheed@example.com', // ACCOUNTS-2: an Individual who only borrows
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
+    noBirthDate: 'no-date-of-birth@example.com', // PB-69: an older account without a date of birth
     admin: 'admin@example.com',
 };
 
@@ -129,6 +130,9 @@ const PAGES = [
     // PB-65: Settings for each account type (Change password is in its Security section), the
     // legal pages, and the password confirmation before Download my data.
     ['investor', 'settings-individual', '/individual/settings'],
+    // PB-69: an older account is asked for its date of birth once (the prompt, and its page).
+    ['noBirthDate', 'date-of-birth-prompt', '/individual'],
+    ['noBirthDate', 'account-date-of-birth', '/account/date-of-birth'],
     ['verifiedBorrower', 'settings-sme', '/borrower/settings'],
     ['admin', 'settings-admin', '/admin/settings'],
     ['guest', 'legal-terms', '/terms'],

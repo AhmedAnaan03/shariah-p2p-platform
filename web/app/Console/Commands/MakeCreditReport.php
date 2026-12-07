@@ -3,10 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\DemoCommand;
+use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\CreditReportGenerator;
 use App\Support\KycFields;
 use Database\Seeders\Demo\Testers;
+use Database\Seeders\DemoData;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -38,6 +40,10 @@ class MakeCreditReport extends Command
 
     /** The UAT files: one matching report per tester who borrows or can apply, and one mismatch. */
     public const UAT_MISMATCH = ['individual-tester2@amanah.test', 'name-mismatch'];
+
+    /** With --uat, a labelled dummy PDF for every other document a flow requires. */
+    public const UAT_DOCUMENTS = ['national_id', 'proof_of_address', 'salary_slip', 'business_registration', 'financial_statement',
+        KycDocument::TYPE_BANK_STATEMENT, KycDocument::TYPE_BUSINESS_REPORT];
 
     public function handle(CreditReportGenerator $generator): int
     {
@@ -88,6 +94,10 @@ class MakeCreditReport extends Command
                 : $generator->forUser($user, $variant, $date);
             $suffix = $variant === 'clean' ? '' : "-{$variant}";
             $this->write("{$folder}/SAMPLE-credit-report-".Str::before($email, '@')."{$suffix}.pdf", $pdf);
+        }
+        foreach (self::UAT_DOCUMENTS as $type) {
+            $label = KycDocument::TYPE_LABELS[$type];
+            $this->write("{$folder}/SAMPLE-".Str::slug($label).'.pdf', DemoData::pdf("SAMPLE {$label}"));
         }
         $this->info('Generated on '.$date->format('j M Y').': upload them within 30 days, or run this again before the session.');
 
