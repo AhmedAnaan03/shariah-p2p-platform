@@ -16,7 +16,8 @@ use App\Models\User;
  *             number, sector and years operating
  *   address   house, road, island, postcode
  *   finances  the financial profile (an SME, and an Individual once borrowing is on)
- *   business  the business figures (SMEs)
+ *   business  the business figures (SMEs), with the number of employees and whether the
+ *             business is a franchise (PB-67)
  *
  * ACCOUNTS-1: every field is on the borrower profile, the account's identity profile, for an
  * Individual and an SME alike.
@@ -60,11 +61,16 @@ final class KycFields
         'revenue_latest_year' => 'Revenue, last full year',
         'revenue_previous_year' => 'Revenue, the year before',
         'monthly_business_commitments' => 'Monthly business financing outside this platform',
+        'employees' => 'Number of employees',
+        'is_franchise' => 'Part of a franchise',
     ];
 
     private const MONEY = ['monthly_income', 'monthly_debt_repayments', 'monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments'];
 
-    private const WHOLE = ['years_operating', 'employment_years', 'open_credit_lines', 'late_payments_2y', 'public_records', 'island_id'];
+    private const WHOLE = ['years_operating', 'employment_years', 'open_credit_lines', 'late_payments_2y', 'public_records', 'island_id', 'employees'];
+
+    /** Yes or no answers (PB-67). */
+    private const YES_NO = ['is_franchise'];
 
     /**
      * Each section's fields for this user.
@@ -118,6 +124,9 @@ final class KycFields
         if (in_array($field, self::WHOLE, true)) {
             return (int) $value;
         }
+        if (in_array($field, self::YES_NO, true)) {
+            return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        }
 
         return trim((string) $value);
     }
@@ -138,13 +147,27 @@ final class KycFields
             $field === 'sector' => BorrowerProfile::SECTORS[$value] ?? (string) $value,
             $field === 'years_operating' => ((int) $value === 1 ? '1 year' : ((int) $value).' years'),
             $field === 'island_id' => self::islandName((int) $value),
+            $field === 'employees' => self::employeesLabel((int) $value),
+            $field === 'is_franchise' => filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'Yes' : 'No',
             default => (string) $value,
         };
     }
 
     public static function isMono(string $field): bool
     {
-        return in_array($field, [...self::MONEY, 'phone', 'national_id_no', 'business_registration_no', 'postcode', 'open_credit_lines', 'late_payments_2y', 'public_records'], true);
+        return in_array($field, [...self::MONEY, 'phone', 'national_id_no', 'business_registration_no', 'postcode', 'open_credit_lines', 'late_payments_2y', 'public_records', 'employees'], true);
+    }
+
+    /**
+     * "No employees", "1 employee", "12 employees" (PB-67).
+     */
+    public static function employeesLabel(int $employees): string
+    {
+        return match ($employees) {
+            0 => 'No employees',
+            1 => '1 employee',
+            default => number_format($employees).' employees',
+        };
     }
 
     /**

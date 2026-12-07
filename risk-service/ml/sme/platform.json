@@ -1,0 +1,5 @@
+{
+    "_comment": "PB-67: the constants both sides use to turn an SME request into the business-loan model's features. Read by risk-service/ml/sme/dataset.py and by web/config/risk.php, so the rate exists once. Changing it changes every SME score: the model was trained with it (models/sme/*/metadata.json records the rate used).",
+    "mvr_per_usd": 15.42,
+    "new_business_max_years": 2
+}

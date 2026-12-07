@@ -40,6 +40,9 @@ class FinancialProfileStepTest extends TestCase
             'revenue_latest_year' => '900000',
             'revenue_previous_year' => '800000',
             'monthly_business_commitments' => '0',
+            // The business-loan model's two answers (PB-67).
+            'employees' => '6',
+            'is_franchise' => false,
         ], $overrides);
     }
 

@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { Fragment } from 'react';
 import cx from '../lib/cx';
 import { duration, spring, useReducedMotion } from '../lib/motion';
+import Badge from './Badge';
 import Button from './Button';
 import Icon from './Icon';
 import Skeleton from './Skeleton';
@@ -12,6 +13,9 @@ const DIRECTION = {
     raises: { icon: 'arrow-up', text: 'raises risk', short: 'raises', sign: '+' },
     lowers: { icon: 'arrow-down', text: 'lowers risk', short: 'lowers', sign: '−' },
 };
+
+/** PB-67: a factor the model did not assess (a pooled sector): no direction, no share. */
+export const NOT_ASSESSED = 'not_assessed';
 
 // 2-Motion.md, "Charts": bars grow from the zero line on spring.fill, duration-stagger (30 ms)
 // apart; with reduced motion they are simply there.
@@ -32,6 +36,9 @@ const STAGGER = duration.stagger;
  * - `considered`: `{ label, phrase }` factors listed with their neutral description only, with
  *   no direction (a borrower's housing and repayment burden).
  * - `state`: `ready` | `scoring` | `pending` | `failed`; `onRetry` adds "Try again" to failed.
+ * - PB-67: a factor whose `direction` is `not_assessed` (a sector the business-loan model had too
+ *   few comparable loans for) gets no bar and no share: it is listed after the others with a
+ *   neutral icon and a "Not assessed" pill, and its phrase says why.
  *
  *   <RiskExplanation factors={risk.factors} considered={risk.considered} model="1.0.0" />
  */
@@ -65,7 +72,9 @@ export default function RiskExplanation({ factors = [], considered = [], summary
         );
     }
 
-    const shown = factors.slice(0, 5);
+    const assessed = factors.filter((factor) => factor.direction !== NOT_ASSESSED);
+    const notAssessed = factors.filter((factor) => factor.direction === NOT_ASSESSED);
+    const shown = assessed.slice(0, 5);
 
     return (
         <div className="space-y-4">
@@ -113,6 +122,28 @@ export default function RiskExplanation({ factors = [], considered = [], summary
                         })}
                     </ul>
                 </>
+            )}
+
+            {notAssessed.length > 0 && (
+                <ul>
+                    {notAssessed.map((factor) => (
+                        <li key={factor.label} className="list-row flex items-start gap-3 py-3">
+                            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-soft text-neutral-ink">
+                                <Icon name="minus" size={18} />
+                            </span>
+                            <div className="min-w-0 space-y-1 pt-1">
+                                <p className="flex flex-wrap items-center gap-2 text-body text-ink">
+                                    <span className="font-medium">{factor.label}</span>
+                                    <Badge tone="neutral" size="sm">
+                                        Not assessed
+                                    </Badge>
+                                </p>
+                                {factor.value && <p className="text-small text-ink-muted">Answer: {factor.value}</p>}
+                                {factor.phrase && <p className="max-w-prose text-small text-ink-muted">{factor.phrase}</p>}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
             )}
 
             {considered.length > 0 && (

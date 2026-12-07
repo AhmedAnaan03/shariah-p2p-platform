@@ -10,8 +10,8 @@ import FundingRing from '../FundingRing';
 import ProgressBar from '../ProgressBar';
 import RepaymentScheduleChart from '../RepaymentScheduleChart';
 import RiskGrade from '../RiskGrade';
-import SegmentedControl from '../SegmentedControl';
 import StatusBadge from '../StatusBadge';
+import TextLink from '../TextLink';
 import { useLanding } from './LandingContext';
 
 /**
@@ -47,31 +47,25 @@ export function StatsRow() {
 
 /**
  * The hero (PB-64): the eyebrow, the h1, the lead, the two calls to action (or "Go to dashboard"
- * when signed in), the mode control, the product plane and the stats row.
+ * when signed in), a link to the "Two modes" section, the product plane and the stats row.
+ *
+ * PB-67 follow-up: the mode control moved to the "Two modes" section (ModeSection), which says
+ * what the choice means; the hero links to it. `onSection(hash)` scrolls there (loading the
+ * sections below the fold first).
  *
  * The text arrives once on load (fade and rise on spring.smooth, staggered); under reduced motion
- * MotionConfig keeps only the fade. `onModeChange(next, point)` runs the flood from the point
- * where the visitor pressed (or the control's centre for a keyboard choice).
+ * MotionConfig keeps only the fade.
  */
-export default function Hero({ onModeChange }) {
-    const { copy, mode, dashboardUrl } = useLanding();
+export default function Hero({ onSection }) {
+    const { copy, dashboardUrl } = useLanding();
     const hero = copy.hero;
-    const toggleRef = useRef(null);
     const section = useRef(null);
-    const press = useRef(null);
 
     const enter = (order) => ({
         initial: { opacity: 0, y: 40 },
         animate: { opacity: 1, y: 0 },
         transition: { ...spring.smooth, delay: 0.08 + order * 0.09 },
     });
-
-    function change(next) {
-        const rect = toggleRef.current?.getBoundingClientRect();
-        const point = press.current ?? (rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null);
-        press.current = null;
-        onModeChange?.(next, point);
-    }
 
     return (
         <section ref={section} id="top" aria-labelledby="lp-title" className="relative pt-28 pb-14 text-center max-md:pt-16 max-md:pb-8">
@@ -108,19 +102,19 @@ export default function Hero({ onModeChange }) {
                     )}
                 </motion.div>
 
-                <motion.div ref={toggleRef} className="mt-10 inline-flex flex-col items-center gap-2.5" {...enter(4)}>
-                    <p className="text-small-strong text-ink-muted">{hero.toggleLabel}</p>
-                    <SegmentedControl
-                        size="lg"
-                        aria-label={hero.toggleLabel}
-                        value={mode}
-                        onChange={change}
-                        onOptionPointerDown={(event) => {
-                            press.current = { x: event.clientX, y: event.clientY };
+                <motion.p className="mt-8 text-body" {...enter(4)}>
+                    <TextLink
+                        href="#modes"
+                        external
+                        onClick={(event) => {
+                            if (!onSection) return;
+                            event.preventDefault();
+                            onSection('#modes');
                         }}
-                        options={hero.modeLabels}
-                    />
-                </motion.div>
+                    >
+                        {hero.modesLink}
+                    </TextLink>
+                </motion.p>
 
                 <HeroPlane heroRef={section} />
 

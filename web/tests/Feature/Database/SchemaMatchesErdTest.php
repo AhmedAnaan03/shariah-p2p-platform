@@ -47,6 +47,8 @@ class SchemaMatchesErdTest extends TestCase
             'public_records' => true,
             // PB-62: an SME's business figures, NULL for an individual.
             'monthly_profit' => true, 'revenue_latest_year' => true, 'revenue_previous_year' => true, 'monthly_business_commitments' => true,
+            // PB-67: the business-loan model's two answers, NULL for an individual.
+            'employees' => true, 'is_franchise' => true,
             'created_at' => true, 'updated_at' => true,
         ],
         'kyc_updates' => [
@@ -112,6 +114,8 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'campaign_id' => false, 'monthly_profit' => false,
             'revenue_latest_year' => false, 'revenue_previous_year' => false,
             'monthly_business_commitments' => false, 'years_trading' => false, 'sector' => false,
+            // PB-67: snapshots of the profile's answers; NULL on requests from before PB-67.
+            'employees' => true, 'is_franchise' => true,
             // PB-62: what the check used besides the profile, and its result.
             'platform_monthly_commitments' => true, 'monthly_payment' => true, 'bank_statement_id' => true,
             'result' => true, 'assessed_at' => true,
@@ -164,6 +168,8 @@ class SchemaMatchesErdTest extends TestCase
             'probability_of_default' => true, 'grade' => true, 'flagged' => true, 'top_factors' => true,
             'out_of_range' => true, 'model_version' => true, 'attempts' => false, 'error_message' => true,
             'scored_at' => true, 'created_at' => true, 'updated_at' => true,
+            // PB-67: which model family made the score, and why an SME grade is only indicative.
+            'model_family' => false, 'indicative' => true,
         ],
         'notifications' => [
             'id' => false, 'type' => false, 'notifiable_type' => false, 'notifiable_id' => false,
@@ -289,6 +295,7 @@ class SchemaMatchesErdTest extends TestCase
 
         $this->assertSame([
             'borrower_profiles_business_figures_check',
+            'borrower_profiles_employees_check',
             'borrower_profiles_employment_years_check',
             'borrower_profiles_monthly_income_check',
             'borrower_profiles_postcode_check',
@@ -318,6 +325,7 @@ class SchemaMatchesErdTest extends TestCase
             'repayment_schedules_return_due_check',
             'repayments_amount_check',
             'repayments_breakdown_check',
+            'risk_scores_model_family_check',
             'risk_scores_probability_check',
             'shariah_rule_versions_contracts_check',
             'shariah_rule_versions_version_check',

@@ -146,6 +146,8 @@ erDiagram
         decimal revenue_latest_year "nullable, SME only, >= 0"
         decimal revenue_previous_year "nullable, SME only, >= 0"
         decimal monthly_business_commitments "nullable, SME only, >= 0, financing outside this platform"
+        smallint employees "nullable, SME only, 0 to 1000, scored by the business-loan model (PB-67)"
+        boolean is_franchise "nullable, SME only, part of a franchise (PB-67)"
     }
 
     kyc_updates {
@@ -253,6 +255,8 @@ erDiagram
         decimal monthly_business_commitments ">= 0, existing business financing"
         tinyint years_trading "snapshot of borrower_profiles.years_operating at submission"
         varchar sector "snapshot of borrower_profiles.sector at submission"
+        smallint employees "nullable, snapshot of borrower_profiles.employees; NULL before PB-67"
+        boolean is_franchise "nullable, snapshot of borrower_profiles.is_franchise; NULL before PB-67"
         decimal platform_monthly_commitments "nullable, commitments on this platform the check used (PB-62)"
         decimal monthly_payment "nullable, the request's first monthly payment the check used (PB-62)"
         bigint bank_statement_id FK "nullable, the profile statement counted (PB-62)"
@@ -368,6 +372,8 @@ erDiagram
         json top_factors "nullable, SHAP factors"
         json out_of_range "nullable, features outside the training range; NULL = not checked (PB-24)"
         varchar model_version "nullable until scored"
+        varchar model_family "individual (LendingClub model) or sme (business-loan model); existing rows individual (PB-67)"
+        json indicative "nullable, why an SME grade is only indicative: amount below the training range, sector not assessed (PB-67)"
         tinyint attempts "default 0"
         varchar error_message "nullable"
         timestamp scored_at "nullable"
@@ -461,6 +467,7 @@ erDiagram
 | kyc_updates | UNIQUE `pending_user_id` (generated: `user_id` while `status = 'pending'`) | At most one pending KYC update per user; decided ones stay on record (PB-62) |
 | kyc_updates | CHECK pending has no reviewer or review time; approved has a review time; rejected has a review time and a reason | A decision is always recorded with when it was made, and a rejection with why (PB-62) |
 | borrower_profiles | CHECK both revenues and `monthly_business_commitments` NULL or ≥ 0 | An SME's business figures can't be impossible; profit may be negative (a loss) (PB-62) |
+| borrower_profiles | CHECK `employees` NULL or ≤ 1000 | A sanity limit on an SME's declared employees (PB-67) |
 | campaign_business_details | CHECK both revenues and `monthly_business_commitments` ≥ 0 (profit may be negative: a loss); UNIQUE `campaign_id` | One set of business figures per SME request, with no impossible values (PB-61) |
 | wallet_accounts | CHECK exactly one owner: (`type = 'user'`, `user_id` set) or (`type = 'escrow'`, `campaign_id` set) or (`type = 'external'`, no owner, `singleton = 1`) | Every wallet has exactly one owner; the outside world (simulated bank) is one account (PB-18) |
 | wallet_accounts | UNIQUE `singleton`; UNIQUE `(id, type)` | Only one external account; the target of the composite foreign key below |
@@ -474,6 +481,7 @@ erDiagram
 | repayment_schedules | UNIQUE (`campaign_id`, `instalment_no`) | No duplicate instalments |
 | repayment_schedules | CHECK `capital_due >= 0` and `return_due` NULL or ≥ 0 | No negative amounts owed |
 | risk_scores | CHECK `probability_of_default` between 0 and 1 | It's a probability |
+| risk_scores | CHECK `model_family` in (individual, sme) | Every score names the model family that made it, so the page words it for that model (PB-67) |
 | notifications | INDEX (`notifiable_type`, `notifiable_id`) | Laravel's standard notifications table |
 | shariah_rule_versions | CHECK `version >= 1`; CHECK `JSON_LENGTH(allowed_contracts) >= 1`; UNIQUE `version` | Versions count from 1 and never repeat; at least one Shariah contract always stays allowed, so Shariah mode can't be switched off by accident (PB-32) |
 

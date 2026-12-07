@@ -17,6 +17,7 @@ use App\Services\ShariahCompliance;
 use App\Support\AccountType;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
+use App\Support\KycFields;
 use App\Support\ListFilters;
 use App\Support\Money;
 use App\Support\ReturnUrl;
@@ -118,7 +119,7 @@ class CampaignController extends Controller
         $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement']);
         $borrower = $campaign->borrower;
         $profile = $borrower->borrowerProfile;
-        $features = RiskFeatures::for($campaign);
+        $family = RiskFeatures::familyFor($campaign);
 
         return Inertia::render('Admin/Campaigns/Show', [
             'campaign' => CampaignPresenter::details($campaign),
@@ -138,13 +139,14 @@ class CampaignController extends Controller
             'finances' => CampaignPresenter::finances($campaign->financials),
             'creditHistory' => CampaignPresenter::creditHistory($campaign->financials),
             'creditReport' => $campaign->creditReport?->toListItem(),
-            // The ratios the risk model will work from, so the admin can sanity-check them.
-            'ratios' => [
-                ['label' => 'Loan to income', 'value' => number_format($features['loan_to_income'], 2).' × annual income', 'mono' => true],
-                ['label' => 'Monthly principal as a share of monthly income', 'value' => number_format($features['repayment_burden'] * 100, 1).'%', 'mono' => true],
-                ['label' => 'Existing debt repayments as a share of income', 'value' => number_format($features['dti'], 1).'%', 'mono' => true],
-            ],
-            'tenureOutsideTrainingRange' => RiskFeatures::tenureOutsideTrainingRange($campaign->tenure_months),
+            // What the request's risk model works from, so the admin can sanity-check it (PB-67:
+            // the business's five features for an SME, the owner's ratios for an individual).
+            'ratios' => $family === RiskScore::FAMILY_SME ? self::smeInputs($campaign) : self::ratios($campaign),
+            'ratiosDescription' => $family === RiskScore::FAMILY_SME
+                ? 'Worked out from the business details the request was submitted with.'
+                : 'Worked out from the owner’s finances above.',
+            // Only the LendingClub model was trained on 36 and 60 month loans.
+            'tenureOutsideTrainingRange' => $family === RiskScore::FAMILY_INDIVIDUAL && RiskFeatures::tenureOutsideTrainingRange($campaign->tenure_months),
             // PB-26, PB-61: the model's grade with everything behind it, and the business health
             // check. The grade is advisory: it never decides the request.
             ...RiskPresenter::forAdmin($campaign),
@@ -307,5 +309,39 @@ class CampaignController extends Controller
         $returnTo = ReturnUrl::sanitize($request->input(ReturnUrl::PARAM));
 
         return ($returnTo ? redirect($returnTo) : to_route('admin.campaigns.index'))->with('status', $message);
+    }
+
+    /**
+     * The LendingClub model's three ratios (PB-26).
+     *
+     * @return list<array{label: string, value: string, mono: bool}>
+     */
+    private static function ratios(Campaign $campaign): array
+    {
+        $features = RiskFeatures::forIndividual($campaign);
+
+        return [
+            ['label' => 'Loan to income', 'value' => number_format($features['loan_to_income'], 2).' × annual income', 'mono' => true],
+            ['label' => 'Monthly principal as a share of monthly income', 'value' => number_format($features['repayment_burden'] * 100, 1).'%', 'mono' => true],
+            ['label' => 'Existing debt repayments as a share of income', 'value' => number_format($features['dti'], 1).'%', 'mono' => true],
+        ];
+    }
+
+    /**
+     * The business-loan model's five inputs, in words (PB-67).
+     *
+     * @return list<array{label: string, value: string, mono: bool}>
+     */
+    private static function smeInputs(Campaign $campaign): array
+    {
+        $features = RiskFeatures::forSme($campaign);
+
+        return [
+            ['label' => 'Sector', 'value' => BorrowerProfile::SECTORS[$features['sector']] ?? $features['sector'], 'mono' => false],
+            ['label' => 'New business (trading two years or less)', 'value' => $features['new_business'] ? 'Yes' : 'No', 'mono' => false],
+            ['label' => 'Amount requested, in US dollars at the fixed rate', 'value' => 'USD '.number_format($features['amount_usd']).' (MVR '.number_format((float) config('risk.sme.mvr_per_usd'), 2).' per USD)', 'mono' => true],
+            ['label' => 'Employees', 'value' => KycFields::employeesLabel($features['employees']), 'mono' => true],
+            ['label' => 'Part of a franchise', 'value' => $features['franchise'] ? 'Yes' : 'No', 'mono' => false],
+        ];
     }
 }

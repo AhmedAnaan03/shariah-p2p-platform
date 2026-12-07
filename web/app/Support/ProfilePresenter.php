@@ -43,6 +43,9 @@ final class ProfilePresenter
                 ['label' => 'Business registration number', 'value' => $profile->business_registration_no, 'mono' => true],
                 ['label' => 'Sector', 'value' => BorrowerProfile::SECTORS[$profile->sector] ?? $profile->sector, 'mono' => false],
                 ['label' => 'Years operating', 'value' => $profile->years_operating, 'mono' => true],
+                // PB-67: scored by the business-loan model, so the administrator checks them too.
+                ['label' => 'Number of employees', 'value' => $profile->employees === null ? 'Not given yet' : KycFields::employeesLabel($profile->employees), 'mono' => $profile->employees !== null],
+                ['label' => 'Part of a franchise', 'value' => $profile->is_franchise === null ? 'Not given yet' : ($profile->is_franchise ? 'Yes' : 'No'), 'mono' => false],
             ] : []),
             // The financial profile (PB-58), checked with the salary slip or financial statement
             // and, for the credit history, the MMA credit report. An Individual has none until

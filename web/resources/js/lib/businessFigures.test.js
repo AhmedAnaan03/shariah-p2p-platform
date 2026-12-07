@@ -22,6 +22,29 @@ describe('businessFormValues', () => {
     });
 });
 
+describe('employees and franchise (PB-67)', () => {
+    it.each([
+        [{ employees: 12, is_franchise: true }, '12', 'yes'],
+        [{ employees: 0, is_franchise: false }, '0', 'no'],
+        [{ employees: null, is_franchise: null }, null, null],
+        [{}, null, null],
+    ])('TC-67-J01 %o shows as employees %s, franchise %s', (values, employees, franchise) => {
+        expect(businessFormValues(values)).toMatchObject({ employees, is_franchise: franchise });
+    });
+
+    it.each([
+        ['yes', true],
+        ['no', false],
+        [null, null],
+    ])('TC-67-J02 the franchise answer %s is sent as %s', (answer, sent) => {
+        expect(signedBusinessFigures({ profit_kind: 'profit', is_franchise: answer }).is_franchise).toBe(sent);
+    });
+
+    it('TC-67-J03 round-trips a stored franchise answer', () => {
+        expect(signedBusinessFigures(businessFormValues({ is_franchise: false })).is_franchise).toBe(false);
+    });
+});
+
 describe('signedBusinessFigures', () => {
     it.each([
         [{ profit_kind: 'loss', monthly_profit: '2500.5' }, '-2500.5'],

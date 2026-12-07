@@ -254,7 +254,10 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                     {/* PB-17, PB-26: what investors see, and that they never see the credit history answers. */}
                     <DisclosureNotice notice={investorDisclosure} />
                     <p className="max-w-prose text-small text-ink-muted">
-                        A change is checked by an administrator first. Until then these verified figures are the ones used. Your commitments on this platform are worked out from your schedules and added for the risk assessment.
+                        {/* PB-67: an SME's grade comes from the business-loan model, not from these figures. */}
+                        {isSme
+                            ? 'A change is checked by an administrator first. Until then these verified figures are the ones used. The administrator sees them with your request; your business risk grade doesn’t use them.'
+                            : 'A change is checked by an administrator first. Until then these verified figures are the ones used. Your commitments on this platform are worked out from your schedules and added for the risk assessment.'}
                     </p>
                 </div>
             </Card>
@@ -263,7 +266,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
             {isSme && (
                 <Card
                     title="Your business"
-                    description="From your verified business profile. The business health check shown next to your risk grade runs on these, with your commitments on this platform and this request’s monthly payment. Investors see the check’s sentences, never these figures."
+                    description="From your verified business profile. Your business risk grade comes from the sector, years trading, number of employees and franchise answer, with this request’s amount. The business health check next to it runs on the figures, with your commitments on this platform and this request’s monthly payment. Investors see the check’s sentences, never these figures."
                     actions={
                         <TextLink variant="action" href={businessProfile.editUrl}>
                             Update in Update KYC

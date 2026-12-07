@@ -176,6 +176,10 @@ const PAGES = [
     ['admin', 'admin-campaigns-live', '/admin/campaigns?tab=live'], // PB-68: another status tab of the dense table
     ['admin', 'admin-search', '/admin/search?q=a'], // PB-68: global search with several matches
     ['admin', 'admin-campaign-review', null],
+    // PB-67: an SME request on the business-loan model with both "Indicative only" notes and a
+    // sector not assessed, for the admin and on the marketplace.
+    ['admin', 'admin-campaign-review-sme', null],
+    ['investor', 'marketplace-campaign-sme', null],
     ['admin', 'admin-reports', '/admin/reports'], // PB-29
     ['admin', 'admin-report-review', null], // PB-29: a report waiting for a decision
     // PB-62: Update KYC (its hub and section pages) and the admin's KYC update queue.
@@ -202,6 +206,8 @@ const PAGES = [
 const FIRST_LINK = {
     'admin-review': ['/admin/verifications', 'a[href*="/admin/verifications/"]'],
     'admin-campaign-review': ['/admin/campaigns', 'a[href*="/admin/campaigns/"]'],
+    'admin-campaign-review-sme': ['/admin/campaigns?search=tricycles', 'a[href*="/admin/campaigns/"]'],
+    'marketplace-campaign-sme': ['/investor/campaigns?search=Hydroponic', 'a[href*="/investor/campaigns/"]'],
     'borrower-campaign-show': ['/borrower/campaigns?status=rejected', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'borrower-schedule': ['/borrower/campaigns?status=repaying', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'marketplace-campaign': ['/investor/campaigns', 'a[href*="/investor/campaigns/"]'],

@@ -8,7 +8,7 @@ Every response is JSON, errors included: `{"error": "<HTTP reason>", "message": 
 
 ## Authentication
 
-`POST /score` needs the shared secret in a header:
+`POST /score` and `POST /score/sme` (PB-67) need the shared secret in a header:
 
 ```
 X-Risk-Service-Key: <RISK_SERVICE_KEY>
@@ -27,10 +27,22 @@ code. The comparison takes constant time (`hmac.compare_digest`).
 ## `GET /health`
 
 ```json
-{"status": "ok", "service": "risk-service", "service_version": "0.1.0", "model_version": "1.0.0"}
+{
+  "status": "ok", "service": "risk-service", "service_version": "0.1.0", "model_version": "1.0.0",
+  "models": {"individual": {"version": "1.0.0", "loaded": true}, "sme": {"version": "1.0.0", "loaded": true}},
+  "libraries": {
+    "installed": {"scikit-learn": "1.9.1", "xgboost": "3.4.1", "numpy": "2.5.4", "python": "3.12.2"},
+    "models": {"individual": {"scikit-learn": "1.9.1", "...": "..."}, "sme": {"...": "..."}},
+    "match": true
+  }
+}
 ```
 
 `model_version` is the committed model that `/score` uses (`null` before any model is trained).
+PB-67: `models` gives each family's version and whether it loaded; `libraries` compares the
+installed scikit-learn, xgboost and numpy with the versions each model was trained with
+(`match` is false on any difference, and the service logs a warning at startup). The Python
+version is reported but not compared.
 
 ## `POST /score`
 
@@ -118,6 +130,69 @@ model learned from is still scored, and listed in `out_of_range`.
 
 Every problem in a 422 is reported at once, each under its feature's name.
 
+## `POST /score/sme` (PB-67)
+
+Scores one SME request with the business-loan model (`models/sme/v1.0.0`, trained on the US SBA
+loan data in PB-66). The web app sends an SME's request here and an Individual's to `/score`,
+which is unchanged. The same key, limits and error shapes apply. The model is loaded at startup
+separately from the individual one: if it can't be loaded, this endpoint answers `503` ("The
+business risk model could not be loaded.") and `/score` keeps working; it is picked up when it
+can be loaded again.
+
+The body is five features, worked out by `App\Support\RiskFeatures::forSme` from the request's
+business snapshot (`campaign_business_details`). The shared fixture
+`risk-service/tests/fixtures/sme_feature_parity.json` proves the PHP and Python sides agree, and
+the MVR rate comes from one file, `risk-service/ml/sme/platform.json`, read by both.
+
+```json
+{"features": {"sector": "fisheries", "new_business": 1, "amount_usd": 6485.084306095979, "employees": 3, "franchise": 0}}
+```
+
+| Feature | Type | Allowed | Meaning |
+|---|---|---|---|
+| `sector` | string | one of the platform's sector keys | The business's sector. Agriculture, fisheries and gambling/adult entertainment are pooled (`less_common`) and scored sector-neutral |
+| `new_business` | whole number | 0 or 1 | 1 if trading for two years or less |
+| `amount_usd` | number | 0–10,000,000 | The amount requested in MVR ÷ 15.42 |
+| `employees` | whole number | 0–100,000 | People the business employs, owner not counted (the web app allows up to 1,000) |
+| `franchise` | whole number | 0 or 1 | 1 if part of a franchise |
+
+The business's location (Malé or an atoll) is never sent: the model was trained on US
+urban/rural codes, which don't carry over.
+
+### Response
+
+```json
+{
+  "probability_of_default": 0.1047,
+  "grade": "B",
+  "flagged": false,
+  "model_version": "1.0.0",
+  "model_family": "sme",
+  "indicative": [{"code": "below_training_range", "min_amount_mvr": 123360}, {"code": "sector_not_assessed"}],
+  "top_factors": [
+    {"feature": "amount_usd", "label": "Amount requested", "direction": "lowers", "size": 0.3177, "share": 0.6134, "strength": "strong", "value": 6485.0843, "phrase": "..."},
+    {"feature": "sector", "label": "Business sector", "direction": "not_assessed", "size": 0.0, "share": 0.0, "strength": "not_assessed", "value": "fisheries", "phrase": "Sector not assessed: too few comparable loans in the training data."}
+  ],
+  "out_of_range": [
+    {"feature": "sector", "value": "fisheries", "reason": "A rare sector: pooled with the others ..."},
+    {"feature": "amount_usd", "value": 6485.084306095979, "reason": "Below the training range (0.5th percentile 8000)."}
+  ]
+}
+```
+
+As `/score`, plus:
+
+| Field | Meaning |
+|---|---|
+| `model_family` | Always `sme`; the web app refuses an answer without it |
+| `indicative` | Why the grade is only indicative: `below_training_range` (the amount is under the model's 0.5th percentile, with `min_amount_mvr`) and/or `sector_not_assessed` (a pooled sector). Empty when neither applies |
+| `top_factors[].direction` | `raises`, `lowers`, or `not_assessed` for a pooled sector, whose probability is the weighted average over the twelve common sectors |
+| `grade`, `flagged` | From the cut-offs and threshold saved in the SME model's metadata (10.0 / 13.5 / 17.0 / 24.0%; threshold 0.1663) |
+
+The web app does not show `phrase` for this model: the model has no monotone constraint, so
+its amount and employee sentences ("the amount requested is large…") can be wrong for the
+request. `App\Support\SmeRiskWording` words each factor by its direction instead.
+
 ## How the web app uses it (PB-25)
 
 - Submitting a request writes a `pending` `risk_scores` row with the exact features, and a
@@ -126,3 +201,11 @@ Every problem in a 422 is reported at once, each under its feature's name.
   2 min, 10 min and 30 min. After 5 tries it is `failed`.
 - A 422 is `failed` straight away, because the same features would be refused again.
 - `php artisan risk:rescore [--sync] [--campaign=ID]` scores anything missing, pending or failed.
+- PB-67: each `risk_scores` row records its `model_family` (`individual` or `sme`) and, for an
+  SME score, the `indicative` reasons. `php artisan risk:rescore --refresh [--sync]` rescores
+  requests still waiting for review whose features have changed (an SME request moving to the
+  business-loan model counts); approved, live and decided requests keep the score they were
+  decided on.
+- `php artisan risk:compare-models [--output=PATH]` sends every SME request to both endpoints and
+  writes the two answers side by side to a CSV (default
+  `docs/report-notes/evidence/PB-67-model-comparison.csv`). It never saves a score.

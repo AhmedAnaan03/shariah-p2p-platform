@@ -17,7 +17,7 @@ class CampaignPolicy
 
     public const NOT_VERIFIED = 'Your account must be verified before you can submit a financing request.';
 
-    public const NO_BUSINESS_FIGURES = 'Add your business’s figures in Update KYC before you submit a financing request. An administrator checks them first.';
+    public const NO_BUSINESS_FIGURES = 'Add your business’s figures, its number of employees and whether it is part of a franchise in Update KYC before you submit a financing request. An administrator checks them first.';
 
     /** PB-62: the response code for a refusal Update KYC can fix, so the page links there. */
     public const NEEDS_KYC = 'needs_kyc';
@@ -54,7 +54,9 @@ class CampaignPolicy
             return Response::deny(KycReview::OVERDUE_MESSAGE_REQUEST, self::NEEDS_KYC);
         }
 
-        // PB-62: an SME's health check runs on its verified business figures.
+        // PB-62: an SME's health check runs on its verified business figures. PB-67: so does its
+        // business risk grade, with the number of employees and the franchise answer, which an
+        // SME registered before PB-67 hasn't given yet.
         if (! $user->borrowerProfile->hasBusinessFigures()) {
             return Response::deny(self::NO_BUSINESS_FIGURES, self::NEEDS_KYC);
         }

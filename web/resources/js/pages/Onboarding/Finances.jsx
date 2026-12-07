@@ -36,7 +36,7 @@ export default function OnboardingFinances({ wizard, finances, isSme, housing, e
             </Card>
 
             {isSme && (
-                <Card title="Your business’s figures" description="Used for the business health check shown next to your risk grade. Investors see the check’s sentences, never these figures.">
+                <Card title="Your business’s figures" description="Used for your business risk grade and the business health check shown next to it. Investors see the grade and the check’s sentences, never these figures.">
                     <BusinessFiguresFields form={form} disabled={wizard.locked} />
                 </Card>
             )}

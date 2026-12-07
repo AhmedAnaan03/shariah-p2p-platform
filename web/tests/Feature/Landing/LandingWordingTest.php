@@ -136,7 +136,7 @@ class LandingWordingTest extends TestCase
     /**
      * Replace every {"conventional", "shariah"} pair with its $mode branch (copy.js resolveMode).
      */
-    private static function resolve(mixed $value, string $mode): mixed
+    public static function resolve(mixed $value, string $mode): mixed
     {
         if (is_array($value) && ! array_is_list($value)) {
             $keys = array_keys($value);
@@ -152,7 +152,7 @@ class LandingWordingTest extends TestCase
     /**
      * @return list<string>
      */
-    private static function strings(mixed $value): array
+    public static function strings(mixed $value): array
     {
         if (is_string($value)) {
             return [$value];

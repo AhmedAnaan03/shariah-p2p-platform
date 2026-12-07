@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Http\Request;
 
 /**
- * The mode a visitor picks with the landing page's "View the platform as" control (PB-64).
+ * The mode a visitor picks on the landing page (PB-64; the "Preview a mode" control since PB-67).
  *
  * The page writes it to a session cookie in the browser (`landing_mode`, left unencrypted so
  * JavaScript can write it), so it lasts for the visit and the server can paint the next visit to

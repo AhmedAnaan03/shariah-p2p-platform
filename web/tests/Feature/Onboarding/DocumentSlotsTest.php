@@ -231,7 +231,7 @@ class DocumentSlotsTest extends TestCase
         $user->borrowerProfile->update(array_fill_keys(BorrowerProfile::BUSINESS_FIGURE_FIELDS, null));
 
         $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/finances');
-        $user->borrowerProfile->update(['monthly_profit' => 20_000, 'revenue_latest_year' => 500_000, 'revenue_previous_year' => 450_000, 'monthly_business_commitments' => 0]);
+        $user->borrowerProfile->update(['monthly_profit' => 20_000, 'revenue_latest_year' => 500_000, 'revenue_previous_year' => 450_000, 'monthly_business_commitments' => 0, 'employees' => 4, 'is_franchise' => false]);
 
         $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/review');
         $this->actingAs($user)->get('/borrower/onboarding/documents')

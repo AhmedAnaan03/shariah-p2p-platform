@@ -249,6 +249,24 @@
     padding: var(--space-8);
 }
 
+/* ---------- two modes ---------- */
+/* Each card carries its own data-mode and data-theme (ModeSection.jsx), so these tokens are that
+   mode's: the Shariah card shows the sage canvas-top, the Conventional card the blue one, on any
+   page. The tint fades into the surface so the text sits on the tile colour; ink-muted holds AA
+   on both stops. The card for the mode being previewed gets a 2px ring in its accent. */
+.lp-mode-card {
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--canvas-top), var(--surface) 70%);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow var(--duration-base) var(--easing-standard);
+}
+.lp-mode-card[data-active] {
+    box-shadow:
+        0 0 0 2px var(--accent-strong),
+        var(--shadow-card);
+}
+
 /* ---------- how it works ---------- */
 /* The card's stack: each step's tile lands on top of the ones before, slightly offset (and
    turned, by the component), building a deck. The stack is zoomed to fit the pinned block. */

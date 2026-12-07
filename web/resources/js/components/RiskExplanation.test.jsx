@@ -29,6 +29,31 @@ describe('RiskExplanation', () => {
         expect(html).not.toContain('lowers risk');
     });
 
+    it('TC-67-J04 a sector that was not assessed gets a neutral pill, no bar and no share', () => {
+        const factors = [
+            { label: 'Amount requested', effect: -69.1, direction: 'lowers', phrase: 'The amount requested lowers the estimated risk.' },
+            { label: 'Business sector', effect: 0, direction: 'not_assessed', phrase: 'Sector not assessed: too few comparable loans in the training data.' },
+        ];
+        const html = renderToStaticMarkup(<RiskExplanation factors={factors} />);
+
+        expect(html).toContain('Not assessed');
+        expect(html).toContain('Sector not assessed: too few comparable loans in the training data.');
+        // One bar (the amount), and the sector never reads as raising or lowering.
+        expect(html.match(/data-shape=/g)).toHaveLength(1);
+        expect(html).not.toMatch(/Business sector<\/span> (raises|lowers) risk/);
+        expect(html).not.toContain('+0.0%');
+    });
+
+    it('TC-67-J05 investors see the not-assessed sector row without a share', () => {
+        const html = renderToStaticMarkup(
+            <RiskExplanation shares={false} factors={[{ label: 'The business’s sector', effect: 0, direction: 'not_assessed', phrase: 'Sector not assessed: too few comparable loans in the training data.' }]} />,
+        );
+
+        expect(html).toContain('The business’s sector');
+        expect(html).toContain('Not assessed');
+        expect(html).not.toContain('raises');
+    });
+
     it('shows only the first five factors', () => {
         const many = Array.from({ length: 7 }, (_, i) => ({ label: `Factor ${i + 1}`, effect: 10 - i, direction: 'raises' }));
         const html = renderToStaticMarkup(<RiskExplanation factors={many} />);

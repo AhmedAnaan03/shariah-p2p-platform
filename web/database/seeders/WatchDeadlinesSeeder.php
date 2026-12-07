@@ -39,7 +39,7 @@ class WatchDeadlinesSeeder extends Seeder
         $pledges = app(PledgeService::class);
         $investor = fn (string $email) => User::where('email', $email)->sole();
 
-        $lodge = $this->business($cast, 'Ibrahim Shareef', ['Sunrise Lodge Thoddoo', 'SP-1150/2019', 'tourism', 7, 21_000, 520_000, 495_000, 1_500]);
+        $lodge = $this->business($cast, 'Ibrahim Shareef', ['Sunrise Lodge Thoddoo', 'SP-1150/2019', 'tourism', 7, 21_000, 520_000, 495_000, 1_500, 4, false]);
         $heaters = $this->campaign($lodge, 10, [
             'title' => 'Solar water heaters for the guest house', 'purpose' => 'growth', 'amount_requested' => 40_000, 'tenure_months' => 24,
             'contract_type' => Campaign::CONTRACT_MURABAHAH, 'asset_description' => 'Solar water heaters for 12 rooms', 'markup_amount' => 3_200,
@@ -50,7 +50,7 @@ class WatchDeadlinesSeeder extends Seeder
             $pledges->pledge($investor($email), $heaters, $mvr * 100);
         }
 
-        $laundry = $this->business($cast, 'Aishath Shamna', ['Hulhumalé Laundry Express', 'SP-1151/2021', 'other_services', 5, 14_000, 330_000, 310_000, 1_000]);
+        $laundry = $this->business($cast, 'Aishath Shamna', ['Hulhumalé Laundry Express', 'SP-1151/2021', 'other_services', 5, 14_000, 330_000, 310_000, 1_000, 3, false]);
         $press = $this->campaign($laundry, 5, [
             'title' => 'Ironing press for the laundry', 'purpose' => 'growth', 'amount_requested' => 60_000, 'tenure_months' => 18,
             'contract_type' => Campaign::CONTRACT_MUDARABAH, 'investor_profit_share_percent' => 55,
@@ -63,7 +63,7 @@ class WatchDeadlinesSeeder extends Seeder
     }
 
     /**
-     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int}  $business
+     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int, 8: int, 9: bool}  $business
      */
     private function business(Cast $cast, string $name, array $business): User
     {

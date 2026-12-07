@@ -24,9 +24,9 @@ const LandingFooter = lazy(() => loadBelowFold().then((module) => ({ default: mo
  * portal, or null for a guest), and `gradeBands` / `factorWeights` (the risk model's measured
  * figures from the committed reports).
  *
- * The mode lives in <html data-mode>, like everywhere else: the "View the platform as" control
- * runs the flood, writes the attribute and remembers the choice in a session cookie, and the
- * wording follows the attribute (usePlatformMode), so only the active mode's words are on the
+ * The mode lives in <html data-mode>, like everywhere else: the "Preview a mode" control (in
+ * the "Two modes" section since PB-67; the hero links to it) runs the flood, writes the
+ * attribute and remembers the choice in a session cookie, and the wording follows the attribute (usePlatformMode), so only the active mode's words are on the
  * page. Reduced motion is read once here and handed to every section through LandingContext:
  * each scroll-linked or pinned sequence then renders its final static layout.
  */
@@ -77,7 +77,7 @@ export default function Landing({ mode: firstMode, dashboardUrl = null, gradeBan
                 <div className="relative z-1">
                     <LandingNav onSection={goTo} />
                     <main>
-                        <Hero onModeChange={changeMode} />
+                        <Hero onSection={goTo} />
                         <Suspense fallback={<div className="min-h-dvh" />}>
                             <BelowFold onModeChange={changeMode} />
                         </Suspense>

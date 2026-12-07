@@ -1,0 +1,108 @@
+{
+  "_comment": "PB-67: SME requests (the fields the web app stores) and the business-loan model's features the web app must send for them. Read by risk-service/tests/test_sme_feature_parity.py and web/tests/Unit/SmeRiskFeaturesTest.php, so PHP and Python build the same features. amount_usd is amount_requested / mvr_per_usd from ml/sme/platform.json.",
+  "mvr_per_usd": 15.42,
+  "requests": [
+    {
+      "name": "retail_established",
+      "request": {
+        "sector": "retail",
+        "years_operating": 6,
+        "amount_requested": 500000,
+        "employees": 5,
+        "is_franchise": false
+      },
+      "expected_features": {
+        "sector": "retail",
+        "new_business": 0,
+        "amount_usd": 32425.421530479896,
+        "employees": 5,
+        "franchise": 0
+      }
+    },
+    {
+      "name": "fisheries_new_small",
+      "request": {
+        "sector": "fisheries",
+        "years_operating": 1,
+        "amount_requested": 100000,
+        "employees": 3,
+        "is_franchise": false
+      },
+      "expected_features": {
+        "sector": "fisheries",
+        "new_business": 1,
+        "amount_usd": 6485.08430609598,
+        "employees": 3,
+        "franchise": 0
+      }
+    },
+    {
+      "name": "tourism_two_years_franchise",
+      "request": {
+        "sector": "tourism",
+        "years_operating": 2,
+        "amount_requested": 1000000,
+        "employees": 40,
+        "is_franchise": true
+      },
+      "expected_features": {
+        "sector": "tourism",
+        "new_business": 1,
+        "amount_usd": 64850.84306095979,
+        "employees": 40,
+        "franchise": 1
+      }
+    },
+    {
+      "name": "agriculture_three_years_at_range_edge",
+      "request": {
+        "sector": "agriculture",
+        "years_operating": 3,
+        "amount_requested": 123360,
+        "employees": 8,
+        "is_franchise": false
+      },
+      "expected_features": {
+        "sector": "agriculture",
+        "new_business": 0,
+        "amount_usd": 8000.0,
+        "employees": 8,
+        "franchise": 0
+      }
+    },
+    {
+      "name": "education_sole_trader_smallest",
+      "request": {
+        "sector": "education",
+        "years_operating": 0,
+        "amount_requested": 10000,
+        "employees": 0,
+        "is_franchise": false
+      },
+      "expected_features": {
+        "sector": "education",
+        "new_business": 1,
+        "amount_usd": 648.5084306095979,
+        "employees": 0,
+        "franchise": 0
+      }
+    },
+    {
+      "name": "food_largest",
+      "request": {
+        "sector": "food_and_beverage",
+        "years_operating": 12,
+        "amount_requested": 2000000,
+        "employees": 1000,
+        "is_franchise": true
+      },
+      "expected_features": {
+        "sector": "food_and_beverage",
+        "new_business": 0,
+        "amount_usd": 129701.68612191959,
+        "employees": 1000,
+        "franchise": 1
+      }
+    }
+  ]
+}

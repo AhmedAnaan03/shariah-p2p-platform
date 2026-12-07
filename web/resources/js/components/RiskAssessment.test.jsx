@@ -20,6 +20,43 @@ const HEALTH = {
     checks: [{ key: 'cover', label: 'Capacity cover', result: 'pass', sentence: 'Monthly profit covers the planned monthly capital return 2.00 times.' }],
 };
 
+const SME = {
+    state: 'ready',
+    family: 'sme',
+    label: 'Business risk (model)',
+    grade: 'C',
+    meaning: 'Moderate risk',
+    description: 'An AI-assisted estimate of the risk that the business runs into financial difficulty.',
+    model: '1.0.0',
+    caveat: null,
+    notices: [
+        { code: 'below_training_range', title: 'Indicative only', text: 'The amount requested is below MVR 123,360, the smallest financing the model learned from, so this grade is an estimate from larger loans.' },
+        { code: 'sector_not_assessed', title: 'Indicative only', text: 'The sector was not assessed: the training data had too few comparable loans.' },
+    ],
+    factors: [{ label: 'Business sector', effect: 0, direction: 'not_assessed', phrase: 'Sector not assessed: too few comparable loans in the training data.' }],
+    considered: [],
+};
+
+/** PB-67: a grade from the business-loan model, with its specific notices. */
+describe('RiskAssessment for an SME (PB-67)', () => {
+    it('TC-67-J06 shows "Business risk (model): C" with one "Indicative only" note per reason and no blanket caveat', () => {
+        const html = renderToStaticMarkup(<RiskAssessment risk={SME} health={HEALTH} />);
+
+        expect(html).toContain('Business risk (model): C');
+        expect(html.match(/Indicative only/g)).toHaveLength(2);
+        expect(html).toContain('below MVR 123,360');
+        expect(html).toContain('The sector was not assessed');
+        expect(html).not.toContain('less reliable for business financing');
+        expect(html).toContain('Business health (rules): 4 of 6 checks passed');
+    });
+
+    it('TC-67-J07 a grade with no reason to be indicative shows no note', () => {
+        const html = renderToStaticMarkup(<RiskAssessment risk={{ ...SME, notices: [], factors: [] }} />);
+
+        expect(html).not.toContain('Indicative only');
+    });
+});
+
 /** PB-26 / PB-61: the model's grade and the rules-based health check, as two separate things. */
 describe('RiskAssessment', () => {
     it('shows "Owner risk (model): C" and "Business health (rules): 4 of 6 checks passed"', () => {

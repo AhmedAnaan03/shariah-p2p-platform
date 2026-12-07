@@ -127,6 +127,8 @@ final class DataExport
             'monthly_income', 'monthly_debt_repayments', 'employment_years', 'housing',
             'open_credit_lines', 'late_payments_2y', 'public_records',
             'monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments',
+            // PB-67: what the business-loan model scores besides the figures.
+            'employees', 'is_franchise',
         ];
         $out = [];
         foreach ($fields as $field) {

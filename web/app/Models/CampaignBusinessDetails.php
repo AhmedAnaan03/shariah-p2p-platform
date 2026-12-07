@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Observers\RescoreOnChange;
 use Database\Factories\CampaignBusinessDetailsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,12 +24,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * the new monthly payment), the bank statement it counted, and the result itself. A past
  * assessment then never changes; rows from before PB-62 have no result and are worked out as
  * PB-61 did (BusinessHealthInput).
+ *
+ * PB-67: `employees` and `is_franchise` are snapshotted from the profile too. With the sector,
+ * years trading and the request's amount they are what the business-loan model scores
+ * (RiskFeatures::forSme). NULL on requests submitted before PB-67.
  */
 #[Fillable([
     'monthly_profit', 'revenue_latest_year', 'revenue_previous_year', 'monthly_business_commitments',
-    'years_trading', 'sector',
+    'years_trading', 'sector', 'employees', 'is_franchise',
     'platform_monthly_commitments', 'monthly_payment', 'bank_statement_id', 'result', 'assessed_at',
 ])]
+#[ObservedBy(RescoreOnChange::class)]
 class CampaignBusinessDetails extends Model
 {
     /** @use HasFactory<CampaignBusinessDetailsFactory> */
@@ -53,6 +60,8 @@ class CampaignBusinessDetails extends Model
             'revenue_previous_year' => 'decimal:2',
             'monthly_business_commitments' => 'decimal:2',
             'years_trading' => 'integer',
+            'employees' => 'integer',
+            'is_franchise' => 'boolean',
             'platform_monthly_commitments' => 'decimal:2',
             'monthly_payment' => 'decimal:2',
             'result' => 'array',

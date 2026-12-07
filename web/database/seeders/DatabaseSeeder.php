@@ -70,5 +70,9 @@ class DatabaseSeeder extends Seeder
         // PB-65: every account has a record of the legal documents in force (backfilled, as the
         // migration does for accounts that existed before consent was recorded).
         LegalAcceptances::backfill();
+
+        // PB-67: the one account that has accepted only the earlier versions of the Privacy
+        // Policy and Risk Disclosure, created after the backfill so it keeps them.
+        Testers::createReturning($cast);
     }
 }

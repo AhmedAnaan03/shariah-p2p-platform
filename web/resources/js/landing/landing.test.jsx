@@ -46,6 +46,7 @@ const { LIFT, stackPose, TILT } = await import('../components/landing/HowItWorks
 const { Faq } = await import('../components/landing/Closing');
 const { default: RiskSection, formatRate, meterBars, sampleFactors } = await import('../components/landing/RiskSection');
 const { default: Audiences } = await import('../components/landing/Audiences');
+const { default: ModeSection, exampleTransition, marketplaceRows, MODE_CARDS } = await import('../components/landing/ModeSection');
 const { DIAGRAMS } = await import('./diagrams');
 
 /** Runs a hook once, in a component rendered on the server. */
@@ -160,9 +161,9 @@ describe('the mode toggle switches the wording', () => {
         expect(markup).not.toContain('Switch to Conventional view');
     });
 
-    it('TC-64-JS10 the mode control shows the current mode as checked', () => {
-        expect(render(<Hero />, { mode: 'shariah' })).toMatch(/aria-checked="true"[^>]*>(?:(?!<\/button>).)*Shariah/);
-        expect(render(<Hero />)).toMatch(/aria-checked="true"[^>]*>(?:(?!<\/button>).)*Conventional/);
+    it('TC-64-JS10 the mode control shows the current mode as checked (in the Two modes section since PB-67)', () => {
+        expect(render(<ModeSection />, { mode: 'shariah' })).toMatch(/aria-checked="true"[^>]*>(?:(?!<\/button>).)*Shariah/);
+        expect(render(<ModeSection />)).toMatch(/aria-checked="true"[^>]*>(?:(?!<\/button>).)*Conventional/);
     });
 
     it('TC-64-JS11 switchLandingMode writes <html data-mode> and the visit cookie', () => {
@@ -780,7 +781,7 @@ describe('risk section', () => {
         expect(bars[0].height).toBeCloseTo((8.7 / 28.6) * 100);
         const markup = render(<RiskSection />);
         for (const rate of ['8.7%', '11.9%', '15.0%', '19.4%', '28.6%']) expect(markup).toContain(`>${rate}</span>`);
-        expect(markup).toContain('Default rate by grade on historical test data (LendingClub, 155,480 loans)');
+        expect(markup).toContain('Default rate by grade on historical test data (the individuals’ model, LendingClub, 155,480 loans)');
         expect(markup).not.toContain('This campaign');
         expect(formatRate(15)).toBe('15.0%');
     });
@@ -815,3 +816,111 @@ describe('landing.css', () => {
         expect(theme.length).toBeGreaterThan(40);
     });
 });
+
+// ---------------------------------------------------------------------------------------------
+// PB-67 follow-up: both risk models, and the "Two modes" section.
+
+describe('two risk models (PB-67)', () => {
+    it('TC-67-J20 the risk section and the FAQ name both models, in both modes', () => {
+        for (const mode of ['conventional', 'shariah']) {
+            const text = words(wholePage({ mode }));
+            expect(text).toContain('for individuals, a model trained on lendingclub personal loans');
+            expect(text).toContain('for smes, one trained on us small business administration (sba) business loans');
+            expect(copyFor(mode).faq.items.find((item) => item.id === 'grades').answer).toContain('US Small Business Administration (SBA) business loans');
+        }
+    });
+});
+
+describe('the Two modes section (PB-67)', () => {
+    it('TC-67-J21 the hero links to the section instead of carrying the toggle', () => {
+        const markup = render(<Hero />);
+        expect(markup).toContain('href="#modes"');
+        expect(markup).toContain('Conventional or Shariah? See what each mode means');
+        expect(markup).not.toContain('role="radiogroup"');
+        expect(copyFor('conventional').nav.links[0]).toEqual({ href: '#modes', label: 'Two modes' });
+    });
+
+    it('TC-67-J22 the section is the first below the hero, with the toggle labelled as a preview', () => {
+        const markup = render(<BelowFold />);
+        expect(markup.indexOf('id="modes"')).toBeLessThan(markup.indexOf('id="how"'));
+        const section = render(<ModeSection />);
+        expect(section).toContain('aria-label="Preview a mode"');
+        expect(section).toContain('A preview, not a commitment. If you sign up after previewing, your account starts in this mode');
+    });
+
+    it('TC-67-J23 the Shariah card is always sage and the Conventional card always blue, whatever the page mode', () => {
+        expect(MODE_CARDS).toEqual(['shariah', 'conventional']);
+        for (const mode of ['conventional', 'shariah']) {
+            const markup = render(<ModeSection />, { mode });
+            expect(markup).toMatch(/data-mode="shariah"[^>]*data-mode-card="shariah"/);
+            expect(markup).toMatch(/data-mode="conventional"[^>]*data-mode-card="conventional"/);
+            // Not flood tiles: the mode flood never repaints them.
+            expect(markup).not.toMatch(/data-mode-card="[a-z]+"[^>]*data-flood/);
+        }
+    });
+
+    it('TC-67-J24 the previewed mode\'s card is marked, and only that one', () => {
+        const shariah = render(<ModeSection />, { mode: 'shariah' });
+        expect(shariah).toMatch(/data-mode-card="shariah" data-active="true"/);
+        expect(shariah).not.toMatch(/data-mode-card="conventional" data-active/);
+        expect(shariah.match(/Previewing/g)).toHaveLength(1);
+        expect(render(<ModeSection />)).toMatch(/data-mode-card="conventional" data-active="true"/);
+    });
+
+    it('TC-67-J25 each card says who it is for, the contracts, how returns are described and an example', () => {
+        const text = words(render(<ModeSection />));
+        for (const label of ['who it’s for', 'contracts shown', 'how returns are described', 'example']) {
+            expect(text.split(label).length - 1).toBe(2);
+        }
+        // The approved contract wording, from the contract deck's own copy.
+        expect(text).toContain('murabahah: financing for a named asset, priced at its cost plus a markup disclosed up front, paid in equal monthly amounts.');
+        expect(text).toContain('mudarabah: investors provide the capital and the business provides the work and management.');
+        expect(text).toContain('as a murabahah, a fixed markup of mvr 4,000.00 and 12 equal payments of mvr 4,500.00');
+        expect(text).toContain('conventional loan at 8.0% a year: 12 monthly instalments of mvr 4,349.42 (the last mvr 4,349.44), with mvr 2,193.06 of interest in all.');
+    });
+
+    it('TC-67-J26 the example list follows the preview: three contracts in Conventional, two in Shariah', () => {
+        const conventional = render(<ModeSection />);
+        expect(conventional).toContain('The same MVR 50,000 request, as Conventional mode lists it');
+        expect(conventional).toContain('Interest rate 8.0% a year');
+        const shariah = render(<ModeSection />, { mode: 'shariah' });
+        expect(shariah).toContain('The same MVR 50,000 request, as Shariah mode lists it');
+        expect(shariah).not.toContain('Interest rate');
+        expect(shariah).toContain('A conventional version of the request is not listed in Shariah mode.');
+        expect(marketplaceRows(copyFor('shariah').modes.marketplace.rows).map((row) => row.type)).toEqual(['murabahah', 'mudarabah']);
+        expect(marketplaceRows(copyFor('conventional').modes.marketplace.rows).map((row) => row.type)).toEqual(['conventional', 'murabahah', 'mudarabah']);
+    });
+
+    it('TC-67-J27 the section in Shariah mode has no banned word, and Conventional still says interest', () => {
+        const shariah = words(render(<ModeSection />, { mode: 'shariah' }));
+        for (const word of SHARIAH_BANNED) expect(shariah).not.toContain(word);
+        expect(words(render(<ModeSection />))).toContain('interest');
+    });
+
+    it('TC-67-J28 what stays the same, signed contracts, Settings, and no certification claim', () => {
+        const text = words(render(<ModeSection />, { mode: 'shariah' }));
+        for (const item of ['risk grades', 'identity checks', 'your wallet', 'protections']) expect(text).toContain(item);
+        expect(text).toContain('switching mode never changes a contract already signed: each contract keeps its own terms.');
+        expect(text).toContain('you can change the mode at any time in settings');
+        expect(text).toContain('it is not a formal shariah certification, and no shariah board has reviewed the platform.');
+        expect(text).toContain('academic prototype, not a licensed investment platform');
+        expect(text).not.toMatch(/fatwa|certified by|approved by a shariah board/);
+    });
+
+    it('TC-67-J29 the example fades and settles on spring.smooth, and only fades under reduced motion', () => {
+        const full = exampleTransition(false);
+        expect(full.transition.type).toBe('spring');
+        expect(full.initial).toHaveProperty('y');
+        const reduced = exampleTransition(true);
+        expect(reduced.initial).toEqual({ opacity: 0 });
+        expect(reduced.animate).toEqual({ opacity: 1 });
+        expect(reduced.transition.type).toBeUndefined();
+        // Rendered with reduced motion: nothing is offset.
+        expect(render(<ModeSection />, { reduced: true })).not.toContain('translateY');
+    });
+
+    it('TC-67-J30 the cards stack below 768 px', () => {
+        expect(render(<ModeSection />)).toContain('grid-cols-2 items-stretch gap-8 max-md:mt-8 max-md:grid-cols-1');
+    });
+});
+

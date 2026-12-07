@@ -46,6 +46,9 @@ class BorrowerProfileFactory extends Factory
             'revenue_latest_year' => fake()->numberBetween(4, 20) * 100_000,
             'revenue_previous_year' => fake()->numberBetween(4, 20) * 100_000,
             'monthly_business_commitments' => fake()->randomElement([0, 2000, 5000]),
+            // The business-loan model's two answers (PB-67).
+            'employees' => fake()->numberBetween(0, 30),
+            'is_franchise' => false,
         ];
     }
 
@@ -91,7 +94,18 @@ class BorrowerProfileFactory extends Factory
             'revenue_latest_year' => null,
             'revenue_previous_year' => null,
             'monthly_business_commitments' => null,
+            'employees' => null,
+            'is_franchise' => null,
         ]);
+    }
+
+    /**
+     * PB-67: an SME that registered before the number of employees and the franchise question
+     * were asked.
+     */
+    public function withoutModelAnswers(): static
+    {
+        return $this->state(fn () => ['employees' => null, 'is_franchise' => null]);
     }
 
     /**

@@ -1,5 +1,5 @@
 /**
- * The landing page's "View the platform as" choice (PB-64).
+ * The landing page's mode choice (PB-64; "Preview a mode" in the "Two modes" section since PB-67).
  *
  * The mode lives where it does everywhere else, in <html data-mode> (lib/mode.js): the theme's
  * CSS re-points every colour token, and the page's wording follows the attribute through
