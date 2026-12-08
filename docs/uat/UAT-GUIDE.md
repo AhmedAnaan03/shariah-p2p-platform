@@ -429,7 +429,7 @@ pledge. With Shariah-only chosen, you see only Murabahah and Mudarabah campaigns
    SAMPLE credit report from `sample-documents`:
    - `individual-tester1`: `SAMPLE-credit-report-individual-tester1.pdf`;
    - `individual-tester2`: `SAMPLE-credit-report-individual-tester2-name-mismatch.pdf`, the
-     wrong one on purpose (part of your name is missing from it).
+     wrong one on purpose (it has an extra name on it).
 
    Send the application.
 3. Open **Financing requests** again.
@@ -531,7 +531,7 @@ page itself is a known limitation of the prototype.)
 3. Open **Roof and kitchen repairs after the monsoon**.
 4. Read the risk assessment, the borrower's finances and the **Credit report** panel.
 5. Choose **Approve**, write a short note on what you checked in the credit report (for example,
-   that the report leaves out her middle name and the ID card number and date of birth match),
+   that the report adds a family name, Hassan, and her ID card number and date of birth match),
    then confirm.
 
 **Expected:** The credit report shows **Manual review needed**: the name check fails, with both
