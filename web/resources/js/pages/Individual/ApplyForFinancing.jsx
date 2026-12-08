@@ -48,11 +48,12 @@ export default function ApplyForFinancing({ finances, salarySlip, creditReport, 
                 <FinanceFields form={form} isSme={false} housing={housing} employmentYears={employmentYears} />
             </Card>
 
-            {/* ACCOUNTS-2: the full content width; on desktop the credit history sits beside the salary slip. */}
+            {/* On desktop the credit history sits beside the two uploads, stacked. In one column the
+                source order is the order on screen, so Tab and screen readers follow it at any width. */}
             <div className="grid items-start gap-6 @bp-lg/shell:grid-cols-2">
                 <Card
                     title="Your credit history"
-                    description="Answer from your MMA Credit Information System report. Your report is checked against these answers when you send it below."
+                    description="Answer from your MMA Credit Information System report. Your answers are checked against your MMA credit report."
                 >
                     <div className="space-y-5">
                         <CreditHistoryFields form={form} />
@@ -61,48 +62,51 @@ export default function ApplyForFinancing({ finances, salarySlip, creditReport, 
                     </div>
                 </Card>
 
-                <Card title={salarySlip.label} description="An administrator checks your monthly income against it.">
-                    <FileDropzone
-                        id="salary_slip"
-                        label={salarySlip.label}
-                        documentName="salary slips"
-                        purpose="salary_slip"
-                        hint={`${salarySlip.description} PDF, JPG or PNG, 5 MB or smaller.`}
-                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                        maxBytes={maxBytes}
-                        tooLargeMessage={tooLargeMessage}
-                        value={form.data.salary_slip}
-                        onChange={(file) => {
-                            form.setData('salary_slip', file);
-                            form.clearErrors('salary_slip');
-                        }}
-                        error={form.errors.salary_slip}
-                        required
-                    />
-                </Card>
-            </div>
+                {/* Each card says what to upload; the boxes hold only the types and size, so they match. */}
+                <div className="min-w-0 space-y-6">
+                    <Card title={salarySlip.label} description={`${salarySlip.description} An administrator checks your monthly income against it.`}>
+                        <FileDropzone
+                            id="salary_slip"
+                            label={salarySlip.label}
+                            documentName="salary slips"
+                            purpose="salary_slip"
+                            hint="PDF, JPG or PNG, 5 MB or smaller."
+                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                            maxBytes={maxBytes}
+                            tooLargeMessage={tooLargeMessage}
+                            value={form.data.salary_slip}
+                            onChange={(file) => {
+                                form.setData('salary_slip', file);
+                                form.clearErrors('salary_slip');
+                            }}
+                            error={form.errors.salary_slip}
+                            required
+                        />
+                    </Card>
 
-            {/* PB-69: required. Read automatically and compared with your details; an administrator decides. */}
-            <Card title={creditReport.label} description="Your financing requests use it, so you don’t upload it each time.">
-                <FileDropzone
-                    id="credit_report"
-                    label={creditReport.label}
-                    documentName="credit report"
-                    purpose="credit_report"
-                    hint={`${creditReport.description} PDF only, 5 MB or smaller.`}
-                    accept=".pdf,application/pdf"
-                    wrongTypeMessage="Upload your credit report as the PDF from the MMA Credit Information System, not a photo."
-                    maxBytes={maxBytes}
-                    tooLargeMessage={tooLargeMessage}
-                    value={form.data.credit_report}
-                    onChange={(file) => {
-                            form.setData('credit_report', file);
-                            form.clearErrors('credit_report');
-                        }}
-                    error={form.errors.credit_report}
-                    required
-                />
-            </Card>
+                    {/* PB-69: required. Read automatically and compared with your details; an administrator decides. */}
+                    <Card title={creditReport.label} description={`${creditReport.description} Your financing requests use it, so you don’t upload it each time.`}>
+                        <FileDropzone
+                            id="credit_report"
+                            label={creditReport.label}
+                            documentName="credit report"
+                            purpose="credit_report"
+                            hint="PDF only, 5 MB or smaller."
+                            accept=".pdf,application/pdf"
+                            wrongTypeMessage="Upload your credit report as the PDF from the MMA Credit Information System, not a photo."
+                            maxBytes={maxBytes}
+                            tooLargeMessage={tooLargeMessage}
+                            value={form.data.credit_report}
+                            onChange={(file) => {
+                                form.setData('credit_report', file);
+                                form.clearErrors('credit_report');
+                            }}
+                            error={form.errors.credit_report}
+                            required
+                        />
+                    </Card>
+                </div>
+            </div>
 
             <Button type="submit" loading={form.processing} iconRight="arrow-right">
                 Send my application

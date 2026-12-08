@@ -166,7 +166,7 @@ export default function FileDropzone({
             aria-required={required && !value ? true : undefined}
             onChange={(event) => upload(event.target.files[0] ?? null)}
             {...describedBy(id, { hint: !value && hint, error: shownError })}
-            className={value ? 'sr-only' : 'absolute inset-0 cursor-pointer opacity-0'}
+            className={value ? 'sr-only' : 'absolute inset-0 size-full cursor-pointer opacity-0'}
             tabIndex={value ? -1 : undefined}
         />
     );
@@ -218,6 +218,8 @@ export default function FileDropzone({
                     {picker}
                 </div>
             ) : (
+                // The fill never changes on hover: the hover colour used to be the icon circle's, so a
+                // hovered box lost its circle and looked unlike the one beside it. Only the border reacts.
                 <div
                     onDragOver={(event) => {
                         event.preventDefault();
@@ -228,7 +230,7 @@ export default function FileDropzone({
                     className={cx(
                         'relative flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center transition-colors duration-(--duration-fast)',
                         'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring',
-                        dragging ? 'border-accent-strong bg-accent' : shownError ? 'border-danger bg-surface' : 'border-control-border bg-surface hover:bg-surface-sunken',
+                        dragging ? 'border-accent-strong bg-accent' : shownError ? 'border-danger bg-surface' : 'border-control-border bg-surface hover:border-ink',
                         (disabled || locked) && 'pointer-events-none opacity-(--opacity-disabled)',
                     )}
                 >

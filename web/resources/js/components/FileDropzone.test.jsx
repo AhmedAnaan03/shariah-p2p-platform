@@ -63,4 +63,15 @@ describe('One upload slot everywhere (PB-69)', () => {
     it('TC-69-J65 a review status shows beside the file', () => {
         expect(render({ value: FILE, status: 'pending' })).toContain('Awaiting review');
     });
+
+    it('TC-69-J66 every empty box looks the same, and hovering never changes its fill (which hid the icon’s circle)', () => {
+        const box = (html) => html.match(/<div class="([^"]*border-dashed[^"]*)">/)[1];
+        const report = render();
+        const slips = render({ id: 'salary_slip', label: 'Salary slip', purpose: 'salary_slip', hint: 'PDF, JPG or PNG, 5 MB or smaller.' });
+        expect(box(slips)).toBe(box(report));
+        expect(box(report)).not.toMatch(/hover:bg-/);
+        for (const html of [slips, report]) {
+            expect(html).toMatch(/<span class="[^"]*rounded-full bg-surface-sunken/);
+        }
+    });
 });
