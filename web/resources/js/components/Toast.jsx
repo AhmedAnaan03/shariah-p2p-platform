@@ -1,6 +1,6 @@
 import * as RadixToast from '@radix-ui/react-toast';
 import { AnimatePresence, motion } from 'motion/react';
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useReducer, useRef } from 'react';
 import cx from '../lib/cx';
 import { exit, fade, spring, useReducedMotion } from '../lib/motion';
 import Button from './Button';
@@ -88,38 +88,66 @@ export function Toaster({ toasts, onDismiss, inline = false }) {
 const ToastContext = createContext(null);
 
 /**
- * Holds the toasts for the whole app (in AppRoot). A dismissed toast leaves the list at once;
- * AnimatePresence keeps it on screen for its exit.
+ * The toast list's state: whose toasts they are (`owner`, the signed-in user's id or null), the
+ * toasts. PB-69: the toasts belong to the user they were shown to. When
+ * the owner changes (sign-out, sign-in as someone else, a session that ended or a suspended
+ * account sent to the sign-in page) the list starts empty, so nothing one user saw is shown to
+ * the next. Kept in memory only: never in localStorage or sessionStorage.
  */
-export function ToastProvider({ children }) {
-    const [toasts, setToasts] = useState([]);
+export function toastState(state, action) {
+    switch (action.type) {
+        case 'owner':
+            return action.owner === state.owner ? state : { ...state, owner: action.owner, toasts: [] };
+        case 'push': {
+            const { toast, id } = action;
+            // A fourth toast replaces the oldest, which leaves with its exit.
+            const toasts = [...state.toasts, { duration: toast.tone === 'danger' ? 8000 : 5000, ...toast, id, open: true }].slice(-MAX_TOASTS);
+            return { ...state, toasts };
+        }
+        case 'dismiss':
+            return { ...state, toasts: state.toasts.filter((toast) => toast.id !== action.id) };
+        case 'clear':
+            return { ...state, toasts: [] };
+        default:
+            return state;
+    }
+}
+
+/**
+ * Holds the toasts for the whole app (in AppRoot). A dismissed toast leaves the list at once;
+ * AnimatePresence keeps it on screen for its exit. `owner` is the signed-in user's id (null for a
+ * guest): when it changes, every toast goes at once, with no exit animation (the stack is keyed
+ * by its owner, so it is replaced rather than animated out).
+ */
+export function ToastProvider({ children, owner = null }) {
+    const [state, dispatch] = useReducer(toastState, { owner, toasts: [] });
     const nextId = useRef(0);
+    // Cleared in this render, before anything is painted for the new user.
+    if (owner !== state.owner) dispatch({ type: 'owner', owner });
+    const toasts = owner === state.owner ? state.toasts : [];
 
-    const dismiss = useCallback((id) => {
-        setToasts((list) => list.filter((toast) => toast.id !== id));
-    }, []);
-
+    const dismiss = useCallback((id) => dispatch({ type: 'dismiss', id }), []);
+    const clear = useCallback(() => dispatch({ type: 'clear' }), []);
     const push = useCallback((toast) => {
         nextId.current += 1;
         const id = `toast-${nextId.current}`;
-        // A fourth toast replaces the oldest, which leaves with its exit.
-        setToasts((list) => [...list, { duration: toast.tone === 'danger' ? 8000 : 5000, ...toast, id, open: true }].slice(-MAX_TOASTS));
+        dispatch({ type: 'push', toast, id });
         return id;
     }, []);
 
-    const value = useMemo(() => ({ toasts, push, dismiss }), [toasts, push, dismiss]);
+    const value = useMemo(() => ({ toasts, push, dismiss, clear }), [toasts, push, dismiss, clear]);
 
     return (
         <ToastContext.Provider value={value}>
             <RadixToast.Provider swipeDirection="right">
                 {children}
-                <Toaster toasts={toasts} onDismiss={dismiss} />
+                <Toaster key={owner ?? 'guest'} toasts={toasts} onDismiss={dismiss} />
             </RadixToast.Provider>
         </ToastContext.Provider>
     );
 }
 
-/** { toasts, push, dismiss }. push({ tone, title, children }) shows a toast and returns its id. */
+/** { toasts, push, dismiss, clear }. push({ tone, title, children }) shows a toast and returns its id. */
 export function useToasts() {
     const context = useContext(ToastContext);
     if (!context) {
