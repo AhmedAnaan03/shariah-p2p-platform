@@ -387,9 +387,9 @@ final class Story
      */
     private function decided(): void
     {
-        $this->submit('marine', 'saaid', $this->t->daysAgo(40, '20:20'), $this->murabahah('Marine engineering course', 'education', 30_000, 2_100, 24, 'Course fees and tools',
+        $this->submit('marine', 'saaid', $this->t->daysAgo(34, '20:20'), $this->murabahah('Marine engineering course', 'education', 30_000, 2_100, 24, 'Course fees and tools',
             'A one-year marine engineering course in Malé, with the tools it asks students to bring.', null));
-        $this->decide('marine', 'reject', $this->t->daysAgo(38, '11:15'), 'The course in the request isn’t on the college’s published list for next year. Send a letter of offer from the college with a new request.');
+        $this->decide('marine', 'reject', $this->t->daysAgo(32, '11:15'), 'The course in the request isn’t on the college’s published list for next year. Send a letter of offer from the college with a new request.');
 
         $this->submit('suv', 'nadha', $this->t->daysAgo(45, '22:10'), $this->conventional('Family car', 'personal', 120_000, 9.5, 60,
             'A five-seat car for the family, for school runs and getting to work in Hulhumalé.', null));
