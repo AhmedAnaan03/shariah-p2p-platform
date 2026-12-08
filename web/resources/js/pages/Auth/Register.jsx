@@ -122,10 +122,11 @@ export default function Register({ accountTypes, initialType = null, intent = nu
                                     <TextLink href={doc.url} external target="_blank" rel="noopener">
                                         {doc.title}
                                         <span className="sr-only"> (opens in a new tab)</span>
-                                    </TextLink>
+                                    </TextLink>{' '}
+                                    (version {doc.version})
                                 </span>
-                            ))}{' '}
-                            (version {legal[0]?.version}).
+                            ))}
+                            .
                         </>
                     }
                     checked={form.data.terms}

@@ -97,38 +97,49 @@ normally "nothing to do") and `wallet:reconcile`, and prints the grade counts an
 Dates count back from today, so run it on the morning of a UAT session or demo to get the right
 overdue and due-soon states. Every name, business and figure is invented.
 
-**UAT testers** (password `Uat#2026`): clean accounts, verified, KYC current, nothing on them.
-The task scripts are in [`docs/uat/UAT-GUIDE.md`](../docs/uat/UAT-GUIDE.md).
+**UAT testers** (password `Uat#2026`), one set for each of four testers, N = 1 to 4. The task
+scripts are in [`docs/uat/UAT-GUIDE.md`](../docs/uat/UAT-GUIDE.md), and a one-page login sheet in
+[`docs/uat/UAT-LOGINS.md`](../docs/uat/UAT-LOGINS.md). Tester N uses only the accounts ending in N,
+so four people can test at once.
 
 | Email | Account |
 |---|---|
-| `tester1@amanah.test`, `tester2@amanah.test` | Individuals who invest and borrow: MVR 50,000 in the wallet, finances on file, no investments or requests |
-| `tester3@amanah.test`, `tester4@amanah.test` | Individuals who only invest: MVR 50,000 in the wallet, no investments |
-| `borrower-tester1@amanah.test` to `borrower-tester4@amanah.test` | Individuals who only borrow, profiles from strong (1) to weak (4), so the same request gets different grades |
-| `individual-tester1@amanah.test`, `individual-tester2@amanah.test` | Verified Individuals with neither side on yet, for "Start investing" and "Apply for financing" |
-| `sme-tester1@amanah.test`, `sme-tester2@amanah.test` | SMEs (borrow only) in allowed sectors (Lagoon Bites Cafe, Baa Atoll Reef Fish); a MVR 40,000 request gets business risk B and C |
-| `returning-tester@amanah.test` | An investor who accepted only the 1.0 Privacy Policy and Risk Disclosure, so is asked to accept 1.1 (PB-67) |
-| `admin-tester@amanah.test` | Administrator |
+| `investorN@amanah.test` | Individual who only invests: MVR 50,000 in the wallet, nothing invested |
+| `borrowerN@amanah.test` | Individual who borrows and invests: one financing repaid, one repaying, one live. Finances from strong (1) to weak (4), so the same request gets different grades |
+| `smeN@amanah.test` | SME: one financing repaid, a Mudarabah with a period report due, and a live request with MVR 3,000 left for investorN to fund |
+| `newN@amanah.test` | Registered only, for account setup and applying for financing |
+| `returning@amanah.test` | An investor who accepted only the earlier Privacy Policy and Risk Disclosure |
+| `admin@amanah.test` | Administrator |
 
 **Demo characters** (password `Demo#2026`), for the presenter, the screenshots and the video:
 
 | Email | What it shows |
 |---|---|
-| `admin@example.com` | Administrator: four requests waiting for review, a business report, a KYC update and an account to verify |
-| `investor@example.com` | Investor in 15 campaigns across grades A to E: payouts received, upcoming cash flow, MVR 25,000 in escrow, a refund, two overdue borrowers |
-| `shariah-investor@example.com` | Shariah-only investor; holds the Mudarabah whose loss was restored; KYC update (new address) waiting for review |
-| `borrower@example.com` | Ahmed Shiyam, an Individual who borrows **and invests**: two Mudarabah (the food truck, with a report waiting; the juice kiosk, with a report due), a request under review, and a pledge to the bakery's Murabahah that pays him distributions, all in one wallet and one activity history. KYC **overdue**, so new requests are blocked |
-| `sme@example.com` | Reef Breeze Guest House: a Murabahah repaying on time, a request under review, one rejected. KYC **due soon** |
+| `admin@example.com` | Administrator: 12 requests waiting for review, a business report, a KYC update and an account to verify |
+| `investor@example.com` | Investor in 20 campaigns across grades A to E: payouts received, upcoming cash flow, pledges in escrow and a refund |
+| `shariah-investor@example.com` | Shariah-only investor; KYC update (new address) waiting for review |
+| `borrower@example.com` | Ahmed Shiyam, an Individual who borrows **and invests**: a fully repaid loan, a request under review whose credit report shows an overdue facility, and a pledge that pays distributions. KYC **overdue**, so new requests are blocked |
+| `sme@example.com` | Reef Breeze Guest House: a Murabahah repaying on time, a Mudarabah under review, one rejected. KYC **due soon** |
 | `prohibited-sector-borrower@example.com` | Resort Cellar Supplies (alcohol and tobacco): conventional only, Murabahah and Mudarabah switched off |
-| `pending-borrower@example.com` | Waiting in the verification queue |
-| `new-investor@example.com` | Registered only |
+| `ali.nizar@example.com` | Artificial Beach Grill: a Mudarabah with a genuine loss restored by a later profit, and a report waiting |
+| `fathimath.shaheema@example.com` | Waiting in the verification queue |
+| `hassan.nizam@example.com` | Registered only |
 
-Everyone else (crowd investors, other borrowers) is `firstname.lastname@example.com` with
-`Demo#2026`. The data covers every contract in every state: waiting for review, rejected, live
-(two closing within 3 days), suspended, repaying on time and overdue, paid off early, completed,
-and refunded after missing its target, plus Mudarabah reports approved, waiting and a genuine
-loss restored by a later profit; three Shariah rule versions; KYC current, due soon, overdue and
-under review.
+Everyone else is `firstname.lastname@example.com` with `Demo#2026`. There are 60 requests, 30 for
+each risk model, whose grades come from the real models and form a bell (3 A, 6 B, 10 C, 8 D and
+3 E for each; every grade is waiting for review, live and completed). The people are in
+`database/seeders/Demo/People.php` and `Testers.php`, and their requests in `Story.php`. After
+changing either, run:
+
+```sh
+UPDATE_DEMO_FINGERPRINT=1 php artisan test tests/Feature/Demo/DemoSeedTest.php      # what the seed makes, and what it sends the models
+cd ../risk-service && UPDATE_DEMO_GRADES=1 pytest tests/test_demo_grades.py         # the grades the real models give it
+```
+
+The data covers every contract in every state: waiting for review, rejected, live, suspended,
+repaying on time and overdue, completed, and refunded after missing its target, plus Mudarabah
+reports approved, waiting and a genuine loss restored by a later profit; three Shariah rule
+versions; KYC current, due soon, overdue and under review.
 
 ### Wallet, pledging and funding deadlines (PB-18 to PB-20)
 
@@ -242,7 +253,7 @@ php artisan kyc:remind    # send the review reminders that are due (the schedule
   last 3 months of bank statements instead, which an administrator checks before it renews.
 - An SME's business figures (profit, two years' revenue, outside commitments) are on its
   profile; the financing request form no longer asks for them.
-- **Seeded accounts**: `borrower@example.com` is overdue on purpose (its Mudarabah keeps
+- **Seeded accounts**: `borrower@example.com` is overdue on purpose (its investment keeps
   running), `sme@example.com` is due soon, the investors are current, and the Shariah investor
   has an update waiting in the admin's queue. Use `sme@example.com` to create requests.
 

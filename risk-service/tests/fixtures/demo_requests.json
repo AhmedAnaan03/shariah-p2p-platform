@@ -1,0 +1,932 @@
+[
+    {
+        "title": "Captain’s licence course",
+        "borrower": "abdulla.rasheed@example.com",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "education",
+            "loan_to_income": 0.078125,
+            "repayment_burden": 0.078125,
+            "dti": 15.625,
+            "emp_length_years": 10,
+            "home_ownership": "OTHER",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Evening accounting course",
+        "borrower": "borrower2@amanah.test",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "education",
+            "loan_to_income": 0.046296296296296294,
+            "repayment_burden": 0.046296296296296294,
+            "dti": 9.25925925925926,
+            "emp_length_years": 6,
+            "home_ownership": "OWN",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Furniture for a new flat in Villimalé",
+        "borrower": "mohamed.saaid@example.com",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "personal",
+            "loan_to_income": 0.03571428571428571,
+            "repayment_burden": 0.03571428571428571,
+            "dti": 2.857142857142857,
+            "emp_length_years": 10,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Motorbike for getting to work",
+        "borrower": "borrower3@amanah.test",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "personal",
+            "loan_to_income": 0.15151515151515152,
+            "repayment_burden": 0.15151515151515152,
+            "dti": 11.363636363636363,
+            "emp_length_years": 4,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Nursing certificate fees",
+        "borrower": "borrower4@amanah.test",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "education",
+            "loan_to_income": 0.06944444444444445,
+            "repayment_burden": 0.06944444444444445,
+            "dti": 12.22222222222222,
+            "emp_length_years": 3,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Project management certificate",
+        "borrower": "borrower1@amanah.test",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "education",
+            "loan_to_income": 0.03571428571428571,
+            "repayment_burden": 0.03571428571428571,
+            "dti": 4.285714285714286,
+            "emp_length_years": 8,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Second-hand family car",
+        "borrower": "borrower@example.com",
+        "family": "individual",
+        "status": "completed",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "personal",
+            "loan_to_income": 0.17543859649122806,
+            "repayment_burden": 0.17543859649122806,
+            "dti": 11.228070175438596,
+            "emp_length_years": 6,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 1,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Sewing machine and overlocker",
+        "borrower": "mariyam.shaufa@example.com",
+        "family": "individual",
+        "status": "failed",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.09090909090909093,
+            "repayment_burden": 0.045454545454545456,
+            "dti": 7.272727272727272,
+            "emp_length_years": 3,
+            "home_ownership": "OTHER",
+            "open_acc": 1,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Bedroom furniture",
+        "borrower": "borrower3@amanah.test",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.11363636363636365,
+            "repayment_burden": 0.03787878787878788,
+            "dti": 23.636363636363637,
+            "emp_length_years": 4,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Electric scooter and solar charger",
+        "borrower": "aminath.nafha@example.com",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 60,
+            "purpose_group": "personal",
+            "loan_to_income": 0.1111111111111111,
+            "repayment_burden": 0.02222222222222222,
+            "dti": 6.666666666666667,
+            "emp_length_years": 6,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Flat renovation in Malé",
+        "borrower": "fathimath.looza@example.com",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.44642857142857145,
+            "repayment_burden": 0.1488095238095238,
+            "dti": 9.285714285714286,
+            "emp_length_years": 7,
+            "home_ownership": "OWN",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Laptop and home office",
+        "borrower": "borrower2@amanah.test",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.07716049382716049,
+            "repayment_burden": 0.0257201646090535,
+            "dti": 15.925925925925927,
+            "emp_length_years": 6,
+            "home_ownership": "OWN",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Master’s degree in public health",
+        "borrower": "ibrahim.imad@example.com",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "education",
+            "loan_to_income": 0.06578947368421052,
+            "repayment_burden": 0.03289473684210526,
+            "dti": 6.578947368421052,
+            "emp_length_years": 9,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Moving into our first home",
+        "borrower": "mariyam.shaufa@example.com",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.30303030303030304,
+            "repayment_burden": 0.101010101010101,
+            "dti": 7.272727272727272,
+            "emp_length_years": 3,
+            "home_ownership": "OTHER",
+            "open_acc": 1,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Nursing degree, first year",
+        "borrower": "borrower4@amanah.test",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "education",
+            "loan_to_income": 0.1388888888888889,
+            "repayment_burden": 0.0462962962962963,
+            "dti": 34.72222222222222,
+            "emp_length_years": 3,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Washing machine and fridge",
+        "borrower": "borrower1@amanah.test",
+        "family": "individual",
+        "status": "live",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.05952380952380952,
+            "repayment_burden": 0.01984126984126984,
+            "dti": 8.142857142857144,
+            "emp_length_years": 8,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Family car",
+        "borrower": "aishath.nadha@example.com",
+        "family": "individual",
+        "status": "rejected",
+        "features": {
+            "term_months": 60,
+            "purpose_group": "personal",
+            "loan_to_income": 0.29411764705882354,
+            "repayment_burden": 0.058823529411764705,
+            "dti": 6.470588235294119,
+            "emp_length_years": 8,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Marine engineering course",
+        "borrower": "mohamed.saaid@example.com",
+        "family": "individual",
+        "status": "rejected",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "education",
+            "loan_to_income": 0.05952380952380952,
+            "repayment_burden": 0.02976190476190476,
+            "dti": 2.857142857142857,
+            "emp_length_years": 10,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "A new kitchen",
+        "borrower": "borrower3@amanah.test",
+        "family": "individual",
+        "status": "repaying",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.2272727272727273,
+            "repayment_burden": 0.11363636363636365,
+            "dti": 11.363636363636363,
+            "emp_length_years": 4,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Air conditioners for the house",
+        "borrower": "borrower2@amanah.test",
+        "family": "individual",
+        "status": "repaying",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.12345679012345678,
+            "repayment_burden": 0.0617283950617284,
+            "dti": 9.25925925925926,
+            "emp_length_years": 6,
+            "home_ownership": "OWN",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Home extension for my parents",
+        "borrower": "borrower4@amanah.test",
+        "family": "individual",
+        "status": "repaying",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.4166666666666667,
+            "repayment_burden": 0.20833333333333337,
+            "dti": 12.22222222222222,
+            "emp_length_years": 3,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Postgraduate diploma in management",
+        "borrower": "borrower1@amanah.test",
+        "family": "individual",
+        "status": "repaying",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "education",
+            "loan_to_income": 0.07142857142857142,
+            "repayment_burden": 0.03571428571428571,
+            "dti": 4.285714285714286,
+            "emp_length_years": 8,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Roof repairs before the rains",
+        "borrower": "mariyam.waheeda@example.com",
+        "family": "individual",
+        "status": "repaying",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.2631578947368421,
+            "repayment_burden": 0.13157894736842105,
+            "dti": 12.63157894736842,
+            "emp_length_years": 4,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Used minivan",
+        "borrower": "yoosuf.rameez@example.com",
+        "family": "individual",
+        "status": "repaying",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.5208333333333334,
+            "repayment_burden": 0.17361111111111113,
+            "dti": 8.333333333333332,
+            "emp_length_years": 5,
+            "home_ownership": "OWN",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Dental surgery abroad",
+        "borrower": "adam.shareef@example.com",
+        "family": "individual",
+        "status": "submitted",
+        "features": {
+            "term_months": 12,
+            "purpose_group": "personal",
+            "loan_to_income": 0.2976190476190476,
+            "repayment_burden": 0.2976190476190476,
+            "dti": 8.571428571428571,
+            "emp_length_years": 5,
+            "home_ownership": "OWN",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Household appliances",
+        "borrower": "hussain.shakir@example.com",
+        "family": "individual",
+        "status": "submitted",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.16025641025641027,
+            "repayment_burden": 0.08012820512820513,
+            "dti": 7.6923076923076925,
+            "emp_length_years": 7,
+            "home_ownership": "OWN",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Laptop and course fees for an accounting diploma",
+        "borrower": "borrower@example.com",
+        "family": "individual",
+        "status": "submitted",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "education",
+            "loan_to_income": 0.10526315789473684,
+            "repayment_burden": 0.05263157894736842,
+            "dti": 11.228070175438596,
+            "emp_length_years": 6,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 1,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Roof and kitchen repairs after the monsoon",
+        "borrower": "fathimath.zaha@example.com",
+        "family": "individual",
+        "status": "submitted",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "personal",
+            "loan_to_income": 0.027777777777777776,
+            "repayment_burden": 0.00925925925925926,
+            "dti": 3.3333333333333335,
+            "emp_length_years": 10,
+            "home_ownership": "MORTGAGE",
+            "open_acc": 4,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Starting a home bakery",
+        "borrower": "ahmed.hamdhan@example.com",
+        "family": "individual",
+        "status": "submitted",
+        "features": {
+            "term_months": 36,
+            "purpose_group": "business",
+            "loan_to_income": 0.29411764705882354,
+            "repayment_burden": 0.09803921568627452,
+            "dti": 17.647058823529413,
+            "emp_length_years": 2,
+            "home_ownership": "RENT",
+            "open_acc": 2,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Wedding and first home",
+        "borrower": "ahmed.riza@example.com",
+        "family": "individual",
+        "status": "submitted",
+        "features": {
+            "term_months": 24,
+            "purpose_group": "personal",
+            "loan_to_income": 0.13333333333333333,
+            "repayment_burden": 0.06666666666666667,
+            "dti": 18,
+            "emp_length_years": 4,
+            "home_ownership": "RENT",
+            "open_acc": 3,
+            "delinq_2yrs": 0,
+            "pub_rec": 0
+        }
+    },
+    {
+        "title": "Blast freezer for the landing site",
+        "borrower": "sme2@amanah.test",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "fisheries",
+            "new_business": 0,
+            "amount_usd": 10700.389105058366,
+            "employees": 6,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Block-making machine and concrete mixer",
+        "borrower": "ismail.naseer@example.com",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "construction",
+            "new_business": 0,
+            "amount_usd": 24643.320363164723,
+            "employees": 3,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Espresso machines and outdoor seating",
+        "borrower": "sme1@amanah.test",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "food_and_beverage",
+            "new_business": 0,
+            "amount_usd": 11673.151750972762,
+            "employees": 6,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Outboard engines for the second boat",
+        "borrower": "sme4@amanah.test",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "transport",
+            "new_business": 0,
+            "amount_usd": 12321.66018158236,
+            "employees": 3,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Pharmacy refrigerators and shelving",
+        "borrower": "aminath.raniya@example.com",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "health",
+            "new_business": 0,
+            "amount_usd": 9079.11802853437,
+            "employees": 4,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "School-term stock",
+        "borrower": "sme3@amanah.test",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "retail",
+            "new_business": 0,
+            "amount_usd": 9079.11802853437,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Wholesale stock and cold shelves",
+        "borrower": "ali.shareef@example.com",
+        "family": "sme",
+        "status": "completed",
+        "features": {
+            "sector": "retail",
+            "new_business": 0,
+            "amount_usd": 23346.303501945524,
+            "employees": 3,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Coconut oil press",
+        "borrower": "mohamed.arif@example.com",
+        "family": "sme",
+        "status": "failed",
+        "features": {
+            "sector": "manufacturing",
+            "new_business": 0,
+            "amount_usd": 3891.050583657587,
+            "employees": 2,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Bookshop and reading corner",
+        "borrower": "sme3@amanah.test",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "retail",
+            "new_business": 0,
+            "amount_usd": 11673.151750972762,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Dive compressor and tanks",
+        "borrower": "hawwa.nashida@example.com",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "tourism",
+            "new_business": 0,
+            "amount_usd": 12970.16861219196,
+            "employees": 2,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Hydroponic greenhouse",
+        "borrower": "ahmed.faisal@example.com",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "agriculture",
+            "new_business": 0,
+            "amount_usd": 12321.66018158236,
+            "employees": 2,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Ice plant for the landing site",
+        "borrower": "sme2@amanah.test",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "fisheries",
+            "new_business": 0,
+            "amount_usd": 16861.219195849546,
+            "employees": 6,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Move to a bigger shop",
+        "borrower": "shifa.abdulla@example.com",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "retail",
+            "new_business": 0,
+            "amount_usd": 22697.795071335928,
+            "employees": 2,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Passenger jetty and ticket office",
+        "borrower": "sme4@amanah.test",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "transport",
+            "new_business": 0,
+            "amount_usd": 9079.11802853437,
+            "employees": 3,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Refrigerated delivery van",
+        "borrower": "prohibited-sector-borrower@example.com",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "alcohol_tobacco",
+            "new_business": 0,
+            "amount_usd": 4863.813229571984,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Second cafe in Hulhumalé Phase 2",
+        "borrower": "sme1@amanah.test",
+        "family": "sme",
+        "status": "live",
+        "features": {
+            "sector": "food_and_beverage",
+            "new_business": 0,
+            "amount_usd": 19455.252918287937,
+            "employees": 6,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Speedboat for airport transfers",
+        "borrower": "sme@example.com",
+        "family": "sme",
+        "status": "rejected",
+        "features": {
+            "sector": "tourism",
+            "new_business": 0,
+            "amount_usd": 35019.45525291829,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Catering kitchen",
+        "borrower": "sme1@amanah.test",
+        "family": "sme",
+        "status": "repaying",
+        "features": {
+            "sector": "food_and_beverage",
+            "new_business": 0,
+            "amount_usd": 16212.710765239948,
+            "employees": 6,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Fish processing tables and scales",
+        "borrower": "sme2@amanah.test",
+        "family": "sme",
+        "status": "repaying",
+        "features": {
+            "sector": "fisheries",
+            "new_business": 0,
+            "amount_usd": 12970.16861219196,
+            "employees": 6,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Food truck for Malé evenings",
+        "borrower": "ali.nizar@example.com",
+        "family": "sme",
+        "status": "repaying",
+        "features": {
+            "sector": "food_and_beverage",
+            "new_business": 0,
+            "amount_usd": 19455.252918287937,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Laundry and solar water heating",
+        "borrower": "sme@example.com",
+        "family": "sme",
+        "status": "repaying",
+        "features": {
+            "sector": "tourism",
+            "new_business": 0,
+            "amount_usd": 11673.151750972762,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Printing and copying service",
+        "borrower": "sme3@amanah.test",
+        "family": "sme",
+        "status": "repaying",
+        "features": {
+            "sector": "retail",
+            "new_business": 0,
+            "amount_usd": 22049.28664072633,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Third transfer speedboat",
+        "borrower": "sme4@amanah.test",
+        "family": "sme",
+        "status": "repaying",
+        "features": {
+            "sector": "transport",
+            "new_business": 0,
+            "amount_usd": 17509.727626459146,
+            "employees": 3,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "A second wing for the guest house",
+        "borrower": "sme@example.com",
+        "family": "sme",
+        "status": "submitted",
+        "features": {
+            "sector": "tourism",
+            "new_business": 0,
+            "amount_usd": 29182.879377431906,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Boatyard welding equipment",
+        "borrower": "hussain.zahir@example.com",
+        "family": "sme",
+        "status": "submitted",
+        "features": {
+            "sector": "manufacturing",
+            "new_business": 0,
+            "amount_usd": 38910.505836575874,
+            "employees": 5,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Clinic ultrasound machine",
+        "borrower": "fathimath.rishfa@example.com",
+        "family": "sme",
+        "status": "submitted",
+        "features": {
+            "sector": "health",
+            "new_business": 0,
+            "amount_usd": 10376.134889753566,
+            "employees": 12,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Delivery tricycles and crates",
+        "borrower": "hawwa.shazna@example.com",
+        "family": "sme",
+        "status": "submitted",
+        "features": {
+            "sector": "agriculture",
+            "new_business": 1,
+            "amount_usd": 7782.101167315175,
+            "employees": 2,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Second franchise coffee shop",
+        "borrower": "aishath.nuha@example.com",
+        "family": "sme",
+        "status": "submitted",
+        "features": {
+            "sector": "food_and_beverage",
+            "new_business": 1,
+            "amount_usd": 22049.28664072633,
+            "employees": 4,
+            "franchise": 1
+        }
+    },
+    {
+        "title": "Second tutoring centre",
+        "borrower": "aminath.leena@example.com",
+        "family": "sme",
+        "status": "submitted",
+        "features": {
+            "sector": "education",
+            "new_business": 0,
+            "amount_usd": 12321.66018158236,
+            "employees": 2,
+            "franchise": 0
+        }
+    },
+    {
+        "title": "Sound and lighting equipment for events",
+        "borrower": "moosa.inaan@example.com",
+        "family": "sme",
+        "status": "suspended",
+        "features": {
+            "sector": "other_services",
+            "new_business": 0,
+            "amount_usd": 16861.219195849546,
+            "employees": 5,
+            "franchise": 0
+        }
+    }
+]

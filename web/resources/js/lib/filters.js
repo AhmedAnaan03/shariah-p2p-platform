@@ -34,3 +34,11 @@ export function filterParams(currentQuery, values) {
 export function hasActiveFilters(filters, names) {
     return names.some((name) => filters?.[name] !== undefined && filters[name] !== '' && filters[name] !== ALL);
 }
+
+/**
+ * The count under the bar, singular or plural (PB-70): "16 campaigns.", or with a filter set
+ * "1 matching campaign.", "0 matching campaigns.".
+ */
+export function resultLine(count, [one, many], filtered) {
+    return `${count} ${filtered ? 'matching ' : ''}${count === 1 ? one : many}.`;
+}

@@ -74,9 +74,14 @@ describe('CashFlowChip (never colour alone)', () => {
     it('TC-63-V06 gives money an arrow, a short amount and a label', () => {
         const markup = html(<CashFlowChip item={item()} />);
         expect(markup).toContain('aria-hidden="true"');
-        expect(markup).toContain('MVR 1.2K');
-        expect(markup).toContain('Payment');
+        expect(markup.replace(/<[^>]+>/g, '')).toBe('MVR 1.2KPayment');
         expect(markup.match(/<svg/g)).toHaveLength(1);
+    });
+
+    it('TC-70-16 on a tablet, where a day is narrow, keeps the arrow and figure and drops the words', () => {
+        const text = html(<CashFlowChip item={item()} />).replace(/<span class="[^"]*max-lg:hidden"[^>]*>[^<]*<\/span>/g, '');
+        expect(text.replace(/<[^>]+>/g, '')).toBe('1.2K');
+        expect(text).toContain('<svg');
     });
 
     it('TC-63-V07 tells expected from actual by outline, not only colour', () => {

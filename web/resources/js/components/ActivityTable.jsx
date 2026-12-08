@@ -65,6 +65,7 @@ export default function ActivityTable({ rows, caption, dense = false }) {
                     label: 'Activity',
                     show: 'phone',
                     grow: true,
+                    growMin: 'narrow', // PB-70: a long status pill still fits a phone
                     render: (row) => <CellStack secondary={row.dateLabel}>{row.activity}</CellStack>,
                 },
                 { key: 'ref', label: 'Ref', show: 'wide', render: (row) => (row.ref ? <Reference value={row.ref} size="sm" /> : EMPTY_CELL) },

@@ -37,20 +37,25 @@ use RuntimeException;
  * a ledger entry directly, so `wallet:reconcile` passes and every page shows what the services
  * would have produced.
  *
+ * PB-70: 60 requests, 30 for each risk model. The amounts, purposes and people are chosen (scored
+ * in Python first) so that each model's grades form a bell: 3 A, 6 B, 10 C, 8 D and 3 E, with every
+ * grade among the requests waiting, live and completed. The comment above each group lists its
+ * grades; risk-service/tests/test_demo_grades.py checks them against the real models.
+ *
  * Every contract in every state it can be in:
  *  - waiting for review, rejected, live (two closing within 3 days), suspended;
  *  - funded and paid out (a campaign is paid out the moment its last pledge funds it, so
- *    "funded" shows as repaying, with its funded date), repaying on time and overdue, paid off
+ *    "funded" shows as repaying, with its funded date), repaying on time, one overdue, paid off
  *    early, completed;
  *  - refunded after missing its target;
  *  - Mudarabah reports approved, waiting for review and a genuine loss that a later profit
- *    restores, and a planned date passed with no report yet.
+ *    restores, and a planned date passed with no report yet (the SME testers').
  * There are no drafts: the request form submits straight away, so the app has no draft state.
  */
 final class Story
 {
     /** Investors who fill the rest of each campaign, in turn. Imran (overdue) and Zeena (Shariah-only) only pledge where named. */
-    private const CROWD = ['naail', 'shirufa', 'lamya', 'raufa', 'hassan', 'azim', 'sana'];
+    private const CROWD = ['naail', 'shirufa', 'lamya', 'raufa', 'hassan', 'azim', 'sana', 'khadheeja', 'vishan'];
 
     /** Shares of a campaign's amount a crowd pledge takes, in turn, so pledges vary like real ones. */
     private const CROWD_SHARES = [0.16, 0.11, 0.21, 0.08, 0.14, 0.18, 0.09, 0.12];
@@ -77,10 +82,12 @@ final class Story
     {
         $this->wallets();
         $this->shariahRules();
-        $this->history();
+        $this->completed();
+        $this->repaying();
         $this->notFunded();
         $this->live();
-        $this->waitingAndDecided();
+        $this->waiting();
+        $this->decided();
 
         // PB-62: an update waiting in the admin's KYC queue: the Shariah investor has moved house.
         $this->t->at($this->t->daysAgo(2, '19:30'), 'KYC update', fn () => KycDemo::movedHouse($this->cast->get('zeena'), 'hulhumale'));
@@ -89,143 +96,182 @@ final class Story
     /**
      * PB-65: once the story has played, borrowers who don't invest have Shariah mode on when their
      * most recent request is a Murabahah or Mudarabah, as if they had turned it on with the toggle
-     * before applying (the same starting point the migration gave existing accounts).
+     * before applying (the same starting point the migration gave existing accounts). UAT testers
+     * start with it off, so every contract is there to try.
      */
     public static function borrowerModes(): void
     {
-        User::whereNull('investing_enabled_at')->whereHas('campaigns')->get()->each(function (User $user) {
+        User::whereNull('investing_enabled_at')->whereHas('campaigns')->where('email', 'not like', '%@amanah.test')->get()->each(function (User $user) {
             $latest = $user->campaigns()->latest('id')->value('contract_type');
             $user->forceFill(['shariah_mode' => Campaign::isShariahContract($latest)])->save();
         });
     }
 
     /**
-     * Investors top up the day after joining; the presenter's investor tops up again later.
+     * Investors top up soon after joining, the crowd again later; people who borrow and invest top
+     * up when they start investing; the testers get what their tasks need.
      */
     private function wallets(): void
     {
-        $amounts = ['ibrahim' => 150_000, 'zeena' => 80_000];
-        foreach (Cast::investorKeys() as $key) {
-            $mvr = $amounts[$key] ?? 400_000;
-            $this->t->at($this->t->daysAgo(Cast::joinedDaysAgo($key) - 1, '19:00'), "top up {$key}", fn () => app(WalletLedger::class)->topUp($this->cast->get($key), $mvr * 100));
-        }
-        $this->t->at($this->t->daysAgo(100, '18:30'), 'top up ibrahim again', fn () => app(WalletLedger::class)->topUp($this->cast->get('ibrahim'), 50_000_00));
+        $topUp = fn (string $key, int $daysAgo, int $mvr) => $this->t->at($this->t->daysAgo($daysAgo, '19:00'), "top up {$key}", fn () => app(WalletLedger::class)->topUp($this->cast->get($key), $mvr * 100));
 
-        // ACCOUNTS-2: a borrower who also invests tops up the day after starting to invest.
-        foreach (Cast::twoSided() as $key => $since) {
-            $this->t->at($this->t->daysAgo($since - 1, '19:15'), "top up {$key} to invest", fn () => app(WalletLedger::class)->topUp($this->cast->get($key), 10_000_00));
+        foreach (People::INVESTORS as $key => $person) {
+            $topUp($key, $person['joined'] - 5, ['ibrahim' => 150_000, 'zeena' => 90_000, 'imran' => 100_000][$key] ?? 450_000);
+        }
+        foreach (self::CROWD as $key) {
+            $topUp($key, 120, 350_000);
+        }
+        $topUp('ibrahim', 100, 100_000);
+
+        foreach (People::INDIVIDUALS as $key => $person) {
+            if (isset($person['invests'])) {
+                $topUp($key, $person['invests'] - 1, 10_000);
+            }
+        }
+
+        foreach (array_keys(Testers::INVESTORS) as $key) {
+            $topUp($key, 4, Testers::INVESTOR_MVR);
+        }
+        $topUp('returning', 4, Testers::INVESTOR_MVR);
+        foreach (array_keys(Testers::BORROWERS) as $key) {
+            $topUp($key, 199, 10_000);
+            $topUp($key, 4, 40_000);
+        }
+        // Enough to pay investors their capital and profit when the next report is approved.
+        foreach (array_keys(Testers::SMES) as $key) {
+            $topUp($key, 4, 40_000);
         }
     }
 
     /**
      * PB-32: two rule changes after version 1, so requests show different versions and the
-     * history page has entries. Version 2 prohibits "Other services" for six weeks; version 3
+     * history page has entries. Version 2 prohibits "Other services" for a month; version 3
      * allows it again.
      */
     private function shariahRules(): void
     {
         $this->t->at($this->t->daysAgo(40, '14:00'), 'Shariah rules v2', function () {
             $current = ShariahRuleVersion::current();
-            app(ShariahRules::class)->update($this->cast->get('admin'), [...$current->prohibited_sectors, 'other_services'], $current->allowed_contracts,
+            app(ShariahRules::class)->update($this->cast->get('shariah'), [...$current->prohibited_sectors, 'other_services'], $current->allowed_contracts,
                 'Other services prohibited for Murabahah and Mudarabah while the screening list for service businesses is reviewed.');
         });
         $this->t->at($this->t->daysAgo(14, '10:30'), 'Shariah rules v3', function () {
             $current = ShariahRuleVersion::current();
-            app(ShariahRules::class)->update($this->cast->get('admin'), array_values(array_diff($current->prohibited_sectors, ['other_services'])), $current->allowed_contracts,
+            app(ShariahRules::class)->update($this->cast->get('shariah'), array_values(array_diff($current->prohibited_sectors, ['other_services'])), $current->allowed_contracts,
                 'Other services allowed again: the screening review is finished, and the administrator checks each service business’s activities at review.');
         });
     }
 
     /**
-     * Campaigns funded and paid out months ago: repaying, overdue, paid off early, completed.
+     * Financing paid back in full. Most borrowers cleared it early; two ran to the end.
      */
-    private function history(): void
+    private function completed(): void
     {
-        // Murabahah, eight instalments paid, the fifth four days late. ACCOUNTS-2: Ahmed Shiyam, a
-        // borrower who also invests, pledges here, so his one wallet holds his pledge, the
-        // distributions it pays and his own financing's payments.
-        $this->funded('slicer', 'nuha', $this->t->monthsAgo(8, 10, '15:20'), $this->murabahah(
-            'Bread slicer and display fridge', 'growth', 30_000, 2_400, 12, 'Commercial bread slicer and a two-door display fridge',
-            'A bread slicer and a display fridge for the shop front, so sliced loaves and cakes can be sold chilled all day. The supplier in Malé quoted MVR 30,000 delivered and installed.',
-            'Hulhumalé Bakes has baked bread and short eats in Hulhumalé since 2016 and supplies four cafes in Phase 1.',
-        ), ['ibrahim' => 4_000, 'shiyam' => 2_000], repay: ['late' => [5 => 4]]);
+        // ---- Individuals: A B C C D D E ----
+        $this->funded('flat', 'saaid', $this->t->monthsAgo(13, 10, '20:15'), $this->murabahah('Furniture for a new flat in Villimalé', 'personal', 18_000, 1_350, 12, 'Bedroom and living room furniture set',
+            'A bed, wardrobe, sofa and dining table for the flat my family moved into, bought from a furniture shop in Malé and repaid from my salary.', null), ['ibrahim' => 4_000]);
+        $this->funded('certificate', 'borrower1', $this->t->monthsAgo(10, 12, '15:20'), $this->murabahah('Project management certificate', 'education', 15_000, 1_100, 12, 'Course, study materials and exam fees',
+            'The course, books and exam fee for a project management certificate, which my employer asks for before a promotion.', null), ['ibrahim' => 3_000],
+            repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(5, 3, '20:10')]);
+        $this->funded('bike', 'borrower3', $this->t->monthsAgo(10, 4, '18:40'), $this->murabahah('Motorbike for getting to work', 'personal', 40_000, 3_200, 12, 'A new 125cc motorbike',
+            'A motorbike to get to work in Hithadhoo, instead of paying for taxis twice a day.', null), ['imran' => 4_000],
+            repay: ['late' => [3 => 2], 'payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(4, 25, '19:30')]);
+        $this->funded('car', 'shiyam', $this->t->monthsAgo(8, 20, '12:40'), $this->conventional('Second-hand family car', 'personal', 60_000, 9.0, 12,
+            'A second-hand hatchback from a dealer in Hulhumalé, to take the children to school now that we have moved out of Malé.', null), ['ibrahim' => 5_000],
+            repay: ['late' => [2 => 4], 'payoffAfter' => 6, 'payoffAt' => $this->t->monthsAgo(2, 8, '18:15')]);
+        $this->funded('accounts', 'borrower2', $this->t->monthsAgo(10, 8, '11:30'), $this->murabahah('Evening accounting course', 'education', 15_000, 1_200, 12, 'Course fees and textbooks',
+            'A one-year evening course in accounting, so I can move from the front desk to the finance team at work.', null), ['zeena' => 3_000],
+            repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(4, 28, '21:05')]);
+        $this->funded('nursing', 'borrower4', $this->t->monthsAgo(10, 15, '13:10'), $this->murabahah('Nursing certificate fees', 'education', 15_000, 1_350, 12, 'Course fees and uniform',
+            'A certificate in community nursing, taught at weekends in Fuvahmulah, with the uniform and books it needs.', null), ['zeena' => 2_000],
+            repay: ['late' => [2 => 5], 'payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(5, 5, '17:20')]);
+        $this->funded('licence', 'abdulla', $this->t->monthsAgo(11, 10, '16:25'), $this->conventional('Captain’s licence course', 'education', 15_000, 12.0, 12,
+            'The course and exam for a captain’s licence, so I can skipper the ferry I have worked on as crew for ten years.', null), ['imran' => 2_000],
+            repay: ['late' => [4 => 6], 'payoffAfter' => 8, 'payoffAt' => $this->t->monthsAgo(3, 2, '20:45')]);
 
-        // Conventional, six months, all paid: completed.
-        $this->funded('pos', 'shareef', $this->t->monthsAgo(7, 15, '11:05'), $this->conventional(
-            'Point-of-sale system for three shops', 'growth', 25_000, 8.5, 6,
-            'Barcode scanners, receipt printers and a shared stock system for our three shops in Kulhudhuffushi, so stock is counted once and reordered on time.',
-            'Atoll Mart runs three grocery and hardware shops in Kulhudhuffushi and has traded since 2015.',
-        ), ['ibrahim' => 5_000, 'imran' => 5_000]);
+        // ---- Businesses: A B C C D D E ----
+        $this->funded('pharmacy', 'raniya', $this->t->monthsAgo(8, 2, '10:45'), $this->murabahah('Pharmacy refrigerators and shelving', 'growth', 140_000, 10_500, 24, 'Two medical-grade refrigerators and pharmacy shelving',
+            'Medical-grade refrigerators for vaccines and insulin, and new shelving for the dispensary, so we can stock what the island clinic prescribes instead of ordering from Malé.',
+            'Thinadhoo Family Pharmacy has served Thinadhoo since 2018 and is the only pharmacy open late on the island.'), ['ibrahim' => 5_000, 'zeena' => 5_000],
+            repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(2, 20, '16:30')]);
+        $this->funded('espresso', 'sme1', $this->t->monthsAgo(9, 14, '15:20'), $this->murabahah('Espresso machines and outdoor seating', 'growth', 180_000, 14_400, 12, 'Two espresso machines, tables and chairs',
+            'Two espresso machines and seating for the terrace, so we can serve breakfast to the offices that opened across the road.',
+            'Lagoon Bites Cafe has run in Hulhumalé since 2018, with six staff.'), ['ibrahim' => 5_000],
+            repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(4, 5, '14:00')]);
+        $this->funded('freezer', 'sme2', $this->t->monthsAgo(9, 10, '09:50'), $this->murabahah('Blast freezer for the landing site', 'growth', 165_000, 13_200, 12, 'A two-tonne blast freezer',
+            'A blast freezer at the Eydhafushi landing site, so the afternoon catch can be frozen the same day and sent to resorts in the morning.',
+            'Baa Atoll Reef Fish buys from nine local boats and has supplied resorts in Baa since 2020.'), ['zeena' => 4_000],
+            repay: ['late' => [3 => 3], 'payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(4, 2, '11:40')]);
+        $this->funded('term', 'sme3', $this->t->monthsAgo(9, 6, '17:15'), $this->conventional('School-term stock', 'growth', 140_000, 9.5, 12,
+            'Uniforms, books and bags bought before the school year starts, when the suppliers in Malé give the best price for a full order.',
+            'Faru Stationery sells school and office supplies in Villimalé and has traded since 2021.'), ['ibrahim' => 4_000, 'imran' => 5_000],
+            repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(3, 28, '10:20')]);
+        $this->funded('engines', 'sme4', $this->t->monthsAgo(9, 18, '13:45'), $this->murabahah('Outboard engines for the second boat', 'growth', 190_000, 17_100, 12, 'Two 200 hp outboard engines',
+            'Two new outboard engines for our second speedboat, which has been out of service since its engines failed in the high season.',
+            'Addu Speedboat Transfers carries airport passengers and resort staff around Addu.'), ['zeena' => 5_000],
+            repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(4, 8, '09:30')]);
+        $this->funded('mixer', 'naseer', $this->t->monthsAgo(8, 5, '13:30'), $this->mudarabah('Block-making machine and concrete mixer', 'growth', 380_000, 60, 6,
+            'A block-making machine and a mixer, to make the blocks for six house contracts we have signed on Fonadhoo and Gan instead of shipping them in.',
+            'Fonadhoo Builders has built houses and public works in Laamu since 2020.'), ['ibrahim' => 8_000, 'zeena' => 6_000], reports: [
+                [98_000, 81_000], [112_000, 90_500], [87_000, 76_000], [104_000, 85_000], [121_000, 96_500], [109_000, 88_000],
+            ]);
+        $this->funded('wholesale', 'shareef', $this->t->monthsAgo(9, 2, '11:05'), $this->conventional('Wholesale stock and cold shelves', 'growth', 360_000, 11.0, 24,
+            'A full container of stock bought direct from the importer, and cold shelves to sell fresh fruit and dairy for the first time.',
+            'Atoll Mart is a grocery and hardware shop in Kulhudhuffushi that has traded since 2016.'), ['ibrahim' => 6_000, 'imran' => 6_000],
+            repay: ['late' => [2 => 3, 5 => 6], 'payoffAfter' => 6, 'payoffAt' => $this->t->monthsAgo(2, 20, '15:10')]);
+    }
 
-        // Murabahah paid off early, after five instalments.
-        $this->funded('pharmacy', 'raniya', $this->t->monthsAgo(7, 2, '10:45'), $this->murabahah(
-            'Pharmacy refrigerator and shelving', 'growth', 50_000, 4_000, 24, 'Medical-grade refrigerator and pharmacy shelving',
-            'A medical-grade refrigerator for vaccines and insulin, and new shelving for the dispensary, so we can stock what the island clinic prescribes instead of ordering from Malé.',
-            'Thinadhoo Family Pharmacy has served Thinadhoo since 2017 and is the only pharmacy open late on the island.',
-        ), ['ibrahim' => 5_000, 'zeena' => 5_000], repay: ['payoffAfter' => 5, 'payoffAt' => $this->t->monthsAgo(1, 20, '16:30')]);
+    /**
+     * Financing being paid back: on time, one overdue, and Mudarabahs at every point of reporting.
+     */
+    private function repaying(): void
+    {
+        // ---- Individuals: B B C C D D ----
+        $this->funded('diploma', 'borrower1', $this->t->monthsAgo(3, 20, '20:20'), $this->murabahah('Postgraduate diploma in management', 'education', 30_000, 2_400, 24, 'Course fees for the first year',
+            'The first year of a part-time postgraduate diploma at a college in Malé, paid back from my salary.', null), ['ibrahim' => 4_000]);
+        $this->funded('aircon', 'borrower2', $this->t->monthsAgo(3, 18, '12:50'), $this->murabahah('Air conditioners for the house', 'personal', 40_000, 3_200, 24, 'Three split air conditioners, installed',
+            'Three air conditioners for my parents’ house in Villimalé, where my father is recovering from surgery.', null), ['zeena' => 4_000]);
+        $this->funded('kitchen', 'borrower3', $this->t->monthsAgo(3, 16, '16:05'), $this->murabahah('A new kitchen', 'personal', 60_000, 4_800, 24, 'Kitchen cabinets, worktop and cooker',
+            'New cabinets, a worktop and a cooker, after the old kitchen was damaged by damp.', null), [],
+            repay: ['late' => [2 => 2]]);
+        $this->funded('roof', 'waheeda', $this->t->monthsAgo(3, 15, '10:35'), $this->murabahah('Roof repairs before the rains', 'personal', 60_000, 5_100, 24, 'Roofing sheets, timber and labour',
+            'New roofing sheets and timber for the house I share with my mother in Thinadhoo, which leaked all through the last monsoon.', null), ['borrower2' => 2_000],
+            repay: ['late' => [2 => 3]]);
+        $this->funded('extension', 'borrower4', $this->t->monthsAgo(3, 12, '19:15'), $this->murabahah('Home extension for my parents', 'personal', 90_000, 7_200, 24, 'Building materials for one room and a bathroom',
+            'Building materials for a room and a bathroom on the ground floor, so my parents can move in with me.', null), [],
+            repay: ['late' => [2 => 4]]);
+        // Four instalments due, the fourth unpaid: the one overdue campaign.
+        $this->funded('van', 'rameez', $this->t->monthsAgo(4, 4, '10:10'), $this->conventional('Used minivan', 'personal', 150_000, 10.0, 36,
+            'A used seven-seat minivan for the family, bought from a dealer in Malé and shipped to Maafushi.', null), ['ibrahim' => 6_000, 'imran' => 6_000],
+            repay: ['late' => [3 => 5], 'unpaidFrom' => 4]);
 
-        // Mudarabah, six periods all in profit: capital settled.
-        $this->funded('kayak', 'fayaz', $this->t->monthsAgo(8, 5, '13:30'), $this->mudarabah(
-            'Kayaks and snorkel gear for guest house visitors', 'growth', 36_000, 60, 6,
-            'Twelve sit-on-top kayaks and snorkel sets to rent to visitors staying at Maafushi guest houses. Rentals are booked through four guest houses that already send us their guests.',
-            'Maafushi Kayak and Snorkel Hire has rented boards and gear on Maafushi’s bikini beach since 2020.',
-        ), ['zeena' => 6_000, 'ibrahim' => 4_000], reports: [
-            [14_500, 11_200], [16_800, 12_100], [12_400, 10_900], [9_800, 8_700], [13_600, 10_400], [15_200, 11_300],
-        ]);
+        // ---- Businesses: B B C C D D ----
+        $this->funded('laundry', 'zoona', $this->t->monthsAgo(4, 12, '09:50'), $this->murabahah('Laundry and solar water heating', 'growth', 180_000, 14_400, 24, 'Commercial laundry machines and solar water heaters',
+            'Laundry machines and solar water heaters, so we wash our own sheets instead of sending them to Malé on the ferry, and stop heating water with diesel power.',
+            'Reef Breeze has run in Fuvahmulah since 2019, with mostly diving guests.'), ['ibrahim' => 5_000, 'zeena' => 3_000, 'borrower1' => 3_000, 'borrower4' => 2_000, 'shiyam' => 2_000]);
+        // Profit, a genuine loss, a profit that restores it, and a report waiting for review.
+        $this->funded('truck', 'grill', $this->t->monthsAgo(4, 6, '12:40'), $this->mudarabah('Food truck for Malé evenings', 'growth', 300_000, 60, 24,
+            'A food truck with a full kitchen, to sell grilled fish wraps and fresh juice at evening events around Malé when the beach is quiet.',
+            'Artificial Beach Grill has served grilled fish by the Artificial Beach in Malé since 2022.'), ['ibrahim' => 10_000, 'zeena' => 6_000, 'imran' => 5_000, 'saaid' => 3_000, 'borrower3' => 3_000], reports: [
+                [64_000, 49_500],
+                [31_000, 35_500, 'loss' => 'Two weeks of closures for road works on Boduthakurufaanu Magu: a genuine business loss, not negligence.'],
+                [66_500, 50_000],
+                [61_000, 47_000, 'pending' => true],
+            ]);
 
-        // Mudarabah: profit, a genuine loss, a profit that restores it, and a report waiting.
-        $this->funded('truck', 'shiyam', $this->t->monthsAgo(4, 20, '12:40'), $this->mudarabah(
-            'Food truck for Malé evenings', 'growth', 30_000, 60, 6,
-            'A second-hand food truck, fitted out to sell grilled fish wraps and fresh juice by the Artificial Beach in the evenings. The truck is bought; the money pays for the kitchen fit-out and the first month of stock.',
-            null,
-        ), ['ibrahim' => 10_000, 'zeena' => 5_000, 'imran' => 5_000], reports: [
-            [9_800, 7_600],
-            [3_200, 3_800, 'loss' => 'Two weeks of closures for road works on Boduthakurufaanu Magu: a genuine business loss, not negligence.'],
-            [9_400, 6_900],
-            [8_900, 6_600, 'pending' => true],
-        ]);
-
-        // Murabahah, the fourth instalment unpaid: overdue.
-        $this->funded('pickup', 'nihad', $this->t->monthsAgo(4, 4, '10:10'), $this->murabahah(
-            'Delivery pickup truck', 'growth', 240_000, 26_400, 48, 'Two-tonne pickup truck',
-            'A two-tonne pickup to deliver building materials from the Malé harbour to sites in Hulhumalé, so we no longer hire a truck for every job.',
-            'Island Movers has delivered goods around Malé and Hulhumalé since 2017 with two vans.',
-        ), ['ibrahim' => 15_000], repay: ['unpaidFrom' => 4]);
-
-        // Conventional, the third instalment unpaid: overdue for longer.
-        $this->funded('coldroom', 'naseer', $this->t->monthsAgo(3, 18, '14:55'), $this->conventional(
-            'Cold room for the fish market', 'growth', 85_000, 8.0, 24,
-            'A walk-in cold room at the Hithadhoo fish market, so the day’s catch can be kept overnight and sold to resorts the next morning instead of at the closing price.',
-            'Addu Fresh Catch buys from six local boats and sells to guest houses and two resorts in Addu.',
-        ), ['ibrahim' => 10_000, 'imran' => 10_000], repay: ['unpaidFrom' => 3]);
-
-        // Conventional, from a sector the Shariah rules prohibit, repaying on time.
-        $this->funded('office', 'waheed', $this->t->monthsAgo(3, 8, '11:25'), $this->conventional(
-            'Office fit-out for the insurance brokerage', 'growth', 60_000, 9.0, 24,
-            'Partitions, furniture and a meeting room for our new office in Malé, so clients can meet us in person instead of over the phone.',
-            'Atoll Cover Brokers arranges vehicle, marine and property insurance for families and small businesses.',
-        ), []);
-
-        // Murabahah for a personal purpose, a strong profile: repaying on time.
-        $this->funded('furniture', 'saaid', $this->t->monthsAgo(2, 15, '20:15'), $this->murabahah(
-            'Furniture for a new flat in Villimalé', 'personal', 18_000, 1_350, 36, 'Bedroom and living room furniture set',
-            'A bed, wardrobe, sofa and dining table for the flat my family moved into this year, bought from a furniture shop in Malé and repaid from my salary.',
-            null,
-        ), ['ibrahim' => 5_000]);
-
-        // Murabahah repaying on time (the presenter's SME).
-        $this->funded('laundry', 'zoona', $this->t->monthsAgo(2, 25, '09:50'), $this->murabahah(
-            'Laundry machines for the guest house', 'growth', 20_000, 1_600, 12, 'Two commercial washing machines and a dryer',
-            'Two commercial washing machines and a dryer, so we wash our own sheets and towels instead of sending them to Malé on the ferry.',
-            'Reef Breeze has run in Fuvahmulah since 2018, with mostly diving guests.',
-        ), ['ibrahim' => 5_000, 'zeena' => 3_000]);
-
-        // Mudarabah whose first planned date has passed without a report.
-        $this->funded('kiosk', 'shiyam', $this->t->monthsAgo(1, 9, '17:35'), $this->mudarabah(
-            'Juice kiosk at the ferry terminal', 'growth', 48_000, 55, 12,
-            'A juice and coffee kiosk at the Hulhumalé ferry terminal, open from the first ferry to the last. The terminal has agreed a two-year space licence.',
-            null,
-        ), ['zeena' => 6_000], reports: []);
+        // The SME testers: two reports approved, the third due five days ago and not sent yet.
+        $this->funded('kitchen2', 'sme1', $this->t->monthsAgo(3, 5, '14:30'), $this->mudarabah('Catering kitchen', 'growth', 250_000, 60, 24,
+            'A second kitchen to cook for office lunches and school events, which we turn down now because the cafe kitchen is full.',
+            'Lagoon Bites Cafe has run in Hulhumalé since 2018, with six staff.'), ['ibrahim' => 6_000], reports: [[62_000, 48_000], [58_000, 45_500]]);
+        $this->funded('processing', 'sme2', $this->t->monthsAgo(3, 5, '10:55'), $this->mudarabah('Fish processing tables and scales', 'growth', 200_000, 60, 24,
+            'Steel tables, scales and a packing line, so we can sell cleaned and packed fillets to resorts instead of whole fish.',
+            'Baa Atoll Reef Fish buys from nine local boats and has supplied resorts in Baa since 2020.'), ['zeena' => 5_000], reports: [[51_000, 40_500], [47_500, 38_000]]);
+        $this->funded('printing', 'sme3', $this->t->monthsAgo(3, 5, '17:25'), $this->mudarabah('Printing and copying service', 'growth', 340_000, 60, 36,
+            'A digital press, two copiers and a cutter, to print exam papers, menus and signs that shops in Villimalé now order from Malé.',
+            'Faru Stationery sells school and office supplies in Villimalé and has traded since 2021.'), ['ibrahim' => 5_000], reports: [[49_000, 39_000], [52_500, 41_000]]);
+        $this->funded('speedboat', 'sme4', $this->t->monthsAgo(3, 5, '12:10'), $this->mudarabah('Third transfer speedboat', 'growth', 270_000, 60, 36,
+            'A third speedboat for the new resort contract, which needs a boat at Gan airport for every flight.',
+            'Addu Speedboat Transfers carries airport passengers and resort staff around Addu.'), ['zeena' => 5_000], reports: [[57_000, 45_000], [60_500, 47_500]]);
     }
 
     /**
@@ -233,98 +279,128 @@ final class Story
      */
     private function notFunded(): void
     {
-        $this->missed('coconut', 'arif', 52, $this->mudarabah(
-            'Coconut oil press', 'growth', 60_000, 55, 18,
+        $this->missed('coconut', 'arif', 52, $this->mudarabah('Coconut oil press', 'growth', 60_000, 55, 18,
             'A cold press and bottling line for virgin coconut oil from Kaashidhoo’s own palms, to sell to resort spas and shops in Malé.',
-            'Kaashidhoo Coconut Co. has bought coconuts from island farmers and sold them in Malé since 2023.',
-        ), ['ibrahim' => 5_000], crowd: 17_000);
-
-        $this->missed('engine', 'abdulla', 44, $this->conventional(
-            'Dhoni engine overhaul', 'growth', 70_000, 10.0, 24,
-            'A full overhaul of the engine of my fishing dhoni, which has lost power and burns too much diesel on the trips to the tuna grounds.',
-            null,
-        ), ['imran' => 4_000], crowd: 22_000);
+            'Kaashidhoo Coconut Co. has bought coconuts from island farmers and sold them in Malé since 2023.'), ['ibrahim' => 5_000], crowd: 17_000);
+        $this->missed('sewing', 'shaufa', 44, $this->murabahah('Sewing machine and overlocker', 'personal', 18_000, 1_600, 24, 'Sewing machine and overlocker',
+            'A sewing machine and an overlocker, to make my children’s school uniforms and my own clothes at home.', null), ['imran' => 2_000], crowd: 5_000);
     }
 
     /**
      * Open campaigns, approved between 2 and 28 days ago, so their deadlines fall from 2 to 28
-     * days from now. The bakery's oven has only MVR 3,000 left, for a tester to fund it.
+     * days from now.
      */
     private function live(): void
     {
-        $this->open('dive', 'hawwa', 27, $this->murabahah('Dive compressor and tanks', 'growth', 95_000, 7_125, 48, 'Dive compressor and 20 aluminium tanks',
-            'A new dive compressor and twenty tanks, so we can fill tanks for the guest houses on Maafushi and Guraidhoo every morning instead of turning divers away.',
-            'Reef Dive Supplies sells and services dive gear on Maafushi and fills tanks for three dive schools.'), ['ibrahim' => 10_000], crowd: 50_000);
-        $this->open('tutor', 'leena', 28, $this->conventional('Tutoring centre classroom fit-out', 'growth', 40_000, 9.0, 12,
-            'Desks, a whiteboard wall and air conditioning for a second classroom, so we can run O-level revision classes in the evenings.',
-            'Bright Minds Tutoring has taught maths and English to secondary students in Villimalé since 2021.'), [], crowd: 31_000);
-        $this->open('guesthouse', 'rameez', 18, $this->mudarabah('Guest house fit-out in Maafushi', 'start_up', 300_000, 60, 60,
-            'Fitting out a leased four-room building as a guest house on Maafushi: beds, air conditioning, bathrooms and a booking website. The lease is signed for ten years.',
-            null), [], crowd: 85_000);
-        $this->open('hydro', 'faisal', 21, $this->mudarabah('Hydroponic greenhouse', 'start_up', 150_000, 55, 36,
+        // ---- Individuals: A B C C C D D E ----
+        $this->open('appliances', 'borrower1', 9, $this->murabahah('Washing machine and fridge', 'personal', 25_000, 1_900, 36, 'Front-loading washing machine and fridge',
+            'A washing machine and a fridge for our flat in Hulhumalé, to replace the ones that came with it.', null), [], crowd: 8_000);
+        $this->open('masters', 'imad', 16, $this->murabahah('Master’s degree in public health', 'education', 30_000, 2_400, 24, 'Laptop and the first year of course fees',
+            'The first year of a part-time master’s in public health at a college in Malé, with the laptop it needs, paid back from my salary at the health centre.', null), ['ibrahim' => 2_000], crowd: 12_000);
+        $this->open('laptop', 'borrower2', 8, $this->murabahah('Laptop and home office', 'personal', 25_000, 2_000, 36, 'Laptop, desk and chair',
+            'A laptop, a desk and a proper chair, now that my new job in the finance team lets me work from home two days a week.', null), [], crowd: 6_000);
+        $this->open('renovation', 'looza', 12, $this->conventional('Flat renovation in Malé', 'personal', 150_000, 8.5, 36,
+            'New wiring, plumbing and two bathrooms for the flat I inherited in Malé, so my sister’s family can move in.', null), ['ibrahim' => 5_000], crowd: 38_000);
+        $this->open('scooter', 'nafha', 5, $this->murabahah('Electric scooter and solar charger', 'personal', 40_000, 5_000, 60, 'Electric scooter and a rooftop solar charger',
+            'An electric scooter and a small solar charger on our roof, so I stop buying petrol to get around Hulhumalé.', null), ['nadha' => 1_500], crowd: 7_000);
+        $this->open('nursery', 'shaufa', 2, $this->conventional('Moving into our first home', 'personal', 60_000, 10.5, 36,
+            'A deposit, beds, a cooker and a fridge for the first home my husband and I have rented on our own.', null), [], crowd: 4_000);
+        $this->open('furniture', 'borrower3', 7, $this->murabahah('Bedroom furniture', 'personal', 30_000, 2_700, 36, 'Beds, wardrobes and mattresses',
+            'Beds, wardrobes and mattresses for the two rooms my brothers are moving into.', null), [], crowd: 5_000);
+        $this->open('degree', 'borrower4', 6, $this->murabahah('Nursing degree, first year', 'education', 30_000, 3_600, 36, 'Course fees for the first year',
+            'The first year of a nursing degree at the Fuvahmulah campus, following the certificate I finished this year.', null), [], crowd: 3_000);
+
+        // ---- Businesses: A B C C C D D E ----
+        // The SME testers' (one each): MVR 3,000 left, for their investor tester to fund.
+        $this->open('jetty', 'sme4', 6, $this->murabahah('Passenger jetty and ticket office', 'growth', 140_000, 10_500, 36, 'Floating jetty and a ticket office cabin',
+            'A floating jetty and a small ticket office at our berth, so passengers no longer climb down the harbour wall.',
+            'Addu Speedboat Transfers carries airport passengers and resort staff around Addu.'), [], crowd: 140_000 - Testers::LEFT_TO_FUND_MVR);
+        $this->open('cafe', 'sme1', 9, $this->murabahah('Second cafe in Hulhumalé Phase 2', 'growth', 300_000, 25_500, 36, 'Counter, kitchen equipment and furniture',
+            'Fitting out a second cafe in Phase 2, where four apartment towers have just opened with nowhere to eat nearby.',
+            'Lagoon Bites Cafe has run in Hulhumalé since 2018, with six staff.'), [], crowd: 300_000 - Testers::LEFT_TO_FUND_MVR);
+        $this->open('ice', 'sme2', 8, $this->murabahah('Ice plant for the landing site', 'growth', 260_000, 20_800, 36, 'Flake ice machine and an insulated store',
+            'A flake ice machine and an insulated store, so boats can load ice here instead of sailing to Dharavandhoo for it.',
+            'Baa Atoll Reef Fish buys from nine local boats and has supplied resorts in Baa since 2020.'), [], crowd: 260_000 - Testers::LEFT_TO_FUND_MVR);
+        $this->open('bookshop', 'sme3', 7, $this->murabahah('Bookshop and reading corner', 'growth', 180_000, 15_300, 36, 'Shelving, books and reading corner furniture',
+            'Shelving and stock for a bookshop on our first floor, with a reading corner for children after school.',
+            'Faru Stationery sells school and office supplies in Villimalé and has traded since 2021.'), [], crowd: 180_000 - Testers::LEFT_TO_FUND_MVR);
+
+        $this->open('dive', 'hawwa', 27, $this->murabahah('Dive compressor and tanks', 'growth', 200_000, 15_000, 48, 'Dive compressor and 40 aluminium tanks',
+            'A new dive compressor and forty tanks, so we can fill tanks for the guest houses on Maafushi and Guraidhoo every morning instead of turning divers away.',
+            'Reef Dive Supplies sells and services dive gear on Maafushi and fills tanks for three dive schools.'), ['ibrahim' => 8_000, 'imad' => 2_000], crowd: 120_000);
+        // A pooled sector: scored without its sector, and marked "Indicative only".
+        $this->open('hydro', 'faisal', 28, $this->mudarabah('Hydroponic greenhouse', 'growth', 190_000, 55, 36,
             'A hydroponic greenhouse for lettuce, herbs and tomatoes, sold to resorts in Lhaviyani that now fly their salad greens in from abroad.',
-            'Green Atoll Farms grows chillies and papaya on a leased plot in Naifaru.'), ['ibrahim' => 5_000, 'zeena' => 4_000], crowd: 55_000);
-        $this->open('ultrasound', 'rishfa', 19, $this->murabahah('Clinic ultrasound machine', 'growth', 160_000, 12_000, 36, 'Portable ultrasound machine with two probes',
-            'A portable ultrasound machine, so expecting mothers in Addu can have their scans at our clinic instead of travelling to the regional hospital.',
-            'Care Plus Clinic is a family practice in Hithadhoo with two doctors and a nurse.'), ['zeena' => 8_000], crowd: 90_000);
-        $this->open('boatyard', 'zahir', 13, $this->mudarabah('Boatyard welding equipment', 'growth', 600_000, 50, 60,
-            'Welding sets, a plasma cutter and a slipway winch, so we can build and repair aluminium boats as well as fibreglass ones.',
-            'Thinadhoo Marine Works has built and repaired fishing and passenger boats in Thinadhoo since 2011.'), [], crowd: 140_000);
-        // PB-32: a business in a prohibited sector can still raise conventional financing.
+            'Green Atoll Farms grows chillies and papaya on a leased plot in Naifaru.'), ['ibrahim' => 5_000, 'zeena' => 4_000], crowd: 110_000);
+        $this->open('minimart', 'shifa', 18, $this->conventional('Move to a bigger shop', 'growth', 350_000, 12.0, 60,
+            'Fitting out and stocking a bigger shop by the Eydhafushi harbour, three times the size of the one we rent now.',
+            'Handhuvaree Mini Mart has sold groceries in Eydhafushi since 2023.'), ['ibrahim' => 3_000], crowd: 55_000);
+        // PB-32: a business in a prohibited sector can still raise conventional financing. Below
+        // MVR 123,360, so its grade is "Indicative only".
         $this->open('cellarvan', 'cellar', 11, $this->conventional('Refrigerated delivery van', 'growth', 75_000, 9.5, 36,
             'A refrigerated van to deliver to resort supply boats at the Malé harbour, replacing the hired van we use now.',
             'Resort Cellar Supplies imports and delivers beverages to resorts under licence.'), [], crowd: 18_000, submittedTime: '15:00');
-        $this->open('masters', 'imad', 10, $this->murabahah('Laptop and course fees for a master’s degree', 'education', 15_000, 1_200, 36, 'Laptop and the first semester’s course fees',
-            'The first semester of a part-time master’s in public health at a college in Malé, with the laptop it needs, paid back from my salary at the health centre.',
-            null), ['ibrahim' => 2_000], crowd: 6_000);
-        $this->open('oven', 'nuha', 8, $this->murabahah('Bakery deck oven and mixer', 'growth', 45_000, 3_600, 12, 'Deck oven and spiral mixer',
-            'A three-deck oven and a spiral mixer, so we can bake for a fifth cafe and the school canteen without starting at three in the morning.',
-            'Hulhumalé Bakes supplies bread to four cafes and has repaid an earlier Amanah P2P campaign on schedule.'), [], crowd: 42_000);
-        $this->open('appliances', 'nadha', 6, $this->murabahah('Household appliances for a new flat', 'personal', 20_000, 1_500, 36, 'Fridge, washing machine and cooker',
-            'A fridge, a washing machine and a cooker for the flat we have just moved into in Hulhumalé, bought from the appliance shop in Phase 2.',
-            null), ['zeena' => 2_000], crowd: 6_000);
-        $this->open('hood', 'nizar', 5, $this->murabahah('Commercial kitchen extractor hood', 'growth', 40_000, 3_000, 36, 'Stainless steel extractor hood and fan',
-            'A stainless steel extractor hood and fan for the kitchen, which the city council inspection asked us to upgrade before we add a second cooking line.',
-            'Maldives Spice Kitchen is a restaurant and catering business in Hulhumalé that has traded since 2016.'), ['ibrahim' => 3_000], crowd: 12_000);
-        $this->open('solar', 'shifa', 4, $this->conventional('Solar panels for the guest house', 'growth', 220_000, 7.5, 36,
-            'Solar panels and batteries for our twelve-room inn, to cut the diesel bill for the island’s power by about a third.',
-            'Sunset View Inn has welcomed guests in Eydhafushi since 2017.'), ['ibrahim' => 5_000], crowd: 25_000);
-        $this->open('diploma', 'shaufa', 2, $this->conventional('Diploma course fees', 'education', 30_000, 10.5, 36,
-            'Course fees for a two-year diploma in early childhood education, paid to the college each semester while I keep working as a teaching assistant.',
-            null), [], crowd: 3_000);
     }
 
     /**
-     * Requests waiting for review, rejected, and a campaign suspended after approval.
+     * Requests waiting for review. Three have a credit report that needs a look (People 'report').
      */
-    private function waitingAndDecided(): void
+    private function waiting(): void
     {
-        $this->submit('wing', 'zoona', $this->t->daysAgo(3, '21:10'), $this->mudarabah('A second wing for the guest house', 'growth', 450_000, 55, 36,
-            'Four more rooms on the second floor, to take bookings we turn away in the high season from December to April.',
-            'Reef Breeze has run in Fuvahmulah since 2018, with mostly diving guests.'));
-        $this->submit('course', 'shiyam', $this->t->daysAgo(10, '20:40'), $this->murabahah('Laptop and course fees for an accounting diploma', 'education', 36_000, 2_880, 24, 'Laptop and the first year of course fees',
-            'A part-time accounting diploma at a college in Malé, with the laptop it needs, paid back from my salary.', null), creditReport: 'overdue');
+        // ---- Individuals: A B C C D E ----
         $this->submit('repairs', 'zaha', $this->t->daysAgo(1, '19:25'), $this->murabahah('Roof and kitchen repairs after the monsoon', 'personal', 15_000, 1_100, 36, 'Roofing sheets, timber and kitchen cabinets',
-            'New roofing sheets and kitchen cabinets after the south-west monsoon flooded our kitchen, bought from a hardware shop in Naifaru.', null), creditReport: 'name-mismatch');
+            'New roofing sheets and kitchen cabinets after the south-west monsoon flooded our kitchen, bought from a hardware shop in Naifaru.', null));
+        $this->submit('household', 'shakir', $this->t->daysAgo(2, '20:15'), $this->murabahah('Household appliances', 'personal', 50_000, 4_000, 24, 'Fridge, washing machine, cooker and two air conditioners',
+            'Appliances for the house I have just finished building in Kulhudhuffushi, bought together from one shop for a better price.', null));
+        $this->submit('wedding', 'riza', $this->t->daysAgo(4, '21:40'), $this->conventional('Wedding and first home', 'personal', 40_000, 10.0, 24,
+            'A small wedding in Hithadhoo, and the furniture for the flat we will rent afterwards.', null));
+        $this->submit('dental', 'adam', $this->t->daysAgo(1, '12:30'), $this->conventional('Dental surgery abroad', 'personal', 75_000, 9.0, 12,
+            'Dental surgery and two weeks’ stay in Colombo, for treatment I can’t have in Fuvahmulah.', null));
+        $this->submit('course', 'shiyam', $this->t->daysAgo(10, '20:40'), $this->murabahah('Laptop and course fees for an accounting diploma', 'education', 36_000, 2_880, 24, 'Laptop and the first year of course fees',
+            'A part-time accounting diploma at a college in Malé, with the laptop it needs, paid back from my salary.', null));
+        $this->submit('bakery', 'hamdhan', $this->t->daysAgo(3, '18:20'), $this->murabahah('Starting a home bakery', 'start_up', 60_000, 6_600, 36, 'Oven, mixer and display fridge',
+            'An oven, a mixer and a display fridge, to start selling the cakes I make for friends in Villimalé as a small business.', null));
+
+        // ---- Businesses: A B C C D E ----
+        $this->submit('ultrasound', 'rishfa', $this->t->daysAgo(2, '11:50'), $this->murabahah('Clinic ultrasound machine', 'growth', 160_000, 12_000, 36, 'Portable ultrasound machine with two probes',
+            'A portable ultrasound machine, so expecting mothers in Addu can have their scans at our clinic instead of travelling to the regional hospital.',
+            'Care Plus Clinic is a family practice in Hithadhoo with two doctors and a team of ten.'));
         $this->submit('produce', 'shazna', $this->t->daysAgo(2, '13:15'), $this->murabahah('Delivery tricycles and crates', 'growth', 120_000, 14_400, 48, 'Three electric cargo tricycles and 200 crates',
             'Three electric cargo tricycles and crates to deliver vegetables from Fuvahmulah farms to shops and cafes each morning.',
-            'Fuvahmulah Fresh Produce started last year, buying from farmers and selling at the market.'), creditReport: 'undeclared-debt');
+            'Fuvahmulah Fresh Produce started in 2024, buying from farmers and selling at the market.'));
+        $this->submit('wing', 'zoona', $this->t->daysAgo(3, '21:10'), $this->mudarabah('A second wing for the guest house', 'growth', 450_000, 55, 36,
+            'Four more rooms on the second floor, to take bookings we turn away in the high season from December to April.',
+            'Reef Breeze has run in Fuvahmulah since 2019, with mostly diving guests.'));
+        $this->submit('boatyard', 'zahir', $this->t->daysAgo(5, '16:00'), $this->mudarabah('Boatyard welding equipment', 'growth', 600_000, 50, 60,
+            'Welding sets, a plasma cutter and a slipway winch, so we can build and repair aluminium boats as well as fibreglass ones.',
+            'Thinadhoo Marine Works has built and repaired fishing and passenger boats in Thinadhoo since 2011.'));
+        $this->submit('classroom', 'leena', $this->t->daysAgo(4, '14:35'), $this->conventional('Second tutoring centre', 'growth', 190_000, 10.0, 36,
+            'Rent, desks, whiteboards and air conditioning for a second centre in Hulhumalé, where a third of our students now live.',
+            'Bright Minds Tutoring has taught maths and English to secondary students in Villimalé since 2021.'));
+        $this->submit('franchise', 'nuha', $this->t->daysAgo(1, '15:45'), $this->murabahah('Second franchise coffee shop', 'growth', 340_000, 32_300, 48, 'Coffee machines, counter and shop fittings',
+            'A second Atoll Roast shop at the Hulhumalé ferry terminal. The franchise provides the recipes, training and supplier prices.',
+            'Atoll Roast Coffee opened its first franchise shop in Hulhumalé in 2024.'));
+    }
 
-        $this->submit('dhoni', 'naseer', $this->t->daysAgo(26, '18:05'), $this->conventional('Second fishing dhoni', 'start_up', 400_000, 11.0, 60,
-            'A second fishing dhoni with crew quarters, so we can fish the outer reefs and supply the resorts every day of the week.',
-            'Addu Fresh Catch buys from six local boats and sells to guest houses and two resorts in Addu.'));
-        $this->decide('dhoni', 'reject', $this->t->daysAgo(24, '11:40'), 'The MMA credit report shows two late payments in the last two years that the verified financial profile doesn’t list. Update your details in Update KYC, then apply again.');
+    /**
+     * Requests rejected, and a campaign suspended after approval.
+     */
+    private function decided(): void
+    {
+        $this->submit('marine', 'saaid', $this->t->daysAgo(34, '20:20'), $this->murabahah('Marine engineering course', 'education', 30_000, 2_100, 24, 'Course fees and tools',
+            'A one-year marine engineering course in Malé, with the tools it asks students to bring.', null));
+        $this->decide('marine', 'reject', $this->t->daysAgo(32, '11:15'), 'The course in the request isn’t on the college’s published list for next year. Send a letter of offer from the college with a new request.');
 
-        $this->submit('boat', 'zoona', $this->t->daysAgo(64, '20:50'), $this->mudarabah('Speedboat for airport transfers', 'growth', 380_000, 60, 60,
+        $this->submit('suv', 'nadha', $this->t->daysAgo(45, '22:10'), $this->conventional('Family car', 'personal', 120_000, 9.5, 60,
+            'A five-seat car for the family, for school runs and getting to work in Hulhumalé.', null));
+        $this->decide('suv', 'reject', $this->t->daysAgo(42, '10:20'), 'The dealer’s quote has expired and the new price isn’t known, so the amount can’t be checked. Apply again with a quote that is still valid.');
+
+        $this->submit('boat', 'zoona', $this->t->daysAgo(64, '20:50'), $this->mudarabah('Speedboat for airport transfers', 'growth', 540_000, 60, 60,
             'A twelve-seat speedboat to bring guests from the Fuvahmulah airport and run snorkelling trips, instead of hiring boats by the trip.',
-            'Reef Breeze has run in Fuvahmulah since 2018, with mostly diving guests.'));
+            'Reef Breeze has run in Fuvahmulah since 2019, with mostly diving guests.'));
         $this->decide('boat', 'reject', $this->t->daysAgo(61, '10:05'), 'The quote is for a twelve-seat boat, but the guest house has eight rooms and most guests arrive by the public ferry. A smaller boat, or a shared transfer with other guest houses, would be easier to support.');
 
-        $this->submit('car', 'riza', $this->t->daysAgo(12, '22:10'), $this->murabahah('Family car', 'personal', 180_000, 21_600, 60, 'Five-seat family car',
-            'A five-seat car for the family, for school runs and getting to work in Hithadhoo.', null));
-        $this->decide('car', 'reject', $this->t->daysAgo(9, '10:20'), 'The monthly payment would take more than half of the declared income after existing repayments. A smaller amount or a used car may be possible.');
-
-        $this->submit('events', 'inaan', $this->t->daysAgo(8, '16:45'), $this->mudarabah('Sound and lighting equipment for events', 'growth', 90_000, 60, 24,
+        $this->submit('events', 'inaan', $this->t->daysAgo(8, '16:45'), $this->mudarabah('Sound and lighting equipment for events', 'growth', 260_000, 60, 36,
             'A sound system, stage lighting and a generator for weddings and resort events, so we stop renting equipment from Malé for every booking.',
             'Island Events and Sound runs weddings and corporate events in Malé and on nearby resorts.'));
         $this->decide('events', 'approve', $this->t->daysAgo(5, '12:00'));
@@ -402,16 +478,11 @@ final class Story
      * A request submitted through the real form rules and service, then scored by the real risk
      * model. If the score doesn't come back, the seed stops: the demo is never left unscored.
      */
-    private function submit(string $key, string $who, Carbon $at, array $data, string $creditReport = 'clean'): void
+    private function submit(string $key, string $who, Carbon $at, array $data): void
     {
-        $this->t->at($at, "submit {$key}", function () use ($key, $who, $data, $creditReport) {
-            $borrower = $this->cast->get($who)->fresh();
-            // PB-69: a request uses the credit report on the profile, generated in the last 90
-            // days; a borrower whose report is older gives a new one first, as a real one would.
-            // A variant gives the request a report whose checks need manual review. Overdue goes to
-            // a borrower who declares repayments: one who declares none has no facility to be
-            // overdue on, so the variant's added facility would also fail Declared commitments.
-            DemoData::freshCreditReport($borrower, $creditReport);
+        $this->t->at($at, "submit {$key}", function () use ($key, $who, $data) {
+            $borrower = $this->cast->get($who);
+            // Verified, KYC current, and a credit report generated in the last 90 days (Cast).
             Gate::forUser($borrower)->authorize('create', Campaign::class);
 
             // The same rules as the request form, so the demo data is data a borrower could type.
@@ -469,7 +540,7 @@ final class Story
                     $at = $to->copy()->subMinutes($count - $i);
                 }
             }
-            $this->t->at($at, "pledge {$investor} to {$key}", fn () => app(PledgeService::class)->pledge($this->cast->get($investor)->fresh(), $this->campaign($key), $mvr * 100));
+            $this->t->at($at, "pledge {$investor} to {$key}", fn () => app(PledgeService::class)->pledge($this->cast->get($investor), $this->campaign($key), $mvr * 100));
         }
     }
 

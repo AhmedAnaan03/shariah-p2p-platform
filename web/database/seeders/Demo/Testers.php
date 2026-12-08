@@ -4,145 +4,120 @@ namespace Database\Seeders\Demo;
 
 use App\Models\LegalAcceptance;
 use App\Models\User;
-use App\Services\WalletLedger;
 use App\Support\Legal\LegalDocuments;
 
 /**
- * UAT tester accounts (PB-46), separate from the demo's characters so testers start clean:
- * verified, KYC current, no requests and no investments. One shared password, PASSWORD, listed
- * in docs/uat/UAT-GUIDE.md and the README.
+ * The UAT testers' accounts (PB-46, rewritten in PB-70), one shared password, listed in
+ * docs/uat/UAT-LOGINS.md. Four testers can work at the same time: tester N uses only the accounts
+ * whose email ends in N, and as the administrator decides only what those accounts sent.
  *
- * ACCOUNTS-2: account types. Every person is an Individual account with the sides they test
- * switched on, plus SME accounts that only borrow:
- *  - BOTH: Individuals who invest and borrow (MVR 50,000 to pledge, finances on file), for the
- *    "you can't invest in your own request" task;
- *  - INVESTORS: Individuals who only invest (MVR 50,000 to pledge);
- *  - BORROWERS: Individuals who only borrow;
- *  - NEW: verified Individuals with neither side on yet, for the "Start investing" and "Apply
- *    for financing" tasks;
- *  - SMES: businesses, borrowing only.
+ *  - investorN: an Individual who only invests, with money to pledge and nothing invested yet;
+ *  - borrowerN: an Individual who invests and borrows: financing completed, being repaid and live;
+ *  - smeN: a business: financing completed, a Mudarabah whose next report is due, and a live
+ *    request with MVR 3,000 left, which investorN funds;
+ *  - newN: an Individual who has only registered, for account setup, uploads and applying;
+ *  - returning: accepted only the earlier Privacy Policy and Risk Disclosure;
+ *  - admin: an administrator.
  *
- * The borrower testers' financial profiles differ on purpose, from strong to weak, so the same
- * UAT task ("apply and check your risk grade") shows different grades: with the v1.0.0 model a
- * MVR 20,000 personal Murabahah over 36 months gives roughly A, B, D and E in that order. PB-67:
- * the SMEs are graded by the business-loan model; a MVR 40,000 growth request gives Lagoon Bites
- * Cafe B and Baa Atoll Reef Fish C, both "Indicative only" (the amount is below MVR 123,360, and
- * fisheries is a sector the model does not assess), and MVR 300,000 gives Lagoon Bites Cafe D
- * with no notice. The guide tells testers this is expected.
+ * The accounts and their history are told on the Timeline with everyone else's (Story has their
+ * requests). Their finances differ on purpose, so the four testers see different grades.
  */
 final class Testers
 {
     public const PASSWORD = 'Uat#2026';
 
-    /** [email, name, address, finances [income, repayments, years, housing, open lines, late payments]] */
-    public const BOTH = [
-        ['tester1@amanah.test', 'Aishath Ilma', 'hulhumale', [35_000, 2_000, 6, 'own', 3, 0]],
-        ['tester2@amanah.test', 'Mohamed Shamin', 'villimale', [26_000, 3_000, 4, 'rent', 2, 0]],
-    ];
+    public const ADMIN = 'admin@amanah.test';
 
-    /** [email, name] */
+    public const RETURNING = 'returning@amanah.test';
+
+    /** What an investor tester can invest with. */
+    public const INVESTOR_MVR = 50_000;
+
+    /** What is left to raise on each SME tester's live request. */
+    public const LEFT_TO_FUND_MVR = 3_000;
+
     public const INVESTORS = [
-        ['tester3@amanah.test', 'Fathimath Sidhna'],
-        ['tester4@amanah.test', 'Ahmed Rifau'],
+        'investor1' => ['name' => 'Fathimath Sidhna', 'born' => '1992-04-11', 'address' => 'hulhumale'],
+        'investor2' => ['name' => 'Ahmed Rifau', 'born' => '1987-02-07', 'address' => 'male'],
+        'investor3' => ['name' => 'Hawwa Rishma', 'born' => '1981-07-14', 'address' => 'addu'],
+        'investor4' => ['name' => 'Ismail Shafeeq', 'born' => '1979-06-18', 'address' => 'villimale'],
     ];
 
-    /** [email, name, address, finances] */
+    /** 'finances' as in People::INDIVIDUALS. */
     public const BORROWERS = [
-        ['borrower-tester1@amanah.test', 'Hussain Areef', 'hulhumale', [40_000, 1_000, 9, 'own_with_home_loan', 6, 0]],
-        ['borrower-tester2@amanah.test', 'Mariyam Liusha', 'villimale', [30_000, 2_500, 5, 'own', 3, 0]],
-        ['borrower-tester3@amanah.test', 'Ibrahim Nashid', 'addu', [22_000, 4_000, 3, 'rent', 2, 0]],
-        ['borrower-tester4@amanah.test', 'Aminath Sajeela', 'fuvahmulah', [18_000, 5_500, 2, 'rent', 2, 2]],
+        'borrower1' => ['name' => 'Aishath Ilma', 'born' => '1990-05-14', 'address' => 'hulhumale', 'finances' => [35_000, 1_500, 8, 'own_with_home_loan', 4, 0]],
+        'borrower2' => ['name' => 'Mohamed Shamin', 'born' => '1992-08-23', 'address' => 'villimale', 'finances' => [27_000, 2_500, 6, 'own', 3, 0]],
+        'borrower3' => ['name' => 'Ibrahim Nashid', 'born' => '1994-03-09', 'address' => 'addu', 'finances' => [22_000, 2_500, 4, 'rent', 2, 0]],
+        'borrower4' => ['name' => 'Aminath Sajeela', 'born' => '1996-10-18', 'address' => 'fuvahmulah', 'finances' => [18_000, 2_200, 3, 'rent', 2, 0]],
     ];
 
-    /** [email, name, address] */
-    public const NEW = [
-        ['individual-tester1@amanah.test', 'Hawwa Rishma', 'hulhumale'],
-        ['individual-tester2@amanah.test', 'Ismail Shafeeq', 'male'],
-    ];
-
-    /** [email, name, address, finances, business (with employees and franchise, PB-67)] — both in sectors the Shariah rules allow. */
+    /** 'owner' and 'business' as in People::SMES. All in sectors the Shariah rules allow; fisheries is a pooled sector. */
     public const SMES = [
-        ['sme-tester1@amanah.test', 'Ali Fazeel', 'hulhumale', [85_000, 4_000, 8, 'own_with_home_loan', 5, 0],
-            ['Lagoon Bites Cafe', 'SP-1201/2018', 'food_and_beverage', 8, 36_000, 950_000, 880_000, 2_500, 6, false]],
-        ['sme-tester2@amanah.test', 'Shiham Rasheed', 'eydhafushi', [40_000, 6_000, 3, 'rent', 2, 0],
-            ['Baa Atoll Reef Fish', 'SP-1202/2023', 'fisheries', 3, 11_000, 290_000, 300_000, 4_000, 2, false]],
+        'sme1' => ['name' => 'Ali Fazeel', 'born' => '1984-10-22', 'address' => 'hulhumale', 'owner' => [4_000, 'own_with_home_loan', 4, 0],
+            'business' => ['Lagoon Bites Cafe', 'SP-1201/2018', 'food_and_beverage', 8, 48_000, 2_600_000, 2_400_000, 3_000, 6, false]],
+        'sme2' => ['name' => 'Shiham Rasheed', 'born' => '1983-12-13', 'address' => 'eydhafushi', 'owner' => [6_000, 'own', 2, 0],
+            'business' => ['Baa Atoll Reef Fish', 'SP-1202/2020', 'fisheries', 6, 34_000, 1_900_000, 1_950_000, 4_000, 6, false]],
+        'sme3' => ['name' => 'Mariyam Liusha', 'born' => '1986-07-18', 'address' => 'villimale', 'owner' => [3_500, 'rent', 3, 0],
+            'business' => ['Faru Stationery', 'SP-1203/2021', 'retail', 5, 30_000, 1_700_000, 1_850_000, 3_500, 5, false]],
+        'sme4' => ['name' => 'Hussain Areef', 'born' => '1980-07-17', 'address' => 'addu', 'owner' => [5_000, 'own', 2, 0],
+            'business' => ['Addu Speedboat Transfers', 'SP-1204/2019', 'transport', 7, 36_000, 1_800_000, 1_640_000, 2_500, 3, false]],
     ];
 
-    public const ADMIN = ['admin-tester@amanah.test', 'UAT Administrator'];
-
     /**
-     * PB-67: an investor who accepted the Privacy Policy and Risk Disclosure at 1.0 only, so the
-     * first page they open asks them to accept 1.1 (the "updated documents" UAT task). Every
-     * other account has accepted the versions in force.
+     * Registered only. The UAT guide gives each tester this ID number to type at account setup, so
+     * the SAMPLE credit report made for them (demo:make-credit-report --uat) matches.
      */
-    public const RETURNING = ['returning-tester@amanah.test', 'Shafiu Hameed'];
+    public const NEW = [
+        'new1' => ['name' => 'Aminath Raaya', 'born' => '1997-03-21', 'national_id' => 'A990101'],
+        'new2' => ['name' => 'Mohamed Ziyan', 'born' => '1995-06-15', 'national_id' => 'A990102'],
+        'new3' => ['name' => 'Mariyam Eenas', 'born' => '1998-01-30', 'national_id' => 'A990103'],
+        'new4' => ['name' => 'Ahmed Layaan', 'born' => '1994-09-08', 'national_id' => 'A990104'],
+    ];
 
-    /** What a tester can invest with. */
-    public const TOP_UP_CENTS = 50_000_00;
-
-    /**
-     * Created after the story, so their ids come last and their wallets hold nothing but the one
-     * top-up, made now.
-     */
-    public static function create(Cast $cast): void
+    public static function email(string $key): string
     {
-        self::withPassword($cast->user('admin', self::ADMIN[1], self::ADMIN[0], 7, null));
+        return "{$key}@amanah.test";
+    }
 
-        foreach (self::BOTH as [$email, $name, $address, $finances]) {
-            $user = self::withPassword($cast->user('investorAndBorrower', $name, $email, 7, 7));
-            $cast->borrowerProfile($user, $address, $finances, null);
-            $cast->investorProfile($user, $address, 7);
-            $cast->documents($user, 7, null);
-            app(WalletLedger::class)->topUp($user, self::TOP_UP_CENTS);
+    /**
+     * Queue the testers' accounts on the Cast's Timeline.
+     */
+    public static function join(Cast $cast): void
+    {
+        $tester = fn (string $key, array $person, int $joined, ?int $reviewed = null) => [
+            ...$person, 'email' => self::email($key), 'password' => self::PASSWORD, 'joined' => $joined, 'reviewed' => $reviewed,
+        ];
+
+        $cast->admin('uat', 'UAT Administrator', self::ADMIN, 8, self::PASSWORD);
+        foreach (self::BORROWERS as $key => $person) {
+            $cast->borrower($key, [...$tester($key, $person, 350, 25), 'invests' => 200]);
         }
-
-        foreach (self::INVESTORS as [$email, $name]) {
-            $user = self::withPassword($cast->user('investor', $name, $email, 7, 7));
-            $cast->investorProfile($user, 'hulhumale', 7);
-            $cast->documents($user, 7, null);
-            app(WalletLedger::class)->topUp($user, self::TOP_UP_CENTS);
+        foreach (self::SMES as $key => $person) {
+            $cast->sme($key, $tester($key, $person, 330, 20));
         }
-
-        foreach ([...self::BORROWERS, ...self::SMES] as $tester) {
-            [$email, $name, $address, $finances] = $tester;
-            $user = self::withPassword($cast->user('borrower', $name, $email, 7, 7));
-            $cast->borrowerProfile($user, $address, $finances, $tester[4] ?? null);
-            $cast->documents($user, 7, isset($tester[4]) ? 6 : null);
+        foreach (self::INVESTORS as $key => $person) {
+            $cast->investor($key, $tester($key, $person, 7));
         }
-
-        foreach (self::NEW as [$email, $name, $address]) {
-            $user = self::withPassword($cast->user('individual', $name, $email, 7, 7));
-            $cast->identityProfile($user, $address);
-            $cast->documents($user, 7, null);
+        $cast->investor('returning', $tester('returning', ['name' => 'Shafiu Hameed', 'born' => '1985-08-04', 'address' => 'villimale'], 7));
+        foreach (self::NEW as $key => $person) {
+            $cast->registerOnly($key, $tester($key, $person, 1));
         }
     }
 
     /**
-     * The returning tester, created after every other account has had the documents in force
-     * recorded (LegalAcceptances::backfill), with acceptances of the earlier versions only: the
-     * Terms of Use as in force (still 1.0), the Privacy Policy and Risk Disclosure at 1.0.
+     * PB-67: the returning tester accepted the Privacy Policy and Risk Disclosure at 1.0 only, so
+     * the first page they open asks them to accept the versions in force. Run once every account
+     * has had those recorded (LegalAcceptances::backfill).
      */
-    public static function createReturning(Cast $cast): void
+    public static function acceptedEarlierVersions(): void
     {
-        $user = self::withPassword($cast->user('investor', self::RETURNING[1], self::RETURNING[0], 7, 7));
-        $cast->investorProfile($user, 'villimale', 7);
-        $cast->documents($user, 7, null);
-        app(WalletLedger::class)->topUp($user, self::TOP_UP_CENTS);
-
-        $versions = [LegalDocuments::TERMS => LegalDocuments::version(LegalDocuments::TERMS), LegalDocuments::PRIVACY => '1.0', LegalDocuments::RISK => '1.0'];
-        foreach ($versions as $slug => $version) {
+        $user = User::where('email', self::RETURNING)->sole();
+        LegalAcceptance::where('user_id', $user->id)->whereIn('document', [LegalDocuments::PRIVACY, LegalDocuments::RISK])->delete();
+        foreach ([LegalDocuments::PRIVACY => LegalAcceptance::SOURCE_REGISTRATION, LegalDocuments::RISK => LegalAcceptance::SOURCE_START_INVESTING] as $document => $source) {
             LegalAcceptance::create([
-                'user_id' => $user->id, 'document' => $slug, 'version' => $version,
-                'accepted_at' => $slug === LegalDocuments::RISK ? $user->investing_enabled_at : $user->created_at,
-                'ip_address' => null, 'source' => $slug === LegalDocuments::RISK ? LegalAcceptance::SOURCE_START_INVESTING : LegalAcceptance::SOURCE_REGISTRATION,
+                'user_id' => $user->id, 'document' => $document, 'version' => '1.0', 'ip_address' => null, 'source' => $source,
+                'accepted_at' => $document === LegalDocuments::RISK ? $user->investing_enabled_at : $user->created_at,
             ]);
         }
-    }
-
-    private static function withPassword(User $user): User
-    {
-        $user->forceFill(['password' => self::PASSWORD])->save();
-
-        return $user;
     }
 }

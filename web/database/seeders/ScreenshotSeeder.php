@@ -24,9 +24,10 @@ use Illuminate\Database\Seeder;
  * shape, not the model). Password for all: DatabaseSeeder::DEMO_PASSWORD.
  *
  * Accounts scripts/screenshots.mjs signs in as: the demo's admin@, investor@,
- * shariah-investor@ (a KYC update waiting), sme@ (requests in every state), borrower@ (two
- * Mudarabah, one with a report due), prohibited-sector-borrower@ and new-investor@; and from
- * here onboarding-borrower@, sme-finances@, sme-documents@, ready-borrower@, onboarding-investor@,
+ * shariah-investor@ (a KYC update waiting), sme@ (requests in every state), borrower@ (invests and
+ * borrows), ali.nizar@ (a Mudarabah with reports), prohibited-sector-borrower@, hassan.nizam@
+ * (registered only) and sme1@amanah.test (a Mudarabah report due); and from here
+ * onboarding-borrower@, sme-finances@, sme-documents@, ready-borrower@, onboarding-investor@,
  * verified-investor@ and verified-individual@.
  */
 class ScreenshotSeeder extends Seeder
@@ -61,7 +62,7 @@ class ScreenshotSeeder extends Seeder
         // investing", "Apply for financing" and the screens a side that is off shows.
         $verifiedIndividual = $cast->user('individual', 'Hawwa Nadhee', 'verified-individual@example.com', 2, 2);
         BorrowerProfile::factory()->individual()->withoutFinances()->for($verifiedIndividual)->create([...DemoData::address('hulhumale'), 'phone' => '+960 9775411', 'national_id_no' => 'A990211']);
-        $cast->documents($verifiedIndividual, 2, null);
+        $cast->documents($verifiedIndividual, 2);
 
         // Individual who has finished every step but not yet submitted: the review step.
         $ready = $account('individual', 'Aminath Shiuna', 'ready-borrower@example.com');
@@ -75,12 +76,12 @@ class ScreenshotSeeder extends Seeder
         // A verified investor with nothing invested and an empty wallet, for the empty dashboard.
         $fresh = $cast->user('investor', 'Mariyam Shifa', 'verified-investor@example.com', 1, 1);
         $cast->investorProfile($fresh, 'hulhumale', 1);
-        $cast->documents($fresh, 1, null);
+        $cast->documents($fresh, 1);
 
         // PB-69: an account from before dates of birth were asked, for the page that asks once.
         $older = $cast->user('investor', 'Ahmed Zuhair', 'no-date-of-birth@example.com', 40, 39);
         $cast->investorProfile($older, 'hulhumale', 40);
-        $cast->documents($older, 40, null);
+        $cast->documents($older, 40);
         $older->forceFill(['date_of_birth' => null])->save();
 
         // More of the verification queue: three complete, submitted accounts, and one incomplete.

@@ -88,7 +88,7 @@ class MakeCreditReportTest extends TestCase
         Process::assertNothingRan();
     }
 
-    public function test_tc_69_m04_the_uat_files_are_one_matching_report_per_borrowing_tester_and_one_mismatch(): void
+    public function test_tc_69_m04_the_uat_files_are_one_matching_report_per_borrowing_tester_and_a_mismatch_for_each_new_one(): void
     {
         $this->seedDemo();
         $this->local();
@@ -96,21 +96,21 @@ class MakeCreditReportTest extends TestCase
 
         $files = array_map('basename', File::files($this->folder));
         $this->assertEqualsCanonicalizing([
-            'SAMPLE-credit-report-borrower-tester1.pdf', 'SAMPLE-credit-report-borrower-tester2.pdf', 'SAMPLE-credit-report-borrower-tester3.pdf',
-            'SAMPLE-credit-report-borrower-tester4.pdf', 'SAMPLE-credit-report-individual-tester1.pdf', 'SAMPLE-credit-report-individual-tester2-name-mismatch.pdf',
-            'SAMPLE-credit-report-individual-tester2.pdf', 'SAMPLE-credit-report-sme-tester1.pdf', 'SAMPLE-credit-report-sme-tester2.pdf',
-            'SAMPLE-credit-report-tester1.pdf', 'SAMPLE-credit-report-tester2.pdf',
+            'SAMPLE-credit-report-borrower1.pdf', 'SAMPLE-credit-report-borrower2.pdf', 'SAMPLE-credit-report-borrower3.pdf', 'SAMPLE-credit-report-borrower4.pdf',
+            'SAMPLE-credit-report-sme1.pdf', 'SAMPLE-credit-report-sme2.pdf', 'SAMPLE-credit-report-sme3.pdf', 'SAMPLE-credit-report-sme4.pdf',
+            'SAMPLE-credit-report-new1.pdf', 'SAMPLE-credit-report-new2.pdf', 'SAMPLE-credit-report-new3.pdf', 'SAMPLE-credit-report-new4.pdf',
+            'SAMPLE-credit-report-new1-name-mismatch.pdf', 'SAMPLE-credit-report-new2-name-mismatch.pdf', 'SAMPLE-credit-report-new3-name-mismatch.pdf', 'SAMPLE-credit-report-new4-name-mismatch.pdf',
             // Every other required upload, as a labelled dummy.
             'SAMPLE-business-bank-statements.pdf', 'SAMPLE-business-registration-certificate.pdf', 'SAMPLE-business-report-document.pdf',
             'SAMPLE-financial-statement.pdf', 'SAMPLE-national-id-card.pdf', 'SAMPLE-proof-of-address.pdf', 'SAMPLE-salary-slip.pdf',
         ], $files);
         $this->assertStringContainsString('Not a real document.', file_get_contents("{$this->folder}/SAMPLE-salary-slip.pdf"));
-        // Every tester's report uses their fictional A99 ID, and a tester who hasn't given
-        // finances yet gets the repayments the UAT guide tells them to declare.
+        // Every tester's report uses their fictional A99 ID, and a new tester, who hasn't
+        // set the account up yet, gets the ID number and repayments the UAT guide tells them to declare.
         // (The demo seed ran the generator too, so only this run's date is counted.)
-        Process::assertRanTimes(fn (PendingProcess $process) => in_array('2027-01-15', $process->command, true), 11);
+        Process::assertRanTimes(fn (PendingProcess $process) => in_array('2027-01-15', $process->command, true), 16);
         Process::assertDidntRun(fn (PendingProcess $process) => ! str_starts_with($process->command[array_search('--nid', $process->command) + 1], 'A99'));
-        Process::assertRan(fn (PendingProcess $process) => in_array('Hawwa Rishma', $process->command, true)
+        Process::assertRan(fn (PendingProcess $process) => in_array('Aminath Raaya', $process->command, true) && in_array('A990101', $process->command, true)
             && $process->command[array_search('--monthly-repayments', $process->command) + 1] === '2000');
     }
 }
