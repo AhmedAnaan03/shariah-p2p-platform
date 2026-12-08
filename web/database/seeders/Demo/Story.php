@@ -303,9 +303,9 @@ final class Story
             'Four more rooms on the second floor, to take bookings we turn away in the high season from December to April.',
             'Reef Breeze has run in Fuvahmulah since 2018, with mostly diving guests.'));
         $this->submit('course', 'shiyam', $this->t->daysAgo(10, '20:40'), $this->murabahah('Laptop and course fees for an accounting diploma', 'education', 36_000, 2_880, 24, 'Laptop and the first year of course fees',
-            'A part-time accounting diploma at a college in Malé, with the laptop it needs, paid back from my salary.', null), creditReport: 'name-mismatch');
+            'A part-time accounting diploma at a college in Malé, with the laptop it needs, paid back from my salary.', null), creditReport: 'overdue');
         $this->submit('repairs', 'zaha', $this->t->daysAgo(1, '19:25'), $this->murabahah('Roof and kitchen repairs after the monsoon', 'personal', 15_000, 1_100, 36, 'Roofing sheets, timber and kitchen cabinets',
-            'New roofing sheets and kitchen cabinets after the south-west monsoon flooded our kitchen, bought from a hardware shop in Naifaru.', null), creditReport: 'overdue');
+            'New roofing sheets and kitchen cabinets after the south-west monsoon flooded our kitchen, bought from a hardware shop in Naifaru.', null), creditReport: 'name-mismatch');
         $this->submit('produce', 'shazna', $this->t->daysAgo(2, '13:15'), $this->murabahah('Delivery tricycles and crates', 'growth', 120_000, 14_400, 48, 'Three electric cargo tricycles and 200 crates',
             'Three electric cargo tricycles and crates to deliver vegetables from Fuvahmulah farms to shops and cafes each morning.',
             'Fuvahmulah Fresh Produce started last year, buying from farmers and selling at the market.'), creditReport: 'undeclared-debt');
@@ -408,7 +408,9 @@ final class Story
             $borrower = $this->cast->get($who)->fresh();
             // PB-69: a request uses the credit report on the profile, generated in the last 90
             // days; a borrower whose report is older gives a new one first, as a real one would.
-            // A variant gives the request a report whose checks need manual review.
+            // A variant gives the request a report whose checks need manual review. Overdue goes to
+            // a borrower who declares repayments: one who declares none has no facility to be
+            // overdue on, so the variant's added facility would also fail Declared commitments.
             DemoData::freshCreditReport($borrower, $creditReport);
             Gate::forUser($borrower)->authorize('create', Campaign::class);
 

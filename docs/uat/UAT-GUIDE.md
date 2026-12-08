@@ -531,10 +531,11 @@ page itself is a known limitation of the prototype.)
 3. Open **Roof and kitchen repairs after the monsoon**.
 4. Read the risk assessment, the borrower's finances and the **Credit report** panel.
 5. Choose **Approve**, write a short note on what you checked in the credit report (for example,
-   that the overdue amount was a one-off and has been paid), then confirm.
+   that the report leaves out her middle name and the ID card number and date of birth match),
+   then confirm.
 
-**Expected:** The credit report shows **Manual review needed**: one facility is overdue, and the
-24-month strip shows the late months. Approving asks for the note first (at least 10
+**Expected:** The credit report shows **Manual review needed**: the name check fails, with both
+names shown, and every other check passes. Approving asks for the note first (at least 10
 characters). The request then becomes live with a 30-day deadline and leaves the waiting list. An
 investor tester can now find it in **Marketplace**.
 
@@ -662,12 +663,13 @@ separate thing.
 1. In **Campaigns**, find the **Credit report** column, then sort by it and filter it to
    **Manual review needed**.
 2. Open **Laptop and course fees for an accounting diploma** and read its **Credit report**
-   panel. Choose **Open PDF**.
+   panel, including the 24-month strip. Choose **Open PDF**.
 3. Go back to the list. Please don't decide this request.
 
 **Expected:** The filter keeps the requests whose report needs manual review, the list stays
-filtered when you come back, and **Clear** shows them all again. On the laptop request, the name
-check fails: the report's name is missing part of the account's name. **Open PDF** opens the
+filtered when you come back, and **Clear** shows them all again. On the laptop request, the credit
+findings check fails: one facility is overdue now and was up to 75 days late, and the strip
+shows the late months. **Open PDF** opens the
 SAMPLE report in a new tab.
 
 | Did it work? | What happened, or what was confusing | Severity |
