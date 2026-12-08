@@ -19,6 +19,7 @@ import copy
 import io
 import json
 import sys
+import zlib
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -157,7 +158,9 @@ def build_report(name, dob, nid, report_date, accounts=1, monthly_repayments=Non
     """A clean report for this person: `accounts` open loans whose instalments add up to
     `monthly_repayments` (MVR a month), one closed loan, nothing overdue."""
     generated = _date(report_date)
-    serial = sum(ord(c) for c in nid + name) % 900000 + 100000
+    # A checksum, not a sum of character codes: two people's codes can add up to the same total,
+    # and the same number on two accounts' reports fails the Unique check.
+    serial = zlib.crc32(f"{nid}|{name}".encode()) % 900000 + 100000
     report = Report(
         report_number=report_number or f"W-0000{serial:06d}/{generated.year}",
         generated=_fmt(generated), name=name.upper(), dob=_fmt(_date(dob)), nid=nid, gender=gender,
@@ -192,9 +195,11 @@ def apply_variant(report, variant):
     if variant not in VARIANTS:
         raise ValueError(f"Unknown variant {variant!r}. Choose one of: {', '.join(VARIANTS)}")
     r = copy.deepcopy(report)
-    if not r.open_accounts:
+    if variant in ("overdue", "non-performing") and not r.open_accounts:
+        # Only these change a facility, so only they need one. (Added to someone who declared no
+        # repayments, it also fails Declared commitments: the demo gives them to borrowers who do.)
         r.open_accounts.append(_open_account(0, 3050, r.generated_date))
-    first = r.open_accounts[0]
+    first = r.open_accounts[0] if r.open_accounts else None
     if variant == "name-mismatch":
         parts = r.name.split()
         # A missing name part: as strict as the check, so it must be caught.

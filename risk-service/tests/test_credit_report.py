@@ -274,3 +274,21 @@ def test_tc_69_p23_nothing_from_a_report_is_logged(client, caplog):
     client.post("/credit-report/format", data=SAMPLE.read_bytes(), headers={KEY_HEADER: KEY})
     for v in ["AMINATH", "A999123", "W-0000999001", "14-Mar-1988", "SAMPLE HOUSE"]:
         assert v not in caplog.text
+
+
+def test_tc_69_p29_someone_with_no_open_loans_gets_none_unless_the_variant_needs_one():
+    person = dict(name="Fathimath Zaha", dob="1985-06-01", nid="A991234", report_date="2026-12-01", accounts=0, monthly_repayments=0)
+    report = generate.build_report(**person)
+    for variant in [v for v in generate.VARIANTS if v not in ("overdue", "non-performing", "undeclared-debt")]:
+        assert generate.apply_variant(report, variant).open_accounts == [], variant
+    for variant in ("overdue", "non-performing"):
+        assert len(generate.apply_variant(report, variant).open_accounts) == 1, variant
+
+
+def test_tc_69_p30_different_people_get_different_report_numbers():
+    # The same name with the ID's digits swapped: their character codes add up to the same total.
+    a = generate.build_report("Ahmed Ali", "1990-01-01", "A990012", "2026-12-01")
+    b = generate.build_report("Ahmed Ali", "1990-01-01", "A990021", "2026-12-01")
+    assert a.report_number != b.report_number
+    # The same person always gets the same number.
+    assert generate.build_report("Ahmed Ali", "1990-01-01", "A990012", "2026-12-01").report_number == a.report_number

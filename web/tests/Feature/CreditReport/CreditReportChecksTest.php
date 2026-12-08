@@ -89,7 +89,7 @@ class CreditReportChecksTest extends TestCase
         $this->assertSame('No manual review needed', $check->label());
         $this->assertSame(array_keys(CreditReportChecker::LABELS), array_column($check->checks, 'key'));
         $this->assertSame([], $check->failures());
-        $this->assertSame(['W-0000102321/2026', '2026-11-30', 'AISHA MOHAMED IBRAHIM', '1990-03-12', 'A990001'],
+        $this->assertSame(['W-0000765958/2026', '2026-11-30', 'AISHA MOHAMED IBRAHIM', '1990-03-12', 'A990001'],
             [$check->report_number, $check->generated_on->toDateString(), $check->name, $check->date_of_birth, $check->national_id]);
         $this->assertCount(2, $check->open_accounts);
         $this->assertSame(1, $check->attempts);
@@ -151,7 +151,7 @@ class CreditReportChecksTest extends TestCase
         $check = $this->upload($other->fresh());
 
         $this->assertSame(['unique'], array_column($check->failures(), 'key'));
-        $this->assertSame("Report W-0000102321/2026 was also uploaded by account {$first->ref}.", $check->failures()[0]['detail']);
+        $this->assertSame("Report W-0000765958/2026 was also uploaded by account {$first->ref}.", $check->failures()[0]['detail']);
     }
 
     public function test_tc_69_d12_a_financing_application_is_compared_with_the_figures_applied_for(): void
