@@ -14,6 +14,7 @@ use Database\Seeders\Demo\Testers;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -41,6 +42,8 @@ use Throwable;
 #[Description('DEMO TOOL (local only): wipe the database and rebuild the demo data, then rescore and reconcile')]
 class ResetDemo extends Command
 {
+    public const RESETTING = 'demo:resetting';
+
     public function handle(RiskServiceClient $risk): int
     {
         if (! app()->environment('local')) {
@@ -73,6 +76,26 @@ class ResetDemo extends Command
         }
         $this->info("Risk service is up (model {$health['model_version']}).");
 
+        // PB-69: `composer run dev`'s scheduler settles deadlines and marks instalments late every
+        // minute, in real time. On the half-built demo, whose dates are in the past, it would close
+        // campaigns the story is still pledging to. The scheduled tasks skip while this is set.
+        // (The file cache: migrate:fresh drops the database cache's table.)
+        Cache::store('file')->put(self::RESETTING, true, now()->addHour());
+        try {
+            return $this->rebuild();
+        } finally {
+            Cache::store('file')->forget(self::RESETTING);
+        }
+    }
+
+    /** True while demo:reset is rebuilding the database: the scheduled tasks wait. */
+    public static function resetting(): bool
+    {
+        return Cache::store('file')->has(self::RESETTING);
+    }
+
+    private function rebuild(): int
+    {
         $this->deleteDocumentFiles();
 
         $steps = [

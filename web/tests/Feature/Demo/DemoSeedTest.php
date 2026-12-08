@@ -3,6 +3,7 @@
 namespace Tests\Feature\Demo;
 
 use App\Console\Commands\AdvanceDemoSchedule;
+use App\Console\Commands\ResetDemo;
 use App\Models\BusinessReport;
 use App\Models\Campaign;
 use App\Models\InvestorPayout;
@@ -28,7 +29,11 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Demo\Environment;
 use Database\Seeders\Demo\Testers;
 use Database\Seeders\WatchDeadlinesSeeder;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -48,8 +53,17 @@ class DemoSeedTest extends TestCase
 
     private const FINGERPRINT = __DIR__.'/../../fixtures/demo_fingerprint.json';
 
+    /**
+     * The day the fingerprint was recorded. The demo counts back from "today" in days for some
+     * events and in months for others, and month lengths differ, so on some days two events swap
+     * order and draw each other's references. Pinning the day keeps the fingerprint a check of
+     * the data, not of the calendar (PB-69: it changed on 8 Dec 2026 with no code change).
+     */
+    private const FINGERPRINT_DAY = '2026-12-07 07:00:00';
+
     public function test_the_demo_is_built_through_the_services_and_reconciles(): void
     {
+        $this->travelTo(Carbon::parse(self::FINGERPRINT_DAY, 'UTC'));
         $this->seedDemo();
 
         // PB-69: every seeded person (not the administrators) is an adult, with a date of birth.
@@ -216,6 +230,20 @@ class DemoSeedTest extends TestCase
         $this->artisan('demo:reset --force')->expectsOutput(Environment::RISK_SERVICE_OLD)->assertFailed();
 
         $this->assertModelExists($admin);
+    }
+
+    public function test_tc_69_m06_the_scheduled_tasks_wait_while_demo_reset_rebuilds_the_database(): void
+    {
+        $events = collect(app(Schedule::class)->events());
+        $this->assertCount(4, $events);
+        $this->assertTrue($events->every(fn (Event $event) => $event->filtersPass($this->app)));
+
+        Cache::store('file')->put(ResetDemo::RESETTING, true, 60);
+        try {
+            $this->assertTrue($events->every(fn (Event $event) => ! $event->filtersPass($this->app)));
+        } finally {
+            Cache::store('file')->forget(ResetDemo::RESETTING);
+        }
     }
 
     public function test_demo_reset_asks_before_wiping(): void
