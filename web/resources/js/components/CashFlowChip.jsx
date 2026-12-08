@@ -19,7 +19,8 @@ const FLAG = { overdue: 'warning', awaiting: 'hourglass' };
 /**
  * One item in a calendar day cell (PB-63): a direction arrow (or a marker's icon), the amount in
  * short form ("MVR 1.2K") and a short label. Purely visual: the day cell's accessible name already
- * reads every item out, and the day panel has the full amount and words.
+ * reads every item out, and the day panel has the full amount and words. On a tablet, where a day is
+ * too narrow for the words, only the arrow and the figure show (PB-70).
  *
  *   <CashFlowChip item={item} />
  */
@@ -29,8 +30,13 @@ export default function CashFlowChip({ item }) {
     return (
         <span aria-hidden="true" className={cx('flex min-w-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-small', LOOK[item.state] ?? LOOK.marker)}>
             {icon && <Icon name={icon} size={14} />}
-            {item.amount && <span className="shrink-0 tabular-nums">{formatCompactMoney(item.amount)}</span>}
-            <span className="min-w-0 truncate">{item.short}</span>
+            {item.amount && (
+                <span className="shrink-0 tabular-nums">
+                    <span className="max-lg:hidden">MVR </span>
+                    {formatCompactMoney(item.amount).replace('MVR ', '')}
+                </span>
+            )}
+            <span className={cx('min-w-0 truncate', item.amount && 'max-lg:hidden')}>{item.short}</span>
             {FLAG[item.state] && <Icon name={FLAG[item.state]} size={14} />}
         </span>
     );
