@@ -6,12 +6,16 @@ import DisclosureNotice from '../../components/DisclosureNotice';
 import FileDropzone from '../../components/FileDropzone';
 import { CreditHistoryFields, FinanceFields } from '../../components/ProfileFields';
 import { toNumber } from '../../lib/format';
+import { missingUploads, uploadIds } from '../../lib/uploads';
 
 /**
  * ACCOUNTS-1, "Apply for financing": an Individual's financial profile (the fields of PB-58's
  * finance step) and their salary slips, sent together as one financing application. An
  * administrator checks them in the KYC updates queue; borrowing switches on when they approve
  * it, because these figures feed the risk score and the credit decision.
+ *
+ * PB-69: each file uploads as soon as it is chosen (FileDropzone); the form sends their ids, and
+ * only the files in the slots when it is sent count (the credit report is checked then).
  */
 export default function ApplyForFinancing({ finances, salarySlip, creditReport, housing, employmentYears, investorDisclosure, submitUrl, maxBytes, tooLargeMessage }) {
     const form = useForm({
@@ -22,9 +26,14 @@ export default function ApplyForFinancing({ finances, salarySlip, creditReport, 
         credit_report: null,
     });
 
+    const required = { salary_slip: 'Upload your salary slips for the last 3 months.', credit_report: 'Upload your MMA credit report.' };
+
     function submit(event) {
         event.preventDefault();
-        form.post(submitUrl, { forceFormData: true, preserveScroll: true });
+        // A required slot still empty: say so under it and go there, rather than send the form.
+        if (missingUploads(form, required)) return;
+        form.transform((data) => ({ ...data, ...uploadIds(data, Object.keys(required)) }));
+        form.post(submitUrl, { preserveScroll: true });
     }
 
     return (
@@ -56,13 +65,19 @@ export default function ApplyForFinancing({ finances, salarySlip, creditReport, 
                     <FileDropzone
                         id="salary_slip"
                         label={salarySlip.label}
+                        documentName="salary slips"
+                        purpose="salary_slip"
                         hint={`${salarySlip.description} PDF, JPG or PNG, 5 MB or smaller.`}
                         accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                         maxBytes={maxBytes}
                         tooLargeMessage={tooLargeMessage}
-                        progress={form.progress?.percentage}
-                        onChange={(file) => form.setData('salary_slip', file)}
+                        value={form.data.salary_slip}
+                        onChange={(file) => {
+                            form.setData('salary_slip', file);
+                            form.clearErrors('salary_slip');
+                        }}
                         error={form.errors.salary_slip}
+                        required
                     />
                 </Card>
             </div>
@@ -72,13 +87,20 @@ export default function ApplyForFinancing({ finances, salarySlip, creditReport, 
                 <FileDropzone
                     id="credit_report"
                     label={creditReport.label}
+                    documentName="credit report"
+                    purpose="credit_report"
                     hint={`${creditReport.description} PDF only, 5 MB or smaller.`}
                     accept=".pdf,application/pdf"
+                    wrongTypeMessage="Upload your credit report as the PDF from the MMA Credit Information System, not a photo."
                     maxBytes={maxBytes}
                     tooLargeMessage={tooLargeMessage}
-                    progress={form.progress?.percentage}
-                    onChange={(file) => form.setData('credit_report', file)}
+                    value={form.data.credit_report}
+                    onChange={(file) => {
+                            form.setData('credit_report', file);
+                            form.clearErrors('credit_report');
+                        }}
                     error={form.errors.credit_report}
+                    required
                 />
             </Card>
 

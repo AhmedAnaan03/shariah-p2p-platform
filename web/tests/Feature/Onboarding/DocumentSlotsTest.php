@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Onboarding;
 
+use App\Http\Requests\Uploads\StageUploadRequest;
 use App\Models\BorrowerProfile;
 use App\Models\KycDocument;
+use App\Models\StagedUpload;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use Illuminate\Database\QueryException;
@@ -53,9 +55,14 @@ class DocumentSlotsTest extends TestCase
     {
         $portal = $user->portalPrefix();
 
-        return $this->actingAs($user)
-            ->from("/{$portal}/onboarding/documents")
-            ->post("/{$portal}/onboarding/documents", ['document_type' => $type, 'file' => $this->pdfFile($name ?? "{$type}.pdf")]);
+        // PB-69: the file uploads when chosen, then the slot saves it by its id.
+        $this->actingAs($user);
+        // A type that is no slot at all uploads as a national ID, so it is the slot that refuses it.
+        $purpose = in_array($type, StageUploadRequest::purposes(), true) ? $type : 'national_id';
+        $upload = $this->staged($this->pdfFile($name ?? "{$type}.pdf"), $purpose);
+
+        return $this->from("/{$portal}/onboarding/documents")
+            ->post("/{$portal}/onboarding/documents", ['document_type' => $type, 'upload' => $upload]);
     }
 
     /**
@@ -125,7 +132,8 @@ class DocumentSlotsTest extends TestCase
             ->assertSessionHasErrors(['document_type' => 'Upload into one of the document slots shown. Other documents are not needed.']);
 
         $this->assertSame(0, KycDocument::count());
-        $this->assertSame([], Storage::disk(KycDocumentStore::DISK)->allFiles());
+        // The file waits as an unsent upload (deleted after 24 hours), never as a document.
+        $this->assertSame(StagedUpload::pluck('storage_path')->all(), Storage::disk(KycDocumentStore::DISK)->allFiles());
     }
 
     public function test_a_filled_slot_shows_its_file_with_a_link_to_view_it(): void
@@ -146,7 +154,7 @@ class DocumentSlotsTest extends TestCase
         $this->actingAs($user)->get(route('documents.show', $document))->assertOk();
     }
 
-    public function test_replace_puts_the_new_file_in_the_slot_and_keeps_the_old_one_out_of_sight(): void
+    public function test_replace_puts_the_new_file_in_the_slot_and_deletes_a_draft(): void
     {
         $user = $this->userAtDocuments('individual');
         $this->upload($user, 'national_id', 'blurred.pdf');
@@ -156,15 +164,31 @@ class DocumentSlotsTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', 'National ID card replaced.');
 
-        $old->refresh();
-        $this->assertNotNull($old->replaced_at, 'The old upload is marked replaced, not deleted.');
-        Storage::disk(KycDocumentStore::DISK)->assertExists($old->storage_path);
-        $this->assertSame(2, KycDocument::where('user_id', $user->id)->count());
+        // PB-69: never sent for verification, so nothing of it is kept.
+        $this->assertNull(KycDocument::find($old->id), 'A draft that was replaced is deleted.');
+        Storage::disk(KycDocumentStore::DISK)->assertMissing($old->storage_path);
+        $this->assertSame(1, KycDocument::where('user_id', $user->id)->count());
 
         $current = $user->fresh()->kycDocuments;
         $this->assertCount(1, $current);
         $this->assertSame('sharp.pdf', $current->sole()->original_name);
         $this->assertSame('pending', $current->sole()->status);
+    }
+
+    public function test_a_document_sent_for_verification_is_kept_when_replaced(): void
+    {
+        $user = $this->userAtDocuments('individual');
+        $this->upload($user, 'national_id', 'blurred.pdf');
+        $old = KycDocument::sole();
+        $user->forceFill(['verification_submitted_at' => now()->addSecond()])->save();
+        $this->travel(5)->seconds();
+
+        $this->upload($user, 'national_id', 'sharp.pdf')->assertSessionHasNoErrors();
+
+        $old->refresh();
+        $this->assertNotNull($old->replaced_at, 'A sent document is marked replaced, not deleted, for the record.');
+        Storage::disk(KycDocumentStore::DISK)->assertExists($old->storage_path);
+        $this->assertSame('sharp.pdf', $user->fresh()->kycDocuments->sole()->original_name);
     }
 
     public function test_a_rejected_document_can_be_replaced(): void

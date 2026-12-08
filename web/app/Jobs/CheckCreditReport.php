@@ -22,6 +22,9 @@ class CheckCreditReport implements ShouldQueueAfterCommit
     /** The queue's own limit, set to the row's so the worker never gives up first. */
     public int $tries = CreditReportChecks::MAX_ATTEMPTS;
 
+    /** PB-69: a report removed before it was sent takes its check with it; nothing to do. */
+    public $deleteWhenMissingModels = true;
+
     public function __construct(public readonly CreditReportCheck $check) {}
 
     public function handle(CreditReportChecks $checks): void

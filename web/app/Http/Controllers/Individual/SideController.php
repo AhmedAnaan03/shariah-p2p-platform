@@ -119,7 +119,14 @@ class SideController extends Controller
 
     public function storeFinancing(FinancingApplicationRequest $request, KycUpdateService $kyc): RedirectResponse
     {
-        $kyc->applyForFinancing(self::user($request), $request->financialData(), $request->file('salary_slip'), $request->file('credit_report'));
+        // PB-69: only the files in the slots when the form was sent count; the credit report's
+        // checks start now, on that file.
+        $kyc->applyForFinancing(
+            self::user($request),
+            $request->financialData(),
+            $request->stagedFile('salary_slip', KycDocument::TYPE_SALARY_SLIP),
+            $request->stagedFile('credit_report', KycDocument::TYPE_CREDIT_REPORT),
+        );
 
         return to_route('individual.portal')->with('status', 'Thank you. Your financing application has been sent to an administrator, who usually checks it within two working days. We will let you know when borrowing is switched on.');
     }

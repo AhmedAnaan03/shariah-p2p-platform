@@ -38,7 +38,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 final class IntendedUrl
 {
     /** Routes that answer with a file rather than an Inertia page: a full page load, not an Inertia visit. */
-    private const FILES = ['documents.show'];
+    private const FILES = ['documents.show', 'uploads.show'];
 
     /**
      * Where to go after signing in or registering, as a response.
@@ -160,6 +160,8 @@ final class IntendedUrl
             'notifications.open' => fn (User $user, Route $route) => $user->notifications()->whereKey($route->parameter('id'))->exists(),
             'documents.show' => fn (User $user, Route $route) => Gate::forUser($user)->allows('view', $route->parameter('document'))
                 && app(KycDocumentStore::class)->exists($route->parameter('document')),
+            // PB-69: an upload not yet sent with its form: only its owner's.
+            'uploads.show' => fn (User $user, Route $route) => $route->parameter('upload')->user_id === $user->id,
         ];
     }
 

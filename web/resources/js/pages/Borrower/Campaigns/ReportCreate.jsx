@@ -11,6 +11,7 @@ import { formatMoney } from '../../../lib/format';
 import { REPORT_TEXT as TEXT, reportPreview, resultLabel } from '../../../lib/mudarabah';
 import { toCents } from '../../../lib/wallet';
 import { usePortal } from '../../../lib/portal';
+import { missingUploads, uploadIds } from '../../../lib/uploads';
 
 /**
  * A Mudarabah business reports one period (PB-29): its revenue and costs (so its profit or loss),
@@ -35,8 +36,10 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
 
     function submit(event) {
         event.preventDefault();
-        // forceFormData: multipart, which the document needs.
-        form.post(storeUrl, { forceFormData: true, preserveScroll: true });
+        // PB-69: the document was uploaded when it was chosen; the report sends its id.
+        if (missingUploads(form, { document: 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.' })) return;
+        form.transform((data) => ({ ...data, ...uploadIds(data, ['document']) }));
+        form.post(storeUrl, { preserveScroll: true });
     }
 
     return (
@@ -116,13 +119,19 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
                 <FileDropzone
                     id="document"
                     label="Supporting document"
+                    documentName="supporting document"
+                    purpose="business_report"
                     hint="PDF, JPG or PNG. Files must be 5 MB or smaller."
                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                     maxBytes={maxBytes}
                     tooLargeMessage={tooLargeMessage}
-                    progress={form.progress?.percentage}
-                    onChange={(file) => form.setData('document', file)}
+                    value={form.data.document}
+                    onChange={(file) => {
+                        form.setData('document', file);
+                        form.clearErrors('document');
+                    }}
                     error={form.errors.document}
+                    required
                 />
             </Card>
 

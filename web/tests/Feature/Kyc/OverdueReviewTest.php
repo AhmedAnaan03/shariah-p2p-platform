@@ -220,7 +220,7 @@ class OverdueReviewTest extends TestCase
         app(WalletLedger::class)->topUp($owner, 5_000_00);
         $this->firstRow($campaign)->forceFill(['due_date' => now()->toDateString()])->save();
 
-        $this->actingAs($owner)->post("/borrower/campaigns/{$campaign->id}/reports", ['revenue' => '1200', 'costs' => '800', 'capital_returned' => '3333.33', 'document' => $this->pdfFile('SAMPLE-accounts.pdf')])
+        $this->actingAs($owner)->post("/borrower/campaigns/{$campaign->id}/reports", ['revenue' => '1200', 'costs' => '800', 'capital_returned' => '3333.33', 'document' => $this->staged($this->pdfFile('SAMPLE-accounts.pdf'), 'business_report')])
             ->assertSessionHasNoErrors();
         $report = BusinessReport::sole();
         app(BusinessReportService::class)->approve(User::factory()->admin()->create(), $report);

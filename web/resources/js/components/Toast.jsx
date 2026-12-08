@@ -70,7 +70,11 @@ export function Toaster({ toasts, onDismiss, inline = false }) {
         <>
             <AnimatePresence initial={false}>
                 {toasts.map(({ id, ...toast }) => (
-                    <Toast key={id} {...toast} onClose={() => onDismiss(id)} />
+                    // PB-69: `onClosed` runs when the toast goes (an Undo's removal then goes ahead).
+                    <Toast key={id} {...toast} onClose={() => {
+                            toast.onClosed?.();
+                            onDismiss(id);
+                        }} />
                 ))}
             </AnimatePresence>
             <RadixToast.Viewport

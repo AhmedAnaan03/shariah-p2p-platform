@@ -510,6 +510,7 @@ function Forms() {
             <div className="grid gap-5 @bp-md/shell:grid-cols-2">
                 <FileDropzone id="d-file" label="File" hint="PDF, JPG or PNG. Files must be 5 MB or smaller." maxBytes={5 * 1024 * 1024} />
                 <FileDropzone id="d-file-error" label="File (error)" hint="PDF, JPG or PNG." error="This file is 7.2 MB. Files must be 5 MB or smaller." />
+                <FileDropzone id="d-file-done" label="File (uploaded)" documentName="national ID card" purpose="national_id" value={{ name: 'national-id.pdf', size: 840000, type: 'PDF', url: '#' }} />
             </div>
 
             <div className="grid gap-5 @bp-md/shell:grid-cols-2">

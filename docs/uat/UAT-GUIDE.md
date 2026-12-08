@@ -351,9 +351,15 @@ funding progress. A rejected one shows the administrator's reason.
 1. Open **Update KYC**.
 2. Change your phone number. Save.
 3. Change your address. Save.
+4. Open **Documents**. On your proof of address, choose **Replace** and pick
+   `SAMPLE-proof-of-address.pdf` from `sample-documents`. Then choose **Remove** on the new file,
+   and wait for the message to go.
 
 **Expected:** The phone number changes at once. The address change waits for an administrator,
-and your old address stays in force until then. Your account stays verified throughout.
+and your old address stays in force until then. Your account stays verified throughout. The new
+proof of address uploads as soon as you pick it and shows as **New file, waiting for review**
+under your verified one. **Remove** takes it back out (with **Undo** for a few seconds); your
+verified file stays, and so does the address change.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|
@@ -425,22 +431,32 @@ pledge. With Shariah-only chosen, you see only Murabahah and Mudarabah campaigns
 1. Open **Financing requests** in the menu, then **Apply for financing**.
 2. Fill in your finances and credit history. Use **2,000** for **Monthly repayments outside
    this platform** and **1** for **Open loans, financing facilities and credit cards** (your
-   SAMPLE credit report shows one facility of MVR 2,000 a month). Attach `SAMPLE-salary-slip.pdf` and your
-   SAMPLE credit report from `sample-documents`:
+   SAMPLE credit report shows one facility of MVR 2,000 a month).
+3. Choose **Send my application** before adding any file: it should say which files are missing.
+4. In the salary slip box, choose `SAMPLE-salary-slip.pdf` (or drag it onto the box). It uploads as
+   soon as you pick it; there is no Upload button. Then choose **Remove**, and **Undo** in the
+   message that appears.
+5. In the credit report box, choose your SAMPLE credit report from `sample-documents`:
    - `individual-tester1`: `SAMPLE-credit-report-individual-tester1.pdf`;
    - `individual-tester2`: `SAMPLE-credit-report-individual-tester2-name-mismatch.pdf`, the
      wrong one on purpose (it has an extra name on it).
 
-   Send the application.
+   Choose **Replace** and pick the same file again. Then send the application.
 3. Open **Financing requests** again.
 4. Tell the admin tester you have applied. When they have approved it, open **Financing
    requests** once more.
 
-**Expected:** The credit report shows as **Credit report received**; you don't see the
+**Expected:** Sending with no files says, under each empty box, which file is missing, and nothing
+is sent. A chosen file shows a progress bar, then its name, type and size with **View**,
+**Replace** and **Remove**; the box to drop files in goes away. **Remove** empties the box and
+**Undo** puts the file back. **Replace** opens the file picker straight away. A file of the wrong
+type (try a `.txt` file) or over 5 MB is refused under the box, and the box stays empty.
+The credit report shows as **Credit report received**; you don't see the
 automatic checks. After sending, the page says your application is with an administrator, and you
 can't submit a request yet. `individual-tester2`: the admin tester sends the application back
-with a reason about the credit report; upload `SAMPLE-credit-report-individual-tester2.pdf`
-through **Update KYC** and apply again. Once it is approved, **New request** is available and your
+with a reason about the credit report; in **Update KYC**, choose **Replace** on the credit report
+and pick `SAMPLE-credit-report-individual-tester2.pdf` (it uploads as soon as you pick it), then
+apply again. Once it is approved, **New request** is available and your
 Overview shows your borrowing figures. Your KYC review date is now 90 days away (borrowing is
 reviewed every 90 days; investing alone, yearly).
 

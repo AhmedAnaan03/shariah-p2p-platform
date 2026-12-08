@@ -75,6 +75,9 @@ class AppServiceProvider extends ServiceProvider
         // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole
         // record, decrypted ID number included.
         RateLimiter::for('data-export', fn (Request $request) => Limit::perHour(3)->by('data-export:'.$request->user()?->id));
+        // PB-69: files from the upload slots, sent the moment they are chosen. Room for a few
+        // retries in every slot of the longest form, not for filling the disk.
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(30)->by('uploads:'.$request->user()?->id));
 
         // One password policy for registration, reset and change password. Each form uses
         // Password::defaults(), so the rule can never drift between them.

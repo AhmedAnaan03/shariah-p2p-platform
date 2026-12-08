@@ -40,6 +40,7 @@ use App\Http\Controllers\Legal\AcceptUpdatesController;
 use App\Http\Controllers\Legal\LegalDocumentController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\StagedUploadController;
 use App\Http\Controllers\Wallet\WalletController;
 use App\Support\AccountType;
 use App\Support\OnboardingSteps;
@@ -122,6 +123,12 @@ Route::middleware('auth')->group(function () {
     // Opens one KYC file. Shared by the owner and admins, so it sits outside the portal groups;
     // KycDocumentPolicy lets only those two through and answers 404 to everyone else.
     Route::get('/documents/{document}', [KycDocumentController::class, 'show'])->name('documents.show');
+
+    // PB-69: every upload slot sends its file here the moment it is chosen (FileDropzone); it
+    // waits until its form is sent. Only its owner can open or remove it (404 to anyone else).
+    Route::post('/uploads', [StagedUploadController::class, 'store'])->middleware('throttle:uploads')->name('uploads.store');
+    Route::get('/uploads/{upload}', [StagedUploadController::class, 'show'])->name('uploads.show');
+    Route::delete('/uploads/{upload}', [StagedUploadController::class, 'destroy'])->name('uploads.destroy');
 });
 
 /*
@@ -139,6 +146,8 @@ $onboardingRoutes = function (string $accountType): void {
     Route::put('/onboarding/profile', [OnboardingController::class, 'saveProfile'])->name('onboarding.profile');
     Route::put('/onboarding/address', [OnboardingController::class, 'saveAddress'])->name('onboarding.address');
     Route::post('/onboarding/documents', [OnboardingController::class, 'uploadDocument'])->name('onboarding.documents.upload');
+    // PB-69: Remove on a document not yet sent for verification.
+    Route::delete('/onboarding/documents/{document}', [OnboardingController::class, 'removeDocument'])->name('onboarding.documents.remove');
     Route::put('/onboarding/documents', [OnboardingController::class, 'saveDocuments'])->name('onboarding.documents.save');
     Route::post('/onboarding/submit', [OnboardingController::class, 'submit'])->name('onboarding.submit');
 
@@ -155,6 +164,8 @@ $kycRoutes = function (): void {
     Route::get('/kyc', [KycController::class, 'show'])->name('kyc.show');
     Route::post('/kyc/confirm', [KycController::class, 'confirm'])->name('kyc.confirm');
     Route::post('/kyc/documents', [KycController::class, 'uploadDocument'])->name('kyc.documents.upload');
+    // PB-69: Remove on a new file waiting in the KYC update, before it is decided.
+    Route::delete('/kyc/documents/{document}', [KycController::class, 'removeDocument'])->name('kyc.documents.remove');
     Route::get('/kyc/{section}', [KycController::class, 'edit'])->whereIn('section', KycController::SECTIONS)->name('kyc.edit');
     Route::put('/kyc/{section}', [KycController::class, 'update'])->whereIn('section', KycController::SECTIONS)->name('kyc.update');
 };

@@ -118,7 +118,7 @@ class CreditReportOverrideTest extends TestCase
         BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create(['national_id_no' => 'A990001']);
         $this->actingAs($user)->post('/individual/apply-for-financing', [
             'monthly_income' => '32000', 'monthly_debt_repayments' => '3000', 'employment_years' => '6', 'housing' => 'rent', 'open_credit_lines' => '2',
-            'late_payments_2y' => '0', 'public_records' => '0', 'salary_slip' => $this->pdfFile('slips.pdf'), 'credit_report' => $this->pdfFile('SAMPLE-credit-report.pdf'),
+            'late_payments_2y' => '0', 'public_records' => '0', 'salary_slip' => $this->staged($this->pdfFile('slips.pdf'), 'salary_slip'), 'credit_report' => $this->staged($this->pdfFile('SAMPLE-credit-report.pdf'), 'credit_report'),
         ])->assertSessionHasNoErrors();
         $update = KycUpdate::sole();
         $this->assertSame(CreditReportCheck::STATUS_REVIEW, CreditReports::checkForUpdate($update)->status);

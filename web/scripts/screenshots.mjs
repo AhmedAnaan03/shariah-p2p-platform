@@ -99,6 +99,7 @@ const ACCOUNTS = {
     onboardingInvestor: 'onboarding-investor@example.com',
     readyBorrower: 'ready-borrower@example.com', // an Individual at the review step
     smeFinances: 'sme-finances@example.com', // ACCOUNTS-1: an SME at the finance step
+    smeDocuments: 'sme-documents@example.com', // PB-69: an SME at the documents step, slots empty
     verifiedIndividual: 'verified-individual@example.com', // ACCOUNTS-1: neither side on yet
     verifiedBorrower: 'sme@example.com', // requests in every state, a repaying Murabahah
     mudarabahBorrower: 'borrower@example.com', // ACCOUNTS-2: a two-sided Individual: the food truck, the juice kiosk and a pledge
@@ -127,6 +128,7 @@ const PAGES = [
     ['readyBorrower', 'onboarding-individual-review', '/individual/onboarding/review'],
     ['newInvestor', 'onboarding-individual-profile', '/individual/onboarding/profile'],
     ['onboardingInvestor', 'onboarding-individual-documents-empty', '/individual/onboarding/documents'],
+    ['smeDocuments', 'onboarding-sme-documents', '/borrower/onboarding/documents'],
     // PB-65: Settings for each account type (Change password is in its Security section), the
     // legal pages, and the password confirmation before Download my data.
     ['investor', 'settings-individual', '/individual/settings'],
@@ -192,6 +194,7 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-kyc-business', '/borrower/kyc/business'],
     ['verifiedBorrower', 'borrower-kyc-documents', '/borrower/kyc/documents'],
     ['shariahInvestor', 'individual-kyc', '/individual/kyc'], // an update waiting for review
+    ['shariahInvestor', 'individual-kyc-documents', '/individual/kyc/documents'],
     ['mudarabahBorrower', 'individual-kyc-finances', '/individual/kyc/finances'], // ACCOUNTS-1: once borrowing is on
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],

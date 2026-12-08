@@ -26,7 +26,7 @@ use Illuminate\Database\Seeder;
  * Accounts scripts/screenshots.mjs signs in as: the demo's admin@, investor@,
  * shariah-investor@ (a KYC update waiting), sme@ (requests in every state), borrower@ (two
  * Mudarabah, one with a report due), prohibited-sector-borrower@ and new-investor@; and from
- * here onboarding-borrower@, sme-finances@, ready-borrower@, onboarding-investor@,
+ * here onboarding-borrower@, sme-finances@, sme-documents@, ready-borrower@, onboarding-investor@,
  * verified-investor@ and verified-individual@.
  */
 class ScreenshotSeeder extends Seeder
@@ -93,6 +93,11 @@ class ScreenshotSeeder extends Seeder
             DemoData::documents($user);
         }
         $account('individual', 'Still Registering', 'still-registering@example.com');
+
+        // PB-69: an SME at the documents step, its slots (credit report included) still empty,
+        // for the upload slot in an SME's account setup.
+        $smeDocuments = $account('sme', 'Hassan Rasheed', 'sme-documents@example.com');
+        $cast->borrowerProfile($smeDocuments, 'addu', [28_000, 3_000, 6, 'own', 1, 0], ['Rasheed Fisheries', 'C-0712/2019', 'fisheries', 7, 9_000, 300_000, 260_000, 500, 2, false]);
 
         // PB-65: the accounts added here get their legal acceptance records too.
         LegalAcceptances::backfill();

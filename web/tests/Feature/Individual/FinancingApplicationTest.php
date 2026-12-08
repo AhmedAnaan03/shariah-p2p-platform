@@ -64,9 +64,25 @@ class FinancingApplicationTest extends TestCase
         ];
     }
 
+    /**
+     * PB-69: each file uploads from its slot when chosen (POST /uploads), and the form sends the
+     * ids. A file refused at upload answers there, in JSON, as the page reads it.
+     */
     private function apply(User $user, array $change = [])
     {
-        return $this->actingAs($user)->from('/individual/apply-for-financing')->post('/individual/apply-for-financing', $this->input($change));
+        $this->actingAs($user);
+        $input = $this->input($change);
+        foreach (['salary_slip', 'credit_report'] as $field) {
+            if ($input[$field] instanceof UploadedFile) {
+                $staged = $this->postJson('/uploads', ['purpose' => $field, 'file' => $input[$field]]);
+                if ($staged->status() !== 201) {
+                    return $staged;
+                }
+                $input[$field] = $staged->json('id');
+            }
+        }
+
+        return $this->from('/individual/apply-for-financing')->post('/individual/apply-for-financing', $input);
     }
 
     public function test_tc_a1_f01_the_page_asks_for_the_finances_and_the_salary_slip(): void
@@ -137,7 +153,13 @@ class FinancingApplicationTest extends TestCase
     {
         $user = $this->individual();
 
-        $this->apply($user, $change)->assertRedirect('/individual/apply-for-financing')->assertSessionHasErrors([$field => $message]);
+        $response = $this->apply($user, $change);
+        if ($response->status() === 422) {
+            // Refused when chosen: the slot shows it and stays empty.
+            $response->assertJsonValidationErrors(['file' => $message]);
+        } else {
+            $response->assertRedirect('/individual/apply-for-financing')->assertSessionHasErrors([$field => $message]);
+        }
 
         $this->assertSame(0, KycUpdate::count());
         $this->assertSame(0, KycDocument::count());

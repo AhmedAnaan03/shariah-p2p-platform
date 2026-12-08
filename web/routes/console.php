@@ -35,6 +35,10 @@ Schedule::command('kyc:remind')->dailyAt('08:00')->timezone('Indian/Maldives')->
 | (repayment_schedules records it), so running it again is harmless.
 */
 Schedule::command('repayments:remind')->dailyAt('08:05')->timezone('Indian/Maldives')->withoutOverlapping()->skip(fn () => ResetDemo::resetting());
+/*
+| PB-69: files uploaded from a form that was never sent are deleted 24 hours after upload.
+*/
+Schedule::command('uploads:prune')->hourly()->withoutOverlapping()->skip(fn () => ResetDemo::resetting());
 
 /*
 | PB-69: every task above skips while demo:reset is rebuilding the database: in real time, the

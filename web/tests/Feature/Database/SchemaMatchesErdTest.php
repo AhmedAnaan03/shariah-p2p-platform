@@ -190,6 +190,11 @@ class SchemaMatchesErdTest extends TestCase
             'national_id' => true, 'overview' => true, 'open_accounts' => true, 'closed_accounts' => true, 'suits' => true,
             'dishonours' => true, 'inquiries' => true, 'checks' => true, 'checked_at' => true, 'created_at' => true, 'updated_at' => true,
         ],
+        // PB-69: a file uploaded from a form that hasn't been sent yet.
+        'staged_uploads' => [
+            'id' => false, 'user_id' => false, 'purpose' => false, 'original_name' => false, 'storage_path' => false,
+            'mime_type' => false, 'size_bytes' => false, 'created_at' => true, 'updated_at' => true,
+        ],
         // PB-65: append-only, so no updated_at.
         'legal_acceptances' => [
             'id' => false, 'user_id' => false, 'document' => false, 'version' => false,
@@ -281,6 +286,7 @@ class SchemaMatchesErdTest extends TestCase
             'risk_notes.risk_score_id' => 'risk_scores.id',
             'risk_scores.campaign_id' => 'campaigns.id',
             'shariah_rule_versions.created_by' => 'users.id',
+            'staged_uploads.user_id' => 'users.id',
             'verification_decisions.admin_id' => 'users.id',
             'verification_decisions.audit_log_id' => 'audit_logs.id',
             'verification_decisions.user_id' => 'users.id',

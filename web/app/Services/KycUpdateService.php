@@ -7,6 +7,7 @@ use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Models\KycUpdate;
+use App\Models\StagedUpload;
 use App\Models\User;
 use App\Notifications\KycUpdateDecided;
 use App\Support\BusinessHealthInput;
@@ -117,9 +118,10 @@ class KycUpdateService
     /**
      * A new document for one of the user's slots. It waits with the pending update; the
      * verified document stays current until the update is approved. Uploading the same slot
-     * again replaces the earlier upload within the update.
+     * again replaces the earlier upload within the update. PB-69: the earlier one was never
+     * decided, so it is deleted (file, row and credit report check), not kept.
      */
-    public function addDocument(User $user, UploadedFile $file, string $type, string $kind = KycUpdate::KIND_UPDATE): KycUpdate
+    public function addDocument(User $user, UploadedFile|StagedUpload $file, string $type, string $kind = KycUpdate::KIND_UPDATE): KycUpdate
     {
         $document = null;
 
@@ -132,11 +134,13 @@ class KycUpdateService
                 }
                 $update->save();
 
-                KycDocument::where('kyc_update_id', $update->id)->where('document_type', $type)
-                    ->whereNull('replaced_at')->update(['replaced_at' => now()]);
+                $earlier = KycDocument::where('kyc_update_id', $update->id)->where('document_type', $type)->whereNull('replaced_at')->get();
+                foreach ($earlier as $old) {
+                    $this->documents->destroy($old);
+                }
                 $document = $this->documents->store($user, $file, $type, null, $update);
 
-                $update->document_ids = [...$update->documentIds(), $document->id];
+                $update->document_ids = [...array_values(array_diff($update->documentIds(), $earlier->modelKeys())), $document->id];
                 $update->save();
 
                 AuditLog::record('kyc.document_submitted', $user, ['update_id' => $update->id, 'document_id' => $document->id, 'document_type' => $type], $user);
@@ -152,6 +156,37 @@ class KycUpdateService
     }
 
     /**
+     * PB-69 (hand-test fix): Remove on a new file waiting in the user's KYC update, before an
+     * administrator decides it. The file, its row and its credit report check are deleted, and
+     * the update no longer lists it; an update left with nothing to review is withdrawn, as when
+     * its last change is undone (propose()). A financing application or a review confirmation
+     * was sent as a whole, so its files can only be replaced, not removed.
+     */
+    public function withdrawDocument(User $user, KycDocument $document): void
+    {
+        DB::transaction(function () use ($user, $document) {
+            $user = self::locked($user);
+            $update = $user->pendingKycUpdate;
+            $document = KycDocument::whereKey($document->id)->lockForUpdate()->first();
+            if ($update === null || $document === null || $document->kyc_update_id !== $update->id
+                || $document->replaced_at !== null || $update->kind !== KycUpdate::KIND_UPDATE) {
+                throw ValidationException::withMessages(['upload' => 'This file can no longer be removed. Replace it instead.']);
+            }
+
+            $this->documents->destroy($document);
+            $update->document_ids = array_values(array_diff($update->documentIds(), [$document->id]));
+            AuditLog::record('kyc.document_withdrawn', $user, ['update_id' => $update->id, 'document_type' => $document->document_type], $user);
+
+            if ($update->changeList() === [] && $update->documentIds() === []) {
+                $update->delete();
+                AuditLog::record('kyc.update_withdrawn', $user, [], $user);
+            } else {
+                $update->save();
+            }
+        });
+    }
+
+    /**
      * ACCOUNTS-1, "Apply for financing": an Individual's financial profile and salary slips, sent
      * as one financing application (a KycUpdate of kind `financing`). Nothing about the account
      * changes until an administrator approves it, which applies the finances, makes the salary
@@ -160,7 +195,7 @@ class KycUpdateService
      *
      * @param  array<string, mixed>  $finances  the validated financial profile
      */
-    public function applyForFinancing(User $user, array $finances, UploadedFile $salarySlip, UploadedFile $creditReport): KycUpdate
+    public function applyForFinancing(User $user, array $finances, UploadedFile|StagedUpload $salarySlip, UploadedFile|StagedUpload $creditReport): KycUpdate
     {
         $document = null;
         $report = null;
@@ -220,7 +255,7 @@ class KycUpdateService
      *
      * Returns the pending update for an SME, null when the review was renewed.
      */
-    public function confirm(User $user, ?UploadedFile $bankStatement = null): ?KycUpdate
+    public function confirm(User $user, UploadedFile|StagedUpload|null $bankStatement = null): ?KycUpdate
     {
         $user = User::whereKey($user->id)->firstOrFail();
         if ($user->pendingKycUpdate !== null) {

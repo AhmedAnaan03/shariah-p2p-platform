@@ -235,7 +235,8 @@ class DemoSeedTest extends TestCase
     public function test_tc_69_m06_the_scheduled_tasks_wait_while_demo_reset_rebuilds_the_database(): void
     {
         $events = collect(app(Schedule::class)->events());
-        $this->assertCount(4, $events);
+        // PB-69: settle deadlines, mark late, KYC and payment reminders, and the unsent-upload clean-up.
+        $this->assertCount(5, $events);
         $this->assertTrue($events->every(fn (Event $event) => $event->filtersPass($this->app)));
 
         Cache::store('file')->put(ResetDemo::RESETTING, true, 60);

@@ -56,6 +56,7 @@ erDiagram
     kyc_documents |o--o{ campaigns : "profile credit report used (PB-69)"
     kyc_documents ||--o| credit_report_checks : "read and checked (PB-69)"
     users ||--o{ credit_report_checks : "owns (PB-69)"
+    users ||--o{ staged_uploads : "uploads, before the form is sent (PB-69)"
     campaigns ||--o| campaign_financials : "financial information (PB-14)"
     campaigns ||--o| campaign_business_details : "SME business figures (PB-61)"
     users |o--o{ kyc_documents : "reviews"
@@ -198,6 +199,17 @@ erDiagram
         varchar rejection_reason "nullable"
         timestamp replaced_at "nullable, set when a newer upload takes the slot (PB-53)"
         varchar current_slot "generated: document_type while current (not replaced, no campaign, no pending update), else NULL; UK with user_id"
+    }
+
+    staged_uploads {
+        char id PK "ULID: the id the form sends back"
+        bigint user_id FK "the uploader"
+        varchar purpose "the slot: a kyc_documents.document_type"
+        varchar original_name
+        varchar storage_path "encrypted file on the kyc disk; becomes the document's when the form is sent"
+        varchar mime_type
+        int size_bytes
+        timestamp created_at "deleted by uploads:prune 24 hours after this if never sent"
     }
 
     credit_report_checks {

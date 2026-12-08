@@ -112,6 +112,8 @@ class KycDocument extends Model
             'type_label' => self::TYPE_LABELS[$this->document_type],
             'original_name' => $this->original_name,
             'size_bytes' => $this->size_bytes,
+            // PB-69: "PDF", "JPG" or "PNG", from the type detected at upload.
+            'file_type' => StagedUpload::typeLabel($this->mime_type),
             'status' => $this->status,
             'rejection_reason' => $this->rejection_reason,
             'uploaded_at' => $this->created_at?->toIso8601String(),
@@ -122,6 +124,27 @@ class KycDocument extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * PB-69 (hand-test fix): a document its owner may still delete, because it was never
+     * submitted. A profile document (no request, no KYC update) uploaded during account setup,
+     * after the account was last sent for verification and not yet reviewed. Once the account is
+     * sent, it is part of what the administrator checks; from then on it only changes through
+     * Update KYC. A new file waiting in a KYC update is withdrawn by KycUpdateService instead.
+     */
+    public function isDraft(): bool
+    {
+        if ($this->campaign_id !== null || $this->kyc_update_id !== null || $this->status !== 'pending' || $this->replaced_at !== null) {
+            return false;
+        }
+        $owner = $this->user;
+        if (! $owner->canEditVerificationDetails()) {
+            return false;
+        }
+        $sent = $owner->verification_submitted_at;
+
+        return $sent === null || $this->created_at->greaterThan($sent);
     }
 
     /**

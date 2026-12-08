@@ -212,6 +212,17 @@ php artisan repayments:remind       # send the payment reminders that are due (t
 - `php artisan wallet:reconcile` also checks every repayment, report and payout, and that no
   Mudarabah capital account goes below zero.
 
+### Uploads (PB-69)
+
+```sh
+php artisan uploads:prune    # delete files uploaded from forms never sent, 24 hours on (the scheduler runs it hourly)
+```
+
+- Every document slot is the same component (`FileDropzone`): a chosen file uploads at once to
+  `POST /uploads` and waits, encrypted, until its form is sent; the form sends its id. Remove offers
+  Undo for 8 seconds, then deletes the file. Account setup and Update KYC save each slot as soon as
+  its file is up. A new migration adds `staged_uploads`: run `php artisan migrate`.
+
 ### Update KYC and the periodic review (PB-62)
 
 ```sh

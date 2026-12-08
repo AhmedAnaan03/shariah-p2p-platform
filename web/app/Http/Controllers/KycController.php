@@ -164,16 +164,28 @@ class KycController extends Controller
     {
         $user = self::user($request);
         $type = $request->validated('document_type');
-        $kyc->addDocument($user, $request->file('file'), $type);
+        $kyc->addDocument($user, $request->stagedFile('upload', $type), $type);
 
         return to_route($user->portalPrefix().'.kyc.edit', 'documents')
             ->with('status', ($type === KycDocument::TYPE_CREDIT_REPORT ? CreditReports::RECEIVED : DocumentSlots::labelFor($user, $type).' uploaded').'. It is checked with your other changes; your verified document stays in force until then.');
     }
 
+    /**
+     * PB-69: Remove on a new file waiting in the KYC update, before an administrator decides it.
+     */
+    public function removeDocument(Request $request, KycDocument $document, KycUpdateService $kyc): RedirectResponse
+    {
+        $user = self::user($request);
+        abort_unless($document->user_id === $user->id, 404);
+        $kyc->withdrawDocument($user, $document);
+
+        return to_route($user->portalPrefix().'.kyc.edit', 'documents');
+    }
+
     public function confirm(KycConfirmRequest $request, KycUpdateService $kyc): RedirectResponse
     {
         $user = self::user($request);
-        $update = $kyc->confirm($user, $request->file('file'));
+        $update = $kyc->confirm($user, $user->borrowerProfile?->isSme() ? $request->stagedFile('file', KycDocument::TYPE_BANK_STATEMENT) : null);
 
         return to_route($user->portalPrefix().'.kyc.show')->with('status', $update === null
             ? 'Thank you. Your details are confirmed, and your next review is due on '.KycReview::dueDate($user->fresh())->format('j F Y').'.'
@@ -241,10 +253,18 @@ class KycController extends Controller
             ? KycDocument::where('kyc_update_id', $pending->id)->whereNull('replaced_at')->get()->keyBy('document_type')
             : collect();
 
-        return array_map(fn (array $slot) => [
-            ...$slot,
-            'pendingDocument' => $waiting->get($slot['type'])?->toListItem(),
-        ], DocumentSlots::forPage($user));
+        // PB-69: a new file in an update of changed details can be removed until it is decided.
+        $removable = $pending?->kind === KycUpdate::KIND_UPDATE;
+
+        return array_map(function (array $slot) use ($waiting, $removable, $user) {
+            $document = $waiting->get($slot['type']);
+            $item = $document?->toListItem();
+            if ($item !== null && $removable) {
+                $item['removeUrl'] = route($user->portalPrefix().'.kyc.documents.remove', $document);
+            }
+
+            return [...$slot, 'pendingDocument' => $item];
+        }, DocumentSlots::forPage($user));
     }
 
     /**

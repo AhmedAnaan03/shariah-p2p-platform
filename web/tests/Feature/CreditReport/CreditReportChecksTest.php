@@ -159,8 +159,9 @@ class CreditReportChecksTest extends TestCase
         $this->fakeService('clean');
         $user = User::factory()->investor()->verified()->create(['name' => 'Aisha Mohamed Ibrahim', 'date_of_birth' => '1990-03-12']);
         BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create(['national_id_no' => 'A990001']);
+        $this->actingAs($user);
         $input = ['monthly_income' => '32000', 'employment_years' => '6', 'housing' => 'rent', 'open_credit_lines' => '2', 'late_payments_2y' => '0', 'public_records' => '0',
-            'salary_slip' => $this->pdfFile('slips.pdf'), 'credit_report' => $this->pdfFile('SAMPLE-credit-report.pdf')];
+            'salary_slip' => $this->staged($this->pdfFile('slips.pdf'), 'salary_slip'), 'credit_report' => $this->staged($this->pdfFile('SAMPLE-credit-report.pdf'), 'credit_report')];
 
         $this->actingAs($user)->post('/individual/apply-for-financing', [...$input, 'monthly_debt_repayments' => '1000'])->assertSessionHasNoErrors();
 
@@ -225,7 +226,7 @@ class CreditReportChecksTest extends TestCase
         $user = User::factory()->sme()->create(['name' => 'Aisha Mohamed Ibrahim', 'date_of_birth' => '1990-03-12']);
         BorrowerProfile::factory()->for($user)->create(['national_id_no' => 'A990001']);
 
-        $this->actingAs($user)->post('/borrower/onboarding/documents', ['document_type' => 'credit_report', 'file' => $this->pdfFile('SAMPLE-credit-report.pdf')])
+        $this->actingAs($user)->post('/borrower/onboarding/documents', ['document_type' => 'credit_report', 'upload' => $this->staged($this->pdfFile('SAMPLE-credit-report.pdf'), 'credit_report')])
             ->assertSessionHas('status', 'Credit report received.');
         $this->assertSame(CreditReportCheck::STATUS_REVIEW, CreditReportCheck::sole()->status);
 
@@ -246,7 +247,7 @@ class CreditReportChecksTest extends TestCase
         $user = User::factory()->sme()->create(['name' => 'Aisha Mohamed Ibrahim', 'date_of_birth' => '1990-03-12']);
         BorrowerProfile::factory()->for($user)->create(['national_id_no' => 'A990001']);
 
-        $this->actingAs($user)->post('/borrower/onboarding/documents', ['document_type' => 'credit_report', 'file' => $this->pdfFile('SAMPLE-credit-report.pdf')])
+        $this->actingAs($user)->post('/borrower/onboarding/documents', ['document_type' => 'credit_report', 'upload' => $this->staged($this->pdfFile('SAMPLE-credit-report.pdf'), 'credit_report')])
             ->assertSessionHasNoErrors()->assertRedirect();
 
         $check = CreditReportCheck::sole();
