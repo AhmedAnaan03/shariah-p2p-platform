@@ -43,6 +43,8 @@
     --container-list: 640px;
     --container-list-full: 896px;
     --container-list-roomy: 1120px;
+    /* PB-69: a list with more columns than fit at `list-roomy` shows its last ones from here. */
+    --container-list-widest: 1344px;
 }
 
 /* Plain sizes Tailwind has no namespace for: use as w-(--rail), min-h-(--touch-target). */

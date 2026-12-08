@@ -42,16 +42,20 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
             label: 'Account',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.name,
             sortable: true,
             sortKey: 'name',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.name}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'name', label: 'Name', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
+        { key: 'name', label: 'Name', show: 'wide', grow: true,
+            fullText: (row) => row.name, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
         { key: 'type', label: 'Type', sortable: true, sortKey: 'account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
         { key: 'registered', label: 'Registered', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.registered_at) },
         { key: 'documents', label: 'Documents to review', show: 'wider', sortable: true, align: 'right', mono: true, render: (row) => row.documents_count },
@@ -61,6 +65,7 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'Email', value: row.email },
             { label: 'Business', value: row.business_name ?? 'Individual: no business' },
             { label: 'Registered', value: formatDate(row.registered_at), mono: true, hideFrom: 'wider' },

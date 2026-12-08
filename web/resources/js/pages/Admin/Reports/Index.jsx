@@ -32,17 +32,21 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
             label: 'Report',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.campaignTitle,
             sortable: true,
             sortKey: 'campaign',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{`${row.campaignTitle}: ${row.periodLabel}`}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'campaign', label: 'Campaign', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.campaignTitle}</TruncatedLink> },
-        { key: 'business', label: 'Business', show: 'wider', nowrap: true },
+        { key: 'campaign', label: 'Campaign', show: 'wide', grow: true,
+            fullText: (row) => row.campaignTitle, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.campaignTitle}</TruncatedLink> },
+        { key: 'business', label: 'Business', show: 'wider', truncate: true, fullText: (row) => row.business },
         { key: 'period', label: 'Period', show: 'wide', sortable: true, nowrap: true, render: (row) => row.periodLabel },
         { key: 'submitted', label: 'Submitted', show: 'wider', sortable: true, mono: true, render: (row) => row.submittedLabel },
         { key: 'status', label: 'Status', sortable: true, nowrap: true, render: (row) => <ReportStatus row={row} /> },
@@ -50,6 +54,7 @@ export default function AdminReportsIndex({ reports, hasAny, filters, filterOpti
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'Business', value: row.business, hideFrom: 'wider' },
             { label: 'Campaign reference', value: <Reference value={row.campaignRef} size="sm" /> },
             { label: 'Planned date', value: row.plannedDateLabel, mono: true },

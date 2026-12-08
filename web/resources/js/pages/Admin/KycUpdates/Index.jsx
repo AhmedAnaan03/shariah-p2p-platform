@@ -37,16 +37,20 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
             label: 'Update',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.name,
             sortable: true,
             sortKey: 'name',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.name}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'name', label: 'Name', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
+        { key: 'name', label: 'Name', show: 'wide', grow: true,
+            fullText: (row) => row.name, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
         {
             key: 'kind',
             label: 'Type',
@@ -65,6 +69,7 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'Account', value: <RoleBadge role={row.account_type} size="sm" /> },
             { label: 'Account reference', value: <Reference value={row.user_ref} size="sm" /> },
             { label: 'Email', value: row.email },

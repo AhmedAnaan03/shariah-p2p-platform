@@ -57,18 +57,25 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
             label: 'Campaign',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row
+            // fits a 390 px phone beside the amount and its status.
+            growMin: 'narrow',
+            fullText: (row) => row.title,
             sortable: true,
             sortKey: 'title',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.title}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'title', label: 'Title', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.title}</TruncatedLink> },
-        { key: 'borrower', label: 'Borrower', show: 'wider', nowrap: true, sortable: true, render: (row) => <Borrower row={row} /> },
-        { key: 'contract', label: 'Contract', show: 'wider', nowrap: true, render: (row) => <Contract row={row} /> },
+        { key: 'title', label: 'Title', show: 'wide', grow: true,
+            fullText: (row) => row.title, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.title}</TruncatedLink> },
+        // PB-69: each tier holds no more than fits it. From 896 px of list the credit report shows,
+        // from 1120 px the borrower, from 1344 px the contract; until then they are in the details.
+        { key: 'borrower', label: 'Borrower', show: 'roomy', truncate: true, fullText: (row) => row.borrower_name, sortable: true, render: (row) => <Borrower row={row} /> },
+        { key: 'contract', label: 'Contract', show: 'widest', nowrap: true, render: (row) => <Contract row={row} /> },
         { key: 'amount', label: 'Amount', show: 'wide', align: 'right', sortable: true, render: (row) => <Money value={row.amount_requested} /> },
         { key: 'status', label: 'Status', show: 'wide', render: (row) => <StatusBadge status={row.badge_status} size="sm" /> },
         // PB-69: the checks on the credit report the request was submitted with.
@@ -95,8 +102,9 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
             </Alert>
         ),
         items: [
-            { label: 'Borrower', value: <Borrower row={row} />, hideFrom: 'wider' },
-            { label: 'Contract', value: <ContractBadge type={row.contract_type} size="sm" />, hideFrom: 'wider' },
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
+            { label: 'Borrower', value: <Borrower row={row} />, hideFrom: 'roomy' },
+            { label: 'Contract', value: <ContractBadge type={row.contract_type} size="sm" />, hideFrom: 'widest' },
             { label: 'Raised', value: formatPercent(row.raised_percent), mono: true },
             { label: 'Grade', value: row.grade ? <RiskGrade grade={row.grade} size="sm" /> : 'Not scored' },
             { label: 'Credit report', value: <CreditReportBadge report={row.credit_report} />, hideFrom: 'wider' },

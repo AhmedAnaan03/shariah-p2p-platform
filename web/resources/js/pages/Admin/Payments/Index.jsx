@@ -60,14 +60,18 @@ export default function PaymentsIndex({ payments, filters, filterOptions, table,
             label: 'Payment',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.campaign.title,
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.campaign.title}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'campaign', label: 'Campaign', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.campaign.title}</TruncatedLink> },
+        { key: 'campaign', label: 'Campaign', show: 'wide', grow: true,
+            fullText: (row) => row.campaign.title, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.campaign.title}</TruncatedLink> },
         { key: 'kind', label: 'What', show: 'wide', render: kindBadge },
         { key: 'date', label: 'Date', show: 'wide', sortable: true, mono: true, render: (row) => formatDate(row.date) },
         { key: 'amount', label: 'Amount', show: 'wider', sortable: true, align: 'right', render: (row) => <Money value={row.amount} /> },
@@ -75,6 +79,7 @@ export default function PaymentsIndex({ payments, filters, filterOptions, table,
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'What', value: kindBadge(row), hideFrom: 'wide' },
             { label: 'Campaign', value: <Reference value={row.campaign.ref} href={withReturn(row.campaign.url, url)} size="sm" /> },
             { label: 'Contract', value: <ContractBadge type={row.campaign.contract_type} size="sm" /> },

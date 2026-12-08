@@ -45,16 +45,20 @@ export default function UsersIndex({ users, filters, filterOptions, table }) {
             label: 'Account',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.name,
             sortable: true,
             sortKey: 'name',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.name}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'name', label: 'Name', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
+        { key: 'name', label: 'Name', show: 'wide', grow: true,
+            fullText: (row) => row.name, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
         { key: 'account_type', label: 'Type', show: 'wide', sortable: true, sortKey: 'account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
         { key: 'status', label: 'Status', show: 'wide', sortable: true, render: status },
         { key: 'registered', label: 'Registered', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.registered_at) },
@@ -62,6 +66,7 @@ export default function UsersIndex({ users, filters, filterOptions, table }) {
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'Email', value: row.email },
             { label: 'Type', value: <RoleBadge role={row.account_type} size="sm" />, hideFrom: 'wide' },
             { label: 'Status', value: status(row), hideFrom: 'wide' },

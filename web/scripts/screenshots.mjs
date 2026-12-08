@@ -361,6 +361,30 @@ async function checkLayout(page, where) {
                 found.push(`vertical text "${text.slice(0, 30)}" (${Math.round(box.width)}×${Math.round(box.height)}px)`);
             }
         }
+        // PB-69: nothing in a table cell runs past the cell's edge into its neighbour. Text cut
+        // off by an ellipsis is clipped by its own element, so it doesn't count; text that spills
+        // is not clipped by anything inside the cell (a title squeezed below its minimum width).
+        for (const cell of document.querySelectorAll('td, th')) {
+            if (cell.offsetParent === null) continue;
+            const edge = cell.getBoundingClientRect();
+            if (edge.width < 1) continue;
+            for (const el of cell.querySelectorAll('*')) {
+                if (el.offsetParent === null || !el.textContent.trim()) continue;
+                const box = el.getBoundingClientRect();
+                if (box.width < 1 || (box.right <= edge.right + 1 && box.left >= edge.left - 1)) continue;
+                let clipped = false;
+                for (let parent = el.parentElement; parent && parent !== cell; parent = parent.parentElement) {
+                    if (getComputedStyle(parent).overflowX === 'visible') continue;
+                    const clip = parent.getBoundingClientRect();
+                    if (box.right > clip.right + 1 || box.left < clip.left - 1) clipped = true;
+                }
+                if (!clipped) {
+                    const overrun = Math.round(Math.max(box.right - edge.right, edge.left - box.left));
+                    found.push(`"${el.textContent.trim().slice(0, 30)}" runs ${overrun}px out of its table cell into the next one`);
+                    break;
+                }
+            }
+        }
         for (const ring of document.querySelectorAll('[role="progressbar"][aria-label^="Funding:"]')) {
             const details = ring.parentElement.querySelector(':scope > [data-funding-details]');
             if (!details) continue; // a ring on its own
@@ -400,6 +424,10 @@ async function checkThinRows(page, where, width, opened) {
             const found = [];
             const shown = (el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none';
             for (const table of document.querySelectorAll('[data-expandable-table]')) {
+                // PB-69: the row fits its space; a list wider than its box has columns cut off
+                // even when the page itself doesn't scroll sideways.
+                const over = table.getBoundingClientRect().width - table.parentElement.getBoundingClientRect().width;
+                if (over > 1) found.push(`the list is ${Math.round(over)}px wider than its space`);
                 for (const row of table.querySelectorAll('tr[data-row]')) {
                     const h = row.getBoundingClientRect().height;
                     if (h > 64) found.push(`a thin row is ${Math.round(h)}px tall`);
@@ -415,7 +443,7 @@ async function checkThinRows(page, where, width, opened) {
                 }
                 const heads = [...table.querySelectorAll('thead th[data-show]')].filter(shown).map((th) => th.dataset.show);
                 if (w >= 1024 && heads.includes('phone')) found.push('a phone-only column shows on a desktop');
-                if (w <= 390 && heads.some((s) => s === 'wide' || s === 'wider')) found.push('a wide column shows on a phone');
+                if (w <= 390 && heads.some((s) => s !== 'always' && s !== 'phone')) found.push('a wide column shows on a phone');
             }
             if (open && !document.querySelector('[data-expandable-table] tr[data-panel]:not([hidden]) dl, [data-expandable-table] tr[data-panel]:not([hidden]) a')) {
                 found.push('the opened row shows no panel');
