@@ -376,7 +376,7 @@ class DemoSeedTest extends TestCase
     }
 
     /**
-     * PB-67: every account has accepted the documents in force (1.1), except the returning
+     * PB-67: every account has accepted the documents in force, except the returning
      * tester, who is asked to accept the new Privacy Policy and Risk Disclosure.
      */
     private function assertLegalAcceptances(): void
