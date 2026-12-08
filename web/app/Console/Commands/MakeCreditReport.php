@@ -6,7 +6,6 @@ use App\Console\Commands\Concerns\DemoCommand;
 use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\CreditReportGenerator;
-use App\Support\KycFields;
 use Database\Seeders\Demo\Testers;
 use Database\Seeders\DemoData;
 use Illuminate\Console\Attributes\Description;
@@ -22,8 +21,8 @@ use RuntimeException;
  * problem the automatic checks should find. Every report is marked SAMPLE and made up, for a
  * fictional A99xxxx ID. Never use it on, or to imitate, a real person's report.
  *
- *   php artisan demo:make-credit-report hussain.areef@example.com
- *   php artisan demo:make-credit-report borrower-tester1@amanah.test --variant=overdue
+ *   php artisan demo:make-credit-report sme@example.com
+ *   php artisan demo:make-credit-report borrower1@amanah.test --variant=overdue
  *   php artisan demo:make-credit-report --uat      the UAT testers' files in docs/uat/sample-documents
  *
  * Variants: clean, name-mismatch, id-mismatch, dob-mismatch, stale, overdue, non-performing,
@@ -35,11 +34,11 @@ class MakeCreditReport extends Command
 {
     use DemoCommand;
 
-    /** For a tester who hasn't given finances yet (Apply for financing): the UAT guide says to declare this. */
+    /** What the UAT guide tells a new tester to declare (Apply for financing). */
     public const UAT_REPAYMENTS = 2000;
 
-    /** The UAT files: one matching report per tester who borrows or can apply, and one mismatch. */
-    public const UAT_MISMATCH = ['individual-tester2@amanah.test', 'name-mismatch'];
+    /** The problem in each new tester's first report, so an administrator sends it back. */
+    public const UAT_MISMATCH = 'name-mismatch';
 
     /** With --uat, a labelled dummy PDF for every other document a flow requires. */
     public const UAT_DOCUMENTS = ['national_id', 'proof_of_address', 'salary_slip', 'business_registration', 'financial_statement',
@@ -78,22 +77,26 @@ class MakeCreditReport extends Command
     private function uat(CreditReportGenerator $generator, Carbon $date): int
     {
         $folder = $this->option('to') ?: base_path('../docs/uat/sample-documents');
-        $emails = array_column([...Testers::BOTH, ...Testers::BORROWERS, ...Testers::NEW, ...Testers::SMES], 0);
-        $users = User::whereIn('email', $emails)->with(['borrowerProfile', 'investorProfile'])->get()->keyBy('email');
-        if ($users->count() !== count($emails)) {
+        $keys = array_keys([...Testers::BORROWERS, ...Testers::SMES, ...Testers::NEW]);
+        $users = User::whereIn('email', array_map(Testers::email(...), $keys))->with('borrowerProfile')->get()->keyBy('email');
+        if ($users->count() !== count($keys)) {
             $this->error('The UAT testers aren\'t all in the database. Run demo:reset first.');
 
             return self::FAILURE;
         }
 
-        foreach ([...array_map(fn ($email) => [$email, 'clean'], $emails), self::UAT_MISMATCH] as [$email, $variant]) {
-            $user = $users[$email];
-            $pdf = $user->borrowerProfile?->monthly_debt_repayments === null
-                ? $generator->generate(['name' => $user->name, 'dob' => $user->date_of_birth, 'nid' => (string) KycFields::current($user, 'national_id_no'),
-                    'accounts' => 1, 'monthly_repayments' => self::UAT_REPAYMENTS], $variant, $date)
-                : $generator->forUser($user, $variant, $date);
-            $suffix = $variant === 'clean' ? '' : "-{$variant}";
-            $this->write("{$folder}/SAMPLE-credit-report-".Str::before($email, '@')."{$suffix}.pdf", $pdf);
+        foreach ($keys as $key) {
+            $user = $users[Testers::email($key)];
+            if (! isset(Testers::NEW[$key])) {
+                $this->write("{$folder}/SAMPLE-credit-report-{$key}.pdf", $generator->forUser($user, 'clean', $date));
+
+                continue;
+            }
+            // PB-70: hasn't set the account up yet, so the report matches what the guide says to
+            // type. Two of them: one whose name is wrong, for the administrator to send back.
+            $person = ['name' => $user->name, 'dob' => $user->date_of_birth, 'nid' => Testers::NEW[$key]['national_id'], 'accounts' => 1, 'monthly_repayments' => self::UAT_REPAYMENTS];
+            $this->write("{$folder}/SAMPLE-credit-report-{$key}.pdf", $generator->generate($person, 'clean', $date));
+            $this->write("{$folder}/SAMPLE-credit-report-{$key}-".self::UAT_MISMATCH.'.pdf', $generator->generate($person, self::UAT_MISMATCH, $date));
         }
         foreach (self::UAT_DOCUMENTS as $type) {
             $label = KycDocument::TYPE_LABELS[$type];

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Campaign;
 use App\Models\KycDocument;
 use App\Models\RiskScore;
+use App\Models\StagedUpload;
 use App\Services\KycDocumentStore;
 use App\Services\RiskServiceClient;
 use App\Support\DestructiveCommandGuard;
@@ -17,6 +18,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Console\Helper\TableSeparator;
 use Throwable;
 
 /**
@@ -34,7 +36,7 @@ use Throwable;
  *  4. With --watch-deadlines, WatchDeadlinesSeeder.
  *  5. risk:rescore --sync, a safety net for any request left unscored (normally "nothing to do").
  *  6. wallet:reconcile, which must pass.
- *  7. Prints how many requests got each grade, and the logins.
+ *  7. Prints how many requests got each grade, for each model and stage, and the logins.
  *
  * Run it on the morning of each UAT session, so overdue and due-soon states are right for the day.
  */
@@ -43,6 +45,14 @@ use Throwable;
 class ResetDemo extends Command
 {
     public const RESETTING = 'demo:resetting';
+
+    private const STAGES = [
+        'Awaiting review' => [Campaign::STATUS_SUBMITTED],
+        'Live' => [Campaign::STATUS_LIVE],
+        'Completed' => [Campaign::STATUS_COMPLETED],
+        'Repaying' => [Campaign::STATUS_REPAYING],
+        'Rejected, unfunded or suspended' => [Campaign::STATUS_REJECTED, Campaign::STATUS_FAILED, Campaign::STATUS_SUSPENDED],
+    ];
 
     public function handle(RiskServiceClient $risk): int
     {
@@ -128,7 +138,7 @@ class ResetDemo extends Command
     }
 
     /**
-     * The files the current database's documents point to. Files belonging to another database
+     * The files the current database's documents and unsent uploads point to. Files belonging to another database
      * on the same disk (the screenshot database) are left alone.
      */
     private function deleteDocumentFiles(): void
@@ -138,44 +148,53 @@ class ResetDemo extends Command
                 return;
             }
             $paths = KycDocument::pluck('storage_path')->all();
+            // PB-70: and the files chosen in a form that was never sent (PB-69).
+            if (Schema::hasTable('staged_uploads')) {
+                $paths = [...$paths, ...StagedUpload::pluck('storage_path')->all()];
+            }
         } catch (Throwable) {
             return; // no database yet
         }
 
         Storage::disk(KycDocumentStore::DISK)->delete($paths);
-        $this->info('Deleted '.count($paths).' uploaded document files from the old data.');
+        $this->info('Deleted '.count($paths).' uploaded files from the old data.');
     }
 
+    /** PB-70: how many requests got each grade, for each risk model and stage. */
     private function grades(): void
     {
-        $counts = array_fill_keys(RiskScore::GRADES, 0);
-        foreach (Campaign::with('currentRiskScore')->get() as $campaign) {
-            if ($grade = $campaign->currentRiskScore?->grade) {
-                $counts[$grade]++;
-            }
-        }
+        $campaigns = Campaign::with('currentRiskScore')->get()->filter(fn (Campaign $campaign) => $campaign->currentRiskScore?->grade !== null);
 
-        $this->line('');
-        $this->table(['Grade', 'Requests'], array_map(null, array_keys($counts), array_values($counts)));
-        $missing = array_keys(array_filter($counts, fn (int $n) => $n === 0));
-        if ($missing !== []) {
-            $this->warn('No request has grade '.implode(', ', $missing).'. Check the risk service is running model v1.0.0.');
+        foreach ([RiskScore::FAMILY_INDIVIDUAL => 'Individuals (personal model)', RiskScore::FAMILY_SME => 'SMEs (business-loan model)'] as $family => $label) {
+            $scored = $campaigns->where('currentRiskScore.model_family', $family);
+            $row = fn (string $name, $group) => [$name, ...array_map(fn (string $grade) => $group->where('currentRiskScore.grade', $grade)->count(), RiskScore::GRADES), $group->count()];
+            $rows = [];
+            foreach (self::STAGES as $stage => $statuses) {
+                $rows[] = $row($stage, $scored->whereIn('status', $statuses));
+            }
+
+            $this->line('');
+            $this->info($label);
+            $this->table(['Requests', ...RiskScore::GRADES, 'Total'], [...$rows, new TableSeparator, $row('All', $scored)]);
+            $missing = array_diff(RiskScore::GRADES, $scored->pluck('currentRiskScore.grade')->all());
+            if ($missing !== []) {
+                $this->warn('No request has grade '.implode(', ', $missing).'. Check the risk service is running model v1.0.0.');
+            }
         }
     }
 
     private function logins(): void
     {
         $this->line('');
-        $this->info('UAT tester logins (password '.Testers::PASSWORD.'), see docs/uat/UAT-GUIDE.md:');
+        $this->info('UAT logins (password '.Testers::PASSWORD.'), see docs/uat/UAT-LOGINS.md:');
         $this->table(['Email', 'Account'], [
-            ...array_map(fn (array $t) => [$t[0], 'Individual, invests and borrows, MVR 50,000 in the wallet'], Testers::BOTH),
-            ...array_map(fn (array $t) => [$t[0], 'Individual, invests only, MVR 50,000 in the wallet'], Testers::INVESTORS),
-            ...array_map(fn (array $t) => [$t[0], 'Individual, borrows only'], Testers::BORROWERS),
-            ...array_map(fn (array $t) => [$t[0], 'Individual, verified, neither side on yet'], Testers::NEW),
-            ...array_map(fn (array $t) => [$t[0], 'SME, borrows only ('.$t[4][0].')'], Testers::SMES),
-            [Testers::RETURNING[0], 'Individual, invests only, MVR 50,000; asked to accept the updated Privacy Policy and Risk Disclosure'],
-            [Testers::ADMIN[0], 'Administrator'],
+            ...array_map(fn (string $key) => [Testers::email($key), 'Individual, invests only, MVR 50,000 in the wallet'], array_keys(Testers::INVESTORS)),
+            ...array_map(fn (string $key) => [Testers::email($key), 'Individual, invests and borrows'], array_keys(Testers::BORROWERS)),
+            ...array_map(fn (string $key, array $person) => [Testers::email($key), 'SME ('.$person['business'][0].')'], array_keys(Testers::SMES), Testers::SMES),
+            ...array_map(fn (string $key, array $person) => [Testers::email($key), "Individual, registered only (ID number {$person['national_id']})"], array_keys(Testers::NEW), Testers::NEW),
+            [Testers::RETURNING, 'Individual, asked to accept the updated Privacy Policy and Risk Disclosure'],
+            [Testers::ADMIN, 'Administrator'],
         ]);
-        $this->info('Demo characters (password '.DatabaseSeeder::DEMO_PASSWORD.'): admin@, investor@, shariah-investor@, borrower@, sme@, prohibited-sector-borrower@, pending-borrower@ and new-investor@example.com. See the README.');
+        $this->info('Demo characters (password '.DatabaseSeeder::DEMO_PASSWORD.'): admin@, investor@, shariah-investor@, borrower@, sme@ and prohibited-sector-borrower@example.com. See the README.');
     }
 }

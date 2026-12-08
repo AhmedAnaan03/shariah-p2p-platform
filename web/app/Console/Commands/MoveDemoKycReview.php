@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * be shown without waiting 90 days. The clock stays; the stored review date moves.
  *
  *   php artisan demo:kyc-review                                 list the verified users
- *   php artisan demo:kyc-review investor@amanah.test            due soon
+ *   php artisan demo:kyc-review investor1@amanah.test           due soon
  *   php artisan demo:kyc-review USR-4TN6WB --overdue              overdue
  */
 #[Signature('demo:kyc-review {user? : The user\'s id, reference or email; leave out to list them} {--overdue : Overdue instead of due soon}')]

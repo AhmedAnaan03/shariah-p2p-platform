@@ -2,129 +2,55 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Models\AuditLog;
 use App\Models\BorrowerProfile;
 use App\Models\InvestorProfile;
 use App\Models\KycDocument;
+use App\Models\KycUpdate;
 use App\Models\User;
+use App\Services\KycUpdateService;
+use App\Services\VerificationService;
+use App\Support\CreditReports;
+use App\Support\RiskAcknowledgement;
 use Database\Seeders\DemoData;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * The demo's people (PB-46): invented Maldivian individuals and businesses, every name, ID card
- * number, phone number, salary and business made up. No real person or business is used.
+ * Brings the demo's people (People, Testers) to life on the Timeline (PB-46, PB-70): each one
+ * registers, uploads their documents, is verified by an administrator, switches on the sides they
+ * use and goes through their periodic KYC reviews, on the days those things happened and through
+ * the app's own services. So the audit log, the "verified by" fields, the document dates and the
+ * credit reports' dates all agree with each other, as they would on a real platform.
  *
- * Accounts are made the way the earlier seeders made them (verified by the factory, documents
- * approved by DemoData), then dated back to when each person joined. The KYC review date is set
- * to where each account should stand today: current, due soon (14 days or fewer to go) or
- * overdue (borrowers every 90 days, investors every 365). Money never moves here: wallets are
- * topped up on the Timeline, through WalletLedger.
+ *   joined             registers at 09:00; details, documents and submission at 18:00
+ *   joined - 1         verified by the KYC administrator (VerificationService)
+ *   joined - 2         an Individual who borrows applies for financing (KycUpdateService)
+ *   joined - 3         the application is approved, which switches borrowing on
+ *   every 80 days      a borrower sends a new credit report (an SME its bank statements too),
+ *                      approved the next day; the last one 'reviewed' days ago
+ *
+ * Money never moves here: wallets are topped up by Story, through WalletLedger.
  *
  * Only the people with a documented login have a memorable email (DatabaseSeeder lists them);
  * everyone else is firstname.lastname@example.com, with the same password.
  */
 final class Cast
 {
-    /**
-     * Borrowers: [name, email (null: from the name), joined days ago, KYC reviewed days ago,
-     * address, finances [income, repayments, years employed, housing, open lines, late payments],
-     * business (null for an individual) [name, registration no, sector, years trading, monthly
-     * profit, revenue latest year, revenue previous year, monthly commitments, employees (PB-67),
-     * part of a franchise (PB-67)], bank statement days old].
-     *
-     * The finances are chosen for the grade each person's requests should get from the real
-     * model (checked against risk-service's v1.0.0 before seeding). The business figures are
-     * chosen for a spread of health checks, from 6 of 6 down to 2 of 6. PB-67: an SME's request
-     * is graded by the business-loan model (models/sme/v1.0.0) on its sector, years, employees,
-     * franchise and amount; the employee counts are chosen (scored against it before seeding)
-     * so the requests testers see span grades A to D. The expected grades are in the UAT guide.
-     */
-    private const BORROWERS = [
-        // The presenter's characters (logins in DatabaseSeeder).
-        'shiyam' => ['Ahmed Shiyam', 'borrower@example.com', 300, 97, 'male', [28_500, 3_200, 6, 'rent', 2, 0], null, null],
-        'zoona' => ['Mariyam Zoona', 'sme@example.com', 280, 80, 'fuvahmulah', [95_000, 18_000, 7, 'own_with_home_loan', 3, 1],
-            ['Reef Breeze Guest House', 'SP-0217/2018', 'tourism', 7, 38_000, 1_200_000, 1_260_000, 9_500, 5, false], 25],
-        'cellar' => ['Ali Rasheed', 'prohibited-sector-borrower@example.com', 210, 40, 'male', [70_000, 6_000, 6, 'own', 3, 0],
-            ['Resort Cellar Supplies', 'SP-0388/2019', 'alcohol_tobacco', 6, 26_000, 980_000, 940_000, 4_000, 5, false], 30],
+    /** Days between a borrower's reviews: inside both the 90-day review and the 90-day credit report limit. */
+    private const REVIEW_EVERY = 80;
 
-        // SMEs.
-        'nuha' => ['Aishath Nuha', null, 330, 30, 'hulhumale', [60_000, 4_000, 9, 'own', 3, 0],
-            ['Hulhumalé Bakes', 'SP-0142/2016', 'food_and_beverage', 9, 30_000, 820_000, 700_000, 2_000, 5, false], 20],
-        'nihad' => ['Mohamed Nihad', null, 200, 35, 'male_maafannu', [70_000, 9_000, 8, 'own_with_home_loan', 4, 0],
-            ['Island Movers', 'SP-0561/2017', 'transport', 8, 24_000, 690_000, 655_000, 6_000, 6, false], 28],
-        'naseer' => ['Ismail Naseer', null, 190, 50, 'addu', [55_000, 7_000, 10, 'own', 3, 0],
-            ['Addu Fresh Catch', 'SP-0093/2014', 'fisheries', 11, 21_000, 610_000, 640_000, 5_500, 12, false], 35],
-        'waheed' => ['Ibrahim Waheed', null, 170, 45, 'male', [80_000, 2_000, 10, 'own_with_home_loan', 6, 0],
-            ['Atoll Cover Brokers', 'SP-0410/2013', 'conventional_finance', 12, 32_000, 900_000, 870_000, 2_000, 4, false], 30],
-        'shareef' => ['Ali Shareef', null, 260, 20, 'kulhudhuffushi', [45_000, 3_000, 10, 'own', 2, 0],
-            ['Atoll Mart', 'SP-0275/2015', 'retail', 10, 18_000, 540_000, 520_000, 1_500, 8, false], 22],
-        'raniya' => ['Aminath Raniya', null, 250, 25, 'thinadhoo', [65_000, 2_500, 8, 'own_with_home_loan', 6, 0],
-            ['Thinadhoo Family Pharmacy', 'SP-0333/2017', 'health', 8, 27_000, 760_000, 700_000, 0, 4, false], 18],
-        'fayaz' => ['Hassan Fayaz', null, 270, 60, 'maafushi', [40_000, 2_000, 5, 'rent', 2, 0],
-            ['Maafushi Kayak and Snorkel Hire', 'SP-0702/2020', 'tourism', 5, 15_000, 380_000, 340_000, 0, 3, false], 40],
-        'arif' => ['Mohamed Arif', null, 120, 55, 'kaashidhoo', [30_000, 5_000, 3, 'family_home', 2, 0],
-            ['Kaashidhoo Coconut Co.', 'SP-0911/2023', 'manufacturing', 3, 9_000, 260_000, 250_000, 3_000, 2, false], 45],
-        'hawwa' => ['Hawwa Nashida', null, 150, 40, 'maafushi', [75_000, 12_000, 6, 'own_with_home_loan', 3, 0],
-            ['Reef Dive Supplies', 'SP-0634/2020', 'tourism', 6, 29_000, 870_000, 830_000, 7_000, 2, false], 26],
-        'shifa' => ['Shifa Abdulla', null, 110, 30, 'eydhafushi', [85_000, 10_000, 9, 'own', 4, 0],
-            ['Sunset View Inn', 'SP-0488/2017', 'tourism', 9, 34_000, 1_050_000, 1_150_000, 9_000, 5, false], 15],
-        'faisal' => ['Ahmed Faisal', null, 90, 25, 'naifaru', [35_000, 3_000, 3, 'family_home', 1, 0],
-            ['Green Atoll Farms', 'SP-1004/2023', 'agriculture', 3, 12_000, 300_000, 210_000, 2_500, 2, false], 24],
-        'leena' => ['Aminath Leena', null, 100, 35, 'villimale', [38_000, 2_000, 5, 'own_with_home_loan', 3, 0],
-            ['Bright Minds Tutoring', 'SP-0822/2021', 'education', 5, 14_000, 330_000, 300_000, 1_000, 2, false], 30],
-        'zahir' => ['Hussain Zahir', null, 140, 20, 'thinadhoo', [120_000, 22_000, 10, 'own', 5, 0],
-            ['Thinadhoo Marine Works', 'SP-0051/2011', 'manufacturing', 15, 45_000, 2_100_000, 2_350_000, 18_000, 5, false], 20],
-        'rishfa' => ['Fathimath Rishfa', null, 130, 30, 'addu', [90_000, 8_000, 10, 'own_with_home_loan', 3, 0],
-            ['Care Plus Clinic', 'SP-0390/2016', 'health', 10, 40_000, 1_300_000, 1_220_000, 6_000, 12, false], 30],
-        'nizar' => ['Ali Nizar', null, 95, 15, 'hulhumale', [95_000, 5_000, 10, 'own', 4, 0],
-            ['Maldives Spice Kitchen', 'SP-0517/2016', 'food_and_beverage', 10, 42_000, 1_150_000, 1_000_000, 3_000, 12, false], 12],
-        'inaan' => ['Moosa Inaan', null, 80, 20, 'villimale', [50_000, 4_000, 4, 'rent', 2, 0],
-            ['Island Events and Sound', 'SP-0950/2022', 'other_services', 4, 16_000, 410_000, 390_000, 2_000, 5, false], 20],
-        // The weak one (2 of 6): profit that can't cover the payment, heavy commitments, statements
-        // over a quarter old and a seasonal sector; only its two years and steady revenue pass.
-        'shazna' => ['Hawwa Shazna', null, 70, 30, 'fuvahmulah', [26_000, 7_500, 1, 'family_home', 3, 2],
-            ['Fuvahmulah Fresh Produce', 'SP-1120/2024', 'agriculture', 2, 6_500, 205_000, 210_000, 5_000, 2, false], 120],
-
-        // Individuals.
-        'abdulla' => ['Abdulla Rasheed', null, 160, 50, 'eydhafushi', [22_000, 3_500, 10, 'own', 2, 0], null, null],
-        'rameez' => ['Yoosuf Rameez', null, 75, 25, 'maafushi', [32_000, 4_500, 4, 'rent', 2, 1], null, null],
-        'shaufa' => ['Mariyam Shaufa', null, 60, 20, 'kulhudhuffushi', [18_500, 1_200, 3, 'family_home', 1, 0], null, null],
-        'nadha' => ['Aishath Nadha', null, 65, 15, 'hulhumale', [38_000, 1_500, 10, 'own_with_home_loan', 6, 0], null, null],
-        'imad' => ['Ibrahim Imad', null, 55, 15, 'male_maafannu', [35_000, 3_500, 9, 'own_with_home_loan', 6, 0], null, null],
-        'saaid' => ['Mohamed Saaid', null, 140, 30, 'villimale', [42_000, 0, 10, 'own_with_home_loan', 7, 0], null, null],
-        'riza' => ['Ahmed Riza', null, 50, 20, 'addu', [25_000, 6_500, 4, 'rent', 3, 1], null, null],
-        'zaha' => ['Fathimath Zaha', null, 40, 10, 'naifaru', [45_000, 0, 10, 'own_with_home_loan', 6, 0], null, null],
+    /** What the administrator wrote when approving a credit report whose checks needed a look. */
+    private const REPORT_NOTES = [
+        'name-mismatch' => 'The report has an extra family name. The ID number and date of birth match the ID card.',
+        'overdue' => 'One facility is overdue on the report. Accepted for the profile; weigh it again on any request.',
+        'undeclared-debt' => 'The report shows more repayments than declared. Asked the owner to explain before any request is approved.',
     ];
 
-    /**
-     * Investors: [name, email (null: from the name), joined days ago, KYC reviewed days ago,
-     * address, Shariah-only].
-     */
-    private const INVESTORS = [
-        'ibrahim' => ['Ibrahim Rasheed', 'investor@example.com', 320, 200, 'hulhumale', false],
-        'zeena' => ['Zeena Ahmed', 'shariah-investor@example.com', 300, 290, 'male_maafannu', true],
-        // The crowd. Lamya is due soon and Imran overdue (investors are reviewed yearly).
-        'naail' => ['Naail Hameed', null, 340, 120, 'male', false],
-        'shirufa' => ['Shirufa Ali', null, 335, 150, 'addu', false],
-        'imran' => ['Imran Mohamed', null, 380, 372, 'fuvahmulah', false],
-        'lamya' => ['Lamya Waheed', null, 360, 355, 'hulhumale', false],
-        'raufa' => ['Raufa Saeed', null, 330, 90, 'villimale', false],
-        'hassan' => ['Hassan Rasheed', null, 325, 60, 'kulhudhuffushi', false],
-        'azim' => ['Azim Latheef', null, 310, 100, 'thinadhoo', false],
-        'sana' => ['Sana Mohamed', null, 300, 45, 'eydhafushi', false],
-    ];
-
-    /**
-     * ACCOUNTS-2: borrowers who also invest, => days ago they started investing. Ahmed Shiyam
-     * (the presenter's borrower) is a two-sided Individual: one wallet for his pledge, the
-     * distributions it pays and his own financing's payments.
-     */
-    private const TWO_SIDED = [
-        'shiyam' => 280,
-    ];
-
-    /** @var array<string, User> */
+    /** @var array<string, int> person key => user id */
     private array $people = [];
 
     private string $password;
@@ -139,201 +65,253 @@ final class Cast
         $this->password = Hash::make($password);
     }
 
+    /** The person as they are now (at the moment the Timeline is playing). */
     public function get(string $key): User
     {
-        return $this->people[$key] ?? throw new InvalidArgumentException("No demo person \"{$key}\".");
+        return User::findOrFail($this->people[$key] ?? throw new InvalidArgumentException("No demo person \"{$key}\" yet."));
     }
 
     /**
-     * The days ago each person joined, for when their wallet is first topped up.
+     * Queue everyone in People, the three administrators and the two accounts that aren't active yet.
      */
-    public static function joinedDaysAgo(string $key): int
-    {
-        return (self::BORROWERS[$key] ?? self::INVESTORS[$key])[2];
-    }
-
-    /**
-     * ACCOUNTS-2: the borrowers who also invest => days ago they started investing.
-     *
-     * @return array<string, int>
-     */
-    public static function twoSided(): array
-    {
-        return self::TWO_SIDED;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function investorKeys(): array
-    {
-        return array_keys(self::INVESTORS);
-    }
-
     public function create(): void
     {
-        $this->people['admin'] = $this->user('admin', 'Aminath Nashwa', 'admin@example.com', 400, null);
+        // All three have full access; they share out the work so the audit log reads like a team's.
+        $this->admin('admin', 'Aminath Nashwa', 'admin@example.com');
+        $this->admin('kyc', 'Mohamed Ziyad', 'kyc.admin@example.com');
+        $this->admin('shariah', 'Hawwa Sheeza', 'shariah.admin@example.com');
 
-        foreach (self::BORROWERS as $key => [$name, $email, $joined, $kyc, $address, $finances, $business, $statementAge]) {
-            $user = $this->user('borrower', $name, $email, $joined, $kyc);
-            $this->borrowerProfile($user, $address, $finances, $business);
-            $this->documents($user, $joined, $statementAge);
-            $this->people[$key] = $user;
+        foreach (People::INVESTORS as $key => $person) {
+            $this->investor($key, $person);
+        }
+        foreach (People::INDIVIDUALS as $key => $person) {
+            $this->borrower($key, $person);
+        }
+        foreach (People::SMES as $key => $person) {
+            $this->sme($key, $person);
         }
 
-        foreach (self::TWO_SIDED as $key => $since) {
-            $this->startInvesting($this->people[$key], $since);
+        // In the verification queue: an Individual who finished account setup two days ago.
+        $this->register('shaheema', 'individual', ['name' => 'Fathimath Shaheema', 'born' => '1991-08-16', 'address' => 'addu', 'joined' => 3], verify: false);
+        // Registered yesterday, account setup not started.
+        $this->registerOnly('nizam', ['name' => 'Hassan Nizam', 'born' => '1997-09-24', 'joined' => 1]);
+    }
+
+    public function admin(string $key, string $name, string $email, int $joined = 500, ?string $password = null): void
+    {
+        $this->timeline->at($this->timeline->daysAgo($joined, '08:30'), "admin {$key}", function () use ($key, $name, $email, $password) {
+            $this->people[$key] = User::factory()->admin()->create([
+                'name' => $name, 'email' => $email, 'password' => $password ?? $this->password,
+                'created_at' => now(), 'email_verified_at' => now(), 'date_of_birth' => null,
+            ])->id;
+        });
+    }
+
+    /**
+     * An Individual who only invests, from the day after they are verified.
+     *
+     * @param  array<string, mixed>  $person  as People::INVESTORS
+     */
+    public function investor(string $key, array $person): void
+    {
+        $this->register($key, 'individual', $person);
+        $this->startInvesting($key, $person['joined'] - 2, $person['shariah'] ?? false);
+
+        // Reviewed yearly: "Nothing has changed, confirm my details" renews it at once.
+        $reviewed = $person['reviewed'] ?? null;
+        if ($reviewed !== null && $reviewed < $person['joined'] - 2) {
+            $this->timeline->at($this->timeline->daysAgo($reviewed, '11:30'), "review {$key}", function () use ($key) {
+                $user = $this->get($key);
+                auth()->setUser($user); // the service logs the signed-in user
+                try {
+                    app(KycUpdateService::class)->confirm($user);
+                } finally {
+                    auth()->forgetUser();
+                }
+            });
+        }
+    }
+
+    /**
+     * An Individual who borrows, and also invests if 'invests' says since when.
+     *
+     * @param  array<string, mixed>  $person  as People::INDIVIDUALS
+     */
+    public function borrower(string $key, array $person): void
+    {
+        $joined = $person['joined'];
+        $this->register($key, 'individual', $person);
+
+        $this->timeline->at($this->timeline->daysAgo($joined - 2, '19:40'), "{$key} applies for financing", function () use ($key, $person) {
+            $user = $this->get($key);
+            [$income, $repayments, $years, $housing, $lines, $late] = $person['finances'];
+            $finances = DemoData::finances(monthlyIncome: $income, repayments: $repayments, years: $years, housing: $housing, openLines: $lines, late: $late);
+            $slip = UploadedFile::fake()->createWithContent('salary-slip.pdf', DemoData::pdf("Salary slip - {$user->name}"));
+            app(KycUpdateService::class)->applyForFinancing($user, $finances, $slip, DemoData::creditReportFile($user, finances: $finances));
+        });
+        $this->approveUpdate($key, $joined - 3, '11:00');
+
+        if (isset($person['invests'])) {
+            $this->startInvesting($key, $person['invests']);
+        }
+        $this->reviews($key, $joined - 3, $person, [KycDocument::TYPE_CREDIT_REPORT]);
+    }
+
+    /**
+     * A business. Its finances and business figures are given at account setup.
+     *
+     * @param  array<string, mixed>  $person  as People::SMES
+     */
+    public function sme(string $key, array $person): void
+    {
+        $this->register($key, 'sme', $person);
+        $this->reviews($key, $person['joined'] - 1, $person, [KycDocument::TYPE_BANK_STATEMENT, KycDocument::TYPE_CREDIT_REPORT]);
+    }
+
+    /**
+     * Only registered: account setup hasn't been started.
+     *
+     * @param  array<string, mixed>  $person
+     */
+    public function registerOnly(string $key, array $person): void
+    {
+        $this->timeline->at($this->timeline->daysAgo($person['joined'], '09:00'), "{$key} registers", fn () => $this->newAccount($key, 'individual', $person));
+    }
+
+    /**
+     * "Start investing" (the risk acknowledgement), as SideController does it.
+     */
+    private function startInvesting(string $key, int $daysAgo, bool $shariahMode = false): void
+    {
+        $this->timeline->at($this->timeline->daysAgo($daysAgo, '18:10'), "{$key} starts investing", function () use ($key, $shariahMode) {
+            $user = $this->get($key);
+            $profile = $user->investorProfile()->firstOrNew();
+            $profile->risk_acknowledged_at = now();
+            $profile->save();
+            $user->enableInvesting();
+            // PB-65: Shariah mode is the account's own setting, as if chosen with the toggle.
+            $user->forceFill(['shariah_mode' => $shariahMode])->save();
+            AuditLog::record('investor.risk_acknowledged', $profile, ['text_version' => RiskAcknowledgement::VERSION], $user);
+            AuditLog::record('account.investing_enabled', $user, ['shariah_mode' => $shariahMode], $user);
+        });
+    }
+
+    /**
+     * Registration, account setup and (unless it is still waiting) verification.
+     *
+     * @param  array<string, mixed>  $person
+     */
+    private function register(string $key, string $type, array $person, bool $verify = true): void
+    {
+        $contact = $this->contact($type === 'sme' ? '3' : ($this->serial % 2 ? '9' : '7'));
+        $joined = $person['joined'];
+        $this->timeline->at($this->timeline->daysAgo($joined, '09:00'), "{$key} registers", fn () => $this->newAccount($key, $type, $person));
+
+        $this->timeline->at($this->timeline->daysAgo($joined, '18:00'), "{$key} submits for verification", function () use ($key, $type, $person, $contact) {
+            $user = $this->get($key);
+            $this->profile($user, $type, $person, $contact);
+            DemoData::documents($user);
+            $user = $this->get($key);
+            $user->submitForVerification();
+            AuditLog::record('user.submitted_for_verification', $user, ['resubmitted_after_rejection' => false], $user);
+        });
+
+        if ($verify) {
+            $this->timeline->at($this->timeline->daysAgo($joined - 1, '10:00'), "verify {$key}", function () use ($key) {
+                $user = app(VerificationService::class)->approve($this->get($key), $this->kycAdmin(), ['date_of_birth_checked' => true]);
+                $this->noteReport($user, $user->kycDocuments()->where('document_type', KycDocument::TYPE_CREDIT_REPORT)->first(), $user);
+            });
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $person
+     */
+    private function newAccount(string $key, string $type, array $person): void
+    {
+        $this->people[$key] = User::factory()->{$type}()->create([
+            'name' => $person['name'],
+            'email' => $person['email'] ?? Str::slug($person['name'], '.').'@example.com',
+            'password' => $person['password'] ?? $this->password,
+            'created_at' => now(),
+            'email_verified_at' => now(),
+            'date_of_birth' => $person['born'],
+        ])->id;
+    }
+
+    /**
+     * The details step: who they are and where they live, and for an SME its finances and business.
+     *
+     * @param  array<string, mixed>  $person
+     * @param  array{phone: string, national_id_no: string}  $contact
+     */
+    private function profile(User $user, string $type, array $person, array $contact): void
+    {
+        $identity = [...$contact, ...DemoData::address($person['address'])];
+        if ($type !== 'sme') {
+            BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create($identity);
+
+            return;
         }
 
-        foreach (self::INVESTORS as $key => [$name, $email, $joined, $kyc, $address, $shariahMode]) {
-            $user = $this->user('investor', $name, $email, $joined, $kyc);
-            $this->investorProfile($user, $address, $joined, $shariahMode);
-            $this->documents($user, $joined, null);
-            $this->people[$key] = $user;
+        [$repayments, $housing, $lines, $late] = $person['owner'];
+        $business = $person['business'];
+        BorrowerProfile::factory()->for($user)->create([
+            ...$identity,
+            ...DemoData::finances(monthlyIncome: (int) round($business[5] / 12), repayments: $repayments, years: min($business[3], 10), housing: $housing, openLines: $lines, late: $late),
+            ...self::businessFields($business),
+        ]);
+    }
+
+    /**
+     * The periodic KYC reviews since $since days ago: new documents sent, then approved the next
+     * morning. The last one is 'reviewed' days ago, with the person's 'report' problem if any.
+     *
+     * @param  array<string, mixed>  $person
+     * @param  list<string>  $documents
+     */
+    private function reviews(string $key, int $since, array $person, array $documents): void
+    {
+        $last = $person['reviewed'] ?? null;
+        for ($day = $last; $day !== null && $day < $since - 5; $day += self::REVIEW_EVERY) {
+            $variant = $day === $last ? ($person['report'] ?? 'clean') : 'clean';
+            $this->timeline->at($this->timeline->daysAgo($day + 1, '17:30'), "{$key} sends review documents", function () use ($key, $documents, $variant) {
+                $user = $this->get($key);
+                foreach ($documents as $type) {
+                    $file = $type === KycDocument::TYPE_CREDIT_REPORT
+                        ? DemoData::creditReportFile($user, $variant)
+                        : UploadedFile::fake()->createWithContent('bank-statements.pdf', DemoData::pdf("Business bank statements - {$user->name}"));
+                    app(KycUpdateService::class)->addDocument($user, $file, $type);
+                }
+            });
+            $this->approveUpdate($key, $day, '11:30', self::REPORT_NOTES[$variant] ?? null);
         }
+    }
 
-        // In the verification queue: finished onboarding two days ago, waiting for an administrator.
-        // ACCOUNTS-1: an Individual waiting for identity verification, with nothing switched on yet.
-        $pending = User::factory()->individual()->create([
-            'name' => 'Fathimath Shaheema', 'email' => 'pending-borrower@example.com', 'password' => $this->password,
-            'verification_submitted_at' => $this->timeline->daysAgo(2, '16:20'), 'created_at' => $this->timeline->daysAgo(3, '09:15'),
-        ]);
-        $this->borrowerProfile($pending, 'addu', [18_000, 0, 2, 'family_home', 0, 0], null);
-        DemoData::documents($pending);
-        KycDocument::where('user_id', $pending->id)->update(['created_at' => $this->timeline->daysAgo(2, '16:00')]);
-        $this->people['shaheema'] = $pending;
-
-        // Registered only: onboarding from the start.
-        $this->people['nizam'] = User::factory()->individual()->create([
-            'name' => 'Hassan Nizam', 'email' => 'new-investor@example.com', 'password' => $this->password, 'created_at' => $this->timeline->daysAgo(1, '20:05'),
-        ]);
+    private function approveUpdate(string $key, int $daysAgo, string $time, ?string $note = null): void
+    {
+        $this->timeline->at($this->timeline->daysAgo($daysAgo, $time), "approve {$key}'s update", function () use ($key, $note) {
+            $update = KycUpdate::where('user_id', $this->people[$key])->where('status', KycUpdate::STATUS_PENDING)->sole();
+            $update = app(KycUpdateService::class)->approve($update, $this->kycAdmin());
+            $this->noteReport($update->user, KycDocument::whereKey($update->documentIds())->where('document_type', KycDocument::TYPE_CREDIT_REPORT)->first(), $update, $note);
+        });
     }
 
     /**
-     * A verified borrower, investor or administrator, joined $joined days ago and last reviewed
-     * $kyc days ago (null for an administrator, who has no periodic review).
+     * The note an administrator has to give when a credit report's checks didn't all pass.
      */
-    public function user(string $role, string $name, ?string $email, int $joined, ?int $kyc): User
+    private function noteReport(User $user, ?KycDocument $report, Model $approved, ?string $note = null): void
     {
-        // ACCOUNTS-1: the factory state names the side switched on ('borrower', 'investor'); it
-        // was switched on when the account was verified.
-        $enabled = $this->timeline->daysAgo($joined - 1, '10:00');
-
-        $borrows = in_array($role, ['borrower', 'investorAndBorrower'], true);
-        $invests = in_array($role, ['investor', 'investorAndBorrower'], true);
-
-        return User::factory()->{$role}()->create([
-            'name' => $name,
-            'email' => $email ?? Str::slug($name, '.').'@example.com',
-            'password' => $this->password,
-            'status' => 'verified',
-            'kyc_reviewed_at' => $kyc === null ? null : $this->timeline->daysAgo($kyc, '11:30'),
-            'verification_submitted_at' => $this->timeline->daysAgo($joined, '18:00'),
-            'created_at' => $this->timeline->daysAgo($joined, '09:00'),
-            // PB-69: every demo person is an adult, with the same date of birth on each reset,
-            // so the generated credit report made for them matches.
-            'date_of_birth' => self::dateOfBirth($name),
-            ...($borrows ? ['borrowing_enabled_at' => $enabled] : []),
-            ...($invests ? ['investing_enabled_at' => $enabled] : []),
-        ]);
-    }
-
-    /**
-     * PB-69: a fixed adult date of birth for a demo person, worked out from their name: between
-     * 1966 and 1999 (27 to 60 years old in 2026), the same on every reset.
-     */
-    public static function dateOfBirth(string $name): string
-    {
-        $seed = crc32($name);
-
-        return sprintf('%d-%02d-%02d', 1966 + $seed % 34, 1 + intdiv($seed, 34) % 12, 1 + intdiv($seed, 408) % 28);
-    }
-
-    /**
-     * @param  array{0: int, 1: int, 2: int, 3: string, 4: int, 5: int}  $finances
-     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int, 8: int, 9: bool}|null  $business
-     */
-    public function borrowerProfile(User $user, string $address, array $finances, ?array $business): BorrowerProfile
-    {
-        [$income, $repayments, $years, $housing, $lines, $late] = $finances;
-        $factory = $business === null ? BorrowerProfile::factory()->individual() : BorrowerProfile::factory();
-
-        $profile = $factory->for($user)->create([
-            ...$this->contact('7'),
-            ...DemoData::address($address),
-            ...DemoData::finances(monthlyIncome: $income, repayments: $repayments, years: $years, housing: $housing, openLines: $lines, late: $late),
-            ...($business === null ? [] : [
-                'business_name' => $business[0], 'business_registration_no' => $business[1], 'sector' => $business[2], 'years_operating' => $business[3],
-                'monthly_profit' => $business[4], 'revenue_latest_year' => $business[5], 'revenue_previous_year' => $business[6], 'monthly_business_commitments' => $business[7],
-                'employees' => $business[8], 'is_franchise' => $business[9],
-            ]),
-        ]);
-        // ACCOUNTS-1: an SME profile makes the account an SME (BorrowerProfileFactory); read it
-        // back so the caller's $user has the right document slots from here on.
-        $user->refresh();
-
-        return $profile;
-    }
-
-    /**
-     * ACCOUNTS-1: an Individual's identity lives on the borrower profile (with no finances until
-     * they apply for financing); the investor profile holds only the investing side.
-     */
-    public function investorProfile(User $user, string $address, int $joined, bool $shariahMode = false): InvestorProfile
-    {
-        if ($user->borrowerProfile()->doesntExist()) {
-            $this->identityProfile($user, $address);
+        $check = $report?->creditReportCheck;
+        if (CreditReports::needsNote($check)) {
+            CreditReports::recordOverride($check, $approved, $this->kycAdmin(), $note ?? 'Compared with the ID card and the details on file by hand.');
         }
-        // PB-65: Shariah mode is the account's own setting, as if chosen with the toggle.
-        $user->forceFill(['shariah_mode' => $shariahMode])->save();
-
-        return InvestorProfile::factory()->for($user)->create([
-            'risk_acknowledged_at' => $this->timeline->daysAgo($joined, '18:10'),
-        ]);
     }
 
-    /**
-     * ACCOUNTS-2: an Individual's identity only (details and address, no finances), for an
-     * account verified with neither side switched on yet.
-     */
-    public function identityProfile(User $user, string $address): BorrowerProfile
+    /** The KYC administrator, or (a seeder adding people to a finished demo) any of them. */
+    private function kycAdmin(): User
     {
-        return BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([
-            ...$this->contact('9'),
-            ...DemoData::address($address),
-        ]);
-    }
-
-    /**
-     * ACCOUNTS-2: a borrower who also invests: "Start investing" (the risk acknowledgement)
-     * accepted $daysAgo days ago, which switched investing on then.
-     */
-    public function startInvesting(User $user, int $daysAgo): InvestorProfile
-    {
-        $profile = InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => $this->timeline->daysAgo($daysAgo, '18:10')]);
-        $user->forceFill(['investing_enabled_at' => $this->timeline->daysAgo($daysAgo, '18:10')])->save();
-
-        return $profile;
-    }
-
-    /**
-     * Every document slot filled and approved, dated to onboarding. An SME's bank statements
-     * are dated $statementAge days ago: a recent quarterly upload, or (over 90 days) out of date,
-     * which the health check flags.
-     */
-    public function documents(User $user, int $joined, ?int $statementAge): void
-    {
-        DemoData::documents($user, 'approved');
-        KycDocument::where('user_id', $user->id)->update([
-            'created_at' => $this->timeline->daysAgo($joined, '17:40'),
-            'reviewed_at' => $this->timeline->daysAgo($joined - 1, '10:00'),
-        ]);
-        if ($statementAge !== null) {
-            KycDocument::where('user_id', $user->id)->where('document_type', KycDocument::TYPE_BANK_STATEMENT)->update([
-                'created_at' => $this->timeline->daysAgo($statementAge, '17:40'),
-                'reviewed_at' => $this->timeline->daysAgo(max($statementAge - 1, 1), '10:00'),
-            ]);
-        }
+        return isset($this->people['kyc']) ? $this->get('kyc') : User::where('email', 'kyc.admin@example.com')->sole();
     }
 
     /**
@@ -350,5 +328,83 @@ final class Cast
             // PB-69: in the fictional A99xxxx range, like the SAMPLE credit reports made for them.
             'national_id_no' => 'A99'.str_pad((string) (1_000 + $n * 37 % 9_000), 4, '0', STR_PAD_LEFT),
         ];
+    }
+
+    /**
+     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int, 8: int, 9: bool}  $business
+     * @return array<string, mixed>
+     */
+    private static function businessFields(array $business): array
+    {
+        return [
+            'business_name' => $business[0], 'business_registration_no' => $business[1], 'sector' => $business[2], 'years_operating' => $business[3],
+            'monthly_profit' => $business[4], 'revenue_latest_year' => $business[5], 'revenue_previous_year' => $business[6], 'monthly_business_commitments' => $business[7],
+            'employees' => $business[8], 'is_franchise' => $business[9],
+        ];
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Shortcuts for ScreenshotSeeder's extra accounts, which only need to look right on a page:
+    // made in one go, already verified, with no history of their own.
+    // ------------------------------------------------------------------------------------------
+
+    /**
+     * A verified borrower, investor or neither, joined $joined days ago, last reviewed $kyc days ago.
+     */
+    public function user(string $role, string $name, string $email, int $joined, ?int $kyc): User
+    {
+        $enabled = $this->timeline->daysAgo($joined - 1, '10:00');
+
+        return User::factory()->{$role}()->create([
+            'name' => $name,
+            'email' => $email,
+            'password' => $this->password,
+            'status' => 'verified',
+            'kyc_reviewed_at' => $kyc === null ? null : $this->timeline->daysAgo($kyc, '11:30'),
+            'verification_submitted_at' => $this->timeline->daysAgo($joined, '18:00'),
+            'created_at' => $this->timeline->daysAgo($joined, '09:00'),
+            'date_of_birth' => '1990-06-15',
+            ...($role === 'borrower' ? ['borrowing_enabled_at' => $enabled] : []),
+            ...($role === 'investor' ? ['investing_enabled_at' => $enabled] : []),
+        ]);
+    }
+
+    /**
+     * @param  array{0: int, 1: int, 2: int, 3: string, 4: int, 5: int}  $finances
+     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int, 8: int, 9: bool}|null  $business
+     */
+    public function borrowerProfile(User $user, string $address, array $finances, ?array $business): BorrowerProfile
+    {
+        [$income, $repayments, $years, $housing, $lines, $late] = $finances;
+        $factory = $business === null ? BorrowerProfile::factory()->individual() : BorrowerProfile::factory();
+
+        $profile = $factory->for($user)->create([
+            ...$this->contact('7'),
+            ...DemoData::address($address),
+            ...DemoData::finances(monthlyIncome: $income, repayments: $repayments, years: $years, housing: $housing, openLines: $lines, late: $late),
+            ...($business === null ? [] : self::businessFields($business)),
+        ]);
+        // ACCOUNTS-1: an SME profile makes the account an SME (BorrowerProfileFactory); read it
+        // back so the caller's $user has the right document slots from here on.
+        $user->refresh();
+
+        return $profile;
+    }
+
+    public function investorProfile(User $user, string $address, int $joined): InvestorProfile
+    {
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([...$this->contact('9'), ...DemoData::address($address)]);
+
+        return InvestorProfile::factory()->for($user)->create(['risk_acknowledged_at' => $this->timeline->daysAgo($joined, '18:10')]);
+    }
+
+    /** Every document slot filled and approved, dated to when they joined. */
+    public function documents(User $user, int $joined): void
+    {
+        DemoData::documents($user, 'approved');
+        KycDocument::where('user_id', $user->id)->update([
+            'created_at' => $this->timeline->daysAgo($joined, '17:40'),
+            'reviewed_at' => $this->timeline->daysAgo($joined - 1, '10:00'),
+        ]);
     }
 }

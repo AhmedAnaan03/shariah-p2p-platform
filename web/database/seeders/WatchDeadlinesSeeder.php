@@ -35,12 +35,18 @@ class WatchDeadlinesSeeder extends Seeder
     public function run(): void
     {
         Environment::prepare();
-        $cast = new Cast(new Timeline, DatabaseSeeder::DEMO_PASSWORD, serial: 900);
+        $timeline = new Timeline;
+        $cast = new Cast($timeline, DatabaseSeeder::DEMO_PASSWORD, serial: 900);
+        // Two more businesses, verified two months ago (so their credit reports are recent enough).
+        $cast->sme('lodge', ['name' => 'Ibrahim Shareef', 'born' => '1982-02-20', 'address' => 'maafushi', 'joined' => 60,
+            'owner' => [3_000, 'own', 3, 0], 'business' => ['Sunrise Lodge Thoddoo', 'SP-1150/2019', 'tourism', 7, 21_000, 520_000, 495_000, 1_500, 4, false]]);
+        $cast->sme('laundry', ['name' => 'Aishath Shamna', 'born' => '1989-11-05', 'address' => 'hulhumale', 'joined' => 60,
+            'owner' => [3_000, 'own', 3, 0], 'business' => ['Hulhumalé Laundry Express', 'SP-1151/2021', 'other_services', 5, 14_000, 330_000, 310_000, 1_000, 3, false]]);
+        $timeline->run();
         $pledges = app(PledgeService::class);
         $investor = fn (string $email) => User::where('email', $email)->sole();
 
-        $lodge = $this->business($cast, 'Ibrahim Shareef', ['Sunrise Lodge Thoddoo', 'SP-1150/2019', 'tourism', 7, 21_000, 520_000, 495_000, 1_500, 4, false]);
-        $heaters = $this->campaign($lodge, 10, [
+        $heaters = $this->campaign($cast->get('lodge'), 10, [
             'title' => 'Solar water heaters for the guest house', 'purpose' => 'growth', 'amount_requested' => 40_000, 'tenure_months' => 24,
             'contract_type' => Campaign::CONTRACT_MURABAHAH, 'asset_description' => 'Solar water heaters for 12 rooms', 'markup_amount' => 3_200,
             'description' => 'Solar water heaters for all twelve rooms, so hot water no longer runs on the island’s diesel power.',
@@ -50,8 +56,7 @@ class WatchDeadlinesSeeder extends Seeder
             $pledges->pledge($investor($email), $heaters, $mvr * 100);
         }
 
-        $laundry = $this->business($cast, 'Aishath Shamna', ['Hulhumalé Laundry Express', 'SP-1151/2021', 'other_services', 5, 14_000, 330_000, 310_000, 1_000, 3, false]);
-        $press = $this->campaign($laundry, 5, [
+        $press = $this->campaign($cast->get('laundry'), 5, [
             'title' => 'Ironing press for the laundry', 'purpose' => 'growth', 'amount_requested' => 60_000, 'tenure_months' => 18,
             'contract_type' => Campaign::CONTRACT_MUDARABAH, 'investor_profit_share_percent' => 55,
             'description' => 'A flatwork ironing press, so we can take sheets and table linen from guest houses as well as clothes.',
@@ -62,24 +67,10 @@ class WatchDeadlinesSeeder extends Seeder
         }
     }
 
-    /**
-     * @param  array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: int, 8: int, 9: bool}  $business
-     */
-    private function business(Cast $cast, string $name, array $business): User
-    {
-        $user = $cast->user('borrower', $name, null, 200, 20);
-        $cast->borrowerProfile($user, 'maafushi', [45_000, 3_000, 7, 'own', 3, 0], $business);
-        $cast->documents($user, 200, 15);
-
-        return $user;
-    }
-
     private function campaign(User $borrower, int $minutes, array $data): Campaign
     {
         $admin = User::where('email', 'admin@example.com')->sole();
-        // PB-69: a request needs a credit report generated in the last 90 days.
-        DemoData::freshCreditReport($borrower->fresh());
-        $campaign = app(CampaignSubmissionService::class)->submit($borrower->fresh(), $data);
+        $campaign = app(CampaignSubmissionService::class)->submit($borrower, $data);
         $campaign = app(CampaignReviewService::class)->approve($campaign->fresh(), $admin);
 
         $deadline = Carbon::now()->addMinutes($minutes);

@@ -7,7 +7,6 @@ use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\CreditReportGenerator;
 use App\Services\KycDocumentStore;
-use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use Illuminate\Http\UploadedFile;
 
@@ -39,6 +38,7 @@ final class DemoData
         'thinadhoo' => ['Gaafu Dhaalu', 'Thinadhoo', 'Nooraaneege', 'Huvandhumaa Magu', '17020'],
         'eydhafushi' => ['Baa', 'Eydhafushi', 'Dhilbahaaruge', 'Kanmathi Magu', '06030'],
         'naifaru' => ['Lhaviyani', 'Naifaru', 'Fehimaage', 'Nooranee Magu', '06110'],
+        'fonadhoo' => ['Laamu', 'Fonadhoo', 'Finifenmaage', 'Bandaara Magu', '15100'],
     ];
 
     /**
@@ -108,37 +108,26 @@ final class DemoData
     }
 
     /**
-     * PB-69: make sure the borrower's credit report can be used by a request submitted now
-     * (generated within 90 days); if not, a new one replaces it, approved as an administrator
-     * would. A variant other than clean always replaces it, with a report that has that problem
-     * (a pending request whose checks need manual review). Returns the report in use.
-     */
-    public static function freshCreditReport(User $user, string $variant = 'clean'): KycDocument
-    {
-        $current = CreditReports::forRequest($user->unsetRelations());
-        if ($variant === 'clean' && $current['state'] === CreditReports::USABLE) {
-            return $current['document'];
-        }
-
-        KycDocument::where('user_id', $user->id)->where('document_type', KycDocument::TYPE_CREDIT_REPORT)
-            ->whereNull('campaign_id')->whereNull('replaced_at')->whereNull('kyc_update_id')
-            ->update(['replaced_at' => now()]);
-        $document = app(KycDocumentStore::class)->store($user, self::creditReportFile($user, $variant), KycDocument::TYPE_CREDIT_REPORT);
-        $document->status = 'approved';
-        $document->reviewed_at = now();
-        $document->save();
-        $user->unsetRelations();
-
-        return $document;
-    }
-
-    /**
      * PB-69: a SAMPLE credit report matching the account (or with a variant's problem), made by
-     * the risk service's generator and dated the day before "now" on the demo's timeline.
+     * the risk service's generator and dated the day before "now" on the demo's timeline. With
+     * $finances, it matches the finances being sent in with it (a financing application) instead
+     * of the ones on file.
+     *
+     * @param  array<string, mixed>|null  $finances
      */
-    public static function creditReportFile(User $user, string $variant = 'clean'): UploadedFile
+    public static function creditReportFile(User $user, string $variant = 'clean', ?array $finances = null): UploadedFile
     {
-        $pdf = app(CreditReportGenerator::class)->forUser($user->unsetRelations(), $variant, now()->subDay());
+        $user->unsetRelations();
+        $generator = app(CreditReportGenerator::class);
+        $pdf = $finances === null
+            ? $generator->forUser($user, $variant, now()->subDay())
+            : $generator->generate([
+                'name' => $user->name,
+                'dob' => $user->date_of_birth,
+                'nid' => $user->borrowerProfile->national_id_no,
+                'accounts' => $finances['monthly_debt_repayments'] > 0 ? max(1, min($finances['open_credit_lines'], 4)) : 0,
+                'monthly_repayments' => $finances['monthly_debt_repayments'],
+            ], $variant, now()->subDay());
 
         return UploadedFile::fake()->createWithContent($variant === 'clean' ? 'SAMPLE-credit-report.pdf' : "SAMPLE-credit-report-{$variant}.pdf", $pdf);
     }
