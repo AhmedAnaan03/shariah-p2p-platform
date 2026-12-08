@@ -17,6 +17,8 @@ use App\Services\ShariahCompliance;
 use App\Support\AccountType;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
+use App\Support\CreditReportPresenter;
+use App\Support\CreditReports;
 use App\Support\KycFields;
 use App\Support\ListFilters;
 use App\Support\Money;
@@ -26,6 +28,7 @@ use App\Support\RiskPresenter;
 use App\Support\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,6 +60,8 @@ class CampaignController extends Controller
             'tab' => array_keys(self::TABS),
             'contract' => array_keys(CampaignPresenter::CONTRACT_LABELS),
             'purpose' => array_keys(Campaign::PURPOSES),
+            // PB-69: the check status of the credit report the request was submitted with.
+            'credit_report' => array_keys(CreditReportPresenter::QUEUE_FILTERS),
         ]);
         $tab = self::TABS[$filters->get('tab') ?? 'review'];
 
@@ -65,6 +70,7 @@ class CampaignController extends Controller
             $query = Campaign::query()
                 ->when($filters->get('contract'), fn ($q, $contract) => $q->where('contract_type', $contract))
                 ->when($filters->get('purpose'), fn ($q, $purpose) => $q->where('purpose', $purpose));
+            CreditReportPresenter::filter($query, 'usedCreditReport', $filters->get('credit_report'));
 
             return $filters->applySearch($query, ['ref', 'title', 'borrower.name', 'borrower.ref']);
         };
@@ -81,13 +87,15 @@ class CampaignController extends Controller
             'tenure' => 'tenure_months',
             'deadline' => 'funding_deadline',
             'submitted' => 'submitted_at',
+            'credit_report' => fn ($q, $dir) => CreditReportPresenter::orderBy($q, fn ($checks) => $checks
+                ->whereColumn('credit_report_checks.kyc_document_id', 'campaigns.credit_report_document_id'), $dir),
         ], $tab['sort'], $tab['dir']);
 
         // PB-68: the expanded row shows the rules version and, for a live Shariah campaign whose
         // sector the rules in force now prohibit, the PB-30 warning the review page shows.
         $rules = ShariahRuleVersion::current();
         $campaigns = $table->paginate(
-            $filtered()->where('status', $tab['status'])->with(['borrower:id,ref,name,account_type', 'currentRiskScore', 'shariahRuleVersion:id,version'])->withFunding(),
+            $filtered()->where('status', $tab['status'])->with(['borrower:id,ref,name,account_type', 'currentRiskScore', 'shariahRuleVersion:id,version', 'usedCreditReport.creditReportCheck', 'creditReport'])->withFunding(),
             fn (Campaign $campaign) => [
                 ...CampaignPresenter::summary($campaign),
                 'borrower_name' => $campaign->borrower->name,
@@ -96,6 +104,7 @@ class CampaignController extends Controller
                     ? round((float) ($campaign->raised_amount ?? 0) / (float) $campaign->amount_requested * 100, 1) : 0.0,
                 'grade' => $campaign->currentRiskScore?->grade,
                 'rules_version' => $campaign->shariahRuleVersion?->version,
+                'credit_report' => CreditReportPresenter::forQueue($campaign->creditReportDocument()),
                 'compliance_warning' => $campaign->status === Campaign::STATUS_LIVE ? ShariahCompliance::pledgeRefusal($campaign, $rules) : null,
                 'url' => route('admin.campaigns.show', $campaign),
             ],
@@ -110,13 +119,14 @@ class CampaignController extends Controller
             'filterOptions' => [
                 'contract' => ListFilters::options(CampaignPresenter::CONTRACT_LABELS),
                 'purpose' => ListFilters::options(Campaign::PURPOSES),
+                'credit_report' => ListFilters::options(CreditReportPresenter::QUEUE_FILTERS),
             ],
         ]);
     }
 
     public function show(Request $request, Campaign $campaign): Response
     {
-        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement']);
+        $campaign->load(['borrower.borrowerProfile', 'financials', 'creditReport', 'usedCreditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement']);
         $borrower = $campaign->borrower;
         $profile = $borrower->borrowerProfile;
         $family = RiskFeatures::familyFor($campaign);
@@ -138,7 +148,9 @@ class CampaignController extends Controller
             ],
             'finances' => CampaignPresenter::finances($campaign->financials),
             'creditHistory' => CampaignPresenter::creditHistory($campaign->financials),
-            'creditReport' => $campaign->creditReport?->toListItem(),
+            'creditReport' => $campaign->creditReportDocument()?->toListItem(),
+            // PB-69: the automatic checks on the report the request was submitted with.
+            'creditReportPanel' => CreditReportPresenter::forAdmin($campaign->creditReportDocument()?->loadMissing('creditReportCheck')),
             // What the request's risk model works from, so the admin can sanity-check it (PB-67:
             // the business's five features for an SME, the owner's ratios for an individual).
             'ratios' => $family === RiskScore::FAMILY_SME ? self::smeInputs($campaign) : self::ratios($campaign),
@@ -294,7 +306,15 @@ class CampaignController extends Controller
         $reason = $request->validated('reason');
 
         $campaign = match ($decision) {
-            CampaignReviewService::APPROVE => $reviews->approve($campaign, $admin),
+            CampaignReviewService::APPROVE => DB::transaction(function () use ($request, $campaign, $admin, $reviews) {
+                $approved = $reviews->approve($campaign, $admin);
+                // PB-69: approved although the request's credit report needed manual review.
+                if (CreditReports::needsNote($check = $request->creditReportCheck())) {
+                    CreditReports::recordOverride($check, $approved, $admin, $request->validated('credit_report_note'));
+                }
+
+                return $approved;
+            }),
             CampaignReviewService::REJECT => $reviews->reject($campaign, $admin, $reason),
             CampaignReviewService::SUSPEND => $reviews->suspend($campaign, $admin, $reason),
         };

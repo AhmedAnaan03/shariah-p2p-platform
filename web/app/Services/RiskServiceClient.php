@@ -84,7 +84,7 @@ class RiskServiceClient
         }
 
         return $response->successful() && $response->json('status') === 'ok'
-            ? ['status' => 'ok', 'model_version' => $response->json('model_version'), 'models' => $response->json('models')]
+            ? ['status' => 'ok', 'model_version' => $response->json('model_version'), 'models' => $response->json('models'), 'credit_report' => $response->json('credit_report') === true]
             : null;
     }
 

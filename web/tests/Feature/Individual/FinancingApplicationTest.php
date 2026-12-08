@@ -58,13 +58,31 @@ class FinancingApplicationTest extends TestCase
             'monthly_income' => '32000', 'monthly_debt_repayments' => '3000', 'employment_years' => '6', 'housing' => 'rent',
             'open_credit_lines' => '2', 'late_payments_2y' => '0', 'public_records' => '0',
             'salary_slip' => $this->pdfFile('slips.pdf'),
+            // PB-69: required with the application.
+            'credit_report' => $this->pdfFile('SAMPLE-credit-report.pdf'),
             ...$change,
         ];
     }
 
+    /**
+     * PB-69: each file uploads from its slot when chosen (POST /uploads), and the form sends the
+     * ids. A file refused at upload answers there, in JSON, as the page reads it.
+     */
     private function apply(User $user, array $change = [])
     {
-        return $this->actingAs($user)->from('/individual/apply-for-financing')->post('/individual/apply-for-financing', $this->input($change));
+        $this->actingAs($user);
+        $input = $this->input($change);
+        foreach (['salary_slip', 'credit_report'] as $field) {
+            if ($input[$field] instanceof UploadedFile) {
+                $staged = $this->postJson('/uploads', ['purpose' => $field, 'file' => $input[$field]]);
+                if ($staged->status() !== 201) {
+                    return $staged;
+                }
+                $input[$field] = $staged->json('id');
+            }
+        }
+
+        return $this->from('/individual/apply-for-financing')->post('/individual/apply-for-financing', $input);
     }
 
     public function test_tc_a1_f01_the_page_asks_for_the_finances_and_the_salary_slip(): void
@@ -75,6 +93,7 @@ class FinancingApplicationTest extends TestCase
                 ->component('Individual/ApplyForFinancing')
                 ->where('finances.monthly_income', '')
                 ->where('salarySlip.type', 'salary_slip')
+                ->where('creditReport.type', 'credit_report')
                 ->where('salarySlip.label', 'Salary slip')
                 ->has('housing', 4)
                 ->where('submitUrl', route('individual.apply-for-financing.store'))
@@ -92,10 +111,11 @@ class FinancingApplicationTest extends TestCase
         $this->assertSame(KycUpdate::STATUS_PENDING, $update->status);
         $this->assertSame(['old' => null, 'new' => '32000.00'], $update->changeList()['monthly_income']);
         $this->assertCount(7, $update->changeList());
-        $slip = KycDocument::sole();
-        $this->assertSame([$slip->id], $update->documentIds());
-        $this->assertSame('salary_slip', $slip->document_type);
+        $slip = KycDocument::where('document_type', 'salary_slip')->sole();
+        $report = KycDocument::where('document_type', 'credit_report')->sole();
+        $this->assertSame([$slip->id, $report->id], $update->documentIds());
         $this->assertSame($update->id, $slip->kyc_update_id, 'It waits with the application.');
+        $this->assertSame($update->id, $report->kyc_update_id, 'So does the credit report (PB-69).');
 
         $user->refresh();
         $this->assertFalse($user->canBorrow());
@@ -121,6 +141,10 @@ class FinancingApplicationTest extends TestCase
             'no salary slip' => [['salary_slip' => null], 'salary_slip', 'Upload your salary slips for the last 3 months.'],
             'salary slip of the wrong type' => [['salary_slip' => UploadedFile::fake()->create('slips.exe', 10, 'application/x-msdownload')], 'salary_slip', 'Upload a PDF, JPG or PNG file.'],
             'salary slip over 5 MB' => [['salary_slip' => UploadedFile::fake()->create('slips.pdf', 5121, 'application/pdf')], 'salary_slip', 'Files must be 5 MB or smaller.'],
+            // PB-69: the credit report is required, and must be the PDF.
+            'TC-69-A01 no credit report' => [['credit_report' => null], 'credit_report', 'Upload your MMA credit report.'],
+            'TC-69-A02 credit report as a photo' => [['credit_report' => UploadedFile::fake()->image('report.jpg')], 'credit_report', 'Upload your credit report as the PDF from the MMA Credit Information System, not a photo.'],
+            'TC-69-A03 credit report over 5 MB' => [['credit_report' => UploadedFile::fake()->create('report.pdf', 5121, 'application/pdf')], 'credit_report', 'Files must be 5 MB or smaller.'],
         ];
     }
 
@@ -129,7 +153,13 @@ class FinancingApplicationTest extends TestCase
     {
         $user = $this->individual();
 
-        $this->apply($user, $change)->assertRedirect('/individual/apply-for-financing')->assertSessionHasErrors([$field => $message]);
+        $response = $this->apply($user, $change);
+        if ($response->status() === 422) {
+            // Refused when chosen: the slot shows it and stays empty.
+            $response->assertJsonValidationErrors(['file' => $message]);
+        } else {
+            $response->assertRedirect('/individual/apply-for-financing')->assertSessionHasErrors([$field => $message]);
+        }
 
         $this->assertSame(0, KycUpdate::count());
         $this->assertSame(0, KycDocument::count());
@@ -144,7 +174,7 @@ class FinancingApplicationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('updates.data', 1)
                 ->where('updates.data.0.kind_label', 'Financing application')
-                ->where('updates.data.0.summary', 'Financial profile and salary slips')
+                ->where('updates.data.0.summary', 'Financial profile, salary slips and credit report')
                 ->where('updates.data.0.account_type', 'individual'));
         $this->actingAs($this->admin)->get("/admin/kyc-updates/{$update->id}")
             ->assertInertia(fn (Assert $page) => $page
@@ -159,7 +189,9 @@ class FinancingApplicationTest extends TestCase
         $this->apply($user);
         $update = KycUpdate::sole();
 
-        $this->actingAs($this->admin)->post("/admin/kyc-updates/{$update->id}/decision", ['decision' => 'approve'])
+        // PB-69: the credit report is still being checked here (no risk service in this test),
+        // so approving takes a note on what the administrator checked.
+        $this->actingAs($this->admin)->post("/admin/kyc-updates/{$update->id}/decision", ['decision' => 'approve', 'credit_report_note' => 'Read the report myself: nothing overdue.'])
             ->assertRedirect('/admin/kyc-updates')
             ->assertSessionHas('status', "{$user->name}’s financing application has been approved. Borrowing is now switched on and they have been notified.");
 

@@ -53,11 +53,12 @@ class VerificationChecklistTest extends TestCase
         $checklist = VerificationChecklist::for($borrower);
 
         // PB-62: and the last 3 months of bank statements, renewed at each quarterly review.
-        $this->assertSame(['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], $checklist->requiredDocumentTypes());
+        // PB-69: and the owner or director's MMA credit report.
+        $this->assertSame(['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement', 'credit_report'], $checklist->requiredDocumentTypes());
         $this->assertSame(['business_registration', 'financial_statement'], $checklist->missingDocumentTypes());
         $this->assertFalse($checklist->isReadyForReview());
 
-        $this->fillSlots($borrower, except: ['national_id', 'proof_of_address', 'bank_statement']);
+        $this->fillSlots($borrower, except: ['national_id', 'proof_of_address', 'bank_statement', 'credit_report']);
         $this->assertTrue(VerificationChecklist::for($borrower->fresh())->isReadyForReview());
     }
 

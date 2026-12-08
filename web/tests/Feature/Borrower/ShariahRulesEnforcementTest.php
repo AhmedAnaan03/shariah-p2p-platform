@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\GivesCreditReports;
 use Tests\TestCase;
 
 /**
@@ -27,7 +28,7 @@ use Tests\TestCase;
  */
 class ShariahRulesEnforcementTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesCreditReports, RefreshDatabase;
 
     private User $admin;
 
@@ -45,6 +46,7 @@ class ShariahRulesEnforcementTest extends TestCase
             ? BorrowerProfile::factory()->individual()->create()
             : BorrowerProfile::factory()->create(['sector' => $sector]);
         $profile->user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        self::giveCreditReport($profile->user);
 
         return $profile->user;
     }

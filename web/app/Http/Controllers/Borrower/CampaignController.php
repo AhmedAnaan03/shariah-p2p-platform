@@ -4,16 +4,15 @@ namespace App\Http\Controllers\Borrower;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Campaign\StoreCampaignRequest;
-use App\Http\Requests\Kyc\StoreKycDocumentRequest;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
-use App\Models\KycDocument;
 use App\Models\ShariahRuleVersion;
 use App\Policies\CampaignPolicy;
 use App\Services\CampaignSubmissionService;
 use App\Services\PledgeService;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
+use App\Support\CreditReports;
 use App\Support\InvestorDisclosure;
 use App\Support\KycFields;
 use App\Support\ListFilters;
@@ -25,7 +24,6 @@ use App\Support\RiskPresenter;
 use App\Support\SchedulePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -98,9 +96,20 @@ class CampaignController extends Controller
             'canSubmit' => $permission->allowed(),
             'blockedReason' => $permission->message(),
             // PB-62: a refusal Update KYC can fix (overdue review, missing figures) links there.
-            'blockedAction' => $permission->code() === CampaignPolicy::NEEDS_KYC
-                ? ['label' => 'Go to Update KYC', 'href' => route($user->portalPrefix().'.kyc.show')]
-                : ['label' => 'See your verification steps', 'href' => route($user->portalRoute())],
+            // PB-69: a missing date of birth links to its form; a missing or old credit report to
+            // the documents in Update KYC.
+            'blockedAction' => match ($permission->code()) {
+                CampaignPolicy::NEEDS_KYC => ['label' => 'Go to Update KYC', 'href' => route($user->portalPrefix().'.kyc.show')],
+                CampaignPolicy::NEEDS_DATE_OF_BIRTH => ['label' => 'Add your date of birth', 'href' => route('account.date-of-birth')],
+                CampaignPolicy::NEEDS_CREDIT_REPORT => ['label' => 'Upload your credit report', 'href' => route($user->portalPrefix().'.kyc.edit', 'documents')],
+                default => ['label' => 'See your verification steps', 'href' => route($user->portalRoute())],
+            },
+            // PB-69: the credit report on the profile this request will use, read-only.
+            'creditReport' => ($report = CreditReports::forRequest($user))['document'] ? [
+                'document' => $report['document']->toListItem(),
+                'generatedOn' => $report['generated_on']->toDateString(),
+                'replaceUrl' => route($user->portalPrefix().'.kyc.edit', 'documents'),
+            ] : null,
             'isSme' => $profile?->isSme() ?? false,
             // PB-61 / PB-62: an SME's verified business figures, read-only; the health check runs
             // on them at submission. Changing them is a reviewed KYC update.
@@ -134,18 +143,12 @@ class CampaignController extends Controller
                 'minProfitShare' => Campaign::MIN_PROFIT_SHARE,
                 'maxProfitShare' => Campaign::MAX_PROFIT_SHARE,
             ],
-            'maxBytes' => KycDocument::MAX_KILOBYTES * 1024,
-            'tooLargeMessage' => StoreKycDocumentRequest::TOO_LARGE,
         ]);
     }
 
     public function store(StoreCampaignRequest $request, CampaignSubmissionService $submissions): RedirectResponse
     {
-        $campaign = $submissions->submit(
-            $request->user(),
-            Arr::except($request->validated(), ['credit_report']),
-            $request->file('credit_report'),
-        );
+        $campaign = $submissions->submit($request->user(), $request->validated());
 
         return to_route('borrower.campaigns.show', $campaign)
             ->with('status', 'Your request has been submitted. An administrator will review it before it is shown to investors.');
@@ -157,7 +160,7 @@ class CampaignController extends Controller
         Gate::authorize('view', $campaign);
 
         $campaign = Campaign::whereKey($campaign->id)->withFunding()
-            ->with(['financials', 'creditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement', 'borrower.borrowerProfile'])
+            ->with(['financials', 'creditReport', 'usedCreditReport', 'latestRiskScore', 'businessDetails.bankStatement', 'bankStatement', 'borrower.borrowerProfile'])
             ->firstOrFail();
 
         return Inertia::render('Borrower/Campaigns/Show', [
@@ -176,7 +179,7 @@ class CampaignController extends Controller
             'mudarabah' => MudarabahPresenter::forBorrower($campaign, $request->user()),
             'finances' => CampaignPresenter::finances($campaign->financials),
             'creditHistory' => CampaignPresenter::creditHistory($campaign->financials),
-            'creditReport' => $campaign->creditReport?->toListItem(),
+            'creditReport' => $campaign->creditReportDocument()?->toListItem(),
             // PB-26, PB-61: their own grade and its reasons, and their business health check.
             ...RiskPresenter::forBorrower($campaign),
             'business' => CampaignPresenter::businessDetails($campaign),

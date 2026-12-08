@@ -20,7 +20,9 @@ import { TooltipProvider } from './Tooltip';
  */
 export default function AppRoot({ mode, theme, preferences, children }) {
     // The page URL: ModeScope re-applies the server's mode whenever it changes.
-    const { url } = usePage();
+    const { url, props } = usePage();
+    // PB-69: toasts belong to the signed-in user; a different user (or none) starts with none.
+    const owner = props.auth?.user?.id ?? null;
 
     // The theme (PB-55, PB-57). The head script painted the first page; keep <html> in step when
     // the saved choice changes, and follow the device at once if its setting changes while the
@@ -42,7 +44,7 @@ export default function AppRoot({ mode, theme, preferences, children }) {
             <ModeScope mode={mode} pageKey={url}>
                 {/* v2: tooltips appear after a 250 ms hover. */}
                 <TooltipProvider delayDuration={250}>
-                    <ToastProvider>{children}</ToastProvider>
+                    <ToastProvider owner={owner}>{children}</ToastProvider>
                 </TooltipProvider>
             </ModeScope>
         </MotionConfig>

@@ -38,6 +38,11 @@ class SessionController extends Controller
         // A fresh session id on sign-in prevents session fixation.
         $request->session()->regenerate();
 
+        // PB-69: a message queued before sign-in (for whoever used this browser last) is not
+        // this user's; it never reaches them as a toast. A message for the sign-in page itself
+        // (a password reset) was shown there and has already gone.
+        $request->session()->forget(['status', 'notice']);
+
         // Not redirect()->intended(): the stored URL belongs to the browser, not to this user, so
         // it may be another user's or another role's page. IntendedUrl checks it first.
         return IntendedUrl::redirect($request, $request->user());

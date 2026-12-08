@@ -23,7 +23,8 @@ use Illuminate\Notifications\Notifiable;
 // adding a field to the request. Nor are theme and theme_system_at_choice (PB-55, PB-57): only
 // the theme route sets them.
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+// PB-69: date_of_birth is personal data, kept out of page props unless a page asks for it.
+#[Hidden(['password', 'remember_token', 'date_of_birth'])]
 class User extends Authenticatable
 {
     use HasReference;
@@ -88,6 +89,9 @@ class User extends Authenticatable
             // PB-43: suspended or closed by an administrator (App\Services\AccountSuspension).
             'suspended_at' => 'datetime',
             'closed_at' => 'datetime',
+            // PB-69: encrypted like the national ID number; a YYYY-MM-DD string once decrypted.
+            'date_of_birth' => 'encrypted',
+            'age_restricted_at' => 'datetime',
         ];
     }
 
@@ -152,6 +156,24 @@ class User extends Authenticatable
     public function hasCapability(string $side): bool
     {
         return $side === AccountType::INVEST ? $this->canInvest() : $this->canBorrow();
+    }
+
+    /**
+     * PB-69: an account made before date of birth was asked at registration, which has to add
+     * one before it can pledge or submit a financing request. Administrators are exempt.
+     */
+    public function needsDateOfBirth(): bool
+    {
+        return ! $this->isAdmin() && blank($this->date_of_birth);
+    }
+
+    /**
+     * PB-69: a date of birth added later showed the account holder is under 18. The account
+     * can't pledge or submit requests, and administrators see it flagged.
+     */
+    public function isAgeRestricted(): bool
+    {
+        return $this->age_restricted_at !== null;
     }
 
     /**

@@ -44,6 +44,10 @@ return [
         // Seconds. Scoring one application takes well under a second; a slow or hung service
         // fails the attempt and the queued job retries later, so a submission never waits on it.
         'timeout' => (int) env('RISK_SERVICE_TIMEOUT', 5),
+        // PB-69: the risk service's folder and Python, for the demo tools that generate SAMPLE
+        // credit reports (demo:make-credit-report, the demo seeder). Never used to serve a request.
+        'path' => env('RISK_SERVICE_PATH', base_path('../risk-service')),
+        'python' => env('RISK_SERVICE_PYTHON', base_path('../risk-service/.venv/bin/python')),
     ],
 
 ];

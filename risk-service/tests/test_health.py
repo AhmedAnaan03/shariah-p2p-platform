@@ -84,3 +84,7 @@ def test_requirements_pin_every_ml_library():
 
     for package in ["pandas", "numpy", "scikit-learn", "xgboost", "imbalanced-learn", "shap", "flask"]:
         assert package in pinned, f"{package} is not pinned with == in requirements.txt"
+
+
+def test_tc_69_p28_health_says_the_service_reads_credit_reports(client):
+    assert client.get("/health").get_json()["credit_report"] is True

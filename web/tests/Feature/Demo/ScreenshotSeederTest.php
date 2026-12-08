@@ -12,6 +12,7 @@ use App\Support\KycReview;
 use App\Support\LedgerReconciler;
 use Database\Seeders\ScreenshotSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -26,6 +27,8 @@ class ScreenshotSeederTest extends TestCase
     public function test_the_screenshot_data_has_every_account_and_state_the_page_checks_need(): void
     {
         Storage::fake(KycDocumentStore::DISK);
+        // PB-69: the SAMPLE credit reports come from the risk service's generator (no Python in CI).
+        Process::fake(['*credit_report.generate*' => Process::result('%PDF-1.4 SAMPLE credit report (faked in tests)')]);
         $this->seed(ScreenshotSeeder::class);
 
         $this->assertSame([], LedgerReconciler::problems());

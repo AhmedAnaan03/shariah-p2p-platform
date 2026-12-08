@@ -212,6 +212,17 @@ php artisan repayments:remind       # send the payment reminders that are due (t
 - `php artisan wallet:reconcile` also checks every repayment, report and payout, and that no
   Mudarabah capital account goes below zero.
 
+### Uploads (PB-69)
+
+```sh
+php artisan uploads:prune    # delete files uploaded from forms never sent, 24 hours on (the scheduler runs it hourly)
+```
+
+- Every document slot is the same component (`FileDropzone`): a chosen file uploads at once to
+  `POST /uploads` and waits, encrypted, until its form is sent; the form sends its id. Remove offers
+  Undo for 8 seconds, then deletes the file. Account setup and Update KYC save each slot as soon as
+  its file is up. A new migration adds `staged_uploads`: run `php artisan migrate`.
+
 ### Update KYC and the periodic review (PB-62)
 
 ```sh
@@ -249,7 +260,18 @@ php artisan demo:advance-schedule CMP-7KQ2M9             # its next row due toda
 php artisan demo:advance-schedule CMP-7KQ2M9 --overdue   # its next row 7 days late (--overdue=3: 3 days)
 php artisan demo:sample-report CMP-3HX8PD                # a sample Mudarabah report for the next period (--loss: a loss)
 php artisan demo:kyc-review sme@example.com            # a verified user's KYC review due soon (--overdue: overdue), with its reminder
+php artisan demo:make-credit-report sme@example.com    # PB-69: a SAMPLE credit report matching the account (--variant=overdue, --date=, --out=)
+php artisan demo:make-credit-report --uat              # PB-69: the UAT testers' reports and dummy documents in docs/uat/sample-documents
 ```
+
+PB-69: the generator is the risk service's (`credit_report.generate`), run with the virtualenv's
+Python (`RISK_SERVICE_PYTHON`, default `../risk-service/.venv/bin/python`, which needs
+`requirements-dev.txt`). Variants: clean, name-mismatch, id-mismatch, dob-mismatch, stale,
+overdue, non-performing, suit-or-dishonour, undeclared-debt, scanned. Fictional A99xxxx IDs only.
+
+`php artisan credit-report:check-format <path>` (any environment) shows which sections and fields
+of a credit report the parser finds, yes or no, and the PDF type; it never prints, logs or stores
+a value from the report.
 
 On a developer machine (`APP_ENV=local`) the design preview at
 <http://localhost:8000/dev/design> shows every shared component in every state, with a

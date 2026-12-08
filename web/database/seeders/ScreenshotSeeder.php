@@ -26,7 +26,7 @@ use Illuminate\Database\Seeder;
  * Accounts scripts/screenshots.mjs signs in as: the demo's admin@, investor@,
  * shariah-investor@ (a KYC update waiting), sme@ (requests in every state), borrower@ (two
  * Mudarabah, one with a report due), prohibited-sector-borrower@ and new-investor@; and from
- * here onboarding-borrower@, sme-finances@, ready-borrower@, onboarding-investor@,
+ * here onboarding-borrower@, sme-finances@, sme-documents@, ready-borrower@, onboarding-investor@,
  * verified-investor@ and verified-individual@.
  */
 class ScreenshotSeeder extends Seeder
@@ -44,7 +44,7 @@ class ScreenshotSeeder extends Seeder
         // the ID card and registration certificate already uploaded.
         $partway = $account('sme', 'Hassan Shaheed', 'onboarding-borrower@example.com');
         BorrowerProfile::factory()->withoutAddress()->withoutFinances()->withoutBusinessFigures()->for($partway)->create([
-            'phone' => '+960 7145734', 'national_id_no' => 'A964034',
+            'phone' => '+960 7145734', 'national_id_no' => 'A994034',
             'business_name' => 'Coral Cove Trading', 'business_registration_no' => 'C-0412/2021',
             'sector' => 'fisheries', 'years_operating' => 6,
         ]);
@@ -53,14 +53,14 @@ class ScreenshotSeeder extends Seeder
         // ACCOUNTS-1: an SME at the finance step (details and address saved).
         $smeFinances = $account('sme', 'Ibrahim Faisal', 'sme-finances@example.com');
         BorrowerProfile::factory()->withoutFinances()->withoutBusinessFigures()->for($smeFinances)->create([
-            ...DemoData::address('male'), 'phone' => '+960 7145990', 'national_id_no' => 'A964099',
+            ...DemoData::address('male'), 'phone' => '+960 7145990', 'national_id_no' => 'A994099',
             'business_name' => 'Faisal Hardware', 'business_registration_no' => 'C-0533/2020', 'sector' => 'retail', 'years_operating' => 4,
         ]);
 
         // ACCOUNTS-1: a verified Individual with neither side switched on yet, for "Start
         // investing", "Apply for financing" and the screens a side that is off shows.
         $verifiedIndividual = $cast->user('individual', 'Hawwa Nadhee', 'verified-individual@example.com', 2, 2);
-        BorrowerProfile::factory()->individual()->withoutFinances()->for($verifiedIndividual)->create([...DemoData::address('hulhumale'), 'phone' => '+960 9775411', 'national_id_no' => 'A530211']);
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($verifiedIndividual)->create([...DemoData::address('hulhumale'), 'phone' => '+960 9775411', 'national_id_no' => 'A990211']);
         $cast->documents($verifiedIndividual, 2, null);
 
         // Individual who has finished every step but not yet submitted: the review step.
@@ -70,12 +70,18 @@ class ScreenshotSeeder extends Seeder
 
         // Individual at the documents step: details and address saved, nothing uploaded yet.
         $onboarding = $account('individual', 'Mohamed Rilwan', 'onboarding-investor@example.com');
-        BorrowerProfile::factory()->individual()->withoutFinances()->for($onboarding)->create(['phone' => '+960 9775310', 'national_id_no' => 'A530177', ...DemoData::address('addu')]);
+        BorrowerProfile::factory()->individual()->withoutFinances()->for($onboarding)->create(['phone' => '+960 9775310', 'national_id_no' => 'A990177', ...DemoData::address('addu')]);
 
         // A verified investor with nothing invested and an empty wallet, for the empty dashboard.
         $fresh = $cast->user('investor', 'Mariyam Shifa', 'verified-investor@example.com', 1, 1);
         $cast->investorProfile($fresh, 'hulhumale', 1);
         $cast->documents($fresh, 1, null);
+
+        // PB-69: an account from before dates of birth were asked, for the page that asks once.
+        $older = $cast->user('investor', 'Ahmed Zuhair', 'no-date-of-birth@example.com', 40, 39);
+        $cast->investorProfile($older, 'hulhumale', 40);
+        $cast->documents($older, 40, null);
+        $older->forceFill(['date_of_birth' => null])->save();
 
         // More of the verification queue: three complete, submitted accounts, and one incomplete.
         // ACCOUNTS-1: Individuals (identity only) and an SME.
@@ -83,10 +89,15 @@ class ScreenshotSeeder extends Seeder
             $user = $account($type, $name, "queue-{$i}@example.com", ['verification_submitted_at' => now()->subDays($daysAgo), 'created_at' => now()->subDays($daysAgo + 1)]);
             $type === 'sme'
                 ? $cast->borrowerProfile($user, $address, [31_000, 4_000, 8, 'own', 2, 0], ['Saleem Traders', 'SP-0911/2020', 'retail', 5, 12_000, 400_000, 380_000, 1_000, 3, false])
-                : BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([...DemoData::address($address), 'phone' => '+960 96'.(10_000 + $i), 'national_id_no' => 'A7'.(10_000 + $i)]);
+                : BorrowerProfile::factory()->individual()->withoutFinances()->for($user)->create([...DemoData::address($address), 'phone' => '+960 96'.(10_000 + $i), 'national_id_no' => 'A99'.(1_000 + $i)]);
             DemoData::documents($user);
         }
         $account('individual', 'Still Registering', 'still-registering@example.com');
+
+        // PB-69: an SME at the documents step, its slots (credit report included) still empty,
+        // for the upload slot in an SME's account setup.
+        $smeDocuments = $account('sme', 'Hassan Rasheed', 'sme-documents@example.com');
+        $cast->borrowerProfile($smeDocuments, 'addu', [28_000, 3_000, 6, 'own', 1, 0], ['Rasheed Fisheries', 'C-0712/2019', 'fisheries', 7, 9_000, 300_000, 260_000, 500, 2, false]);
 
         // PB-65: the accounts added here get their legal acceptance records too.
         LegalAcceptances::backfill();

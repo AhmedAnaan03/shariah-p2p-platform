@@ -26,6 +26,8 @@ class SchemaMatchesErdTest extends TestCase
             // ACCOUNTS-1: the account type and the dates each side was switched on replace the
             // role; ACCOUNTS-2 dropped role_id and the roles table.
             'id' => false, 'ref' => false, 'name' => false, 'email' => false,
+            // PB-69: date of birth (encrypted) and the under-18 restriction.
+            'date_of_birth' => true, 'age_restricted_at' => true,
             'account_type' => false, 'investing_enabled_at' => true, 'borrowing_enabled_at' => true, 'signup_intent' => true,
             'email_verified_at' => true, 'password' => false, 'status' => false,
             'status_reason' => true, 'theme' => true, 'theme_system_at_choice' => true,
@@ -81,6 +83,8 @@ class SchemaMatchesErdTest extends TestCase
         ],
         'campaigns' => [
             'id' => false, 'ref' => false, 'borrower_id' => false, 'title' => false, 'purpose' => false,
+            // PB-69: the profile credit report the request was submitted with.
+            'credit_report_document_id' => true,
             'description' => false, 'business_background' => true, 'amount_requested' => false,
             'tenure_months' => false, 'contract_type' => false, 'interest_rate_percent' => true,
             'markup_amount' => true, 'asset_description' => true,
@@ -179,6 +183,18 @@ class SchemaMatchesErdTest extends TestCase
             'id' => false, 'ref' => false, 'actor_id' => true, 'action' => false, 'subject_type' => true,
             'subject_id' => true, 'subject_ref' => true, 'details' => true, 'ip_address' => true, 'created_at' => false,
         ],
+        // PB-69: what was read from a credit report and the checks on it.
+        'credit_report_checks' => [
+            'id' => false, 'kyc_document_id' => false, 'user_id' => false, 'status' => false, 'unreadable_reason' => true,
+            'attempts' => false, 'report_number' => true, 'generated_on' => true, 'name' => true, 'date_of_birth' => true,
+            'national_id' => true, 'overview' => true, 'open_accounts' => true, 'closed_accounts' => true, 'suits' => true,
+            'dishonours' => true, 'inquiries' => true, 'checks' => true, 'checked_at' => true, 'created_at' => true, 'updated_at' => true,
+        ],
+        // PB-69: a file uploaded from a form that hasn't been sent yet.
+        'staged_uploads' => [
+            'id' => false, 'user_id' => false, 'purpose' => false, 'original_name' => false, 'storage_path' => false,
+            'mime_type' => false, 'size_bytes' => false, 'created_at' => true, 'updated_at' => true,
+        ],
         // PB-65: append-only, so no updated_at.
         'legal_acceptances' => [
             'id' => false, 'user_id' => false, 'document' => false, 'version' => false,
@@ -242,7 +258,10 @@ class SchemaMatchesErdTest extends TestCase
             'campaign_business_details.campaign_id' => 'campaigns.id',
             'campaign_financials.campaign_id' => 'campaigns.id',
             'campaigns.borrower_id' => 'users.id',
+            'campaigns.credit_report_document_id' => 'kyc_documents.id',
             'campaigns.shariah_rule_version_id' => 'shariah_rule_versions.id',
+            'credit_report_checks.kyc_document_id' => 'kyc_documents.id',
+            'credit_report_checks.user_id' => 'users.id',
             'investor_payouts.business_report_id' => 'business_reports.id',
             'investor_payouts.campaign_id' => 'campaigns.id',
             'investor_payouts.investor_id' => 'users.id',
@@ -267,6 +286,7 @@ class SchemaMatchesErdTest extends TestCase
             'risk_notes.risk_score_id' => 'risk_scores.id',
             'risk_scores.campaign_id' => 'campaigns.id',
             'shariah_rule_versions.created_by' => 'users.id',
+            'staged_uploads.user_id' => 'users.id',
             'verification_decisions.admin_id' => 'users.id',
             'verification_decisions.audit_log_id' => 'audit_logs.id',
             'verification_decisions.user_id' => 'users.id',

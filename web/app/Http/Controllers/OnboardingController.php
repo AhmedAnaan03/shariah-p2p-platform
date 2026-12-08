@@ -13,6 +13,7 @@ use App\Models\CampaignFinancials;
 use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\KycDocumentStore;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use App\Support\InvestorDisclosure;
 use App\Support\OnboardingSteps;
@@ -150,11 +151,33 @@ class OnboardingController extends Controller
 
         $type = $request->validated('document_type');
         $replacing = $user->kycDocuments()->where('document_type', $type)->exists();
-        $store->storeInSlot($user, $request->file('file'), $type);
+        $store->storeInSlot($user, $request->stagedFile('upload', $type), $type);
         $label = DocumentSlots::labelFor($user, $type);
 
-        return redirect(OnboardingSteps::for($user)->url(OnboardingSteps::DOCUMENTS))
-            ->with('status', $replacing ? "{$label} replaced." : "{$label} uploaded.");
+        // PB-69: a borrower is only told the credit report arrived, never how its checks went.
+        $message = $type === KycDocument::TYPE_CREDIT_REPORT ? CreditReports::RECEIVED.'.' : ($replacing ? "{$label} replaced." : "{$label} uploaded.");
+
+        return redirect(OnboardingSteps::for($user)->url(OnboardingSteps::DOCUMENTS))->with('status', $message);
+    }
+
+    /**
+     * PB-69: Remove on a document uploaded during account setup and not yet sent for
+     * verification. It is deleted (file, row and credit report check) and the slot is empty
+     * again; a sent document can only be replaced.
+     */
+    public function removeDocument(Request $request, KycDocument $document, KycDocumentStore $store): RedirectResponse
+    {
+        $user = self::user($request);
+        abort_unless($document->user_id === $user->id, 404);
+        if ($redirect = $this->unlessReached($user, OnboardingSteps::DOCUMENTS)) {
+            return $redirect;
+        }
+        if (! $document->isDraft()) {
+            throw ValidationException::withMessages(['upload' => 'This document was sent for verification, so it can only be replaced.']);
+        }
+        $store->destroy($document);
+
+        return redirect(OnboardingSteps::for($user)->url(OnboardingSteps::DOCUMENTS));
     }
 
     /**
@@ -237,6 +260,8 @@ class OnboardingController extends Controller
                 'phone', 'national_id_no', 'business_name', 'business_registration_no',
                 'sector', 'years_operating',
             ]),
+            // PB-69: set at registration and shown here, read-only (corrected in Update KYC).
+            'dateOfBirth' => $user->date_of_birth,
             'isSme' => $user->isSme(),
             'sectors' => self::options(BorrowerProfile::SECTORS),
         ];
@@ -260,6 +285,26 @@ class OnboardingController extends Controller
             ],
             'atolls' => Atoll::options(),
         ];
+    }
+
+    /**
+     * PB-69: a document not yet sent for verification can be removed (Remove in its slot).
+     *
+     * @param  list<array<string, mixed>>  $slots
+     * @return list<array<string, mixed>>
+     */
+    private static function removableSlots(User $user, array $slots): array
+    {
+        $documents = $user->kycDocuments->keyBy('id');
+
+        return array_map(function (array $slot) use ($documents, $user) {
+            $document = $slot['document'] ? $documents->get($slot['document']['id']) : null;
+            if ($document?->isDraft()) {
+                $slot['document']['removeUrl'] = route($user->portalPrefix().'.onboarding.documents.remove', $document);
+            }
+
+            return $slot;
+        }, $slots);
     }
 
     /**
@@ -294,7 +339,7 @@ class OnboardingController extends Controller
         $portal = $user->portalPrefix();
 
         return [
-            'slots' => DocumentSlots::forPage($user, DocumentSlots::verificationTypesFor($user)),
+            'slots' => self::removableSlots($user, DocumentSlots::forPage($user, DocumentSlots::verificationTypesFor($user))),
             'uploadUrl' => route("{$portal}.onboarding.documents.upload"),
             'continueUrl' => route("{$portal}.onboarding.documents.save"),
             'maxBytes' => KycDocument::MAX_KILOBYTES * 1024,

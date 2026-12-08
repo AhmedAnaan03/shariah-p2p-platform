@@ -11,6 +11,7 @@ use App\Models\InvestorPayout;
 use App\Models\KycDocument;
 use App\Models\Pledge;
 use App\Models\RepaymentSchedule;
+use App\Models\StagedUpload;
 use App\Models\User;
 use App\Models\WalletAccount;
 use App\Models\WalletTransaction;
@@ -58,7 +59,7 @@ class BusinessReportService
      *
      * @throws ReportRefused
      */
-    public function submit(User $borrower, Campaign $campaign, array $cents, ?UploadedFile $document = null): BusinessReport
+    public function submit(User $borrower, Campaign $campaign, array $cents, UploadedFile|StagedUpload|null $document = null): BusinessReport
     {
         return WalletLedger::run(function () use ($borrower, $campaign, $cents, $document) {
             $campaign = Campaign::whereKey($campaign->id)->lockForUpdate()->firstOrFail();

@@ -5,6 +5,7 @@ import Badge from '../../../components/Badge';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ConfirmDialog from '../../../components/ConfirmDialog';
+import CreditReportPanel from '../../../components/CreditReportPanel';
 import ContractBadge from '../../../components/ContractBadge';
 import DescriptionList from '../../../components/DescriptionList';
 import DocumentList from '../../../components/DocumentList';
@@ -56,6 +57,7 @@ export default function AdminCampaignShow({
     finances,
     creditHistory,
     creditReport,
+    creditReportPanel = null,
     ratios,
     ratiosDescription,
     tenureOutsideTrainingRange,
@@ -183,6 +185,8 @@ export default function AdminCampaignShow({
                             description="What the borrower declared and the documents behind it. Read these before the assessment."
                         />
 
+                        <CreditReportPanel report={creditReportPanel} reloadOnly={['creditReportPanel']} />
+
                         <Card titleAs="h3" title="Finances" description="The owner’s own finances, declared on every request.">
                             <DescriptionList items={finances.map((row) => [row.label, row.value, row.mono])} />
                         </Card>
@@ -307,6 +311,7 @@ export default function AdminCampaignShow({
                             fundingDays={fundingDays}
                             deadlineIfApproved={deadlineIfApproved}
                             decideUrl={decideUrl}
+                            needsNote={Boolean(creditReportPanel?.needsNote)}
                             back={back}
                         />
                     )}
@@ -432,8 +437,8 @@ function GradeSummary({ risk }) {
  * The decision: approve, reject or suspend (whichever the campaign's status allows), confirmed
  * first. After it, the server goes back to where the review was opened from (PB-54).
  */
-function Decision({ campaign, decisions, scored, fundingDays, deadlineIfApproved, decideUrl, back }) {
-    const form = useForm({ decision: '', reason: '', return_to: back.fromLink ? back.url : '' });
+function Decision({ campaign, decisions, scored, fundingDays, deadlineIfApproved, decideUrl, needsNote = false, back }) {
+    const form = useForm({ decision: '', reason: '', credit_report_note: '', return_to: back.fromLink ? back.url : '' });
     const [confirming, setConfirming] = useState(false);
     const decision = form.data.decision;
     const needsReason = decision === 'reject' || decision === 'suspend';
@@ -478,6 +483,18 @@ function Decision({ campaign, decisions, scored, fundingDays, deadlineIfApproved
                     onChange={(value) => form.setData('decision', value)}
                 />
 
+                {decision === 'approve' && needsNote && (
+                    <Textarea
+                        id="credit_report_note"
+                        label="Note on the credit report"
+                        hint="The credit report needs manual review. 10 to 500 characters on what you checked, e.g. “The undeclared loan is the car financing in the bank statement.”"
+                        maxLength={500}
+                        value={form.data.credit_report_note}
+                        onChange={(e) => form.setData('credit_report_note', e.target.value)}
+                        error={form.errors.credit_report_note}
+                    />
+                )}
+
                 {needsReason && (
                     <Textarea
                         id="reason"
@@ -508,7 +525,7 @@ function Decision({ campaign, decisions, scored, fundingDays, deadlineIfApproved
                           ? 'The borrower will be told the request was not approved, with your reason.'
                           : 'It leaves the marketplace straight away and investors can no longer pledge. The borrower will be told, with your reason.'
                 }
-                rows={needsReason ? [['Reason', form.data.reason]] : undefined}
+                rows={needsReason ? [['Reason', form.data.reason]] : decision === 'approve' && needsNote ? [['Note on the credit report', form.data.credit_report_note]] : undefined}
                 confirmLabel={BUTTONS[decision]}
                 loading={form.processing}
             />

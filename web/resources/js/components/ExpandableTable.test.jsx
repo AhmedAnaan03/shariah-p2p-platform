@@ -12,7 +12,7 @@ vi.mock('@inertiajs/react', async (original) => ({
     ),
 }));
 
-const { default: ExpandableTable, CellNote, CellStack, chevronClick, panelTransition, rowClick, toggled } = await import('./ExpandableTable');
+const { default: ExpandableTable, CellNote, CellStack, chevronClick, panelTransition, roundedEnds, rowClick, toggled } = await import('./ExpandableTable');
 const { default: TruncatedLink } = await import('./TruncatedLink');
 const { TooltipProvider } = await import('@radix-ui/react-tooltip');
 const { spring } = await import('../lib/motion');
@@ -200,12 +200,70 @@ describe('Expanding rows and opening records (PB-68)', () => {
         expect(rowOf(html, 2)).toMatch(/^" data-row="true"/);
     });
 
-    it('TC-68-J31 the title takes the room left with a 10rem minimum (8rem on a phone); other cells fit their content on one line', () => {
+    it('TC-68-J31 the title takes the room left with a 10rem minimum (9rem on a phone); other cells fit their content on one line', () => {
         const row = rowOf(render(), 1);
-        expect(row).toMatch(/<td class="[^"]*w-full max-w-0[^"]*"><div class="[^"]*min-w-40/);
-        expect(row).toMatch(/<td class="[^"]*@list:hidden[^"]*w-full max-w-0[^"]*"><div class="[^"]*min-w-32/);
-        const fitted = [...row.matchAll(/<td class="([^"]*)"><div class="([^"]*)"/g)].filter(([, td, div]) => td.includes('w-px') && div.includes('px-3')); // data cells, not the chevron's
+        // PB-69: the minimum is on the cell itself, so the browser can't squeeze it below it.
+        expect(row).toMatch(/<td class="[^"]*w-full max-w-0 min-w-40[^"]*"/);
+        expect(row).toMatch(/<td class="[^"]*@list:hidden[^"]*w-full max-w-0 min-w-36[^"]*"/);
+        const fitted = [...row.matchAll(/<td class="([^"]*)"[^>]*><div class="([^"]*)"/g)].filter(([, td, div]) => td.includes('w-px') && div.includes('px-3')); // data cells, not the chevron's
         expect(fitted.length).toBeGreaterThan(0);
         for (const [, , div] of fitted) expect(div).toContain('whitespace-nowrap');
+    });
+});
+
+describe('Text that may not fit (PB-69)', () => {
+    const LONG = { id: 9, ref: 'CMP-KHM3AV', title: 'Laptop and course fees for an accounting diploma', borrower: 'Ahmed Shiyam', amount: '36000.00', url: '/admin/campaigns/9' };
+    const columns = [
+        { key: 'phone', label: 'Campaign', show: 'phone', grow: true, growMin: 'narrow', fullText: (row) => row.title, render: (row) => <CellStack secondary={row.ref}>{row.title}</CellStack> },
+        { key: 'title', label: 'Title', show: 'wide', grow: true, fullText: (row) => row.title, render: (row) => <TruncatedLink href={row.url}>{row.title}</TruncatedLink> },
+        { key: 'borrower', label: 'Borrower', show: 'roomy', truncate: true, fullText: (row) => row.borrower, render: (row) => <CellNote note="Individual">{row.borrower}</CellNote> },
+        { key: 'plain', label: 'Note', show: 'widest', truncate: true },
+        { key: 'amount', label: 'Amount', align: 'right', mono: true },
+    ];
+    const html = (props = {}) =>
+        renderToStaticMarkup(
+            <TooltipProvider>
+                <ExpandableTable columns={columns} rows={[{ ...LONG, plain: 'A note that is far too long for its column' }]} details={() => ({ items: [{ label: 'Tenure', value: '24 months' }] })} {...props} />
+            </TooltipProvider>,
+        );
+
+    it('TC-69-J20 a cell that may truncate carries its whole text as a title, and says it truncates', () => {
+        const row = rowOf(html(), 1);
+        expect(row).toContain('title="Laptop and course fees for an accounting diploma" data-cell="truncates"');
+        expect(row).toContain('title="Ahmed Shiyam" data-cell="truncates"');
+        // The link inside keeps its own title, href and focus styles: it is still the row's link.
+        expect(row).toMatch(/<a [^>]*href="\/admin\/campaigns\/9"[^>]*title="Laptop and course fees for an accounting diploma"/);
+    });
+
+    it('TC-69-J21 the borrower fits its content between 6rem and 12rem; a phone title may go down to 7rem', () => {
+        const row = rowOf(html(), 1);
+        expect(row).toMatch(/<td class="[^"]*w-px min-w-24 max-w-48[^"]*" title="Ahmed Shiyam"/);
+        expect(row).toMatch(/<td class="[^"]*@list:hidden[^"]*min-w-28[^"]*"/);
+    });
+
+    it('TC-69-J22 plain text in a truncating column gets the ellipsis itself', () => {
+        expect(rowOf(html(), 1)).toContain('<span class="block min-w-0 truncate">A note that is far too long for its column</span>');
+    });
+
+    it('TC-69-J23 the whole title comes first in the details, across the row, once', () => {
+        const panel = html({ defaultExpanded: [9] }).split('data-panel')[1];
+        const titles = panel.match(/Laptop and course fees for an accounting diploma/g) ?? [];
+        expect(titles).toHaveLength(1);
+        expect(panel.indexOf('>Title<')).toBeLessThan(panel.indexOf('>Borrower<'));
+        expect(panel.indexOf('>Borrower<')).toBeLessThan(panel.indexOf('>Tenure<'));
+        expect(panel).toMatch(/<div class="min-w-0 col-span-full">\s*<dt[^>]*>Title<\/dt>/);
+    });
+
+    it('TC-69-J24 the roomy and widest columns show from 1120 and 1344 px of list, with rounded ends in every band', () => {
+        const markup = html();
+        expect(markup).toContain('hidden @list-roomy:table-cell');
+        expect(markup).toContain('hidden @list-widest:table-cell');
+        const ends = roundedEnds(columns, true);
+        expect(ends[0]).toContain('@max-list:rounded-l-lg');
+        expect(ends[1]).toContain('@list:@max-list-full:rounded-l-lg');
+        expect(ends[1]).toContain('@list-widest:rounded-l-lg');
+        // The chevron ends the row in every band.
+        expect(ends.at(-1)).toContain('@list-roomy:@max-list-widest:rounded-r-lg');
+        expect(ends.at(-1)).toContain('@list-widest:rounded-r-lg');
     });
 });

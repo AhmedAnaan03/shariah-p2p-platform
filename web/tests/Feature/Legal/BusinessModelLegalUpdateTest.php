@@ -36,7 +36,9 @@ class BusinessModelLegalUpdateTest extends TestCase
 
     public function test_tc_67_l01_the_two_documents_are_at_1_1_and_the_terms_unchanged(): void
     {
-        $this->assertSame('1.1', LegalDocuments::version(LegalDocuments::PRIVACY));
+        // PB-69 has since published the Privacy Policy as 1.2; 1.1 stays, like 1.0.
+        $this->assertSame('1.2', LegalDocuments::version(LegalDocuments::PRIVACY));
+        $this->assertFileExists(resource_path('legal/privacy-1.1.md'));
         $this->assertSame('1.1', LegalDocuments::version(LegalDocuments::RISK));
         $this->assertSame('1.0', LegalDocuments::version(LegalDocuments::TERMS));
         // Never edited once published: 1.0 is still there, word for word.
@@ -52,7 +54,7 @@ class BusinessModelLegalUpdateTest extends TestCase
         $this->actingAs($user)->get('/legal/accept')->assertInertia(fn (Assert $page) => $page
             ->has('documents', 2)
             ->where('documents.0.slug', 'privacy')
-            ->where('documents.0.version', '1.1')
+            ->where('documents.0.version', '1.2') // PB-69
             ->where('documents.1.slug', 'risk_disclosure')
             ->where('documents.1.version', '1.1'));
     }
@@ -63,7 +65,8 @@ class BusinessModelLegalUpdateTest extends TestCase
 
         $this->actingAs($user)->post('/legal/accept')->assertRedirect();
 
-        $this->assertSame(['privacy', 'risk_disclosure'], LegalAcceptance::where(['user_id' => $user->id, 'version' => '1.1', 'source' => 'update'])->orderBy('document')->pluck('document')->all());
+        // The Privacy Policy is at 1.2 since PB-69.
+        $this->assertSame(['privacy' => '1.2', 'risk_disclosure' => '1.1'], LegalAcceptance::where(['user_id' => $user->id, 'source' => 'update'])->orderBy('document')->pluck('version', 'document')->all());
         $this->assertSame(3, LegalAcceptance::where(['user_id' => $user->id, 'version' => '1.0'])->count(), 'The 1.0 acceptances are kept.');
         $this->actingAs($user)->get('/individual')->assertOk();
     }

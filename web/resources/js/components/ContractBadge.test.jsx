@@ -56,7 +56,7 @@ const campaign = (contract, i) => ({
 });
 const LIST = CONTRACTS.map(campaign);
 const page = (data) => ({ data, total: data.length, per_page: 25, current_page: 1, last_page: 1, from: 1, to: data.length, links: [] });
-const options = { status: [], contract: [], purpose: [] };
+const options = { status: [], contract: [], purpose: [], credit_report: [] };
 const wrap = (node) => renderToStaticMarkup(<TooltipProvider>{node}</TooltipProvider>);
 
 beforeEach(() => {

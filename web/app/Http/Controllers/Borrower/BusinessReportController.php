@@ -71,7 +71,7 @@ class BusinessReportController extends Controller
         Gate::authorize('view', $campaign);
 
         try {
-            $report = $reports->submit($request->user(), $campaign, $request->cents(), $request->file('document'));
+            $report = $reports->submit($request->user(), $campaign, $request->cents(), $request->stagedFile('document', KycDocument::TYPE_BUSINESS_REPORT));
         } catch (ReportRefused $refused) {
             throw ValidationException::withMessages(['capital_returned' => $refused->getMessage()]);
         }

@@ -61,6 +61,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->portalRoute()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // PB-69: a refused date of birth isn't flashed into the session with the old input, so
+        // nothing about a refused registration is kept beyond the request log. (Inertia forms
+        // keep their own values, so nothing is lost on screen.)
+        $exceptions->dontFlash(['date_of_birth']);
+
         // A signed-out browser sending a form to a signed-in route (the session expired, then
         // Sign out, a pledge, a top-up): Laravel would remember the page the form was sent from
         // as the "intended" URL, and whoever signs in next in this browser would be sent there.

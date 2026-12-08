@@ -78,6 +78,8 @@ class UserController extends Controller
                 'registered_at' => $user->created_at->toIso8601String(),
                 'kyc_reviewed_at' => $user->kyc_reviewed_at?->toIso8601String(),
                 'suspended_at' => $user->suspended_at?->toIso8601String(),
+                // PB-69: a date of birth added later showed the account holder is under 18.
+                'age_restricted_at' => $user->age_restricted_at?->toIso8601String(),
                 'url' => route('admin.users.show', $user),
             ]),
             'table' => $table->toArray(),
@@ -112,6 +114,7 @@ class UserController extends Controller
                 'kyc_reviewed_at' => $user->kyc_reviewed_at?->toIso8601String(),
                 'suspended_at' => $user->suspended_at?->toIso8601String(),
                 'closed_at' => $user->closed_at?->toIso8601String(),
+                'age_restricted_at' => $user->age_restricted_at?->toIso8601String(),
                 'restores_to' => $user->isSuspended() ? (self::STATUS_FILTERS[$user->status_before_suspension] ?? null) : null,
                 'requests' => Campaign::where('borrower_id', $user->id)->count(),
                 'pledges' => Pledge::where('investor_id', $user->id)->count(),

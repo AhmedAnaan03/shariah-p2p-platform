@@ -10,7 +10,8 @@
         "check:contrast": "node scripts/check-contrast.mjs",
         "screenshots": "node scripts/screenshots.mjs",
         "serve:https": "node scripts/https-proxy.mjs",
-        "check:a11y": "node scripts/screenshots.mjs --axe-only"
+        "check:a11y": "node scripts/screenshots.mjs --axe-only",
+        "check:toasts": "node scripts/check-toasts.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

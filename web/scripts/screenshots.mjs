@@ -99,11 +99,13 @@ const ACCOUNTS = {
     onboardingInvestor: 'onboarding-investor@example.com',
     readyBorrower: 'ready-borrower@example.com', // an Individual at the review step
     smeFinances: 'sme-finances@example.com', // ACCOUNTS-1: an SME at the finance step
+    smeDocuments: 'sme-documents@example.com', // PB-69: an SME at the documents step, slots empty
     verifiedIndividual: 'verified-individual@example.com', // ACCOUNTS-1: neither side on yet
     verifiedBorrower: 'sme@example.com', // requests in every state, a repaying Murabahah
     mudarabahBorrower: 'borrower@example.com', // ACCOUNTS-2: a two-sided Individual: the food truck, the juice kiosk and a pledge
     borrowingIndividual: 'abdulla.rasheed@example.com', // ACCOUNTS-2: an Individual who only borrows
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
+    noBirthDate: 'no-date-of-birth@example.com', // PB-69: an older account without a date of birth
     admin: 'admin@example.com',
 };
 
@@ -126,9 +128,13 @@ const PAGES = [
     ['readyBorrower', 'onboarding-individual-review', '/individual/onboarding/review'],
     ['newInvestor', 'onboarding-individual-profile', '/individual/onboarding/profile'],
     ['onboardingInvestor', 'onboarding-individual-documents-empty', '/individual/onboarding/documents'],
+    ['smeDocuments', 'onboarding-sme-documents', '/borrower/onboarding/documents'],
     // PB-65: Settings for each account type (Change password is in its Security section), the
     // legal pages, and the password confirmation before Download my data.
     ['investor', 'settings-individual', '/individual/settings'],
+    // PB-69: an older account is asked for its date of birth once (the prompt, and its page).
+    ['noBirthDate', 'date-of-birth-prompt', '/individual'],
+    ['noBirthDate', 'account-date-of-birth', '/account/date-of-birth'],
     ['verifiedBorrower', 'settings-sme', '/borrower/settings'],
     ['admin', 'settings-admin', '/admin/settings'],
     ['guest', 'legal-terms', '/terms'],
@@ -188,6 +194,7 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-kyc-business', '/borrower/kyc/business'],
     ['verifiedBorrower', 'borrower-kyc-documents', '/borrower/kyc/documents'],
     ['shariahInvestor', 'individual-kyc', '/individual/kyc'], // an update waiting for review
+    ['shariahInvestor', 'individual-kyc-documents', '/individual/kyc/documents'],
     ['mudarabahBorrower', 'individual-kyc-finances', '/individual/kyc/finances'], // ACCOUNTS-1: once borrowing is on
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],
@@ -357,6 +364,30 @@ async function checkLayout(page, where) {
                 found.push(`vertical text "${text.slice(0, 30)}" (${Math.round(box.width)}×${Math.round(box.height)}px)`);
             }
         }
+        // PB-69: nothing in a table cell runs past the cell's edge into its neighbour. Text cut
+        // off by an ellipsis is clipped by its own element, so it doesn't count; text that spills
+        // is not clipped by anything inside the cell (a title squeezed below its minimum width).
+        for (const cell of document.querySelectorAll('td, th')) {
+            if (cell.offsetParent === null) continue;
+            const edge = cell.getBoundingClientRect();
+            if (edge.width < 1) continue;
+            for (const el of cell.querySelectorAll('*')) {
+                if (el.offsetParent === null || !el.textContent.trim()) continue;
+                const box = el.getBoundingClientRect();
+                if (box.width < 1 || (box.right <= edge.right + 1 && box.left >= edge.left - 1)) continue;
+                let clipped = false;
+                for (let parent = el.parentElement; parent && parent !== cell; parent = parent.parentElement) {
+                    if (getComputedStyle(parent).overflowX === 'visible') continue;
+                    const clip = parent.getBoundingClientRect();
+                    if (box.right > clip.right + 1 || box.left < clip.left - 1) clipped = true;
+                }
+                if (!clipped) {
+                    const overrun = Math.round(Math.max(box.right - edge.right, edge.left - box.left));
+                    found.push(`"${el.textContent.trim().slice(0, 30)}" runs ${overrun}px out of its table cell into the next one`);
+                    break;
+                }
+            }
+        }
         for (const ring of document.querySelectorAll('[role="progressbar"][aria-label^="Funding:"]')) {
             const details = ring.parentElement.querySelector(':scope > [data-funding-details]');
             if (!details) continue; // a ring on its own
@@ -396,6 +427,10 @@ async function checkThinRows(page, where, width, opened) {
             const found = [];
             const shown = (el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none';
             for (const table of document.querySelectorAll('[data-expandable-table]')) {
+                // PB-69: the row fits its space; a list wider than its box has columns cut off
+                // even when the page itself doesn't scroll sideways.
+                const over = table.getBoundingClientRect().width - table.parentElement.getBoundingClientRect().width;
+                if (over > 1) found.push(`the list is ${Math.round(over)}px wider than its space`);
                 for (const row of table.querySelectorAll('tr[data-row]')) {
                     const h = row.getBoundingClientRect().height;
                     if (h > 64) found.push(`a thin row is ${Math.round(h)}px tall`);
@@ -411,7 +446,7 @@ async function checkThinRows(page, where, width, opened) {
                 }
                 const heads = [...table.querySelectorAll('thead th[data-show]')].filter(shown).map((th) => th.dataset.show);
                 if (w >= 1024 && heads.includes('phone')) found.push('a phone-only column shows on a desktop');
-                if (w <= 390 && heads.some((s) => s === 'wide' || s === 'wider')) found.push('a wide column shows on a phone');
+                if (w <= 390 && heads.some((s) => s !== 'always' && s !== 'phone')) found.push('a wide column shows on a phone');
             }
             if (open && !document.querySelector('[data-expandable-table] tr[data-panel]:not([hidden]) dl, [data-expandable-table] tr[data-panel]:not([hidden]) a')) {
                 found.push('the opened row shows no panel');

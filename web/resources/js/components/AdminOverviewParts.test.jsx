@@ -65,7 +65,7 @@ describe('Admin overview parts (PB-40)', () => {
                     tabs={[{ value: 'funded', label: 'Funded', count: 0 }]}
                     filters={{ tab: 'funded' }}
                     table={{ sort: 'submitted', dir: 'desc', per_page: 25 }}
-                    filterOptions={{ contract: [], purpose: [] }}
+                    filterOptions={{ contract: [], purpose: [], credit_report: [] }}
                 />
             </TooltipProvider>,
         );

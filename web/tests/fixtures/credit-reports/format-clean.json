@@ -1,0 +1,43 @@
+{
+  "fields": {
+    "closed_accounts": true,
+    "date_of_birth": true,
+    "dishonours": true,
+    "generated_on": true,
+    "inquiries": true,
+    "name": true,
+    "national_id": true,
+    "open_accounts": true,
+    "open_accounts.classification": true,
+    "open_accounts.days_past_due": true,
+    "open_accounts.instalment": true,
+    "open_accounts.outstanding": true,
+    "open_accounts.product": true,
+    "open_accounts.sanctioned": true,
+    "overview": true,
+    "overview.backed_for_others": true,
+    "overview.dishonours": true,
+    "overview.facilities_overdue_12m": true,
+    "overview.inquiries_6m": true,
+    "overview.max_days_overdue_12m": true,
+    "overview.non_performing": true,
+    "overview.performing": true,
+    "overview.secured_open": true,
+    "overview.suits": true,
+    "overview.unsecured_open": true,
+    "report_number": true,
+    "suits": true
+  },
+  "pdf_type": "text",
+  "sections": {
+    "closed": true,
+    "dishonours": true,
+    "inquiries": true,
+    "open": true,
+    "overview": true,
+    "report": true,
+    "subject": true,
+    "suits": true
+  },
+  "title_found": true
+}

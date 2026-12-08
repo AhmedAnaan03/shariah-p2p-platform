@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Repayment;
 
-use App\Http\Requests\Kyc\StoreKycDocumentRequest;
+use App\Http\Requests\Concerns\TakesStagedFiles;
 use App\Models\KycDocument;
 use App\Support\Money;
 use Closure;
@@ -10,12 +10,14 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * A Mudarabah business report (PB-29): revenue, costs and the capital returned, each an amount
- * in MVR (0 allowed), and an optional supporting document (PDF, JPG or PNG up to 5 MB, the
+ * in MVR (0 allowed), and a supporting document (required since PB-69; PDF, JPG or PNG up to 5 MB, the
  * same rule as every document). The period, the planned date and the limits on capital are
  * checked by BusinessReportService under the campaign's lock.
  */
 class StoreBusinessReportRequest extends FormRequest
 {
+    use TakesStagedFiles;
+
     public const INVALID = 'Enter an amount in MVR, like 5000 or 5000.50. Enter 0 if there was none.';
 
     public const MAX_CENTS = 100_000_000_00;
@@ -43,7 +45,8 @@ class StoreBusinessReportRequest extends FormRequest
             'revenue' => ['required', $amount],
             'costs' => ['required', $amount],
             'capital_returned' => ['required', $amount],
-            'document' => ['nullable', 'file', 'mimes:'.implode(',', KycDocument::ALLOWED_EXTENSIONS), 'max:'.KycDocument::MAX_KILOBYTES],
+            // PB-69: the id of the file uploaded from the slot (FileDropzone), checked there.
+            'document' => $this->stagedFileRules(KycDocument::TYPE_BUSINESS_REPORT),
         ];
     }
 
@@ -56,10 +59,8 @@ class StoreBusinessReportRequest extends FormRequest
             'revenue.required' => 'Enter the period’s revenue. Enter 0 if there was none.',
             'costs.required' => 'Enter the period’s costs. Enter 0 if there were none.',
             'capital_returned.required' => 'Enter the capital you are returning. Enter 0 if none this period.',
-            'document.file' => 'Choose a file to upload.',
-            'document.mimes' => 'The document must be a PDF, JPG or PNG file.',
-            'document.max' => StoreKycDocumentRequest::TOO_LARGE,
-            'document.uploaded' => 'The file could not be uploaded. '.StoreKycDocumentRequest::TOO_LARGE,
+            'document.required' => 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.',
+            'document.string' => 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.',
         ];
     }
 

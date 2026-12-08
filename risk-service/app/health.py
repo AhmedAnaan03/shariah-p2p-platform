@@ -18,4 +18,7 @@ def health():
         libraries=current_app.config["LIBRARIES"],
         # PB-67: both model families, each with its version and whether it loaded.
         models=models.status(),
+        # PB-69: this version reads credit reports (POST /credit-report/parse and /format), so
+        # demo:reset can tell it apart from a Flask still running older code.
+        credit_report=True,
     )

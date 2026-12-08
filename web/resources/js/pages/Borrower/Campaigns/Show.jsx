@@ -133,7 +133,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                 </Card>
 
                 <Card title="MMA credit report">
-                    <DocumentList documents={creditReport ? [creditReport] : []} emptyTitle="No credit report attached" emptyMessage="You chose not to attach one to this request." />
+                    <DocumentList documents={creditReport ? [creditReport] : []} emptyTitle="No credit report attached" emptyMessage="This request was submitted before a credit report was required, and none was attached." />
                 </Card>
 
                 {business && (

@@ -58,11 +58,13 @@ def create_app(test_config=None):
 
     models.load_all(app)
 
+    from app.credit_report import credit_report_bp
     from app.health import health_bp
     from app.score import score_bp
 
     app.register_blueprint(health_bp)
     app.register_blueprint(score_bp)
+    app.register_blueprint(credit_report_bp)
 
     @app.errorhandler(HTTPException)
     def json_error(error):

@@ -3,8 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\Island;
+use App\Models\KycDocument;
 use App\Models\User;
+use App\Services\CreditReportGenerator;
 use App\Services\KycDocumentStore;
+use App\Support\CreditReports;
 use App\Support\DocumentSlots;
 use Illuminate\Http\UploadedFile;
 
@@ -86,7 +89,11 @@ final class DemoData
 
         foreach (array_diff(DocumentSlots::typesFor($user), $except) as $type) {
             $label = DocumentSlots::labelFor($user, $type);
-            $file = UploadedFile::fake()->createWithContent(str_replace('_', '-', $type).'.pdf', self::pdf("{$label} - {$user->name}"));
+            // PB-69: the credit report is a generated SAMPLE report matching the account, so its
+            // automatic checks have something real to read; the other slots get a one-page PDF.
+            $file = $type === KycDocument::TYPE_CREDIT_REPORT
+                ? self::creditReportFile($user)
+                : UploadedFile::fake()->createWithContent(str_replace('_', '-', $type).'.pdf', self::pdf("{$label} - {$user->name}"));
             $document = $store->store($user, $file, $type);
 
             if ($status !== 'pending') {
@@ -98,6 +105,42 @@ final class DemoData
         }
 
         $user->unsetRelations();
+    }
+
+    /**
+     * PB-69: make sure the borrower's credit report can be used by a request submitted now
+     * (generated within 90 days); if not, a new one replaces it, approved as an administrator
+     * would. A variant other than clean always replaces it, with a report that has that problem
+     * (a pending request whose checks need manual review). Returns the report in use.
+     */
+    public static function freshCreditReport(User $user, string $variant = 'clean'): KycDocument
+    {
+        $current = CreditReports::forRequest($user->unsetRelations());
+        if ($variant === 'clean' && $current['state'] === CreditReports::USABLE) {
+            return $current['document'];
+        }
+
+        KycDocument::where('user_id', $user->id)->where('document_type', KycDocument::TYPE_CREDIT_REPORT)
+            ->whereNull('campaign_id')->whereNull('replaced_at')->whereNull('kyc_update_id')
+            ->update(['replaced_at' => now()]);
+        $document = app(KycDocumentStore::class)->store($user, self::creditReportFile($user, $variant), KycDocument::TYPE_CREDIT_REPORT);
+        $document->status = 'approved';
+        $document->reviewed_at = now();
+        $document->save();
+        $user->unsetRelations();
+
+        return $document;
+    }
+
+    /**
+     * PB-69: a SAMPLE credit report matching the account (or with a variant's problem), made by
+     * the risk service's generator and dated the day before "now" on the demo's timeline.
+     */
+    public static function creditReportFile(User $user, string $variant = 'clean'): UploadedFile
+    {
+        $pdf = app(CreditReportGenerator::class)->forUser($user->unsetRelations(), $variant, now()->subDay());
+
+        return UploadedFile::fake()->createWithContent($variant === 'clean' ? 'SAMPLE-credit-report.pdf' : "SAMPLE-credit-report-{$variant}.pdf", $pdf);
     }
 
     /**

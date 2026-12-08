@@ -2,6 +2,7 @@ import { usePage, usePoll } from '@inertiajs/react';
 import Badge from '../../../components/Badge';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import CreditReportBadge from '../../../components/CreditReportBadge';
 import EmptyState from '../../../components/EmptyState';
 import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
@@ -36,16 +37,20 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
             label: 'Update',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.name,
             sortable: true,
             sortKey: 'name',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.name}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'name', label: 'Name', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
+        { key: 'name', label: 'Name', show: 'wide', grow: true,
+            fullText: (row) => row.name, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
         {
             key: 'kind',
             label: 'Type',
@@ -58,15 +63,19 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
             ),
         },
         { key: 'submitted', label: 'Sent', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.submitted_at) },
+        // PB-69: the checks on a credit report sent with the update; a dash when none was.
+        { key: 'credit_report', label: 'Credit report', show: 'wide', sortable: true, render: (row) => (row.credit_report ? <CreditReportBadge report={row.credit_report} /> : '—') },
     ];
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'Account', value: <RoleBadge role={row.account_type} size="sm" /> },
             { label: 'Account reference', value: <Reference value={row.user_ref} size="sm" /> },
             { label: 'Email', value: row.email },
             { label: 'What changed', value: row.summary },
             { label: 'Sent', value: formatDate(row.submitted_at), mono: true, hideFrom: 'wider' },
+            { label: 'Credit report', value: row.credit_report ? <CreditReportBadge report={row.credit_report} /> : 'None sent', hideFrom: 'wide' },
         ],
         action: (
             <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
@@ -87,6 +96,7 @@ export default function KycUpdatesIndex({ updates, hasAny, filters, filterOption
                         fields={[
                             { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
                             { name: 'kind', label: 'Type', allLabel: 'All types', options: filterOptions.kind },
+                            { name: 'credit_report', label: 'Credit report', allLabel: 'Any credit report', options: filterOptions.credit_report },
                         ]}
                         resultCount={updates.total}
                         resultNoun={['update', 'updates']}

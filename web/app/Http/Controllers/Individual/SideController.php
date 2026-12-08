@@ -101,6 +101,8 @@ class SideController extends Controller
             // Pre-filled from a profile kept from before account types, if any.
             'finances' => array_map(fn ($value) => $value === null ? '' : (string) $value, $profile->financialProfile()),
             'salarySlip' => DocumentSlots::slot(AccountType::INDIVIDUAL, KycDocument::TYPE_SALARY_SLIP),
+            // PB-69: required with the application, checked automatically against it.
+            'creditReport' => DocumentSlots::slot(AccountType::INDIVIDUAL, KycDocument::TYPE_CREDIT_REPORT),
             'housing' => array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys(CampaignFinancials::HOUSING), CampaignFinancials::HOUSING),
             'employmentYears' => array_map(
                 fn (int $years) => ['value' => (string) $years, 'label' => CampaignFinancials::employmentLabel($years)],
@@ -117,7 +119,14 @@ class SideController extends Controller
 
     public function storeFinancing(FinancingApplicationRequest $request, KycUpdateService $kyc): RedirectResponse
     {
-        $kyc->applyForFinancing(self::user($request), $request->financialData(), $request->file('salary_slip'));
+        // PB-69: only the files in the slots when the form was sent count; the credit report's
+        // checks start now, on that file.
+        $kyc->applyForFinancing(
+            self::user($request),
+            $request->financialData(),
+            $request->stagedFile('salary_slip', KycDocument::TYPE_SALARY_SLIP),
+            $request->stagedFile('credit_report', KycDocument::TYPE_CREDIT_REPORT),
+        );
 
         return to_route('individual.portal')->with('status', 'Thank you. Your financing application has been sent to an administrator, who usually checks it within two working days. We will let you know when borrowing is switched on.');
     }

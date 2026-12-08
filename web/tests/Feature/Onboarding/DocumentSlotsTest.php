@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Onboarding;
 
+use App\Http\Requests\Uploads\StageUploadRequest;
 use App\Models\BorrowerProfile;
 use App\Models\KycDocument;
+use App\Models\StagedUpload;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use Illuminate\Database\QueryException;
@@ -53,9 +55,14 @@ class DocumentSlotsTest extends TestCase
     {
         $portal = $user->portalPrefix();
 
-        return $this->actingAs($user)
-            ->from("/{$portal}/onboarding/documents")
-            ->post("/{$portal}/onboarding/documents", ['document_type' => $type, 'file' => $this->pdfFile($name ?? "{$type}.pdf")]);
+        // PB-69: the file uploads when chosen, then the slot saves it by its id.
+        $this->actingAs($user);
+        // A type that is no slot at all uploads as a national ID, so it is the slot that refuses it.
+        $purpose = in_array($type, StageUploadRequest::purposes(), true) ? $type : 'national_id';
+        $upload = $this->staged($this->pdfFile($name ?? "{$type}.pdf"), $purpose);
+
+        return $this->from("/{$portal}/onboarding/documents")
+            ->post("/{$portal}/onboarding/documents", ['document_type' => $type, 'upload' => $upload]);
     }
 
     /**
@@ -68,7 +75,8 @@ class DocumentSlotsTest extends TestCase
         return [
             // The salary slip comes with Apply for financing, after verification (ACCOUNTS-1).
             'Individual' => ['individual', 'individual', ['national_id', 'proof_of_address'], 'National ID card'],
-            'SME' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement'], 'National ID card'],
+            // PB-69: and the owner or director's MMA credit report.
+            'SME' => ['sme', 'borrower', ['national_id', 'business_registration', 'proof_of_address', 'financial_statement', 'bank_statement', 'credit_report'], 'National ID card'],
         ];
     }
 
@@ -109,7 +117,8 @@ class DocumentSlotsTest extends TestCase
             'individual uploads a financial statement' => ['individual', 'financial_statement'],
             'individual uploads a salary slip in onboarding' => ['individual', 'salary_slip'],
             "anyone uploads 'other'" => ['sme', 'other'],
-            'anyone uploads a credit report' => ['sme', 'credit_report'],
+            // PB-69: an SME gives its credit report in onboarding; an Individual with Apply for financing.
+            'individual uploads a credit report in onboarding' => ['individual', 'credit_report'],
             'an unknown type' => ['individual', 'passport'],
         ];
     }
@@ -123,7 +132,8 @@ class DocumentSlotsTest extends TestCase
             ->assertSessionHasErrors(['document_type' => 'Upload into one of the document slots shown. Other documents are not needed.']);
 
         $this->assertSame(0, KycDocument::count());
-        $this->assertSame([], Storage::disk(KycDocumentStore::DISK)->allFiles());
+        // The file waits as an unsent upload (deleted after 24 hours), never as a document.
+        $this->assertSame(StagedUpload::pluck('storage_path')->all(), Storage::disk(KycDocumentStore::DISK)->allFiles());
     }
 
     public function test_a_filled_slot_shows_its_file_with_a_link_to_view_it(): void
@@ -144,7 +154,7 @@ class DocumentSlotsTest extends TestCase
         $this->actingAs($user)->get(route('documents.show', $document))->assertOk();
     }
 
-    public function test_replace_puts_the_new_file_in_the_slot_and_keeps_the_old_one_out_of_sight(): void
+    public function test_replace_puts_the_new_file_in_the_slot_and_deletes_a_draft(): void
     {
         $user = $this->userAtDocuments('individual');
         $this->upload($user, 'national_id', 'blurred.pdf');
@@ -154,15 +164,31 @@ class DocumentSlotsTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', 'National ID card replaced.');
 
-        $old->refresh();
-        $this->assertNotNull($old->replaced_at, 'The old upload is marked replaced, not deleted.');
-        Storage::disk(KycDocumentStore::DISK)->assertExists($old->storage_path);
-        $this->assertSame(2, KycDocument::where('user_id', $user->id)->count());
+        // PB-69: never sent for verification, so nothing of it is kept.
+        $this->assertNull(KycDocument::find($old->id), 'A draft that was replaced is deleted.');
+        Storage::disk(KycDocumentStore::DISK)->assertMissing($old->storage_path);
+        $this->assertSame(1, KycDocument::where('user_id', $user->id)->count());
 
         $current = $user->fresh()->kycDocuments;
         $this->assertCount(1, $current);
         $this->assertSame('sharp.pdf', $current->sole()->original_name);
         $this->assertSame('pending', $current->sole()->status);
+    }
+
+    public function test_a_document_sent_for_verification_is_kept_when_replaced(): void
+    {
+        $user = $this->userAtDocuments('individual');
+        $this->upload($user, 'national_id', 'blurred.pdf');
+        $old = KycDocument::sole();
+        $user->forceFill(['verification_submitted_at' => now()->addSecond()])->save();
+        $this->travel(5)->seconds();
+
+        $this->upload($user, 'national_id', 'sharp.pdf')->assertSessionHasNoErrors();
+
+        $old->refresh();
+        $this->assertNotNull($old->replaced_at, 'A sent document is marked replaced, not deleted, for the record.');
+        Storage::disk(KycDocumentStore::DISK)->assertExists($old->storage_path);
+        $this->assertSame('sharp.pdf', $user->fresh()->kycDocuments->sole()->original_name);
     }
 
     public function test_a_rejected_document_can_be_replaced(): void
@@ -235,6 +261,6 @@ class DocumentSlotsTest extends TestCase
 
         $this->actingAs($user)->get('/borrower/onboarding')->assertRedirect('/borrower/onboarding/review');
         $this->actingAs($user)->get('/borrower/onboarding/documents')
-            ->assertInertia(fn (Assert $page) => $page->has('slots', 5));
+            ->assertInertia(fn (Assert $page) => $page->has('slots', 6));
     }
 }

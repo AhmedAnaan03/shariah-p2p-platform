@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\TestCase;
 
@@ -28,7 +29,7 @@ use Tests\TestCase;
  */
 class AutoScoringTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesCreditReports, RefreshDatabase;
 
     private const FIXTURE = __DIR__.'/../../../../risk-service/tests/fixtures/feature_parity.json';
 
@@ -76,6 +77,7 @@ class AutoScoringTest extends TestCase
             'housing' => 'own_with_home_loan', 'open_credit_lines' => 3, 'late_payments_2y' => 1, 'public_records' => 0,
         ])->create()->user;
         $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now(), 'borrowing_enabled_at' => now()])->save();
+        self::giveCreditReport($user);
 
         return $user;
     }

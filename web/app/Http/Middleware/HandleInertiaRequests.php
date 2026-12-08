@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\AccountType;
+use App\Support\CreditReports;
 use App\Support\GuestTheme;
 use App\Support\KycReview;
 use App\Support\Legal\LegalDocuments;
@@ -66,6 +67,10 @@ class HandleInertiaRequests extends Middleware
                     // PB-62: the periodic KYC review, for the banner and the "Update KYC" link.
                     // Null for admins and for accounts not verified yet.
                     'kyc' => KycReview::toArray($user),
+                    // PB-69: standing notices in the portal.
+                    'needs_date_of_birth' => $user->needsDateOfBirth(),
+                    'age_restricted' => $user->isAgeRestricted(),
+                    'needs_credit_report' => $user->status === 'verified' && CreditReports::needsUpload($user),
                 ] : null,
             ],
 

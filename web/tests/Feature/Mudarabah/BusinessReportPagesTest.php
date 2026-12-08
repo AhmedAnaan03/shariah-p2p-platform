@@ -5,6 +5,7 @@ namespace Tests\Feature\Mudarabah;
 use App\Models\AuditLog;
 use App\Models\BusinessReport;
 use App\Models\Campaign;
+use App\Models\StagedUpload;
 use App\Models\User;
 use App\Services\BusinessReportService;
 use App\Services\WalletLedger;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\MakesKycFiles;
 use Tests\Concerns\MakesWallets;
 use Tests\TestCase;
 
@@ -28,7 +30,10 @@ use Tests\TestCase;
  */
 class BusinessReportPagesTest extends TestCase
 {
-    use MakesWallets, RefreshDatabase;
+    use MakesKycFiles, MakesWallets, RefreshDatabase;
+
+    /** In a data provider: "a supporting document uploaded from its slot" (PB-69). */
+    private const UPLOADED = 'uploaded-document';
 
     private Campaign $campaign;
 
@@ -70,7 +75,7 @@ class BusinessReportPagesTest extends TestCase
 
         $this->actingAs($this->campaign->borrower)->post($this->storeUrl(), [
             'revenue' => '5000', 'costs' => '3,000.00', 'capital_returned' => '3333.33',
-            'document' => UploadedFile::fake()->createWithContent('accounts.pdf', '%PDF-1.4 accounts'),
+            'document' => $this->staged(UploadedFile::fake()->createWithContent('accounts.pdf', '%PDF-1.4 accounts'), 'business_report'),
         ])->assertRedirect("/borrower/campaigns/{$this->campaign->id}")
             ->assertSessionHas('status', 'Your report for period 1 was submitted. An administrator will review it; no money moves until it is approved.');
 
@@ -84,7 +89,8 @@ class BusinessReportPagesTest extends TestCase
      */
     public static function invalidReports(): array
     {
-        $valid = ['revenue' => '5000', 'costs' => '3000', 'capital_returned' => '0'];
+        // PB-69: the supporting document is required.
+        $valid = ['revenue' => '5000', 'costs' => '3000', 'capital_returned' => '0', 'document' => self::UPLOADED];
 
         return [
             'TC1 blank revenue' => [[...$valid, 'revenue' => ''], 'revenue', 'Enter the period’s revenue. Enter 0 if there was none.'],
@@ -93,21 +99,28 @@ class BusinessReportPagesTest extends TestCase
             'TC4 negative costs' => [[...$valid, 'costs' => '-5'], 'costs', 'Enter an amount in MVR, like 5000 or 5000.50. Enter 0 if there was none.'],
             'TC5 three decimals' => [[...$valid, 'revenue' => '10.123'], 'revenue', 'Enter an amount in MVR, like 5000 or 5000.50. Enter 0 if there was none.'],
             'TC6 more capital than invested' => [[...$valid, 'capital_returned' => '10000.01'], 'capital_returned', 'The capital returned can be at most the capital still invested, MVR 10,000.00.'],
+            'TC-69-B01 no supporting document' => [[...$valid, 'document' => null], 'document', 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.'],
         ];
     }
 
     #[DataProvider('invalidReports')]
     public function test_a_report_is_validated(array $data, string $field, string $message): void
     {
-        $this->actingAs($this->campaign->borrower)->post($this->storeUrl(), $data)->assertSessionHasErrors([$field => $message]);
+        $this->actingAs($this->campaign->borrower);
+        if ($data['document'] === self::UPLOADED) {
+            $data['document'] = $this->staged(UploadedFile::fake()->create('SAMPLE-accounts.pdf', 20, 'application/pdf'), 'business_report');
+        }
+        $this->post($this->storeUrl(), $data)->assertSessionHasErrors([$field => $message]);
         $this->assertSame(0, BusinessReport::count());
     }
 
     public function test_a_document_of_the_wrong_type_is_refused(): void
     {
-        $this->actingAs($this->campaign->borrower)->post($this->storeUrl(), [
-            'revenue' => '1', 'costs' => '0', 'capital_returned' => '0', 'document' => UploadedFile::fake()->create('notes.docx', 10),
-        ])->assertSessionHasErrors(['document' => 'The document must be a PDF, JPG or PNG file.']);
+        // PB-69: refused when it is chosen, as every upload is; the report never sees it.
+        $this->actingAs($this->campaign->borrower)
+            ->postJson('/uploads', ['purpose' => 'business_report', 'file' => UploadedFile::fake()->create('notes.docx', 10)])
+            ->assertJsonValidationErrors(['file' => 'Upload a PDF, JPG or PNG file.']);
+        $this->assertSame(0, StagedUpload::count());
     }
 
     public function test_the_form_redirects_with_the_reason_before_the_planned_date(): void
@@ -122,10 +135,11 @@ class BusinessReportPagesTest extends TestCase
     public function test_only_the_campaigns_own_business_can_report(): void
     {
         $other = User::factory()->borrower()->verified()->create();
-        $data = ['revenue' => '1', 'costs' => '0', 'capital_returned' => '0'];
+        // Refused before the document is looked at, so any id will do.
+        $data = ['revenue' => '1', 'costs' => '0', 'capital_returned' => '0', 'document' => '01JAAAAAAAAAAAAAAAAAAAAAAA'];
 
         $this->actingAs($other)->get("/borrower/campaigns/{$this->campaign->id}/reports/create")->assertNotFound();
-        $this->actingAs($other)->post($this->storeUrl(), $data)->assertNotFound();
+        $this->actingAs($other)->post($this->storeUrl(), [...$data, 'document' => $this->staged($this->pdfFile('accounts.pdf'), 'business_report')])->assertNotFound();
         $this->actingAs($this->investors[0])->post($this->storeUrl(), $data)->assertForbidden();
         $this->actingAs($this->admin)->post($this->storeUrl(), $data)->assertForbidden();
         $this->assertSame(0, BusinessReport::count());

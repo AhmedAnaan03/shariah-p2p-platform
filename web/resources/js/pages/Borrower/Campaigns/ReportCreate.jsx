@@ -11,10 +11,11 @@ import { formatMoney } from '../../../lib/format';
 import { REPORT_TEXT as TEXT, reportPreview, resultLabel } from '../../../lib/mudarabah';
 import { toCents } from '../../../lib/wallet';
 import { usePortal } from '../../../lib/portal';
+import { missingUploads, uploadIds } from '../../../lib/uploads';
 
 /**
  * A Mudarabah business reports one period (PB-29): its revenue and costs (so its profit or loss),
- * the capital it is returning, and an optional supporting document. As the figures are typed, a
+ * the capital it is returning, and a supporting document (required since PB-69). As the figures are typed, a
  * preview shows what approval would do: a profit first restores any genuine losses the investors
  * bore earlier, and what is left is shared at the agreed ratio (lib/mudarabah.js mirrors the
  * server's rule; the server works it out again when the report is approved). No money moves until
@@ -35,8 +36,10 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
 
     function submit(event) {
         event.preventDefault();
-        // forceFormData: multipart, which the optional document needs.
-        form.post(storeUrl, { forceFormData: true, preserveScroll: true });
+        // PB-69: the document was uploaded when it was chosen; the report sends its id.
+        if (missingUploads(form, { document: 'Upload a supporting document for the period, such as the accounts or sales records the figures come from.' })) return;
+        form.transform((data) => ({ ...data, ...uploadIds(data, ['document']) }));
+        form.post(storeUrl, { preserveScroll: true });
     }
 
     return (
@@ -115,14 +118,20 @@ export default function ReportCreate({ campaign, period, capital, investorShareB
             <Card title={TEXT.documentTitle} description={TEXT.documentNote}>
                 <FileDropzone
                     id="document"
-                    label="Supporting document (optional)"
+                    label="Supporting document"
+                    documentName="supporting document"
+                    purpose="business_report"
                     hint="PDF, JPG or PNG. Files must be 5 MB or smaller."
                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                     maxBytes={maxBytes}
                     tooLargeMessage={tooLargeMessage}
-                    progress={form.progress?.percentage}
-                    onChange={(file) => form.setData('document', file)}
+                    value={form.data.document}
+                    onChange={(file) => {
+                        form.setData('document', file);
+                        form.clearErrors('document');
+                    }}
                     error={form.errors.document}
+                    required
                 />
             </Card>
 

@@ -303,16 +303,16 @@ final class Story
             'Four more rooms on the second floor, to take bookings we turn away in the high season from December to April.',
             'Reef Breeze has run in Fuvahmulah since 2018, with mostly diving guests.'));
         $this->submit('course', 'shiyam', $this->t->daysAgo(10, '20:40'), $this->murabahah('Laptop and course fees for an accounting diploma', 'education', 36_000, 2_880, 24, 'Laptop and the first year of course fees',
-            'A part-time accounting diploma at a college in Malé, with the laptop it needs, paid back from my salary.', null), creditReport: true);
+            'A part-time accounting diploma at a college in Malé, with the laptop it needs, paid back from my salary.', null), creditReport: 'overdue');
         $this->submit('repairs', 'zaha', $this->t->daysAgo(1, '19:25'), $this->murabahah('Roof and kitchen repairs after the monsoon', 'personal', 15_000, 1_100, 36, 'Roofing sheets, timber and kitchen cabinets',
-            'New roofing sheets and kitchen cabinets after the south-west monsoon flooded our kitchen, bought from a hardware shop in Naifaru.', null));
+            'New roofing sheets and kitchen cabinets after the south-west monsoon flooded our kitchen, bought from a hardware shop in Naifaru.', null), creditReport: 'name-mismatch');
         $this->submit('produce', 'shazna', $this->t->daysAgo(2, '13:15'), $this->murabahah('Delivery tricycles and crates', 'growth', 120_000, 14_400, 48, 'Three electric cargo tricycles and 200 crates',
             'Three electric cargo tricycles and crates to deliver vegetables from Fuvahmulah farms to shops and cafes each morning.',
-            'Fuvahmulah Fresh Produce started last year, buying from farmers and selling at the market.'));
+            'Fuvahmulah Fresh Produce started last year, buying from farmers and selling at the market.'), creditReport: 'undeclared-debt');
 
         $this->submit('dhoni', 'naseer', $this->t->daysAgo(26, '18:05'), $this->conventional('Second fishing dhoni', 'start_up', 400_000, 11.0, 60,
             'A second fishing dhoni with crew quarters, so we can fish the outer reefs and supply the resorts every day of the week.',
-            'Addu Fresh Catch buys from six local boats and sells to guest houses and two resorts in Addu.'), creditReport: true);
+            'Addu Fresh Catch buys from six local boats and sells to guest houses and two resorts in Addu.'));
         $this->decide('dhoni', 'reject', $this->t->daysAgo(24, '11:40'), 'The MMA credit report shows two late payments in the last two years that the verified financial profile doesn’t list. Update your details in Update KYC, then apply again.');
 
         $this->submit('boat', 'zoona', $this->t->daysAgo(64, '20:50'), $this->mudarabah('Speedboat for airport transfers', 'growth', 380_000, 60, 60,
@@ -402,19 +402,24 @@ final class Story
      * A request submitted through the real form rules and service, then scored by the real risk
      * model. If the score doesn't come back, the seed stops: the demo is never left unscored.
      */
-    private function submit(string $key, string $who, Carbon $at, array $data, bool $creditReport = false): void
+    private function submit(string $key, string $who, Carbon $at, array $data, string $creditReport = 'clean'): void
     {
         $this->t->at($at, "submit {$key}", function () use ($key, $who, $data, $creditReport) {
             $borrower = $this->cast->get($who)->fresh();
+            // PB-69: a request uses the credit report on the profile, generated in the last 90
+            // days; a borrower whose report is older gives a new one first, as a real one would.
+            // A variant gives the request a report whose checks need manual review. Overdue goes to
+            // a borrower who declares repayments: one who declares none has no facility to be
+            // overdue on, so the variant's added facility would also fail Declared commitments.
+            DemoData::freshCreditReport($borrower, $creditReport);
             Gate::forUser($borrower)->authorize('create', Campaign::class);
 
             // The same rules as the request form, so the demo data is data a borrower could type.
             $form = new StoreCampaignRequest;
             $form->setUserResolver(fn () => $borrower);
-            Validator::make($data, array_diff_key($form->rules(), ['credit_report' => true]), $form->messages())->validate();
+            Validator::make($data, $form->rules(), $form->messages())->validate();
 
-            $report = $creditReport ? UploadedFile::fake()->createWithContent('mma-credit-report.pdf', DemoData::pdf("MMA credit report - {$borrower->name}")) : null;
-            $campaign = app(CampaignSubmissionService::class)->submit($borrower, $data, $report);
+            $campaign = app(CampaignSubmissionService::class)->submit($borrower, $data);
             $this->campaigns[$key] = $campaign;
 
             // The queued score ran straight after the commit (the seeder uses the sync queue).

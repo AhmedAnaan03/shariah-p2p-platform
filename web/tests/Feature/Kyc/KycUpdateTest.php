@@ -313,7 +313,7 @@ class KycUpdateTest extends TestCase
         $borrower = $this->borrower();
         $verified = KycDocument::factory()->ofType('proof_of_address')->for($borrower)->create(['status' => 'approved']);
 
-        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'proof_of_address', 'file' => $this->pdfFile('new-bill.pdf')])
+        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'proof_of_address', 'upload' => $this->staged($this->pdfFile('new-bill.pdf'), 'proof_of_address')])
             ->assertRedirect('/individual/kyc/documents');
 
         $current = $borrower->kycDocuments()->where('document_type', 'proof_of_address')->sole();
@@ -326,7 +326,7 @@ class KycUpdateTest extends TestCase
     public function test_a_document_for_a_slot_the_user_does_not_have_is_refused(): void
     {
         // TC-62-D02
-        $this->actingAs($this->investor())->post('/individual/kyc/documents', ['document_type' => 'salary_slip', 'file' => $this->pdfFile()])
+        $this->actingAs($this->investor())->post('/individual/kyc/documents', ['document_type' => 'salary_slip', 'upload' => $this->staged($this->pdfFile(), 'salary_slip')])
             ->assertSessionHasErrors(['document_type' => 'Upload into one of the document slots shown. Other documents are not needed.']);
     }
 
@@ -390,7 +390,7 @@ class KycUpdateTest extends TestCase
         $borrower = $this->borrower(reviewedDaysAgo: 80);
         $old = KycDocument::factory()->ofType('proof_of_address')->for($borrower)->create(['status' => 'approved']);
         $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '55000']));
-        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'proof_of_address', 'file' => $this->pdfFile('new-bill.pdf')]);
+        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'proof_of_address', 'upload' => $this->staged($this->pdfFile('new-bill.pdf'), 'proof_of_address')]);
         $update = KycUpdate::sole();
 
         $this->decide($update, 'approve')->assertRedirect('/admin/kyc-updates');
@@ -416,7 +416,7 @@ class KycUpdateTest extends TestCase
         $reviewedAt = $borrower->kyc_reviewed_at;
         $verified = KycDocument::factory()->ofType('salary_slip')->for($borrower)->create(['status' => 'approved']);
         $this->actingAs($borrower)->put('/individual/kyc/finances', $this->finances(['monthly_income' => '99000']));
-        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'salary_slip', 'file' => $this->pdfFile('slip.pdf')]);
+        $this->actingAs($borrower)->post('/individual/kyc/documents', ['document_type' => 'salary_slip', 'upload' => $this->staged($this->pdfFile('slip.pdf'), 'salary_slip')]);
         $update = KycUpdate::sole();
 
         $this->decide($update, 'reject')->assertSessionHasErrors(['reason' => 'Give a reason for the rejection. The user will see it.']);
@@ -492,7 +492,7 @@ class KycUpdateTest extends TestCase
         $this->actingAs($sme)->post('/borrower/kyc/confirm')
             ->assertSessionHasErrors(['file' => 'Upload your business bank statements for the last 3 months to confirm your details.']);
 
-        $this->actingAs($sme)->post('/borrower/kyc/confirm', ['file' => $this->pdfFile('statements.pdf')])->assertRedirect('/borrower/kyc');
+        $this->actingAs($sme)->post('/borrower/kyc/confirm', ['file' => $this->staged($this->pdfFile('statements.pdf'), 'bank_statement')])->assertRedirect('/borrower/kyc');
         $update = KycUpdate::sole();
         $this->assertSame(KycUpdate::KIND_CONFIRMATION, $update->kind);
         $this->assertSame(KycReview::UNDER_REVIEW, KycReview::state($sme->fresh()));

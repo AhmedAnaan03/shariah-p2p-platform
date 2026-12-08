@@ -6,7 +6,7 @@ import Card from '../../../components/Card';
 import ContractTypePicker from '../../../components/ContractTypePicker';
 import DescriptionList from '../../../components/DescriptionList';
 import DisclosureNotice from '../../../components/DisclosureNotice';
-import FileDropzone from '../../../components/FileDropzone';
+import DocumentList from '../../../components/DocumentList';
 import Input from '../../../components/Input';
 import Money from '../../../components/Money';
 import MoneyInput from '../../../components/MoneyInput';
@@ -18,7 +18,7 @@ import Term from '../../../components/Term';
 import TextLink from '../../../components/TextLink';
 import Textarea from '../../../components/Textarea';
 import { CONVENTIONAL, DEFINITIONS, fillLimits, isShariahContract, MUDARABAH, MURABAHAH, TERM_FIELDS } from '../../../lib/contracts';
-import { formatPercent, toNumber } from '../../../lib/format';
+import { formatDate, formatPercent, toNumber } from '../../../lib/format';
 
 const PURPOSE_ICONS = { start_up: 'rocket-launch', growth: 'trend-up', education: 'graduation-cap', personal: 'user' };
 
@@ -44,7 +44,7 @@ const ALL_TERMS = Object.values(TERMS_BY_CONTRACT).flat();
  * this request's monthly payment, when the request is submitted. The form itself only asks
  * about this request.
  */
-export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, maxBytes, tooLargeMessage, unavailableContracts = {}, conventionalNote = null }) {
+export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, creditReport = null, unavailableContracts = {}, conventionalNote = null }) {
     const form = useForm({
         title: '',
         purpose: '',
@@ -57,7 +57,6 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
         asset_description: '',
         markup_amount: null,
         investor_profit_share_percent: '',
-        credit_report: null,
     });
 
     const contract = form.data.contract_type;
@@ -92,8 +91,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
             ALL_TERMS.filter((term) => !keep.includes(term)).forEach((term) => delete sent[term]);
             return sent;
         });
-        // forceFormData: multipart, which the optional file upload needs.
-        form.post('/borrower/campaigns', { forceFormData: true, preserveScroll: true });
+        form.post('/borrower/campaigns', { preserveScroll: true });
     }
 
     const text = (name) => ({
@@ -277,19 +275,25 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                 </Card>
             )}
 
-            <Card title="MMA credit report" description="Optional, but it lets the administrator check your credit history answers. Stored privately and encrypted.">
-                <FileDropzone
-                    id="credit_report"
-                    label="Credit report (optional)"
-                    hint="PDF, JPG or PNG. Files must be 5 MB or smaller."
-                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    maxBytes={maxBytes}
-                    tooLargeMessage={tooLargeMessage}
-                    progress={form.progress?.percentage}
-                    onChange={(file) => form.setData('credit_report', file)}
-                    error={form.errors.credit_report}
-                />
-            </Card>
+            {/* PB-69: the request uses the report on the account; replacing it is a KYC update. */}
+            {creditReport && (
+                <Card
+                    title="MMA credit report"
+                    description={`This request uses the report on your account, generated on ${formatDate(creditReport.generatedOn)}. A request needs one from the last 90 days.`}
+                    actions={
+                        <TextLink variant="action" href={creditReport.replaceUrl}>
+                            Replace in Update KYC
+                        </TextLink>
+                    }
+                >
+                    <DocumentList documents={[creditReport.document]} />
+                    {form.errors.credit_report && (
+                        <Alert tone="danger" role="alert">
+                            {form.errors.credit_report}
+                        </Alert>
+                    )}
+                </Card>
+            )}
 
             <Button type="submit" iconRight="arrow-right" loading={form.processing}>
                 Submit request for review

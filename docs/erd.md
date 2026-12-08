@@ -53,6 +53,10 @@ erDiagram
     islands |o--o{ borrower_profiles : "address (PB-53)"
     islands |o--o{ investor_profiles : "address (PB-53)"
     campaigns |o--o| kyc_documents : "credit report (PB-14)"
+    kyc_documents |o--o{ campaigns : "profile credit report used (PB-69)"
+    kyc_documents ||--o| credit_report_checks : "read and checked (PB-69)"
+    users ||--o{ credit_report_checks : "owns (PB-69)"
+    users ||--o{ staged_uploads : "uploads, before the form is sent (PB-69)"
     campaigns ||--o| campaign_financials : "financial information (PB-14)"
     campaigns ||--o| campaign_business_details : "SME business figures (PB-61)"
     users |o--o{ kyc_documents : "reviews"
@@ -101,6 +105,8 @@ erDiagram
         varchar signup_intent "nullable: financing when an Individual came from Apply for financing (ACCOUNTS-1)"
         varchar name
         varchar email UK
+        text date_of_birth "nullable, encrypted YYYY-MM-DD; asked at registration (18+ in Malé time), NULL for admins and accounts from before PB-69"
+        timestamp age_restricted_at "nullable, set when a date of birth added later is under 18: no pledges or requests (PB-69)"
         timestamp email_verified_at "nullable"
         varchar password "hashed"
         varchar remember_token "nullable"
@@ -180,7 +186,7 @@ erDiagram
     kyc_documents {
         bigint id PK
         bigint user_id FK "owner"
-        bigint campaign_id FK "nullable, set for a credit_report (PB-14), business_report (PB-29) or a PB-61 bank_statement"
+        bigint campaign_id FK "nullable, set for a business_report (PB-29), a PB-61 bank_statement or a credit_report attached before PB-69"
         bigint kyc_update_id FK "nullable, set while the document waits for its KYC update (PB-62)"
         enum document_type "national_id | business_registration | financial_statement | proof_of_address | other | credit_report | salary_slip | business_report | bank_statement"
         varchar original_name
@@ -193,6 +199,39 @@ erDiagram
         varchar rejection_reason "nullable"
         timestamp replaced_at "nullable, set when a newer upload takes the slot (PB-53)"
         varchar current_slot "generated: document_type while current (not replaced, no campaign, no pending update), else NULL; UK with user_id"
+    }
+
+    staged_uploads {
+        char id PK "ULID: the id the form sends back"
+        bigint user_id FK "the uploader"
+        varchar purpose "the slot: a kyc_documents.document_type"
+        varchar original_name
+        varchar storage_path "encrypted file on the kyc disk; becomes the document's when the form is sent"
+        varchar mime_type
+        int size_bytes
+        timestamp created_at "deleted by uploads:prune 24 hours after this if never sent"
+    }
+
+    credit_report_checks {
+        bigint id PK
+        bigint kyc_document_id FK "UK, the uploaded credit report"
+        bigint user_id FK "the borrower"
+        enum status "checking | clear (No manual review needed) | review (Manual review needed)"
+        varchar unreadable_reason "nullable: image_only | unrecognised | invalid | unavailable"
+        tinyint attempts "calls to the risk service so far"
+        varchar report_number "nullable, indexed: the uniqueness check"
+        date generated_on "nullable: the freshness checks"
+        text name "nullable, encrypted"
+        text date_of_birth "nullable, encrypted"
+        text national_id "nullable, encrypted"
+        json overview "nullable: the ten overview counts"
+        json open_accounts "nullable: product, amounts, classification, restructuring date, 24-month days past due"
+        json closed_accounts "nullable: classification at closure, amount written off"
+        smallint suits "nullable"
+        smallint dishonours "nullable"
+        smallint inquiries "nullable"
+        text checks "nullable, encrypted JSON: each check, passed or not, with both values"
+        timestamp checked_at "nullable"
     }
 
     atolls {
@@ -212,6 +251,7 @@ erDiagram
         bigint id PK
         char ref UK "CMP-XXXXXX, random Crockford base32 (PB-68)"
         bigint borrower_id FK "users.id"
+        bigint credit_report_document_id FK "nullable, kyc_documents.id: the profile credit report current at submission (PB-69); NULL before PB-69"
         varchar title
         enum purpose "start_up | growth | education | personal"
         text description
@@ -462,7 +502,7 @@ erDiagram
 | wallet_transactions | CHECK `type <> 'repayment'` or `repayment_id` NOT NULL; `mudarabah_payment` needs `business_report_id`; `mudarabah_payout` needs `pledge_id` and `business_report_id` | Every repayment and Mudarabah movement traces to its source (PB-35, PB-29) |
 | pledges, repayments | CHECK `amount > 0` | No zero or negative money movements |
 | campaign_financials | CHECK `monthly_income > 0` (was `annual_income`, PB-58), `monthly_debt_repayments >= 0`, `employment_years <= 10`; counts are unsigned; UNIQUE `campaign_id` | One set of financial information per request, with no impossible values (PB-14) |
-| kyc_documents | CHECK (`document_type` in (`credit_report`, `business_report`) and `campaign_id` NOT NULL) or `document_type = 'bank_statement'` or (any other type and `campaign_id` NULL) | A credit report or a business report's document always belongs to a campaign; an identity document never does. Bank statements may be either: PB-61's stay with their requests, PB-62's are on the SME profile (PB-14, PB-29, PB-61, PB-62) |
+| kyc_documents | CHECK (`document_type = 'business_report'` and `campaign_id` NOT NULL) or `document_type` in (`bank_statement`, `credit_report`) or (any other type and `campaign_id` NULL) | A business report's document always belongs to a campaign; an identity document never does. Bank statements and credit reports may be either: PB-61's statements and pre-PB-69 credit reports stay with their requests, newer ones are on the profile (PB-14, PB-29, PB-61, PB-62, PB-69) |
 | kyc_documents | UNIQUE (`user_id`, `current_slot`), where `current_slot` is the type only while the document is not replaced, not a campaign's and not waiting with a KYC update | One current document per slot; a new upload waiting for review never takes the verified one's place (PB-53, PB-62) |
 | kyc_updates | UNIQUE `pending_user_id` (generated: `user_id` while `status = 'pending'`) | At most one pending KYC update per user; decided ones stay on record (PB-62) |
 | kyc_updates | CHECK pending has no reviewer or review time; approved has a review time; rejected has a review time and a reason | A decision is always recorded with when it was made, and a rejection with why (PB-62) |
@@ -519,7 +559,7 @@ values listed in the models. They are not ENUMs because the lists may grow witho
 | `borrower_profiles.sector` | `agriculture`, `alcohol_tobacco`, `construction`, `conventional_finance`, `education`, `fisheries`, `food_and_beverage`, `gambling_adult_entertainment`, `health`, `manufacturing`, `retail`, `technology`, `tourism`, `transport`, `other_services` (NULL for individuals). PB-32 added the three non-compliant sectors, prohibited for Shariah contracts from rules version 1 | `BorrowerProfile::SECTORS` |
 | `shariah_rule_versions.prohibited_sectors`, `allowed_contracts` | Keys of `BorrowerProfile::SECTORS`; `murabahah` and `mudarabah` (PB-32) | `ShariahRulesRequest` |
 | `borrower_profiles.phone`, `investor_profiles.phone` | Stored as `+960 NNNNNNN` | `ValidatesPersonalDetails` |
-| `kyc_documents.document_type` | Fixed slots, every one required (PB-53). Individual: `national_id`, `proof_of_address` in onboarding, and `salary_slip` with Apply for financing (ACCOUNTS-1). SME: `national_id`, `business_registration`, `proof_of_address`, `financial_statement`, `bank_statement`. (`other` is never offered.) One current document per slot: `UNIQUE (user_id, current_slot)`. | `DocumentSlots` |
+| `kyc_documents.document_type` | Fixed slots, every one required (PB-53). Individual: `national_id`, `proof_of_address` in onboarding, and `salary_slip` and `credit_report` with Apply for financing (ACCOUNTS-1, PB-69). SME: `national_id`, `business_registration`, `proof_of_address`, `financial_statement`, `bank_statement`, `credit_report` (the owner or director's, PB-69). (`other` is never offered.) One current document per slot: `UNIQUE (user_id, current_slot)`. | `DocumentSlots` |
 | `borrower_profiles.postcode`, `investor_profiles.postcode` | Exactly 5 digits (`CHECK ... REGEXP '^[0-9]{5}$'`) | `AddressRequest` |
 | `islands` | 21 atolls (20 administrative atolls and Malé City) and 188 inhabited islands, loaded by the migration from `database/data/maldives_islands.php` (sources cited there) | `Atoll::options()` |
 | `kyc_documents.storage_path` | `{user_id}/{40 random characters}.{pdf,png,jpg}` on the private `kyc` disk; the file is encrypted with APP_KEY | `KycDocumentStore` |

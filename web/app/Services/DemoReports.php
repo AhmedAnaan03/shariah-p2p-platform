@@ -8,6 +8,8 @@ use App\Models\Campaign;
 use App\Models\User;
 use App\Support\Money;
 use App\Support\MudarabahCapital;
+use Database\Seeders\DemoData;
+use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
 
 /**
@@ -78,7 +80,10 @@ class DemoReports
             $this->ledger->topUp($borrower, $toppedUp);
         }
 
-        $report = $this->reports->submit($borrower, $campaign->fresh(), ['revenue' => $revenue, 'costs' => $costs, 'capital_returned' => $capital]);
+        // PB-69: the supporting document is required, so the sample carries a SAMPLE-marked
+        // dummy PDF (never a real document).
+        $document = UploadedFile::fake()->createWithContent('SAMPLE-business-report.pdf', DemoData::pdf("SAMPLE business report document - {$campaign->title}"));
+        $report = $this->reports->submit($borrower, $campaign->fresh(), ['revenue' => $revenue, 'costs' => $costs, 'capital_returned' => $capital], $document);
         AuditLog::record('demo.sample_report', $report, [
             'outcome' => $outcome,
             'schedule_moved' => $moved,

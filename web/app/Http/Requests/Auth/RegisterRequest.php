@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Models\User;
 use App\Support\AccountType;
+use App\Support\Age;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -47,6 +48,9 @@ class RegisterRequest extends FormRequest
             'account_type' => ['required', 'string', Rule::in(AccountType::SELF_REGISTER)],
             // From the landing page's "Apply for financing" (a hidden field).
             'intent' => ['nullable', 'string', Rule::in([User::INTENT_FINANCING])],
+            // PB-69: the account holder (for an SME, the owner or director registering) must be
+            // 18 or over today in Malé. This replaced the self-declared "I'm 18 or over" box.
+            'date_of_birth' => Age::rules(),
             // PB-65: consent to the Terms of Use and Privacy Policy in force.
             'terms' => ['accepted'],
         ];
@@ -78,7 +82,8 @@ class RegisterRequest extends FormRequest
             'account_type.in' => self::CHOOSE_TYPE,
             'intent.string' => 'Something went wrong with this form. Open it again from the home page.',
             'intent.in' => 'Something went wrong with this form. Open it again from the home page.',
-            'terms.accepted' => 'To create an account, confirm you’re 18 or over and agree to the Terms and Privacy Policy.',
+            ...Age::messages(),
+            'terms.accepted' => 'To create an account, agree to the Terms and Privacy Policy.',
         ];
     }
 }

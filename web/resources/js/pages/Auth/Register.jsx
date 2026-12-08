@@ -16,8 +16,12 @@ export const FINANCING_HINT = 'Individuals can also invest; SMEs can only borrow
  * SME. `intent` is "financing" from "Apply for financing": nothing is pre-selected, the hint
  * explains the choice, and an Individual is taken to Apply for financing once verified.
  * PB-65: the Terms of Use and Privacy Policy must be agreed to (`legal` links them).
+ * PB-69: date of birth replaces the "I'm 18 or over" box. The server refuses anyone under 18
+ * today in Malé; `latestBirthDate` only keeps the picker from offering those dates.
  */
-export default function Register({ accountTypes, initialType = null, intent = null, legal = [] }) {
+export const DOB_HINT = 'You must be 18 or over. For a business, the owner or director registering.';
+
+export default function Register({ accountTypes, initialType = null, intent = null, legal = [], latestBirthDate }) {
     // useForm keeps the field values, the server's errors and a "processing" flag.
     const form = useForm({
         name: '',
@@ -25,6 +29,7 @@ export default function Register({ accountTypes, initialType = null, intent = nu
         password: '',
         password_confirmation: '',
         account_type: initialType ?? '',
+        date_of_birth: '',
         intent: intent ?? '',
         terms: false,
     });
@@ -61,6 +66,19 @@ export default function Register({ accountTypes, initialType = null, intent = nu
                 />
 
                 <Input
+                    id="date_of_birth"
+                    type="date"
+                    label="Date of birth"
+                    autoComplete="bday"
+                    hint={DOB_HINT}
+                    max={latestBirthDate}
+                    min="1900-01-02"
+                    value={form.data.date_of_birth}
+                    onChange={(e) => form.setData('date_of_birth', e.target.value)}
+                    error={form.errors.date_of_birth}
+                />
+
+                <Input
                     id="email"
                     type="email"
                     label="Email address"
@@ -94,7 +112,7 @@ export default function Register({ accountTypes, initialType = null, intent = nu
                 {/* PB-65: consent, recorded with the versions in force, the time and the IP address. */}
                 <Checkbox
                     id="terms"
-                    label="I’m 18 or over and agree to the Terms and Privacy Policy"
+                    label="I agree to the Terms and Privacy Policy"
                     description={
                         <>
                             Read the{' '}

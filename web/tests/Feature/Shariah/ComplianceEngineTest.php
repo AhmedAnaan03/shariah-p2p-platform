@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Concerns\MakesWallets;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\TestCase;
@@ -33,7 +34,7 @@ use Tests\TestCase;
  */
 class ComplianceEngineTest extends TestCase
 {
-    use MakesWallets, RefreshDatabase;
+    use GivesCreditReports, MakesWallets, RefreshDatabase;
 
     private User $admin;
 
@@ -53,6 +54,7 @@ class ComplianceEngineTest extends TestCase
             ? BorrowerProfile::factory()->individual()->create()
             : BorrowerProfile::factory()->create(['sector' => $sector]);
         $profile->user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        self::giveCreditReport($profile->user);
 
         return $profile->user;
     }

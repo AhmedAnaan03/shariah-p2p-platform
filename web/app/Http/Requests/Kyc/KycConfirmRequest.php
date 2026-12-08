@@ -19,18 +19,16 @@ class KycConfirmRequest extends StoreKycDocumentRequest
         if (! $this->user()->borrowerProfile?->isSme()) {
             return [];
         }
-        $extensions = implode(',', KycDocument::ALLOWED_EXTENSIONS);
 
-        return [
-            'file' => ['required', 'file', "mimes:{$extensions}", "extensions:{$extensions}", 'max:'.KycDocument::MAX_KILOBYTES],
-        ];
+        // PB-69: the id of the bank statements uploaded from the slot (FileDropzone).
+        return ['file' => $this->stagedFileRules(KycDocument::TYPE_BANK_STATEMENT)];
     }
 
     public function messages(): array
     {
         return [
-            ...parent::messages(),
             'file.required' => 'Upload your business bank statements for the last 3 months to confirm your details.',
+            'file.string' => 'Upload your business bank statements for the last 3 months to confirm your details.',
         ];
     }
 }

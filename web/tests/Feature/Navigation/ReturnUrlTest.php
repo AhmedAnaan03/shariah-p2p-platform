@@ -151,6 +151,7 @@ class ReturnUrlTest extends TestCase
 
         $this->actingAs($admin)->post("/admin/verifications/{$applicant->id}/decision", [
             'decision' => 'approve',
+            'dob_matches' => '1',
             'return_to' => '//evil.example',
         ])->assertRedirect('/admin/verifications');
     }

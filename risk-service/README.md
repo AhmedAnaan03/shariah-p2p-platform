@@ -118,6 +118,8 @@ different version: `MODEL_VERSION=1.0.0 flask --app app run --port 5001`.
 |---|---|---|
 | GET | `/health` | `200` with `status`, `service`, `service_version`, `model_version`, each model family's version and load state (`models`) and the library check (`libraries`) |
 | POST | `/score` | Needs `X-Risk-Service-Key`. `200` with probability, grade, flagged, model version, top factors and out-of-range flags; `422` with field errors; `401` without the key. See [`docs/api.md`](../docs/api.md) |
+| POST | `/credit-report/parse` | PB-69. Needs the key; the body is a credit report PDF. `200` with the whitelisted fields, or `readable: false` with a reason |
+| POST | `/credit-report/format` | PB-69. The same; `200` with yes/no per section and field and the PDF type, never a value |
 | POST | `/score/sme` | PB-67. The same for an SME request, scored by the business-loan model (`models/sme/v1.0.0`), plus `model_family` and `indicative` reasons; `503` if only that model can't be loaded |
 
 Errors (for example `404` for an unknown path, `405` for a wrong method) come back as JSON:
@@ -137,6 +139,10 @@ pytest
 | `app/health.py` | `GET /health` blueprint |
 | `app/score.py` | `POST /score` blueprint: the shared-secret check, scoring and out-of-range flags (PB-24) |
 | `app/validation.py` | The rules for each of the ten features; a 422 names every bad field |
+| `app/credit_report.py` | PB-69: the two credit report endpoints |
+| `credit_report/parse.py` | PB-69: reads a report by section and label, ignoring the watermark, header and footer |
+| `credit_report/generate.py` | PB-69: the SAMPLE report generator and its variants (reportlab, in `requirements-dev.txt`) |
+| `credit_report/fixtures.py` | PB-69: `python -m credit_report.fixtures` saves the parser's answers for the web app's tests |
 | `app/models.py` | PB-67: loads both model families at startup, each on its own, so one failing leaves the other working |
 | `app/sme_validation.py` | PB-67: the rules for the five business-loan model features |
 | `app/environment.py` | PB-67: installed vs recorded library versions, for the startup warning and `/health` |

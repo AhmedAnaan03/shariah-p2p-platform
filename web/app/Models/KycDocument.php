@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 // Review fields (status, reviewed_by, reviewed_at, rejection_reason) are set by admin code,
 // not mass-assigned from an upload form. storage_path is only ever set by KycDocumentStore,
@@ -23,10 +24,10 @@ class KycDocument extends Model
     use HasFactory;
 
     /**
-     * The MMA Credit Information System report a borrower can attach to a financing request
-     * (PB-14). It always belongs to a request (kyc_documents.campaign_id; a CHECK constraint
-     * enforces it), is uploaded on the request form rather than the documents page, and is
-     * decided with the request, not with the account.
+     * The MMA Credit Information System report (PB-14). PB-69 made it a required slot on the
+     * borrower's profile (campaign_id NULL), checked automatically when uploaded and reused by
+     * each financing request (campaigns.credit_report_document_id). Reports attached to requests
+     * before PB-69 keep their campaign_id and stay viewable.
      */
     public const TYPE_CREDIT_REPORT = 'credit_report';
 
@@ -111,6 +112,8 @@ class KycDocument extends Model
             'type_label' => self::TYPE_LABELS[$this->document_type],
             'original_name' => $this->original_name,
             'size_bytes' => $this->size_bytes,
+            // PB-69: "PDF", "JPG" or "PNG", from the type detected at upload.
+            'file_type' => StagedUpload::typeLabel($this->mime_type),
             'status' => $this->status,
             'rejection_reason' => $this->rejection_reason,
             'uploaded_at' => $this->created_at?->toIso8601String(),
@@ -121,6 +124,27 @@ class KycDocument extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * PB-69 (hand-test fix): a document its owner may still delete, because it was never
+     * submitted. A profile document (no request, no KYC update) uploaded during account setup,
+     * after the account was last sent for verification and not yet reviewed. Once the account is
+     * sent, it is part of what the administrator checks; from then on it only changes through
+     * Update KYC. A new file waiting in a KYC update is withdrawn by KycUpdateService instead.
+     */
+    public function isDraft(): bool
+    {
+        if ($this->campaign_id !== null || $this->kyc_update_id !== null || $this->status !== 'pending' || $this->replaced_at !== null) {
+            return false;
+        }
+        $owner = $this->user;
+        if (! $owner->canEditVerificationDetails()) {
+            return false;
+        }
+        $sent = $owner->verification_submitted_at;
+
+        return $sent === null || $this->created_at->greaterThan($sent);
     }
 
     /**
@@ -137,6 +161,14 @@ class KycDocument extends Model
     public function kycUpdate(): BelongsTo
     {
         return $this->belongsTo(KycUpdate::class);
+    }
+
+    /**
+     * PB-69: what was read from a credit report and the checks on it (credit reports only).
+     */
+    public function creditReportCheck(): HasOne
+    {
+        return $this->hasOne(CreditReportCheck::class);
     }
 
     public function reviewer(): BelongsTo

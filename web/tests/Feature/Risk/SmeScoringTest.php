@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\TestCase;
 
@@ -27,7 +28,7 @@ use Tests\TestCase;
  */
 class SmeScoringTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesCreditReports, RefreshDatabase;
 
     private const LC_FIXTURE = __DIR__.'/../../../../risk-service/tests/fixtures/feature_parity.json';
 
@@ -71,6 +72,7 @@ class SmeScoringTest extends TestCase
             'sector' => 'retail', 'years_operating' => 6, 'employees' => 5, 'is_franchise' => false, ...$profile,
         ])->user;
         $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        self::giveCreditReport($user);
 
         return $user;
     }
@@ -79,6 +81,7 @@ class SmeScoringTest extends TestCase
     {
         $user = BorrowerProfile::factory()->individual()->state($finances)->create()->user;
         $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now(), 'borrowing_enabled_at' => now()])->save();
+        self::giveCreditReport($user);
 
         return $user;
     }

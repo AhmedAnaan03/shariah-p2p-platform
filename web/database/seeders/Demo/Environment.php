@@ -17,6 +17,9 @@ use RuntimeException;
  */
 final class Environment
 {
+    /** PB-69: a Flask started before the credit report endpoints existed can't check the demo's reports. */
+    public const RISK_SERVICE_OLD = 'The risk service running is an older version that can’t read credit reports. Stop `composer run dev` and start it again, then reset.';
+
     public const RISK_SERVICE_DOWN = 'The risk service is not running, so the demo requests can’t be scored. Start it with `composer run dev` (or risk-service/bin/serve) and check http://127.0.0.1:5001/health, then seed again.';
 
     public static function prepare(): void

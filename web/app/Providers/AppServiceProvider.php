@@ -75,6 +75,9 @@ class AppServiceProvider extends ServiceProvider
         // PB-65: Download my data, at most 3 an hour per user: the file holds the user's whole
         // record, decrypted ID number included.
         RateLimiter::for('data-export', fn (Request $request) => Limit::perHour(3)->by('data-export:'.$request->user()?->id));
+        // PB-69: files from the upload slots, sent the moment they are chosen. Room for a few
+        // retries in every slot of the longest form, not for filling the disk.
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(30)->by('uploads:'.$request->user()?->id));
 
         // One password policy for registration, reset and change password. Each form uses
         // Password::defaults(), so the rule can never drift between them.
@@ -125,6 +128,14 @@ class AppServiceProvider extends ServiceProvider
 
             if ($user->status !== 'verified') {
                 return Response::deny('Your account must be verified before you can pledge.');
+            }
+
+            // PB-69: an older account adds its date of birth first; under 18 can't pledge at all.
+            if ($user->isAgeRestricted()) {
+                return Response::deny(CampaignPolicy::AGE_RESTRICTED);
+            }
+            if ($user->needsDateOfBirth()) {
+                return Response::deny('Add your date of birth before you pledge. We now ask every account for it.', CampaignPolicy::NEEDS_DATE_OF_BIRTH);
             }
 
             // PB-62: an overdue KYC review blocks new investments only. Existing pledges, payouts

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A verified user's proposed change to their KYC details (PB-62), waiting for an administrator.
@@ -102,5 +103,13 @@ class KycUpdate extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /** PB-69: the credit report sent with this update or financing application, while it waits. */
+    public function creditReport(): HasOne
+    {
+        return $this->hasOne(KycDocument::class)
+            ->where('document_type', KycDocument::TYPE_CREDIT_REPORT)
+            ->whereNull('replaced_at');
     }
 }

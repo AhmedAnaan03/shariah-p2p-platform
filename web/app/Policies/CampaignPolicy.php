@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Support\CreditReports;
 use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
 
@@ -21,6 +22,16 @@ class CampaignPolicy
 
     /** PB-62: the response code for a refusal Update KYC can fix, so the page links there. */
     public const NEEDS_KYC = 'needs_kyc';
+
+    /** PB-69: the response code for a missing date of birth, so the page links to the form. */
+    public const NEEDS_DATE_OF_BIRTH = 'needs_date_of_birth';
+
+    /** PB-69: the response code for a missing, waiting or stale credit report. */
+    public const NEEDS_CREDIT_REPORT = 'needs_credit_report';
+
+    public const ADD_DATE_OF_BIRTH = 'Add your date of birth before you submit a financing request. We now ask every account for it.';
+
+    public const AGE_RESTRICTED = 'Your account is restricted because the date of birth on it is under 18. An administrator will contact you.';
 
     /** The response code browse() uses for a campaign hidden by Shariah mode (PB-31). */
     public const HIDDEN_BY_SHARIAH_ONLY = 'hidden_by_shariah_only';
@@ -43,6 +54,15 @@ class CampaignPolicy
             return Response::deny(self::NOT_VERIFIED);
         }
 
+        // PB-69: an account from before date of birth was asked at registration adds it first;
+        // one whose date shows them as under 18 can't submit at all.
+        if ($user->isAgeRestricted()) {
+            return Response::deny(self::AGE_RESTRICTED);
+        }
+        if ($user->needsDateOfBirth()) {
+            return Response::deny(self::ADD_DATE_OF_BIRTH, self::NEEDS_DATE_OF_BIRTH);
+        }
+
         // PB-58: every request carries a snapshot of the financial profile, so a borrower verified
         // before the profile existed must complete it first (which sends it for checking).
         if (! $user->borrowerProfile?->hasFinancialProfile()) {
@@ -61,7 +81,16 @@ class CampaignPolicy
             return Response::deny(self::NO_BUSINESS_FIGURES, self::NEEDS_KYC);
         }
 
-        return Response::allow();
+        // PB-69: a request uses the credit report on the profile, if it was generated within
+        // 90 days of submission.
+        $report = CreditReports::forRequest($user);
+
+        return match ($report['state']) {
+            CreditReports::MISSING => Response::deny(CreditReports::UPLOAD_REQUIRED, self::NEEDS_CREDIT_REPORT),
+            CreditReports::WAITING => Response::deny(CreditReports::WAITING_MESSAGE),
+            CreditReports::STALE => Response::deny(CreditReports::staleMessage($report['generated_on']), self::NEEDS_CREDIT_REPORT),
+            default => Response::allow(),
+        };
     }
 
     /**

@@ -2,6 +2,7 @@ import { usePage, usePoll } from '@inertiajs/react';
 import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
+import CreditReportBadge from '../../../components/CreditReportBadge';
 import EmptyState from '../../../components/EmptyState';
 import ExpandableTable, { CellStack } from '../../../components/ExpandableTable';
 import ListFilters from '../../../components/ListFilters';
@@ -21,6 +22,8 @@ const ONLY = ['applicants', 'incompleteCount'];
  *
  * PB-68: a dense, sortable, paginated table; each row opens the account's review.
  *
+ * PB-69: a Credit report column (the automatic checks' status), sortable and filterable.
+ *
  * The list refreshes itself every 30 s (a partial reload of just these props), so when another
  * administrator decides an account, its row leaves the queue with the 200 ms collapse (PB-51)
  * instead of staying until the page is reloaded.
@@ -39,28 +42,36 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
             label: 'Account',
             show: 'phone',
             grow: true,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.name,
             sortable: true,
             sortKey: 'name',
             render: (row) => (
-                <CellStack secondary={<Reference value={row.ref} size="sm" />}>
+                <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>
                     <TruncatedLink href={open(row)}>{row.name}</TruncatedLink>
                 </CellStack>
             ),
         },
         { key: 'ref', label: 'Ref', show: 'wide', sortable: true, render: (row) => <Reference value={row.ref} size="sm" /> },
-        { key: 'name', label: 'Name', show: 'wide', grow: true, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
+        { key: 'name', label: 'Name', show: 'wide', grow: true,
+            fullText: (row) => row.name, sortable: true, render: (row) => <TruncatedLink href={open(row)}>{row.name}</TruncatedLink> },
         { key: 'type', label: 'Type', sortable: true, sortKey: 'account', render: (row) => <RoleBadge role={row.account_type} size="sm" /> },
         { key: 'registered', label: 'Registered', show: 'wider', sortable: true, mono: true, render: (row) => formatDate(row.registered_at) },
         { key: 'documents', label: 'Documents to review', show: 'wider', sortable: true, align: 'right', mono: true, render: (row) => row.documents_count },
+        // PB-69: sorted ascending, reports needing manual review come first.
+        { key: 'credit_report', label: 'Credit report', show: 'wide', sortable: true, render: (row) => <CreditReportBadge report={row.credit_report} /> },
     ];
 
     const details = (row) => ({
         items: [
+            { label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' },
             { label: 'Email', value: row.email },
             { label: 'Business', value: row.business_name ?? 'Individual: no business' },
             { label: 'Registered', value: formatDate(row.registered_at), mono: true, hideFrom: 'wider' },
             { label: 'Submitted for review', value: row.submitted_at ? formatDate(row.submitted_at) : '—', mono: true },
             { label: 'Documents to review', value: row.documents_count, mono: true, hideFrom: 'wider' },
+            { label: 'Credit report', value: <CreditReportBadge report={row.credit_report} />, hideFrom: 'wide' },
         ],
         action: (
             <Button href={open(row)} size="sm" variant="secondary" iconRight="arrow-right">
@@ -78,7 +89,10 @@ export default function VerificationsIndex({ applicants, incompleteCount, filter
                         only={ONLY}
                         searchLabel="Search by reference, name or email"
                         searchPlaceholder="USR-…, Aishath or aishath@example.com"
-                        fields={[{ name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type }]}
+                        fields={[
+                            { name: 'type', label: 'Account', allLabel: 'All accounts', options: filterOptions.type },
+                            { name: 'credit_report', label: 'Credit report', allLabel: 'Any credit report', options: filterOptions.credit_report },
+                        ]}
                         resultCount={applicants.total}
                         resultNoun={['account', 'accounts']}
                     />

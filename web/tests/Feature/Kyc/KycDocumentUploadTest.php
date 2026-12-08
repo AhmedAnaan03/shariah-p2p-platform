@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Kyc;
 
+use App\Http\Requests\Uploads\StageUploadRequest;
 use App\Models\BorrowerProfile;
 use App\Models\KycDocument;
+use App\Models\StagedUpload;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +20,8 @@ use Tests\TestCase;
 /**
  * PB-09: documents upload to private storage; file type and size are validated. Since PB-53
  * uploads go into the onboarding wizard's document slots (DocumentSlotsTest covers the slots).
+ * PB-69 (hand-test fix): the file is uploaded the moment it is chosen (POST /uploads, where the
+ * type and size are checked), and the slot then saves it by its id; both steps run here.
  */
 class KycDocumentUploadTest extends TestCase
 {
@@ -46,11 +50,36 @@ class KycDocumentUploadTest extends TestCase
         return $borrower;
     }
 
+    /**
+     * Choose a file for a slot: it uploads, then the slot saves it. A file refused at upload
+     * answers there (JSON, as the page reads it); otherwise the slot's answer. A slot name that
+     * isn't one uploads as a national ID, so it is the slot that refuses it.
+     */
     private function upload(User $user, ?UploadedFile $file, string $type = 'national_id')
     {
-        return $this->actingAs($user)
-            ->from('/individual/onboarding/documents')
-            ->post('/individual/onboarding/documents', array_filter(['document_type' => $type, 'file' => $file]));
+        $this->actingAs($user);
+        $fields = ['document_type' => $type];
+        if ($file !== null) {
+            $purpose = in_array($type, StageUploadRequest::purposes(), true) ? $type : 'national_id';
+            $staged = $this->postJson('/uploads', ['purpose' => $purpose, 'file' => $file]);
+            if ($staged->status() !== 201) {
+                return $staged;
+            }
+            $fields['upload'] = $staged->json('id');
+        }
+
+        return $this->from('/individual/onboarding/documents')->post('/individual/onboarding/documents', $fields);
+    }
+
+    /** Refused with this sentence: at upload (JSON) or by the slot (back to the step). */
+    private function assertRefused($response, string $field, string $message): void
+    {
+        if ($response->status() === 422) {
+            $response->assertJsonValidationErrors([$field => $message]);
+
+            return;
+        }
+        $response->assertRedirect('/individual/onboarding/documents')->assertSessionHasErrors([$field => $message]);
     }
 
     /**
@@ -130,7 +159,7 @@ class KycDocumentUploadTest extends TestCase
     public static function invalidUploads(): array
     {
         return [
-            'no file' => [null, 'national_id', 'file', 'Choose a file to upload.'],
+            'no file' => [null, 'national_id', 'upload', 'Choose a file to upload.'],
             'one byte over 5 MB' => [['pdfFile', 'big.pdf', 5 * 1024 * 1024 + 1], 'national_id', 'file', self::TOO_LARGE],
             'Word document' => [['fileWithContent', 'id.docx', "PK\x03\x04 word document"], 'national_id', 'file', self::WRONG_TYPE],
             'plain text' => [['fileWithContent', 'notes.txt', 'my id number is A123456'], 'national_id', 'file', self::WRONG_TYPE],
@@ -149,12 +178,15 @@ class KycDocumentUploadTest extends TestCase
         $borrower = $this->borrower();
         $upload = $file ? $this->{$file[0]}(...array_slice($file, 1)) : null;
 
-        $this->upload($borrower, $upload, $type)
-            ->assertRedirect('/individual/onboarding/documents')
-            ->assertSessionHasErrors([$field => $message]);
+        $this->assertRefused($this->upload($borrower, $upload, $type), $field, $message);
 
         $this->assertSame(0, KycDocument::count());
-        $this->assertSame([], Storage::disk(KycDocumentStore::DISK)->allFiles());
+        // A file refused at upload is never stored; one the slot refused waits as an unsent
+        // upload (deleted after 24 hours), never as a document.
+        $this->assertSame(StagedUpload::pluck('storage_path')->all(), Storage::disk(KycDocumentStore::DISK)->allFiles());
+        if ($field === 'file') {
+            $this->assertSame([], Storage::disk(KycDocumentStore::DISK)->allFiles());
+        }
     }
 
     public function test_a_file_php_refused_as_too_large_gets_the_size_message(): void
@@ -163,8 +195,7 @@ class KycDocumentUploadTest extends TestCase
         $borrower = $this->borrower();
         $refused = $this->fileWithContent('scan.pdf', '', UPLOAD_ERR_INI_SIZE);
 
-        $this->upload($borrower, $refused)
-            ->assertSessionHasErrors(['file' => 'The file could not be uploaded. Files must be 5 MB or smaller.']);
+        $this->assertRefused($this->upload($borrower, $refused), 'file', 'The file could not be uploaded. Files must be 5 MB or smaller.');
     }
 
     public function test_folder_parts_and_control_characters_are_removed_from_the_original_name(): void
@@ -226,7 +257,8 @@ class KycDocumentUploadTest extends TestCase
         foreach (['sme', 'admin'] as $state) {
             $user = User::factory()->{$state}()->create();
 
-            $this->actingAs($user)->post('/individual/onboarding/documents', ['document_type' => 'national_id', 'file' => $this->pdfFile()])
+            $this->actingAs($user);
+            $this->post('/individual/onboarding/documents', ['document_type' => 'national_id', 'upload' => $this->staged($this->pdfFile(), 'national_id')])
                 ->assertForbidden();
         }
         $this->actingAs(User::factory()->admin()->create())->get('/individual/onboarding/documents')->assertForbidden();

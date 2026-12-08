@@ -12,6 +12,7 @@ import Table from '../../components/Table';
 import TextLink from '../../components/TextLink';
 import { formatDate } from '../../lib/format';
 import { kycStatus } from '../../lib/kyc';
+import { missingUploads, uploadIds } from '../../lib/uploads';
 
 /**
  * Update KYC (PB-62): what "Account setup" becomes once the account is verified.
@@ -77,7 +78,10 @@ function ReviewCard({ review, status, pending, isSme, confirmUrl, maxBytes, tooL
 
     function confirm(event) {
         event.preventDefault();
-        form.post(confirmUrl, { forceFormData: isSme, preserveScroll: true });
+        // PB-69: an SME's bank statements were uploaded when chosen; the form sends their id.
+        if (isSme && missingUploads(form, { file: 'Upload your business bank statements for the last 3 months to confirm your details.' })) return;
+        form.transform((data) => uploadIds(data, ['file']));
+        form.post(confirmUrl, { preserveScroll: true });
     }
 
     return (
@@ -107,13 +111,19 @@ function ReviewCard({ review, status, pending, isSme, confirmUrl, maxBytes, tooL
                             <FileDropzone
                                 id="confirm_bank_statement"
                                 label="Business bank statements for the last 3 months"
+                                documentName="bank statements"
+                                purpose="bank_statement"
                                 hint="One PDF, JPG or PNG, 5 MB or smaller. An administrator checks them, then your review renews."
                                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                 maxBytes={maxBytes}
                                 tooLargeMessage={tooLargeMessage}
-                                progress={form.progress?.percentage}
-                                onChange={(file) => form.setData('file', file)}
+                                value={form.data.file}
+                                onChange={(file) => {
+                                    form.setData('file', file);
+                                    form.clearErrors('file');
+                                }}
                                 error={form.errors.file}
+                                required
                             />
                         )}
                         <Button type="submit" variant="secondary" iconLeft="check-circle" wrap loading={form.processing}>

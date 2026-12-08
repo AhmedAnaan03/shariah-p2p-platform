@@ -48,14 +48,18 @@ export default function AdminSearch({ query, results }) {
                         label: 'Record',
                         show: 'phone',
                         grow: true,
-                        render: (row) => <CellStack secondary={<Reference value={row.ref} size="sm" />}>{title(row)}</CellStack>,
+            // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
+            growMin: 'narrow',
+            fullText: (row) => row.title,
+                        render: (row) => <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>{title(row)}</CellStack>,
                     },
                     { key: 'ref', label: 'Ref', show: 'wide', render: (row) => <Reference value={row.ref} size="sm" /> },
-                    { key: 'title', label: 'Record', show: 'wide', grow: true, render: title },
+                    { key: 'title', label: 'Record', show: 'wide', grow: true,
+            fullText: (row) => row.title, render: title },
                     { key: 'type', label: 'Type' },
                 ]}
                 details={(row) => ({
-                    items: [{ label: 'Details', value: row.detail ?? '—' }],
+                    items: [{ label: 'Reference', value: <Reference value={row.ref} size="sm" />, hideFrom: 'wide' }, { label: 'Details', value: row.detail ?? '—' }],
                     action: row.url ? (
                         <Button href={row.url} size="sm" variant="secondary" iconRight="arrow-right">
                             Open

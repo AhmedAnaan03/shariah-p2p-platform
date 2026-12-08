@@ -43,6 +43,18 @@ trait MakesKycFiles
     }
 
     /**
+     * PB-69 (hand-test fix): upload a file from its slot, as the page does when it is chosen, and
+     * return the id the form then sends. Uses the signed-in user (actingAs).
+     */
+    protected function staged(UploadedFile $file, string $purpose): string
+    {
+        $response = $this->postJson('/uploads', ['purpose' => $purpose, 'file' => $file]);
+        $response->assertCreated();
+
+        return $response->json('id');
+    }
+
+    /**
      * Any content under any name, e.g. PHP code called "id-card.pdf". $error simulates PHP
      * refusing the upload (UPLOAD_ERR_INI_SIZE = larger than upload_max_filesize).
      */

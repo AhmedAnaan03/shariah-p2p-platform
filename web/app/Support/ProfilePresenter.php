@@ -32,6 +32,8 @@ final class ProfilePresenter
         $details = [
             ['label' => 'Phone', 'value' => $profile->phone, 'mono' => true],
             ['label' => 'National ID card number', 'value' => $profile->national_id_no, 'mono' => true],
+            // PB-69: next to the ID number, so the administrator compares both with the ID card.
+            ['label' => 'Date of birth', 'value' => Age::display($user->date_of_birth) ?? 'Not given yet', 'mono' => $user->date_of_birth !== null],
             ['label' => 'Address', 'value' => $profile->hasCompleteAddress() ? $profile->addressLine() : 'Not completed yet', 'mono' => false],
         ];
 

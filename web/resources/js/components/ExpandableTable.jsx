@@ -26,11 +26,22 @@ import { openRow, SortButton } from './Table';
  *
  * Columns (the Table's names, plus):
  * - `show`: 'always' (default); 'phone', only below the `list` width (640 px of the list); 'wide',
- *   from 640 px; 'wider', from 896 px. A phone column usually combines two wide ones (title and
+ *   from 640 px; 'wider', from 896 px; 'roomy', from 1120 px; 'widest', from 1344 px (PB-69).
+ *   Give each tier no more columns than fit its width at their minimums (the title's 10rem
+ *   included): a column with no room waits in the row's details for a wider list.
+ * - `growMin: 'narrow'`: a phone title column whose second line is short (a reference without
+ *   its copy button) may go down to 7rem, for a row that must fit a 390 px phone. A phone column usually combines two wide ones (title and
  *   reference, amount and status), so a phone keeps the same thin row instead of stacked cards.
- * - `grow`: the column takes the room left, at least 10rem (8rem in a phone column), and its
- *   content truncates only when it must (the title, in a TruncatedLink with a tooltip). Every
- *   other column is sized to its content and never wraps.
+ * - `grow`: the column takes the room left, at least 10rem (9rem in a phone column, which also holds the reference under the title), and its
+ *   content truncates only when it must (the title, in a TruncatedLink). The minimum is on the
+ *   cell itself, so the browser can't squeeze the column below it and let the text run into the
+ *   next cell (PB-69: it did, once the Credit report column was added).
+ * - `truncate`: a text column (a borrower's name) that fits its content up to 12rem, then ends
+ *   in an ellipsis, never less than 6rem. Every other column is sized to its content and never
+ *   wraps.
+ * - `fullText(row)`: the column's whole text, for a column that may truncate. It becomes the
+ *   cell's `title` (shown on hover) and an item at the top of the row's details, so the whole
+ *   text can always be read.
  * - `sortKey`: what `onSort` receives when it differs from `key` (a phone column sorting by title).
  *
  * `details(row)` returns `{ items, notice, action }` (or null for a row with nothing more): items
@@ -50,30 +61,90 @@ import { openRow, SortButton } from './Table';
  * reduced motion it is instant. Rows keep the alternating shading, counted per record, so an open
  * panel never shifts the stripes.
  */
+/** A truncating column's cell: a plain string gets the ellipsis itself; components truncate on their own. */
+export function cellContent(column, row) {
+    const content = column.render ? column.render(row) : row[column.key];
+    if ((column.grow || column.truncate) && (typeof content === 'string' || typeof content === 'number')) {
+        return <span className="block min-w-0 truncate">{content}</span>;
+    }
+    return content;
+}
+
+/** The details' first items: the whole text of every column that may truncate, once each. */
+export function fullTextItems(columns, row) {
+    const items = [];
+    for (const column of columns) {
+        if (!column.fullText) continue;
+        const value = column.fullText(row);
+        if (value === null || value === undefined || value === '') continue;
+        const label = column.fullTextLabel ?? column.label;
+        const existing = items.find((item) => item.value === value);
+        // A phone column repeats a wide one: keep the wide column's label.
+        if (existing) {
+            if (column.show !== 'phone') existing.label = label;
+            continue;
+        }
+        items.push({ label, value, full: true });
+    }
+    return items;
+}
+
+// Static class names: the room each kind of column may take.
+const CELL_WIDTH = {
+    grow: 'w-full max-w-0 min-w-40',
+    growPhone: 'w-full max-w-0 min-w-36',
+    growNarrow: 'w-full max-w-0 min-w-28',
+    truncate: 'w-px min-w-24 max-w-48',
+    fit: 'w-px',
+};
+
+function cellWidth(column) {
+    if (column.grow && column.growMin === 'narrow') return CELL_WIDTH.growNarrow;
+    if (column.grow) return column.show === 'phone' ? CELL_WIDTH.growPhone : CELL_WIDTH.grow;
+    return column.truncate ? CELL_WIDTH.truncate : CELL_WIDTH.fit;
+}
+
 const SHOW = {
     always: '',
     phone: '@list:hidden',
     wide: 'hidden @list:table-cell',
     wider: 'hidden @list-full:table-cell',
+    roomy: 'hidden @list-roomy:table-cell',
+    widest: 'hidden @list-widest:table-cell',
 };
 
 // The tiers a column is visible in, for the rounded ends of the first and last visible cell.
 const TIERS = {
-    always: ['phone', 'wide', 'wider'],
+    always: ['phone', 'wide', 'wider', 'roomy', 'widest'],
     phone: ['phone'],
-    wide: ['wide', 'wider'],
-    wider: ['wider'],
+    wide: ['wide', 'wider', 'roomy', 'widest'],
+    wider: ['wider', 'roomy', 'widest'],
+    roomy: ['roomy', 'widest'],
+    widest: ['widest'],
     narrow: ['phone', 'wide'],
 };
-const ROUND_LEFT = { phone: '@max-list:rounded-l-lg', wide: '@list:@max-list-full:rounded-l-lg', wider: '@list-full:rounded-l-lg' };
-const ROUND_RIGHT = { phone: '@max-list:rounded-r-lg', wide: '@list:@max-list-full:rounded-r-lg', wider: '@list-full:rounded-r-lg' };
+// Static class names, one per width band, so Tailwind can find them.
+const ROUND_LEFT = {
+    phone: '@max-list:rounded-l-lg',
+    wide: '@list:@max-list-full:rounded-l-lg',
+    wider: '@list-full:@max-list-roomy:rounded-l-lg',
+    roomy: '@list-roomy:@max-list-widest:rounded-l-lg',
+    widest: '@list-widest:rounded-l-lg',
+};
+const ROUND_RIGHT = {
+    phone: '@max-list:rounded-r-lg',
+    wide: '@list:@max-list-full:rounded-r-lg',
+    wider: '@list-full:@max-list-roomy:rounded-r-lg',
+    roomy: '@list-roomy:@max-list-widest:rounded-r-lg',
+    widest: '@list-widest:rounded-r-lg',
+};
 
 /** Rounded-end classes for each column: left on the first visible cell of each width, right on the last. */
 export function roundedEnds(columns, expandable, narrowOnly = false) {
     const all = expandable ? [...columns, { key: '__expand', show: narrowOnly ? 'narrow' : 'always' }] : columns;
     return all.map((column) =>
         cx(
-            ...['phone', 'wide', 'wider'].map((tier) => {
+            ...Object.keys(ROUND_LEFT).map((tier) => {
                 const visible = all.filter((c) => (TIERS[c.show ?? 'always'] ?? TIERS.always).includes(tier));
                 return cx(visible[0] === column && ROUND_LEFT[tier], visible.at(-1) === column && ROUND_RIGHT[tier]);
             }),
@@ -211,20 +282,23 @@ export default function ExpandableTable({
                                                 'p-0 align-middle transition-colors duration-(--duration-fast) ease-out group-hover:bg-surface-hover-strong',
                                                 stripe,
                                                 SHOW[column.show ?? 'always'],
-                                                column.grow ? 'w-full max-w-0' : 'w-px',
+                                                cellWidth(column),
                                                 ends[c],
                                             )}
+                                            title={column.fullText ? (column.fullText(row) ?? undefined) : undefined}
+                                            data-cell={column.grow || column.truncate ? 'truncates' : undefined}
                                         >
                                             <div
                                                 className={cx(
-                                                    'flex min-h-(--row-thin) items-center gap-2 px-3 py-1 text-body text-ink',
-                                                    // The title takes the room left but never less than this; the rest fit their content.
-                                                    column.grow ? (column.show === 'phone' ? 'min-w-32' : 'min-w-40') : 'whitespace-nowrap',
+                                                    'flex min-h-(--row-thin) min-w-0 items-center gap-2 px-3 py-1 text-body text-ink',
+                                                    // The title takes the room left and the borrower fits up to its
+                                                    // maximum, both ending in an ellipsis; the rest fit their content.
+                                                    !column.grow && 'whitespace-nowrap',
                                                     column.align === 'right' && 'justify-end text-right',
                                                     column.mono && 'tabular-nums text-money',
                                                 )}
                                             >
-                                                {column.render ? column.render(row) : row[column.key]}
+                                                {cellContent(column, row)}
                                             </div>
                                         </td>
                                     ))}
@@ -280,7 +354,7 @@ export default function ExpandableTable({
                                                         transition={panelTransition(reduced)}
                                                         className="overflow-hidden"
                                                     >
-                                                        <DetailPanel detail={detail} />
+                                                        <DetailPanel detail={detail} full={fullTextItems(columns, row)} />
                                                     </motion.div>
                                                 )}
                                             </AnimatePresence>
@@ -297,11 +371,14 @@ export default function ExpandableTable({
 }
 
 // Static class names: a detail item that is also a column leaves the panel once that column shows.
-const HIDE_FROM = { wide: '@list:hidden', wider: '@list-full:hidden' };
+const HIDE_FROM = { wide: '@list:hidden', wider: '@list-full:hidden', roomy: '@list-roomy:hidden', widest: '@list-widest:hidden' };
 
 /** The open row's other fields on a sunken surface: a compact grid, any notice, and the action. */
-function DetailPanel({ detail }) {
-    const { items = [], notice, action } = detail;
+function DetailPanel({ detail, full = [] }) {
+    const { notice, action } = detail;
+    // The whole title (and any other text a column may cut short) comes first, across the row.
+    const shown = new Set(full.map((item) => item.label));
+    const items = [...full, ...(detail.items ?? []).filter((item) => !shown.has(item.label))];
 
     return (
         <div className="mx-1 my-2 space-y-4 rounded-lg bg-surface-sunken p-4">
@@ -309,7 +386,7 @@ function DetailPanel({ detail }) {
             {items.length > 0 && (
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @list:grid-cols-3 @list-full:grid-cols-4">
                     {items.map((item) => (
-                        <div key={item.label} className={cx('min-w-0', HIDE_FROM[item.hideFrom])}>
+                        <div key={item.label} className={cx('min-w-0', item.full && 'col-span-full', HIDE_FROM[item.hideFrom])}>
                             <dt className="text-small text-ink-muted">{item.label}</dt>
                             <dd className={cx('text-body break-words text-ink', item.mono && 'tabular-nums text-money')}>{item.value}</dd>
                         </div>
@@ -340,7 +417,7 @@ export function CellStack({ children, secondary, align = 'left' }) {
 export function CellNote({ children, note }) {
     return (
         <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate">{children}</span>
+            <span className="min-w-0 truncate">{children}</span>
             {note && <span className="text-small whitespace-nowrap text-ink-muted">{note}</span>}
         </span>
     );

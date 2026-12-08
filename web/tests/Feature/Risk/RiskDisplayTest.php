@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\GivesCreditReports;
 use Tests\Concerns\MakesKycFiles;
 use Tests\Feature\Borrower\CampaignSubmissionTest;
 use Tests\TestCase;
@@ -31,7 +32,7 @@ use Tests\TestCase;
  */
 class RiskDisplayTest extends TestCase
 {
-    use MakesKycFiles, RefreshDatabase;
+    use GivesCreditReports, MakesKycFiles, RefreshDatabase;
 
     private User $investor;
 
@@ -435,6 +436,7 @@ class RiskDisplayTest extends TestCase
             'monthly_profit' => -2500.50, 'revenue_latest_year' => 900_000, 'revenue_previous_year' => 800_000, 'monthly_business_commitments' => 2_000,
         ])->user;
         $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        self::giveCreditReport($user);
 
         return $user;
     }
@@ -551,6 +553,7 @@ class RiskDisplayTest extends TestCase
         // TC-62-S07: the form has no business fields; anything sent is ignored.
         $user = BorrowerProfile::factory()->individual()->create()->user;
         $user->forceFill(['status' => 'verified', 'kyc_reviewed_at' => now()])->save();
+        self::giveCreditReport($user);
 
         $this->actingAs($user)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['purpose' => 'personal', ...CampaignSubmissionTest::BUSINESS]))
             ->assertSessionHasNoErrors();

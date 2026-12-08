@@ -32,7 +32,7 @@ export default function MarketplaceIndex({ campaigns, hasAny, shariahOnly, filte
                     action={
                         pledge.actionUrl && (
                             <Button href={pledge.actionUrl} variant="secondary" size="sm" iconLeft="identification-card">
-                                Go to Update KYC
+                                {pledge.actionLabel ?? 'Go to Update KYC'}
                             </Button>
                         )
                     }
