@@ -45,8 +45,8 @@ class SampleRiskClient extends RiskServiceClient
         }
         $probability = 0.03
             + 0.45 * (float) $features['repayment_burden']
-            + 0.002 * (float) $features['dti']
-            + ['business' => 0.08, 'education' => 0.05, 'personal' => 0.0][$features['purpose_group']]
+            + 0.003 * (float) $features['dti']
+            + ['business' => 0.08, 'education' => 0.08, 'personal' => 0.0][$features['purpose_group']]
             + ((int) $features['term_months'] >= 60 ? 0.08 : 0.0)
             + 0.03 * (int) $features['delinq_2yrs']
             + ($features['home_ownership'] === 'RENT' ? 0.02 : 0.0);

@@ -14,24 +14,32 @@ use App\Models\Repayment;
 use App\Models\RepaymentSchedule;
 use App\Models\RiskScore;
 use App\Models\ShariahRuleVersion;
+use App\Models\StagedUpload;
 use App\Models\User;
+use App\Models\VerificationDecision;
 use App\Models\WalletAccount;
 use App\Models\WalletTransaction;
+use App\Services\BusinessReportService;
+use App\Services\KycDocumentStore;
 use App\Services\WalletLedger;
 use App\Support\ActivityHistory;
 use App\Support\Age;
+use App\Support\DocumentSlots;
 use App\Support\KycReview;
 use App\Support\LedgerReconciler;
 use App\Support\Legal\LegalAcceptances;
 use App\Support\Legal\LegalDocuments;
 use App\Support\Reference;
+use App\Support\RiskFeatures;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Demo\Environment;
 use Database\Seeders\Demo\Testers;
+use Database\Seeders\DemoData;
 use Database\Seeders\WatchDeadlinesSeeder;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +51,7 @@ use Tests\TestCase;
 /**
  * PB-46: the demo platform for UAT, the screenshots and the video. One seed is checked for
  * everything (seeding takes several seconds): the ledger reconciles, every contract is in every
- * state, the risk grades, health checks and KYC states are spread, the testers are clean, and the
+ * state, the risk grades, health checks and KYC states are spread, the testers are ready, and the
  * data is exactly the same as last time (the fingerprint).
  */
 class DemoSeedTest extends TestCase
@@ -52,6 +60,9 @@ class DemoSeedTest extends TestCase
     use SeedsDemo;
 
     private const FINGERPRINT = __DIR__.'/../../fixtures/demo_fingerprint.json';
+
+    /** PB-70: what each seeded request sends the risk model. risk-service/tests/test_demo_grades.py scores these with the real models. */
+    private const REQUESTS = __DIR__.'/../../../../risk-service/tests/fixtures/demo_requests.json';
 
     /**
      * The day the fingerprint was recorded. The demo counts back from "today" in days for some
@@ -78,40 +89,35 @@ class DemoSeedTest extends TestCase
         // Every money movement went through the services: the ledger reconciles.
         $this->assertSame([], LedgerReconciler::problems());
 
+        $this->assertAccountsAreValid();
+
         // Every contract in every state it can be in (no drafts: the app has none).
         $states = Campaign::selectRaw('contract_type, status, count(*) as n')->groupBy('contract_type', 'status')->get()
             ->mapWithKeys(fn ($row) => ["{$row->contract_type} {$row->status}" => $row->n]);
         foreach (['submitted', 'rejected', 'live', 'repaying', 'completed'] as $status) {
             foreach (['conventional', 'murabahah', 'mudarabah'] as $contract) {
-                if (! ($status === 'submitted' && $contract === 'conventional')) {
-                    $this->assertGreaterThan(0, $states["{$contract} {$status}"] ?? 0, "{$contract} {$status}");
-                }
+                $this->assertGreaterThan(0, $states["{$contract} {$status}"] ?? 0, "{$contract} {$status}");
             }
         }
         $this->assertGreaterThan(0, $states['mudarabah suspended'] ?? 0);
         $this->assertSame(2, Campaign::where('status', Campaign::STATUS_FAILED)->count());
         $this->assertSame(0, Pledge::whereHas('campaign', fn ($q) => $q->where('status', Campaign::STATUS_FAILED))->where('status', '!=', 'refunded')->count());
 
-        // Live: two close within 3 days; nothing is past its deadline; one has MVR 3,000 left.
+        // Live: two close within 3 days; nothing is past its deadline.
         $live = Campaign::where('status', Campaign::STATUS_LIVE)->withFunding()->get();
         $this->assertSame(0, $live->filter(fn (Campaign $c) => $c->funding_deadline->isPast())->count());
         $this->assertSame(2, $live->filter(fn (Campaign $c) => $c->funding_deadline->lessThan(now(Campaign::LOCAL_TIMEZONE)->addDays(3)->endOfDay()))->count());
-        $this->assertSame(3_000.0, (float) $live->firstWhere('title', 'Bakery deck oven and mixer')->amount_requested - (float) $live->firstWhere('title', 'Bakery deck oven and mixer')->raised_amount);
 
-        // Repaying on time and overdue, paid off early.
-        $this->assertSame(2, Campaign::whereHas('repaymentSchedules', fn ($q) => $q->where('status', 'late'))->count());
+        // Repaying on time, one overdue, some paid off early.
+        $this->assertSame(1, Campaign::whereHas('repaymentSchedules', fn ($q) => $q->where('status', 'late'))->count());
         $this->assertSame(0, RepaymentSchedule::where('status', 'due')->whereDate('due_date', '<', Campaign::today())
             ->whereHas('campaign', fn ($q) => $q->where('contract_type', '!=', 'mudarabah')->where('status', 'repaying'))->count());
         $this->assertGreaterThan(0, Repayment::where('kind', Repayment::KIND_EARLY_PAYOFF)->count());
 
-        // Mudarabah: approved reports, one waiting, a genuine loss restored by a later profit, and
-        // a planned date passed with no report.
+        // Mudarabah: approved reports, one waiting, and a genuine loss restored by a later profit.
         $this->assertSame(1, BusinessReport::where('status', BusinessReport::STATUS_SUBMITTED)->count());
         $this->assertGreaterThan(0, BusinessReport::where('loss_borne', '>', 0)->count());
         $this->assertGreaterThan(0, BusinessReport::where('loss_restored', '>', 0)->count());
-        $kiosk = Campaign::where('title', 'Juice kiosk at the ferry terminal')->sole();
-        $this->assertSame(0, $kiosk->businessReports()->count());
-        $this->assertTrue($kiosk->repaymentSchedules()->orderBy('instalment_no')->first()->due_date->toDateString() < Campaign::today());
 
         // Every request was scored, by the (faked) risk service, and every grade appears.
         $this->assertSame(0, Campaign::whereDoesntHave('currentRiskScore')->count());
@@ -130,13 +136,11 @@ class DemoSeedTest extends TestCase
         $this->assertSame(6, $passed->max());
         $this->assertSame(2, $passed->min());
 
-        // PB-32: three rule versions, each used by some request, and both prohibited-sector SMEs
-        // have conventional financing.
+        // PB-32: three rule versions, each used by some request, and the prohibited-sector SME
+        // has conventional financing.
         $this->assertSame(3, ShariahRuleVersion::count());
         $this->assertSame([1, 2, 3], ShariahRuleVersion::whereIn('id', Campaign::select('shariah_rule_version_id'))->orderBy('version')->pluck('version')->all());
-        foreach (['Resort Cellar Supplies', 'Atoll Cover Brokers'] as $business) {
-            $this->assertTrue(Campaign::whereHas('borrower.borrowerProfile', fn ($q) => $q->where('business_name', $business))->where('contract_type', 'conventional')->whereIn('status', ['live', 'repaying'])->exists(), $business);
-        }
+        $this->assertTrue(Campaign::whereHas('borrower.borrowerProfile', fn ($q) => $q->where('business_name', 'Resort Cellar Supplies'))->where('contract_type', 'conventional')->where('status', 'live')->exists());
 
         // KYC: current, due soon, overdue, under review (with the update in the queue).
         $state = fn (string $email) => KycReview::state(User::where('email', $email)->sole());
@@ -147,7 +151,7 @@ class DemoSeedTest extends TestCase
         $this->assertSame(KycReview::OVERDUE, $state('imran.mohamed@example.com'));
         $this->assertSame(KycReview::DUE_SOON, $state('lamya.waheed@example.com'));
         $this->assertSame(1, KycUpdate::where('status', KycUpdate::STATUS_PENDING)->count());
-        $this->assertTrue(User::where('email', 'pending-borrower@example.com')->sole()->isPending());
+        $this->assertTrue(User::where('email', 'fathimath.shaheema@example.com')->sole()->isPending());
 
         // The presenter's investor: diversified, with payouts, money in escrow and a refund.
         $investor = User::where('email', 'investor@example.com')->sole();
@@ -163,14 +167,14 @@ class DemoSeedTest extends TestCase
         // adds up to his balance.
         $shiyam = User::where('email', 'borrower@example.com')->sole();
         $this->assertTrue($shiyam->isIndividual() && $shiyam->canInvest() && $shiyam->canBorrow());
-        $this->assertSame('settled', Pledge::where('investor_id', $shiyam->id)->whereHas('campaign', fn ($q) => $q->where('title', 'Bread slicer and display fridge'))->sole()->status);
+        $this->assertSame('settled', Pledge::where('investor_id', $shiyam->id)->sole()->status);
         $types = WalletTransaction::whereHas('walletAccount', fn ($q) => $q->where('user_id', $shiyam->id))->distinct()->pluck('type')->all();
-        foreach ([WalletTransaction::PLEDGE, WalletTransaction::RETURN_PAYOUT, WalletTransaction::DISBURSEMENT, WalletTransaction::MUDARABAH_PAYMENT] as $type) {
+        foreach ([WalletTransaction::PLEDGE, WalletTransaction::RETURN_PAYOUT, WalletTransaction::DISBURSEMENT, WalletTransaction::REPAYMENT] as $type) {
             $this->assertContains($type, $types, "Shiyam's wallet has a {$type}.");
         }
         $this->assertSame(app(WalletLedger::class)->balanceFor($shiyam), ActivityHistory::for($shiyam)->whereNotNull('cents')->sum('cents'));
 
-        $this->assertTestersAreClean();
+        $this->assertTestersAreReady();
         $this->assertLegalAcceptances();
         $this->assertDemoAccountsSignIn();
 
@@ -181,6 +185,14 @@ class DemoSeedTest extends TestCase
             file_put_contents(self::FINGERPRINT, json_encode($fingerprint, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
         }
         $this->assertSame(json_decode(file_get_contents(self::FINGERPRINT), true), $fingerprint);
+
+        // PB-70: exactly what each request sends the risk model, so its grade can be checked with
+        // the real models in Python (CI's PHP has no risk service).
+        $requests = $this->requests();
+        if (getenv('UPDATE_DEMO_FINGERPRINT')) {
+            file_put_contents(self::REQUESTS, json_encode($requests, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
+        }
+        $this->assertEquals(json_decode(file_get_contents(self::REQUESTS), true), $requests);
 
         // --watch-deadlines: two more campaigns, closing in 5 and 10 minutes, still reconciling.
         $this->seed(WatchDeadlinesSeeder::class);
@@ -247,6 +259,19 @@ class DemoSeedTest extends TestCase
         }
     }
 
+    public function test_tc_70_01_demo_reset_deletes_unsent_uploads_as_well_as_documents(): void
+    {
+        Storage::fake(KycDocumentStore::DISK);
+        $user = User::factory()->individual()->create();
+        $store = app(KycDocumentStore::class);
+        $pdf = fn (string $name) => UploadedFile::fake()->createWithContent($name, DemoData::pdf($name));
+        $document = $store->store($user, $pdf('id.pdf'), 'national_id');
+        $unsent = $store->stage($user, $pdf('address.pdf'), 'proof_of_address');
+
+        $this->assertSame(1, StagedUpload::count());
+        $this->assertEqualsCanonicalizing([$document->storage_path, $unsent->storage_path], ResetDemo::uploadedFiles());
+    }
+
     public function test_demo_reset_asks_before_wiping(): void
     {
         $admin = User::factory()->admin()->create();
@@ -258,41 +283,96 @@ class DemoSeedTest extends TestCase
         $this->assertModelExists($admin);
     }
 
-    private function assertTestersAreClean(): void
+    /**
+     * PB-70: every account is what today's rules would have made it: verified by an administrator,
+     * every required document approved, a credit report that existed when each request used it,
+     * and an SME that only borrows, with its employees and franchise answered.
+     */
+    private function assertAccountsAreValid(): void
+    {
+        foreach (User::where('account_type', '!=', 'admin')->where('status', 'verified')->with('borrowerProfile')->get() as $user) {
+            $this->assertTrue(VerificationDecision::where('user_id', $user->id)->where('decision', 'approved')->whereNotNull('admin_id')->exists(), $user->email);
+
+            $approved = $user->kycDocuments()->whereNull('replaced_at')->where('status', 'approved')->whereNotNull('reviewed_by')->pluck('document_type')->all();
+            $this->assertSame([], array_values(array_diff(DocumentSlots::typesFor($user), $approved)), $user->email);
+
+            if ($user->isSme()) {
+                $this->assertFalse($user->canInvest(), $user->email);
+                $this->assertNotNull($user->borrowerProfile->employees, $user->email);
+                $this->assertNotNull($user->borrowerProfile->is_franchise, $user->email);
+            } elseif ($user->canBorrow()) {
+                $this->assertTrue($user->kycUpdates()->where('kind', KycUpdate::KIND_FINANCING)->where('status', KycUpdate::STATUS_APPROVED)->exists(), $user->email);
+            }
+        }
+
+        foreach (Campaign::with('usedCreditReport')->get() as $campaign) {
+            $this->assertTrue($campaign->usedCreditReport->created_at->lessThan($campaign->submitted_at), $campaign->title);
+            $this->assertLessThanOrEqual(90, $campaign->usedCreditReport->created_at->diffInDays($campaign->submitted_at), $campaign->title);
+        }
+
+        // Two administrators besides the presenter's, and the decisions are shared between them.
+        $this->assertSame(['admin@amanah.test', 'admin@example.com', 'kyc.admin@example.com', 'shariah.admin@example.com'], User::where('account_type', 'admin')->orderBy('email')->pluck('email')->all());
+    }
+
+    /**
+     * PB-70: each tester N's accounts are ready for their tasks, and nothing they do touches
+     * another tester's.
+     */
+    private function assertTestersAreReady(): void
     {
         $ledger = app(WalletLedger::class);
-        // ACCOUNTS-2: Individuals with the sides they test switched on, and SMEs.
-        foreach ([...Testers::BOTH, ...Testers::INVESTORS] as [$email]) {
-            $tester = User::where('email', $email)->sole();
-            $this->assertSame(Testers::TOP_UP_CENTS, $ledger->balanceFor($tester), $email);
-            $this->assertSame(0, Pledge::where('investor_id', $tester->id)->count(), $email);
-            $this->assertTrue($tester->isIndividual() && $tester->canInvest(), $email);
-            $this->assertTrue($tester->can('pledge'), $email);
-            $this->assertFalse((bool) $tester->shariah_mode, $email);
+        $tester = fn (string $key) => User::where('email', Testers::email($key))->sole();
+        $statuses = fn (User $user) => $user->campaigns()->orderBy('id')->pluck('status')->all();
+
+        foreach (array_keys(Testers::INVESTORS) as $key) {
+            $user = $tester($key);
+            $this->assertTrue($user->canInvest() && ! $user->canBorrow() && $user->can('pledge'), $key);
+            $this->assertSame(Testers::INVESTOR_MVR * 100, $ledger->balanceFor($user), $key);
+            $this->assertSame(0, $user->pledges()->count(), $key);
+            $this->assertFalse((bool) $user->shariah_mode, $key);
         }
-        foreach ([...Testers::BOTH, ...Testers::BORROWERS, ...Testers::SMES] as [$email]) {
-            $tester = User::where('email', $email)->sole();
-            $this->assertTrue($tester->canBorrow(), $email);
-            $this->assertSame(0, Campaign::where('borrower_id', $tester->id)->count(), $email);
-            $this->assertTrue($tester->can('create', Campaign::class), $email);
-            $this->assertSame(KycReview::CURRENT, KycReview::state($tester), $email);
+
+        foreach (array_keys(Testers::BORROWERS) as $key) {
+            $user = $tester($key);
+            $this->assertTrue($user->isIndividual() && $user->canInvest() && $user->can('pledge'), $key);
+            $this->assertTrue($user->can('create', Campaign::class), $key);
+            $this->assertSame(['completed', 'repaying', 'live'], $statuses($user), $key);
+            // Enough for the next payment and a pledge.
+            $this->assertGreaterThan(40_000_00, $ledger->balanceFor($user), $key);
+            $this->assertSame(KycReview::CURRENT, KycReview::state($user), $key);
         }
-        foreach ([...Testers::INVESTORS, ...Testers::BORROWERS] as [$email]) {
-            $tester = User::where('email', $email)->sole();
-            $this->assertNotSame($tester->canInvest(), $tester->canBorrow(), "{$email} has one side on.");
+
+        foreach (array_keys(Testers::SMES) as $key) {
+            $user = $tester($key);
+            $this->assertTrue($user->isSme() && $user->can('create', Campaign::class), $key);
+            $this->assertSame(['completed', 'repaying', 'live'], $statuses($user), $key);
+            $this->assertSame(KycReview::CURRENT, KycReview::state($user), $key);
+            // Both Shariah contracts are open to them.
+            $this->assertSame([], ShariahRuleVersion::current()->unavailableContractsFor($user->borrowerProfile), $key);
+            $this->assertFalse((bool) $user->shariah_mode, $key);
+
+            // The Mudarabah's third report can be sent now, and there is money to pay it.
+            $mudarabah = $user->campaigns()->where('status', 'repaying')->sole();
+            $next = BusinessReportService::nextPeriod($mudarabah, $user);
+            $this->assertNull($next['refusal'], $key);
+            $this->assertSame(3, $next['schedule']->instalment_no, $key);
+            $this->assertGreaterThan(40_000_00, $ledger->balanceFor($user), $key);
+
+            // The investor tester with the same number can fund what is left.
+            $live = $user->campaigns()->where('status', 'live')->withFunding()->sole();
+            $this->assertSame((float) Testers::LEFT_TO_FUND_MVR, (float) $live->amount_requested - (float) $live->raised_amount, $key);
         }
-        foreach (Testers::NEW as [$email]) {
-            $tester = User::where('email', $email)->sole();
-            $this->assertTrue($tester->isIndividual() && $tester->status === 'verified', $email);
-            $this->assertFalse($tester->canInvest() || $tester->canBorrow(), "{$email} starts with neither side on.");
-            $this->assertSame(KycReview::CURRENT, KycReview::state($tester), $email);
+
+        foreach (array_keys(Testers::NEW) as $key) {
+            $user = $tester($key);
+            $this->assertTrue($user->isIndividual() && $user->isPending() && $user->verification_submitted_at === null, $key);
+            $this->assertNull($user->borrowerProfile, $key);
+            $this->assertSame(0, $user->kycDocuments()->count(), $key);
         }
-        foreach (Testers::SMES as [$email]) {
-            $tester = User::where('email', $email)->sole();
-            $this->assertTrue($tester->isSme() && ! $tester->canInvest(), "{$email} borrows only.");
-            // Allowed sectors: both Shariah contracts are open to them.
-            $this->assertSame([], ShariahRuleVersion::current()->unavailableContractsFor($tester->borrowerProfile), $email);
-        }
+
+        // No tester has money in another tester's campaign, or decides anything yet.
+        $testers = User::where('email', 'like', '%@amanah.test')->pluck('id');
+        $this->assertSame(0, Pledge::whereIn('investor_id', $testers)->whereHas('campaign', fn ($q) => $q->whereIn('borrower_id', $testers))->count());
     }
 
     /**
@@ -301,7 +381,7 @@ class DemoSeedTest extends TestCase
      */
     private function assertLegalAcceptances(): void
     {
-        $returning = User::where('email', Testers::RETURNING[0])->sole();
+        $returning = User::where('email', Testers::RETURNING)->sole();
         foreach (User::where('id', '!=', $returning->id)->get() as $user) {
             $this->assertSame([], LegalAcceptances::outdated($user), $user->email);
             $this->assertTrue(LegalAcceptance::where(['user_id' => $user->id, 'document' => LegalDocuments::PRIVACY, 'version' => LegalDocuments::version(LegalDocuments::PRIVACY)])->exists(), $user->email);
@@ -321,12 +401,11 @@ class DemoSeedTest extends TestCase
             // ACCOUNTS-2: Ahmed Shiyam is a two-sided Individual.
             ['borrower@example.com', DatabaseSeeder::DEMO_PASSWORD, '/individual'],
             ['sme@example.com', DatabaseSeeder::DEMO_PASSWORD, '/borrower'],
-            [Testers::BOTH[0][0], Testers::PASSWORD, '/individual'],
-            [Testers::INVESTORS[0][0], Testers::PASSWORD, '/individual'],
-            [Testers::NEW[0][0], Testers::PASSWORD, '/individual'],
-            [Testers::BORROWERS[0][0], Testers::PASSWORD, '/individual'],
-            [Testers::SMES[0][0], Testers::PASSWORD, '/borrower'],
-            [Testers::ADMIN[0], Testers::PASSWORD, '/admin'],
+            [Testers::email('investor1'), Testers::PASSWORD, '/individual'],
+            [Testers::email('borrower1'), Testers::PASSWORD, '/individual'],
+            [Testers::email('new1'), Testers::PASSWORD, '/individual'],
+            [Testers::email('sme1'), Testers::PASSWORD, '/borrower'],
+            [Testers::ADMIN, Testers::PASSWORD, '/admin'],
         ];
         foreach ($logins as [$email, $password, $portal]) {
             $this->post('/login', ['email' => $email, 'password' => $password])->assertRedirect($portal);
@@ -366,5 +445,25 @@ class DemoSeedTest extends TestCase
                 'risk_scores' => RiskScore::count(),
             ],
         ];
+    }
+
+    /**
+     * PB-70: every request with its model, stage and the features sent to the model.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function requests(): array
+    {
+        return Campaign::with(['currentRiskScore', 'borrower'])->orderBy('borrower_id')->orderBy('title')->get()
+            ->map(function (Campaign $campaign) {
+                $score = $campaign->currentRiskScore;
+                $features = [];
+                foreach (RiskFeatures::namesFor($score->model_family) as $name) {
+                    $features[$name] = $score->input_features[$name];
+                }
+
+                return ['title' => $campaign->title, 'borrower' => $campaign->borrower->email, 'family' => $score->model_family, 'status' => $campaign->status, 'features' => $features];
+            })
+            ->sortBy([['family', 'asc'], ['status', 'asc'], ['title', 'asc']])->values()->all();
     }
 }

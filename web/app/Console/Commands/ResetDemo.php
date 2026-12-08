@@ -30,7 +30,7 @@ use Throwable;
  *   php artisan demo:reset --watch-deadlines   also two campaigns closing in 5 and 10 minutes
  *
  *  1. Checks the risk service answers /health, before anything is wiped.
- *  2. Deletes this database's uploaded document files (only the ones its rows point to).
+ *  2. Deletes this database's uploaded files (only the ones its rows point to).
  *  3. migrate:fresh --seed: every table rebuilt and DatabaseSeeder's demo told through the real
  *     services, every request scored by the real model.
  *  4. With --watch-deadlines, WatchDeadlinesSeeder.
@@ -106,7 +106,7 @@ class ResetDemo extends Command
 
     private function rebuild(): int
     {
-        $this->deleteDocumentFiles();
+        $this->deleteUploadedFiles();
 
         $steps = [
             ['migrate:fresh', ['--seed' => true, '--force' => true]],
@@ -137,27 +137,34 @@ class ResetDemo extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * The files the current database's documents and unsent uploads point to. Files belonging to another database
-     * on the same disk (the screenshot database) are left alone.
-     */
-    private function deleteDocumentFiles(): void
+    private function deleteUploadedFiles(): void
     {
-        try {
-            if (! Schema::hasTable('kyc_documents')) {
-                return;
-            }
-            $paths = KycDocument::pluck('storage_path')->all();
-            // PB-70: and the files chosen in a form that was never sent (PB-69).
-            if (Schema::hasTable('staged_uploads')) {
-                $paths = [...$paths, ...StagedUpload::pluck('storage_path')->all()];
-            }
-        } catch (Throwable) {
-            return; // no database yet
-        }
-
+        $paths = self::uploadedFiles();
         Storage::disk(KycDocumentStore::DISK)->delete($paths);
         $this->info('Deleted '.count($paths).' uploaded files from the old data.');
+    }
+
+    /**
+     * The files the current database's documents point to and (PB-70) the ones chosen in a form
+     * that was never sent. Files belonging to another database on the same disk (the screenshot
+     * database) are left alone.
+     *
+     * @return list<string>
+     */
+    public static function uploadedFiles(): array
+    {
+        $paths = [];
+        try {
+            foreach ([KycDocument::class, StagedUpload::class] as $model) {
+                if (Schema::hasTable((new $model)->getTable())) {
+                    $paths = [...$paths, ...$model::pluck('storage_path')->all()];
+                }
+            }
+        } catch (Throwable) {
+            // No database yet.
+        }
+
+        return $paths;
     }
 
     /** PB-70: how many requests got each grade, for each risk model and stage. */

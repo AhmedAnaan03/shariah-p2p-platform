@@ -94,7 +94,7 @@ const ACCOUNTS = {
     borrower: 'onboarding-borrower@example.com', // part-way through onboarding
     investor: 'investor@example.com',
     shariahInvestor: 'shariah-investor@example.com', // a KYC update waiting for review
-    newInvestor: 'new-investor@example.com',
+    newInvestor: 'hassan.nizam@example.com',
     verifiedInvestor: 'verified-investor@example.com',
     onboardingInvestor: 'onboarding-investor@example.com',
     readyBorrower: 'ready-borrower@example.com', // an Individual at the review step
@@ -102,7 +102,9 @@ const ACCOUNTS = {
     smeDocuments: 'sme-documents@example.com', // PB-69: an SME at the documents step, slots empty
     verifiedIndividual: 'verified-individual@example.com', // ACCOUNTS-1: neither side on yet
     verifiedBorrower: 'sme@example.com', // requests in every state, a repaying Murabahah
-    mudarabahBorrower: 'borrower@example.com', // ACCOUNTS-2: a two-sided Individual: the food truck, the juice kiosk and a pledge
+    twoSided: 'borrower@example.com', // ACCOUNTS-2: an Individual who invests and borrows
+    mudarabahBorrower: 'ali.nizar@example.com', // PB-70: an SME with the food truck, a Mudarabah with reports
+    reportDue: 'sme1@amanah.test', // PB-70: an SME whose next Mudarabah report is due
     borrowingIndividual: 'abdulla.rasheed@example.com', // ACCOUNTS-2: an Individual who only borrows
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
     noBirthDate: 'no-date-of-birth@example.com', // PB-69: an older account without a date of birth
@@ -146,15 +148,15 @@ const PAGES = [
     ['investor', 'individual-dashboard-investing', '/individual'],
     ['verifiedInvestor', 'individual-dashboard-empty', '/individual'],
     ['borrowingIndividual', 'individual-dashboard-borrowing', '/individual'],
-    ['mudarabahBorrower', 'individual-dashboard-both', '/individual'], // ACCOUNTS-2: both sides, charts and history
-    ['mudarabahBorrower', 'individual-history', '/individual/history'], // ACCOUNTS-2: the full activity history
+    ['twoSided', 'individual-dashboard-both', '/individual'], // ACCOUNTS-2: both sides, charts and history
+    ['twoSided', 'individual-history', '/individual/history'], // ACCOUNTS-2: the full activity history
     ['verifiedIndividual', 'individual-dashboard-nothing-on', '/individual'],
     ['investor', 'investor-investments', '/investor/investments'],
     ['verifiedBorrower', 'borrower-dashboard', '/borrower'],
-    // PB-63: the cash flow calendar (an investor with distributions, a repaying SME, an Individual's Mudarabah).
+    // PB-63: the cash flow calendar (an investor with distributions, a repaying SME, a Mudarabah).
     ['investor', 'individual-cash-flow', '/individual/cash-flow'],
     ['verifiedBorrower', 'borrower-cash-flow', '/borrower/cash-flow'],
-    ['mudarabahBorrower', 'individual-cash-flow-mudarabah', '/individual/cash-flow'],
+    ['mudarabahBorrower', 'borrower-cash-flow-mudarabah', '/borrower/cash-flow'],
     // ACCOUNTS-1: switching a side on, and the screen a side that is off shows instead.
     ['verifiedIndividual', 'start-investing', '/individual/start-investing'],
     ['verifiedIndividual', 'apply-for-financing', '/individual/apply-for-financing'],
@@ -172,7 +174,7 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-campaign-show', null],
     ['verifiedBorrower', 'borrower-schedule', null], // PB-34: a paid-out Murabahah with its chart and timeline; PB-35: its repayment card
     ['mudarabahBorrower', 'borrower-mudarabah', null], // PB-29: a Mudarabah's capital account and business reports
-    ['mudarabahBorrower', 'borrower-report-form', null], // PB-29: the business report form
+    ['reportDue', 'borrower-report-form', null], // PB-29: the business report form
     ['investor', 'marketplace', '/investor/campaigns'],
     ['investor', 'marketplace-campaign', null], // PB-17: the first card's campaign page (PB-19: with the pledge form)
     ['investor', 'individual-wallet', '/individual/wallet'], // PB-18
@@ -195,7 +197,7 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-kyc-documents', '/borrower/kyc/documents'],
     ['shariahInvestor', 'individual-kyc', '/individual/kyc'], // an update waiting for review
     ['shariahInvestor', 'individual-kyc-documents', '/individual/kyc/documents'],
-    ['mudarabahBorrower', 'individual-kyc-finances', '/individual/kyc/finances'], // ACCOUNTS-1: once borrowing is on
+    ['twoSided', 'individual-kyc-finances', '/individual/kyc/finances'], // ACCOUNTS-1: once borrowing is on
     ['admin', 'admin-kyc-updates', '/admin/kyc-updates'],
     ['admin', 'admin-kyc-update-review', null],
     ['admin', 'admin-shariah-rules', '/admin/shariah-rules'], // PB-32
@@ -220,7 +222,7 @@ const FIRST_LINK = {
     'marketplace-campaign': ['/investor/campaigns', 'a[href*="/investor/campaigns/"]'],
     'pledged-campaign': ['/individual/wallet', 'a[href*="/investor/campaigns/"]'],
     'borrower-mudarabah': ['/borrower/campaigns?status=repaying&search=Food', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
-    'borrower-report-form': ['/borrower/campaigns?status=repaying&search=kiosk', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])', '/reports/create'],
+    'borrower-report-form': ['/borrower/campaigns?status=repaying&search=Catering', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])', '/reports/create'],
     'admin-report-review': ['/admin/reports?status=submitted', 'a[href*="/admin/reports/"]'],
     'admin-kyc-update-review': ['/admin/kyc-updates', 'a[href*="/admin/kyc-updates/"]'],
     'admin-user': ['/admin/users?type=individual&status=verified', 'a[href*="/admin/users/"]'],
@@ -241,7 +243,8 @@ async function signIn(browser, email) {
     const page = await context.newPage();
     await page.goto(`${BASE}/login`, { waitUntil: 'networkidle0' });
     await page.type('#email', email);
-    await page.type('#password', PASSWORD);
+    // PB-70: the UAT testers have their own password (Testers::PASSWORD).
+    await page.type('#password', email.endsWith('@amanah.test') ? 'Uat#2026' : PASSWORD);
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[type="submit"]')]);
     if (page.url().endsWith('/login')) throw new Error(`Could not sign in as ${email}`);
     if (RAIL) await saveRail(page, RAIL);

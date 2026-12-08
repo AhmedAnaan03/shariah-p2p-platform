@@ -53,7 +53,7 @@ final class People
             'finances' => [42_000, 1_200, 10, 'own_with_home_loan', 4, 0], 'invests' => 250],
         'nadha' => ['name' => 'Aishath Nadha', 'born' => '1985-08-08', 'address' => 'hulhumale', 'joined' => 90, 'reviewed' => 20,
             'finances' => [34_000, 2_200, 8, 'own_with_home_loan', 3, 0], 'invests' => 60],
-        'imad' => ['name' => 'Ibrahim Imad', 'born' => '1984-03-04', 'address' => 'male_maafannu', 'joined' => 80, 'reviewed' => null,
+        'imad' => ['name' => 'Ibrahim Imad', 'born' => '1984-03-04', 'address' => 'male_maafannu', 'joined' => 80, 'reviewed' => 22,
             'finances' => [38_000, 2_500, 9, 'own_with_home_loan', 4, 0], 'invests' => 50],
 
         // Borrow only. Yoosuf Rameez is the one with an overdue payment.
@@ -117,7 +117,7 @@ final class People
             'owner' => [6_000, 'own_with_home_loan', 3, 0], 'business' => ['Care Plus Clinic', 'SP-0390/2016', 'health', 10, 40_000, 1_300_000, 1_220_000, 6_000, 12, false]],
         'arif' => ['name' => 'Mohamed Arif', 'born' => '1993-08-13', 'address' => 'kaashidhoo', 'joined' => 120, 'reviewed' => 55,
             'owner' => [3_000, 'family_home', 2, 0], 'business' => ['Kaashidhoo Coconut Co.', 'SP-0911/2023', 'manufacturing', 3, 9_000, 310_000, 300_000, 3_000, 2, false]],
-        'inaan' => ['name' => 'Moosa Inaan', 'born' => '1989-01-11', 'address' => 'villimale', 'joined' => 80, 'reviewed' => null,
+        'inaan' => ['name' => 'Moosa Inaan', 'born' => '1989-01-11', 'address' => 'villimale', 'joined' => 80, 'reviewed' => 20,
             'owner' => [4_000, 'rent', 2, 0], 'business' => ['Island Events and Sound', 'SP-0950/2022', 'other_services', 4, 16_000, 610_000, 590_000, 2_000, 5, false]],
         'nuha' => ['name' => 'Aishath Nuha', 'born' => '1992-01-05', 'address' => 'hulhumale', 'joined' => 40, 'reviewed' => null,
             'owner' => [4_000, 'own', 3, 0], 'business' => ['Atoll Roast Coffee', 'SP-0142/2024', 'food_and_beverage', 2, 21_000, 900_000, 640_000, 4_000, 4, true]],
