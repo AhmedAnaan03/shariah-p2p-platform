@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterParams, hasActiveFilters } from './filters';
+import { filterParams, hasActiveFilters, resultLine } from './filters';
 
 describe('filterParams', () => {
     it('keeps other parameters, such as the open tab', () => {
@@ -25,5 +25,21 @@ describe('hasActiveFilters', () => {
         expect(hasActiveFilters({ tab: 'live' }, ['search', 'status'])).toBe(false);
         expect(hasActiveFilters({ status: 'live' }, ['search', 'status'])).toBe(true);
         expect(hasActiveFilters({}, ['search'])).toBe(false);
+    });
+});
+
+describe('resultLine', () => {
+    it.each([
+        // [count, noun, filtered, expected]
+        [0, ['campaign', 'campaigns'], true, '0 matching campaigns.'],
+        [1, ['campaign', 'campaigns'], true, '1 matching campaign.'],
+        [2, ['campaign', 'campaigns'], true, '2 matching campaigns.'],
+        [1, ['entry', 'entries'], true, '1 matching entry.'],
+        [3, ['entry', 'entries'], true, '3 matching entries.'],
+        [0, ['campaign', 'campaigns'], false, '0 campaigns.'],
+        [1, ['campaign', 'campaigns'], false, '1 campaign.'],
+        [16, ['campaign', 'campaigns'], false, '16 campaigns.'],
+    ])('TC-70-17 %i of %j, filtered %s, reads "%s"', (count, noun, filtered, expected) => {
+        expect(resultLine(count, noun, filtered)).toBe(expected);
     });
 });

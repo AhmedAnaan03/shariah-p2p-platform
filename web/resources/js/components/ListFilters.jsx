@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { debounce, SEARCH_DEBOUNCE_MS } from '../lib/debounce';
-import { ALL, filterParams, hasActiveFilters } from '../lib/filters';
+import { ALL, filterParams, hasActiveFilters, resultLine } from '../lib/filters';
 import { positionsFor, valuesFor } from '../lib/rangeSlider';
 import Button from './Button';
 import Input from './Input';
@@ -148,7 +148,7 @@ export default function ListFilters({ filters = {}, fields = [], only = [], sear
             </div>
             {resultCount !== undefined && (
                 <p className="text-small text-ink-muted" aria-live="polite">
-                    {active ? `${resultCount} ${resultCount === 1 ? resultNoun[0] : resultNoun[1]} match these filters.` : `${resultCount} ${resultCount === 1 ? resultNoun[0] : resultNoun[1]}.`}
+                    {resultLine(resultCount, resultNoun, active)}
                 </p>
             )}
         </div>

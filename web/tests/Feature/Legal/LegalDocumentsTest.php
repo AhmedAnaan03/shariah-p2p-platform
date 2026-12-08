@@ -97,6 +97,44 @@ class LegalDocumentsTest extends TestCase
         $this->get('/register')->assertInertia(fn (Assert $page) => $page->where('legal', fn ($legal) => collect($legal)->pluck('url')->all() === ['/terms', '/privacy']));
     }
 
+    public function test_tc_70_19_the_registration_page_is_given_each_documents_version_in_force(): void
+    {
+        $expected = array_map(fn (string $slug) => LegalDocuments::CURRENT[$slug]['version'], LegalDocuments::AT_REGISTRATION);
+
+        $this->get('/register')->assertInertia(fn (Assert $page) => $page->where('legal', fn ($legal) => collect($legal)->pluck('version')->all() === $expected));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function newAccounts(): array
+    {
+        return ['Individual' => ['individual', '/individual'], 'SME' => ['sme', '/borrower']];
+    }
+
+    #[DataProvider('newAccounts')]
+    public function test_tc_70_20_a_new_registration_records_the_versions_in_force_and_is_not_asked_to_accept_them_again(string $type, string $portal): void
+    {
+        $this->post('/register', [
+            'name' => 'Aisha Ibrahim', 'email' => 'aisha@example.com', 'password' => 'Secure#2026', 'password_confirmation' => 'Secure#2026',
+            'account_type' => $type, 'date_of_birth' => '1990-03-12', 'terms' => '1',
+        ])->assertRedirect($portal);
+        $user = User::sole();
+
+        $current = fn (array $slugs) => collect($slugs)->mapWithKeys(fn (string $slug) => [$slug => LegalDocuments::CURRENT[$slug]['version']])->sortKeys()->all();
+        $recorded = fn () => LegalAcceptance::where('user_id', $user->id)->pluck('version', 'document')->sortKeys()->all();
+        $this->assertSame($current(LegalDocuments::AT_REGISTRATION), $recorded());
+        $this->assertSame([], LegalAcceptances::outdated($user));
+        $this->get($portal)->assertOk(); // not sent to /legal/accept
+
+        // The third document, the Risk Disclosure, is accepted when an Individual starts investing.
+        if ($type === 'individual') {
+            $user->forceFill(['status' => 'verified'])->save();
+            BorrowerProfile::factory()->for($user)->individual()->withoutFinances()->create();
+            $this->actingAs($user->fresh())->post('/individual/start-investing', ['accepted' => true])->assertSessionHasNoErrors();
+            $this->assertSame($current(array_keys(LegalDocuments::CURRENT)), $recorded());
+            $this->get($portal)->assertOk();
+        }
+    }
+
     public function test_tc_65_l08_start_investing_records_the_risk_disclosure(): void
     {
         $user = User::factory()->individual()->verified()->create();
