@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\SearchController;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
@@ -78,6 +79,11 @@ class AppServiceProvider extends ServiceProvider
         // PB-69: files from the upload slots, sent the moment they are chosen. Room for a few
         // retries in every slot of the longest form, not for filling the disk.
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(30)->by('uploads:'.$request->user()?->id));
+        // PB-71: the global search, typed a letter at a time. 60 a minute is far above normal
+        // typing (the palette waits 200 ms between letters and cancels what it no longer needs);
+        // past it the palette and the search page say "Slow down" quietly, not with an error page.
+        RateLimiter::for('search', fn (Request $request) => Limit::perMinute(60)->by('search:'.$request->user()?->id)
+            ->response(SearchController::throttled(...)));
 
         // One password policy for registration, reset and change password. Each form uses
         // Password::defaults(), so the rule can never drift between them.

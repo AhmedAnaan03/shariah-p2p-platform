@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\BorrowerProfile;
 use App\Models\Campaign;
 use App\Models\RiskScore;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -25,6 +26,36 @@ final class MarketplaceFilters
 {
     /** Cards per page: a 3 × 3 grid on desktop. */
     public const PER_PAGE = 9;
+
+    /**
+     * What the marketplace's search box looks in (PB-54). An individual borrower's name is never
+     * shown to investors, so it isn't searched either. PB-71: the command palette searches the
+     * marketplace through the same columns.
+     */
+    public const SEARCH_COLUMNS = ['title', 'borrower.borrowerProfile.business_name'];
+
+    /**
+     * The campaigns this investor's marketplace lists, before its filters: open campaigns only,
+     * never their own, and only Murabahah and Mudarabah while Shariah mode is on
+     * (Campaign::visibleTo). PB-71: the marketplace page and the command palette both start here.
+     *
+     * @return Builder<Campaign>
+     */
+    public static function query(User $investor): Builder
+    {
+        return Campaign::visibleTo($investor)->withFunding()->with(['borrower.borrowerProfile', 'currentRiskScore']);
+    }
+
+    /**
+     * Applies the search box's text to a query() (PB-54, PB-71).
+     *
+     * @param  Builder<Campaign>  $query
+     * @return Builder<Campaign>
+     */
+    public static function search(Builder $query, ListFilters $filters): Builder
+    {
+        return $filters->applySearch($query, self::SEARCH_COLUMNS);
+    }
 
     /** The sector filter's option for individual borrowers, who have no business sector. */
     public const INDIVIDUAL = 'individual';

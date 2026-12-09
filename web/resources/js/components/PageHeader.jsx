@@ -5,10 +5,10 @@ import { formatDate } from '../lib/format';
 import cx from '../lib/cx';
 import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
 import useMediaQuery, { PHONE } from '../lib/useMediaQuery';
-import AdminSearchBox from './AdminSearchBox';
 import Avatar from './Avatar';
 import DropdownMenu from './DropdownMenu';
 import EmptyState from './EmptyState';
+import GlobalSearch from './GlobalSearch';
 import Icon from './Icon';
 import ModeSwitch from './ModeSwitch';
 import Popover from './Popover';
@@ -20,8 +20,9 @@ import Wordmark from './Wordmark';
 /**
  * The top of every portal page in design system v2 (index.d.ts, PageHeader; README, "Layout"):
  * the page title large on the canvas, the breadcrumbs above it, and on the right the header
- * chips: the investor's Shariah mode switch, the notifications bell (a 56 px round tile) and the
- * profile chip (avatar, name, uppercase role) that opens the account menu.
+ * chips: the investor's Shariah mode switch, the search pill (PB-71, GlobalSearch), the
+ * notifications bell (a 56 px round tile) and the profile chip (avatar, name, uppercase role)
+ * that opens the account menu.
  *
  *   <PageHeader title="Marketplace" subtitle="..." breadcrumb={<Breadcrumbs .../>} modeSwitch={...} user={user} />
  *
@@ -52,8 +53,8 @@ export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, us
 
             <div className="order-2 flex shrink-0 items-center gap-3">
                 {modeSwitch && <ModeSwitch mode={modeSwitch.mode} onChange={modeSwitch.change} disabledReason={modeSwitch.disabledReason} />}
-                {/* PB-68: administrators search every record by reference, name or email. */}
-                {user?.portal === 'admin' && <AdminSearchBox />}
+                {/* PB-71: every portal's search pill and command palette (PB-68's admin search before). */}
+                {user && <GlobalSearch />}
                 <NotificationsBell feed={notifications} />
                 {user && <SettingsButton href={`/${user.portal}/settings`} />}
                 {user && <ProfileChip user={user} extraItems={extraItems} />}
