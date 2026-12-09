@@ -29,11 +29,13 @@
 //                     axe never sees a half-drawn chart.
 //
 // For every page and width it fails on a console error, an uncaught exception, a horizontal
-// scrollbar, text squeezed to one letter per line or the funding ring overlapping its figures
-// (checkLayout), on the dashboards and other StatCard pages text in a card overlapping other text
-// or a figure running out of its column (checkStatText; the <page>-large-amounts pages repeat it
-// with every amount at MVR 99,999,999.99), and at 1440 and 390 px runs axe-core's WCAG 2.2 A/AA rules (contrast of the real
-// rendered text included). Exits with code 1 if any check fails.
+// scrollbar (at 390 px, anything on the page that scrolls sideways: checkPhoneScroll), text
+// squeezed to one letter per line or the funding ring overlapping its figures (checkLayout), a
+// value running out of its place in a description list (checkDescriptionLists), on the
+// dashboards and other StatCard pages text in a card overlapping other text or a figure running
+// out of its column (checkStatText; the <page>-large-amounts pages repeat it with every amount at
+// MVR 99,999,999.99), and at 1440 and 390 px runs axe-core's WCAG 2.2 A/AA rules (contrast of the
+// real rendered text included). Exits with code 1 if any check fails.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -110,6 +112,7 @@ const ACCOUNTS = {
     borrowingIndividual: 'abdulla.rasheed@example.com', // ACCOUNTS-2: an Individual who only borrows
     prohibitedSectorBorrower: 'prohibited-sector-borrower@example.com', // PB-32
     noBirthDate: 'no-date-of-birth@example.com', // PB-69: an older account without a date of birth
+    liveBorrower: 'ahmed.faisal@example.com', // an SME with a request raising funds (its funding details)
     admin: 'admin@example.com',
 };
 
@@ -174,6 +177,7 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-campaign-create', '/borrower/campaigns/create'],
     ['prohibitedSectorBorrower', 'borrower-campaign-create-prohibited-sector', '/borrower/campaigns/create'], // PB-32: Shariah cards switched off
     ['verifiedBorrower', 'borrower-campaign-show', null],
+    ['liveBorrower', 'borrower-campaign-live', null], // the funding ring and its details
     ['verifiedBorrower', 'borrower-schedule', null], // PB-34: a paid-out Murabahah with its chart and timeline; PB-35: its repayment card
     ['mudarabahBorrower', 'borrower-mudarabah', null], // PB-29: a Mudarabah's capital account and business reports
     ['reportDue', 'borrower-report-form', null], // PB-29: the business report form
@@ -242,6 +246,7 @@ const FIRST_LINK = {
     'admin-campaign-review': ['/admin/campaigns', 'a[href*="/admin/campaigns/"]'],
     'admin-campaign-review-sme': ['/admin/campaigns?search=tricycles', 'a[href*="/admin/campaigns/"]'],
     'marketplace-campaign-sme': ['/investor/campaigns?search=Hydroponic', 'a[href*="/investor/campaigns/"]'],
+    'borrower-campaign-live': ['/borrower/campaigns?status=live', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'borrower-campaign-show': ['/borrower/campaigns?status=rejected', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'borrower-schedule': ['/borrower/campaigns?status=repaying', 'a[href*="/borrower/campaigns/"]:not([href$="/create"])'],
     'marketplace-campaign': ['/investor/campaigns', 'a[href*="/investor/campaigns/"]'],
@@ -426,6 +431,53 @@ async function checkLayout(page, where) {
             if (b.width < 120) found.push(`the funding details are only ${Math.round(b.width)}px wide`);
         }
         return found;
+    });
+    for (const problem of problems) fail(where, problem);
+}
+
+/**
+ * On a phone nothing scrolls sideways: not the page (checked at every width) and not any part of
+ * it, such as a table in its own scroll box, which on a phone means a column a thumb has to find.
+ * Two kinds scroll sideways by design and are let through: a row of tabs (role="tablist", the
+ * admin campaign statuses; the arrow keys move along it) and a swipe deck that snaps card by card
+ * (scroll-snap, the landing page's contract cards).
+ */
+async function checkPhoneScroll(page, where) {
+    const problems = await page.evaluate(() =>
+        [...document.querySelectorAll('body *')]
+            .filter((el) => el.getAttribute('role') !== 'tablist' && getComputedStyle(el).scrollSnapType === 'none')
+            .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.checkVisibility() && el.scrollWidth - el.clientWidth > 1)
+            .map((el) => `<${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 50)}"> scrolls sideways by ${el.scrollWidth - el.clientWidth}px`),
+    );
+    for (const problem of problems) fail(where, problem);
+}
+
+/**
+ * Every description list, on every page: each value stays inside its own cell, so a long amount
+ * never runs into the value beside it (the funding details' "MVR 119,000.00" did, in a list asked
+ * for one column that drew two).
+ */
+async function checkDescriptionLists(page, where) {
+    const problems = await page.evaluate(() => {
+        const found = new Set();
+        for (const list of document.querySelectorAll('dl')) {
+            if (!list.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+            for (const cell of list.querySelectorAll(':scope > div > dd, :scope > dd')) {
+                const edge = cell.getBoundingClientRect();
+                if (edge.width < 1) continue;
+                const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                    if (!node.textContent.trim() || node.parentElement.closest('.sr-only')) continue;
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    for (const box of range.getClientRects()) {
+                        const over = Math.max(box.right - edge.right, edge.left - box.left);
+                        if (box.width > 1 && over > 1) found.add(`"${cell.textContent.trim().slice(0, 40)}" runs ${Math.round(over)}px out of its place in the list`);
+                    }
+                }
+            }
+        }
+        return [...found];
     });
     for (const problem of problems) fail(where, problem);
 }
@@ -794,7 +846,9 @@ async function checkWidth(page, name, path, width) {
 
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
+        if (width <= 390) await checkPhoneScroll(page, where);
         await checkLayout(page, where);
+        await checkDescriptionLists(page, where);
         if (STAT_PAGES.includes(name.replace('-large-amounts', ''))) await checkStatText(page, where);
         await checkThinRows(page, where, width, opened);
         await checkV1Styling(page, where);

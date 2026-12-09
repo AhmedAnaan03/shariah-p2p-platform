@@ -200,21 +200,32 @@ describe('Expanding rows and opening records (PB-68)', () => {
         expect(rowOf(html, 2)).toMatch(/^" data-row="true"/);
     });
 
-    it('TC-68-J31 the title takes the room left with a 10rem minimum (9rem on a phone); other cells fit their content on one line', () => {
+    it('TC-68-J31 the title takes the room left with a 10rem minimum (7rem on a phone); other cells fit their content on one line', () => {
         const row = rowOf(render(), 1);
         // PB-69: the minimum is on the cell itself, so the browser can't squeeze it below it.
-        expect(row).toMatch(/<td class="[^"]*w-full max-w-0 min-w-40[^"]*"/);
-        expect(row).toMatch(/<td class="[^"]*@list:hidden[^"]*w-full max-w-0 min-w-36[^"]*"/);
-        const fitted = [...row.matchAll(/<td class="([^"]*)"[^>]*><div class="([^"]*)"/g)].filter(([, td, div]) => td.includes('w-px') && div.includes('px-3')); // data cells, not the chevron's
+        expect(row).toMatch(/<td class="[^"]*w-full max-w-0 min-w-28 @list:min-w-40[^"]*"/);
+        expect(row).toMatch(/<td class="[^"]*@list:hidden w-full max-w-0 min-w-28 (?!@list:min-w)/);
+        const fitted = [...row.matchAll(/<td class="([^"]*)"[^>]*><div class="([^"]*)"/g)].filter(([, td, div]) => td.includes('w-px') && div.includes('@list:px-3')); // data cells, not the chevron's
         expect(fitted.length).toBeGreaterThan(0);
         for (const [, , div] of fitted) expect(div).toContain('whitespace-nowrap');
+    });
+
+    it('TC-LF-05 on a phone the cells and the chevron take less side padding, so a 390 px row fits', () => {
+        const row = rowOf(render(), 1);
+        expect(row).toMatch(/<div class="flex min-h-\(--row-thin\) min-w-0 items-center gap-2 px-2 py-1 text-body text-ink @list:px-3/);
+        expect(row).toContain('<div class="flex min-h-(--row-thin) items-center justify-center px-0.5 @list:px-2">');
+    });
+
+    it('TC-LF-06 an open row\u2019s details are one field a row until the panel is 28rem wide, then 2, 3 and 4 across', () => {
+        const panel = render({ defaultExpanded: [2] }).match(/<tr id="[^"]+"(?! hidden)[^>]*data-panel="true">(.*?)<\/tr>/s)[1];
+        expect(panel).toContain('<dl class="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2 @list:grid-cols-3 @list-full:grid-cols-4">');
     });
 });
 
 describe('Text that may not fit (PB-69)', () => {
     const LONG = { id: 9, ref: 'CMP-KHM3AV', title: 'Laptop and course fees for an accounting diploma', borrower: 'Ahmed Shiyam', amount: '36000.00', url: '/admin/campaigns/9' };
     const columns = [
-        { key: 'phone', label: 'Campaign', show: 'phone', grow: true, growMin: 'narrow', fullText: (row) => row.title, render: (row) => <CellStack secondary={row.ref}>{row.title}</CellStack> },
+        { key: 'phone', label: 'Campaign', show: 'phone', grow: true, fullText: (row) => row.title, render: (row) => <CellStack secondary={row.ref}>{row.title}</CellStack> },
         { key: 'title', label: 'Title', show: 'wide', grow: true, fullText: (row) => row.title, render: (row) => <TruncatedLink href={row.url}>{row.title}</TruncatedLink> },
         { key: 'borrower', label: 'Borrower', show: 'roomy', truncate: true, fullText: (row) => row.borrower, render: (row) => <CellNote note="Individual">{row.borrower}</CellNote> },
         { key: 'plain', label: 'Note', show: 'widest', truncate: true },
@@ -235,7 +246,7 @@ describe('Text that may not fit (PB-69)', () => {
         expect(row).toMatch(/<a [^>]*href="\/admin\/campaigns\/9"[^>]*title="Laptop and course fees for an accounting diploma"/);
     });
 
-    it('TC-69-J21 the borrower fits its content between 6rem and 12rem; a phone title may go down to 7rem', () => {
+    it('TC-69-J21 the borrower fits its content between 6rem and 12rem; a phone title goes down to 7rem', () => {
         const row = rowOf(html(), 1);
         expect(row).toMatch(/<td class="[^"]*w-px min-w-24 max-w-48[^"]*" title="Ahmed Shiyam"/);
         expect(row).toMatch(/<td class="[^"]*@list:hidden[^"]*min-w-28[^"]*"/);

@@ -198,7 +198,7 @@ export function GradeChart({ rows, total }) {
 }
 
 /**
- * What was returned to investors and the completed campaigns, stacked, beside the instalments
+ * What was returned to investors and the completed campaigns, one under the other, beside the instalments
  * already due: paid on time against late (a ring). The share paid on time is the same one-decimal
  * figure in the ring and in the line above it.
  */
@@ -215,7 +215,7 @@ export function RepaymentPerformance({ repayment }) {
             <div className="@container">
                 <div className="grid items-start gap-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <DescriptionList
-                        stacked
+                        columns={1}
                         items={[
                             ['Returned to investors: capital and returns', <Money key="returned" value={repayment.returned} size="fit-xl" />],
                             ['Completed campaigns', count(repayment.completedCampaigns), true],
@@ -233,6 +233,7 @@ export function RepaymentPerformance({ repayment }) {
                                     data={PAID_STATES.map((state) => ({ label: state.label, value: repayment[state.key], color: state.color }))}
                                     centerLabel={onTime}
                                     centerCaption="on time"
+                                    format={(n) => plural(n, 'instalment', 'instalments')}
                                 />
                             </div>
                         ) : (

@@ -30,7 +30,7 @@ export default function AdminSearch({ query, results }) {
 
         return (
             <Card title={record.title} description={record.type} actions={<Reference value={record.ref} />}>
-                <DescriptionList columns={1} items={[['Details', record.detail]]} />
+                <DescriptionList columns={2} items={[['Details', record.detail]]} />
             </Card>
         );
     }
@@ -49,7 +49,6 @@ export default function AdminSearch({ query, results }) {
                         show: 'phone',
                         grow: true,
             // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
-            growMin: 'narrow',
             fullText: (row) => row.title,
                         render: (row) => <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>{title(row)}</CellStack>,
                     },

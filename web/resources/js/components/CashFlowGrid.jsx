@@ -81,7 +81,8 @@ export default function CashFlowGrid({ month, label, items, today, onOpen }) {
                                                 // ACCOUNTS-2: every day is its own filled cell (surface-hover, with
                                                 // the table's spacing between cells), a darker fill on hover, and
                                                 // today keeps its ring. No row striping on the calendar.
-                                                'flex h-30 w-full flex-col gap-1 overflow-hidden rounded-lg bg-surface-hover p-1.5 text-left transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover-strong',
+                                                // A size container: its chips follow the day's own width.
+                                                '@container flex h-30 w-full flex-col gap-1 overflow-hidden rounded-lg bg-surface-hover p-1.5 text-left transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover-strong',
                                                 isToday && 'ring-2 ring-accent-strong ring-inset',
                                             )}
                                         >

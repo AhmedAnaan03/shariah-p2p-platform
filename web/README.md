@@ -384,8 +384,10 @@ with `prefers-reduced-motion: reduce` (so charts, rings and figures render at th
 and, for every page and width, fails on a console error, an uncaught exception or a
 horizontal scrollbar or anything still drawn the design system v1 way (a font other than Geist,
 a monospace font, a bordered tile, a background pattern, a page off the v2 canvas gradient;
-REDESIGN-3), or, on the dashboards and other StatCard pages, text in a card that overlaps other
-text or a figure that runs out of its column, and runs axe-core's WCAG 2.2 AA rules (including the
+REDESIGN-3), a value that runs out of its place in a description list, anything that scrolls
+sideways at 390 px (a row of tabs and a snapping swipe deck are let through), or, on the
+dashboards and other StatCard pages, text in a card that overlaps other text or a figure that runs
+out of its column, and runs axe-core's WCAG 2.2 AA rules (including the
 contrast of the rendered text) at 1440 and 390 px. It uses its own throwaway database, so your development data
 is untouched. Its data is the demo platform above (PB-46) plus a few onboarding accounts
 (`ScreenshotSeeder`); no risk service is needed there, because requests get sample grades from

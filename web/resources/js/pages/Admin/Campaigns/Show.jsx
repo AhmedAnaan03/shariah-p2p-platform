@@ -130,7 +130,7 @@ export default function AdminCampaignShow({
 
                     <Card title="What the money is for">
                         <DescriptionList
-                            columns={1}
+                            columns={2}
                             items={[
                                 ['Description', campaign.description],
                                 ['Business background', campaign.business_background],
@@ -207,7 +207,7 @@ export default function AdminCampaignShow({
                             description="The borrower’s own answers. Compare each one with the MMA Credit Information System report."
                         >
                             <div className="grid gap-6 @bp-md/shell:grid-cols-2">
-                                <DescriptionList columns={1} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
+                                <DescriptionList columns={2} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
                                 {creditReport ? (
                                     <DocumentList documents={[creditReport]} />
                                 ) : (
@@ -272,7 +272,7 @@ export default function AdminCampaignShow({
                                 </div>
                                 <div className="space-y-4">
                                     <SectionHeading as="h4" title="What the risk model sees" description={ratiosDescription} />
-                                    <DescriptionList columns={1} items={ratios.map((row) => [row.label, row.value, row.mono])} />
+                                    <DescriptionList columns={2} items={ratios.map((row) => [row.label, row.value, row.mono])} />
                                 </div>
                             </div>
                         </Card>
@@ -291,10 +291,11 @@ export default function AdminCampaignShow({
                     <Card title="Summary">
                         <DescriptionList
                             items={[
+                                // The badge pair needs the whole row of this narrow card: first, so the pairs after it stay whole.
+                                ['Contract', <ContractBadge key="contract" type={campaign.contract_type} size="sm" compact />, false, true],
                                 ['Reference', <Reference key="ref" value={campaign.ref} size="sm" />],
                                 [amountLabel, <Money key="amount" value={campaign.amount_requested} />],
                                 ['Tenure', `${campaign.tenure_months} months`, true],
-                                ['Contract', <ContractBadge key="contract" type={campaign.contract_type} size="sm" compact />],
                                 ...campaign.terms.map((term) => [term.label, term.value, term.mono]),
                                 ['Status', <StatusBadge key="status" status={campaign.badge_status} size="sm" />],
                                 ['Funding deadline', deadlineText(campaign, decisions, deadlineIfApproved), true],

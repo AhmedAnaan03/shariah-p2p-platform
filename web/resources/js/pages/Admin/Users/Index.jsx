@@ -46,7 +46,6 @@ export default function UsersIndex({ users, filters, filterOptions, table }) {
             show: 'phone',
             grow: true,
             // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
-            growMin: 'narrow',
             fullText: (row) => row.name,
             sortable: true,
             sortKey: 'name',

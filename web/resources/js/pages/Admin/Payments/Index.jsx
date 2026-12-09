@@ -61,7 +61,6 @@ export default function PaymentsIndex({ payments, filters, filterOptions, table,
             show: 'phone',
             grow: true,
             // PB-69: the reference without its copy button (it is in the details), so the row fits a phone.
-            growMin: 'narrow',
             fullText: (row) => row.campaign.title,
             render: (row) => (
                 <CellStack secondary={<Reference value={row.ref} size="sm" copy={false} />}>

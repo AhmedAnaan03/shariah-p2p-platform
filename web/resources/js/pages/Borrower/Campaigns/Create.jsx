@@ -208,7 +208,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                             <Input {...text('asset_description')} label={field(MURABAHAH, 'asset_description').label} hint={field(MURABAHAH, 'asset_description').hint} maxLength={255} className="@bp-sm/shell:col-span-2" />
                             <MoneyInput {...money('markup_amount')} label={field(MURABAHAH, 'markup_amount').label} hint={field(MURABAHAH, 'markup_amount').hint} />
                             <DescriptionList
-                                columns={1}
+                                columns={2}
                                 items={[[field(MURABAHAH, 'sale_price').label, <Money key="price" value={(form.data.amount_requested ?? 0) + (form.data.markup_amount ?? 0)} />]]}
                             />
                         </div>
@@ -225,7 +225,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
                                 error={form.errors.investor_profit_share_percent}
                             />
                             <DescriptionList
-                                columns={1}
+                                columns={2}
                                 items={[[field(MUDARABAH, 'business_share').label, profitKept(form.data.investor_profit_share_percent), true]]}
                             />
                         </div>

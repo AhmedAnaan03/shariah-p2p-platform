@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import DonutChart from './DonutChart';
+import DonutChart, { DonutTooltip } from './DonutChart';
 import HorizontalBarChart from './HorizontalBarChart';
 import LegendLinks from './LegendLinks';
 import Money from './Money';
@@ -19,6 +19,29 @@ describe('DonutChart', () => {
         expect(html).toContain('MVR 10,000.00');
         expect(html).toContain('at work');
         expect(html).toContain('width:176px');
+    });
+});
+
+describe('DonutChart tooltip', () => {
+    const hovered = (value) => [{ payload: { label: 'Paid on time', value, color: 'var(--color-success)' } }];
+
+    it('TC-LF-09 a ring of counts shows a count, never money ("135 instalments", not "MVR 135.00")', () => {
+        const count = (n) => `${n} ${n === 1 ? 'instalment' : 'instalments'}`;
+        const html = renderToStaticMarkup(<DonutTooltip active payload={hovered(135)} format={count} />);
+        expect(html).toContain('Paid on time');
+        expect(html).toContain('>135 instalments<');
+        expect(html).not.toContain('MVR');
+        expect(renderToStaticMarkup(<DonutTooltip active payload={hovered(1)} format={count} />)).toContain('>1 instalment<');
+    });
+
+    it('TC-LF-10 without a format the value is money, as in the portfolio and contract donuts', () => {
+        const html = renderToStaticMarkup(<DonutTooltip active payload={hovered(1666.68)} />);
+        expect(html).toContain('>MVR<');
+        expect(html).toContain('1,666.68');
+    });
+
+    it('TC-LF-11 shows nothing until a slice is hovered', () => {
+        expect(renderToStaticMarkup(<DonutTooltip active={false} payload={hovered(1)} />)).toBe('');
     });
 });
 

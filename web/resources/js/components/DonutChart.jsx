@@ -10,11 +10,14 @@ import Money from './Money';
  *   <DonutChart data={[{ label: 'Murabahah', value: 6000, color: 'var(--color-chart-1)' }]}
  *       centerLabel="MVR 10,000.00" centerCaption="at work" />
  *
+ * `format` writes a slice's value in its tooltip; without it the value is money. A ring of counts
+ * passes its own (the admin overview's instalments: "135 instalments", never "MVR 135.00").
+ *
  * Slices sweep in once on first view; with reduced motion they appear straight away. Put it in a
  * ChartFrame, which gives the title, takeaway, legend and table, and label each slice beside it
  * (its name and share), so colour is never the only way to tell them apart.
  */
-export default function DonutChart({ data, size = 176, thickness = 14, centerLabel, centerCaption }) {
+export default function DonutChart({ data, size = 176, thickness = 14, centerLabel, centerCaption, format }) {
     const reduced = useReducedMotion();
     const outer = size / 2;
     // A 2 px gap at the outer edge, as an angle in degrees.
@@ -38,7 +41,7 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
                     animationDuration={settle.fill}
                     animationEasing={fillEasing}
                 />
-                <Tooltip content={<DonutTooltip />} />
+                <Tooltip content={<DonutTooltip format={format} />} />
             </PieChart>
             {centerLabel && (
                 <div aria-hidden="true" data-donut-hole={size - 2 * thickness} className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -52,7 +55,7 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
 }
 
 /** v2 chart tooltip card: surface-raised, radius-md, shadow-float, no border; figures in tabular digits. */
-function DonutTooltip({ active, payload }) {
+export function DonutTooltip({ active, payload, format }) {
     if (!active || !payload?.length) {
         return null;
     }
@@ -64,7 +67,11 @@ function DonutTooltip({ active, payload }) {
                 <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: slice.color }} />
                 {slice.label}
             </p>
-            <Money value={slice.value} className="mt-0.5 block font-semibold text-ink" />
+            {format ? (
+                <p className="mt-0.5 font-semibold tabular-nums text-ink">{format(slice.value)}</p>
+            ) : (
+                <Money value={slice.value} className="mt-0.5 block font-semibold text-ink" />
+            )}
         </div>
     );
 }

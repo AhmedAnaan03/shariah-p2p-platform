@@ -80,7 +80,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                 <Card title="Funding" description="Pledges are held in escrow until the campaign closes. All or nothing: if the target isn't reached by the deadline, every pledge goes back to its investor.">
                     <FundingRing value={funding.raised} max={campaign.amount_requested}>
                         <DescriptionList
-                            columns={1}
+                            columns={2}
                             items={[
                                 ['Raised', <Money key="raised" value={funding.raised} />],
                                 ['Target', <Money key="target" value={campaign.amount_requested} />],
@@ -120,7 +120,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
 
                 <Card title="What the money is for" className="@bp-lg/shell:col-span-2">
                     <DescriptionList
-                        columns={1}
+                        columns={2}
                         items={[
                             ['Description', campaign.description],
                             ['Business background', campaign.business_background],
@@ -129,7 +129,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
                 </Card>
 
                 <Card title="Your credit history" description="Your own answers, checked against your MMA credit report.">
-                    <DescriptionList columns={1} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
+                    <DescriptionList columns={2} items={creditHistory.map((row) => [row.label, row.value, row.mono])} />
                 </Card>
 
                 <Card title="MMA credit report">
@@ -138,7 +138,7 @@ export default function CampaignShow({ campaign, funding, schedule, repayment, m
 
                 {business && (
                     <Card title="Your business figures" description="Years trading and sector were copied from your profile when you submitted.">
-                        <DescriptionList columns={1} items={business.map((row) => [row.label, row.value, row.mono])} />
+                        <DescriptionList columns={2} items={business.map((row) => [row.label, row.value, row.mono])} />
                     </Card>
                 )}
 

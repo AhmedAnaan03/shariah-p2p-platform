@@ -19,8 +19,10 @@ const FLAG = { overdue: 'warning', awaiting: 'hourglass' };
 /**
  * One item in a calendar day cell (PB-63): a direction arrow (or a marker's icon), the amount in
  * short form ("MVR 1.2K") and a short label. Purely visual: the day cell's accessible name already
- * reads every item out, and the day panel has the full amount and words. On a tablet, where a day is
- * too narrow for the words, only the arrow and the figure show (PB-70).
+ * reads every item out, and the day panel has the full amount and words. In a day narrower than
+ * 9rem (a tablet, a laptop up to about 1280 px) only the arrow and the figure show; from 9rem the
+ * words show too, ending in an ellipsis, never narrower than 1.5rem (PB-70; at 1024 px they were
+ * squeezed to nothing). The day cell (CashFlowGrid) is the size container.
  *
  *   <CashFlowChip item={item} />
  */
@@ -32,11 +34,11 @@ export default function CashFlowChip({ item }) {
             {icon && <Icon name={icon} size={14} />}
             {item.amount && (
                 <span className="shrink-0 tabular-nums">
-                    <span className="max-lg:hidden">MVR </span>
+                    <span className="@max-[9rem]:hidden">MVR </span>
                     {formatCompactMoney(item.amount).replace('MVR ', '')}
                 </span>
             )}
-            <span className={cx('min-w-0 truncate', item.amount && 'max-lg:hidden')}>{item.short}</span>
+            <span className={cx('min-w-6 truncate', item.amount && '@max-[9rem]:hidden')}>{item.short}</span>
             {FLAG[item.state] && <Icon name={FLAG[item.state]} size={14} />}
         </span>
     );
