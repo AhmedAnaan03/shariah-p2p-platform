@@ -125,13 +125,30 @@ describe('Admin overview (PB-40)', () => {
         }
     });
 
-    it('TC-40-J12 repayment performance: returned to investors, on time against late, completed campaigns', () => {
+    it('TC-40-J12 repayment performance: returned to investors, then completed campaigns, stacked; on time against late beside them', () => {
         const html = render(undefined);
-        expect(html).toContain('Returned to investors: capital and returns');
-        expect(html).toContain('3 of 5 due');
-        expect(html).toContain('60.0% paid on time: 3 of 5.');
+        const list = html.match(/<dl class="([^"]*)">((?:(?!<\/dl>).)*Returned to investors.*?)<\/dl>/s);
+        expect(list[1].split(' ')).toContain('grid-cols-1');
+        expect(list[1]).not.toContain('grid-cols-2');
+        expect(list[2].match(/<dt[^>]*>([^<]*)/g).map((dt) => dt.replace(/<[^>]*>/, ''))).toEqual(['Returned to investors: capital and returns', 'Completed campaigns']);
+        expect(list[2]).toContain('text-figure-fit-xl');
+        expect(html).not.toContain('Instalments paid on time');
         expect(html).toContain('Paid late 1');
         expect(html).toContain('Late, not yet paid 1');
+    });
+
+    it('TC-40-J19 the share paid on time is the same one-decimal figure in the ring and the line above it', () => {
+        const html = render(undefined, { ...OVERVIEW, repayment: { ...OVERVIEW.repayment, paidOnTime: 135, paidLate: 9, overdue: 3 } });
+        expect(html).toContain('91.8% on time: 135 of 147 instalments.');
+        expect(html).toMatch(/>91\.8%<\/span><span[^>]*>on time</);
+        expect(html).not.toContain('92%');
+    });
+
+    it('TC-40-J20 nothing due yet: no share, no table, and no divide by zero', () => {
+        const html = render(undefined, { ...OVERVIEW, repayment: { ...OVERVIEW.repayment, paidOnTime: 0, paidLate: 0, overdue: 0 } });
+        expect(html).toContain('No instalment has been due yet.');
+        expect(html).not.toContain('NaN');
+        expect(html).not.toContain('>on time<');
     });
 
     it('TC-40-J13 payments needing attention: four tiles, each opening its list, and the no-fee note', () => {

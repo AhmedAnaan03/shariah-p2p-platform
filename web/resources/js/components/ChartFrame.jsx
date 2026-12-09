@@ -6,7 +6,9 @@ import Table from './Table';
 /**
  * The frame every chart sits in (README, "Data visualisation"; component-api.d.ts, ChartFrame):
  * a visible title, a one-line takeaway above the chart, a legend top-left with 8 px dots, and
- * "View as table", which swaps the chart for an accessible table of the same figures.
+ * "View as table", which swaps the chart for an accessible table of the same figures. The button
+ * is always at the end of the title's line, however long the takeaway under it; only in a frame
+ * narrower than 16rem, where it would squeeze the title, is it under the takeaway.
  *
  *   <ChartFrame title="Capital and markup by month" takeaway="MVR 11,000.00 over 3 months."
  *       legend={[{ label: 'Capital', color: 'var(--color-chart-1)' }]}
@@ -27,19 +29,22 @@ export default function ChartFrame({ title, takeaway, legend = [], table, action
 
     return (
         <figure aria-labelledby={titleId} className={cx('space-y-4', fill && 'flex h-full flex-col')}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 max-w-prose">
-                    <h3 id={titleId} className="text-heading text-ink">
+            <div className="@container">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1">
+                    <h3 id={titleId} className="col-span-2 text-heading text-ink @3xs:col-span-1">
                         {title}
                     </h3>
-                    <p className="mt-1 text-small text-ink-muted">{takeaway}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {actions}
-                    {table && (
-                        <Button variant="ghost" size="sm" aria-pressed={showTable} onClick={() => setShowTable(!showTable)}>
-                            {showTable ? 'View as chart' : 'View as table'}
-                        </Button>
+                    <p className="col-span-2 max-w-prose text-small text-ink-muted">{takeaway}</p>
+                    {(actions || table) && (
+                        // The negative margin centres the 36 px button on the title's 22 px line.
+                        <div className="col-span-2 flex flex-wrap items-center gap-2 @3xs:col-span-1 @3xs:col-start-2 @3xs:row-start-1 @3xs:-my-2 @3xs:self-start">
+                            {actions}
+                            {table && (
+                                <Button variant="ghost" size="sm" aria-pressed={showTable} onClick={() => setShowTable(!showTable)}>
+                                    {showTable ? 'View as chart' : 'View as table'}
+                                </Button>
+                            )}
+                        </div>
                     )}
                 </div>
             </div>

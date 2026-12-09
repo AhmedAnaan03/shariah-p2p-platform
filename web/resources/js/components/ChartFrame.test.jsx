@@ -24,4 +24,11 @@ describe('ChartFrame', () => {
         expect(html).toContain('View as table');
         expect(html).toContain('aria-pressed="false"');
     });
+
+    it('TC-40-J22 keeps View as table on the title’s line, at its end, with the takeaway on a line of its own', () => {
+        const html = renderToStaticMarkup(frame);
+        expect(html).toMatch(/<h3 [^>]*class="[^"]*@3xs:col-span-1/);
+        expect(html).toMatch(/<p class="col-span-2[^"]*">MVR 11,000\.00 over 3 months\./);
+        expect(html).toMatch(/@3xs:col-start-2 @3xs:row-start-1[^"]*"><button/);
+    });
 });

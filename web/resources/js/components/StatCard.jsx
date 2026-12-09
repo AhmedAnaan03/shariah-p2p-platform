@@ -15,9 +15,9 @@ import Money from './Money';
  *   <StatCard label="Ready for review" value={3} icon="user-list" action={<Button ...>Open queue</Button>} />
  *   <StatCard label="Payments made on time" value={null}>No payments due yet</StatCard>   shows "—"
  *
- * The card is a size container and its number scales with it (`text-figure-fit`: 15 to 28 px,
- * 12 % of the card's width), so "MVR 21,600.00" fits a narrow card and still reads at full
- * money-lg size across a desktop. A label wraps rather than pushing the icon
+ * The figure sits in a size container, the space inside the card's padding, and scales with it
+ * (`text-figure-fit`: 15 to 28 px, 12 % of that space), so "MVR 99,999,999.99" fits a narrow card
+ * and still reads at full money-lg size across a desktop. A label wraps rather than pushing the icon
  * out. `value` null or undefined shows an em dash, for "not applicable yet" rather than 0.
  *
  * A tile of the page entry (REDESIGN-3). A money figure rolls when it changes while the page is
@@ -57,15 +57,19 @@ export default function StatCard({ label, value, format = 'count', icon, childre
                     </span>
                 )}
             </div>
-            {quiet ? (
-                <p className="text-body text-ink-muted">{emptyLabel}</p>
-            ) : empty ? (
-                <p className="tabular-nums text-figure-fit text-ink-muted">{EMPTY}</p>
-            ) : format === 'money' ? (
-                <Money value={value} size="fit" roll />
-            ) : (
-                <p className="whitespace-nowrap tabular-nums text-figure-fit text-ink">{format === 'pct' ? formatPercent(value) : formatAmount(value, { decimals: 0 })}</p>
-            )}
+            {/* The container is around the figure, not the card: a linked tile's padding is inside
+                its link, so the card itself is wider than the space the figure has. */}
+            <div className="@container">
+                {quiet ? (
+                    <p className="text-body text-ink-muted">{emptyLabel}</p>
+                ) : empty ? (
+                    <p className="tabular-nums text-figure-fit text-ink-muted">{EMPTY}</p>
+                ) : format === 'money' ? (
+                    <Money value={value} size="fit" roll />
+                ) : (
+                    <p className="whitespace-nowrap tabular-nums text-figure-fit text-ink">{format === 'pct' ? formatPercent(value) : formatAmount(value, { decimals: 0 })}</p>
+                )}
+            </div>
             {children && !quiet && <div className="text-small text-ink-muted">{children}</div>}
             {action && !quiet && <div className="mt-1">{action}</div>}
         </>
@@ -76,7 +80,7 @@ export default function StatCard({ label, value, format = 'count', icon, childre
     return (
         <motion.section
             variants={tileVariants(reduced)}
-            className={cx('@container min-w-0 rounded-xl', nested ? 'bg-surface-sunken' : 'bg-surface shadow-card', link ? 'flex flex-col' : cx(layout, padding), className)}
+            className={cx('min-w-0 rounded-xl', nested ? 'bg-surface-sunken' : 'bg-surface shadow-card', link ? 'flex flex-col' : cx(layout, padding), className)}
         >
             {link ? (
                 <Link
