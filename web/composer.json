@@ -49,6 +49,14 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "uat:remote": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash scripts/uat-remote.sh start"
+        ],
+        "uat:remote-stop": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash scripts/uat-remote.sh stop"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

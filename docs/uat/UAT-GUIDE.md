@@ -108,6 +108,66 @@ right-click a localhost page and choose "Forget About This Site".
 
 ---
 
+## Remote session (a tester on another computer)
+
+A tester who can't sit at this Mac uses the app through a Cloudflare quick tunnel: a random
+`https://….trycloudflare.com` address that reaches this Mac only while the tunnel runs. The
+address is public, and every UAT account shares the password `Uat#2026`, so treat the link like
+a password.
+
+**Once:** `brew install cloudflared`.
+
+**Before each tester:**
+
+1. Stop `composer run dev` if it is running (Ctrl+C in its terminal). The remote session starts
+   the app itself.
+2. `cd web && php artisan demo:reset` (answer "yes"), then `php artisan demo:make-credit-report --uat`.
+3. Send the tester this guide, the [login sheet](UAT-LOGINS.md) and the files with their number
+   from `docs/uat/sample-documents/` (all SAMPLE, all invented). The login sheet's address is for
+   this Mac: they use the link instead.
+
+**Start:** `cd web && composer run uat:remote`. It:
+
+- prints the reminders: the link is public and the passwords are shared, so send it only to
+  the tester; stop the tunnel as soon as the session ends; reset before each new tester;
+- backs up `web/.env` to `web/.env.before-tunnel`;
+- runs `npm run build` and sets `USE_BUILT_ASSETS=true` (the security policy on);
+- opens the tunnel (`cloudflared tunnel --url http://localhost:8000`) and sets `APP_URL` to its
+  address, with `SESSION_SECURE_COOKIE=true` and `APP_DEBUG=false` (no error details on a
+  public link);
+- starts the web app, queue worker, scheduler and risk service, as `composer run dev` does;
+- keeps the Mac awake (`caffeinate`) while it runs;
+- checks the link from this Mac (Laravel sees HTTPS, cookies are Secure, the security policy is
+  on) and prints it.
+
+Laravel treats the tunnel's requests as HTTPS without any change: `cloudflared` connects from
+this Mac and says the request came over HTTPS, and the app trusts that only from this machine
+(PB-44).
+
+**Check, then send:** open the link in a private window, sign in as `admin@amanah.test`, open
+the search (Ctrl K) and a request's credit report, then sign out. Send the link to the tester
+privately (not in a group chat). Keep the terminal open, and the Mac plugged in with the lid
+open.
+
+**Stop as soon as the session ends:** press Ctrl+C in that terminal, or run
+`composer run uat:remote-stop` in another one. Either way it closes the tunnel (the link stops
+working for good), stops the app and `caffeinate`, puts `web/.env` back from the backup and
+rebuilds the front end. Ctrl+C always does this, even if a step failed partway; pressed while a
+step is running, it stops when that step ends. Then start `composer run dev` again for local
+work.
+
+**If the link stops working** (the tester sees an error page from Cloudflare, or the terminal
+says the tunnel closed): stop the session if it is still running, run `composer run uat:remote`
+again and send the tester the new link. Each start gives a new address and the old one never
+works again. The tester signs in again; their work so far is kept. If the start says Cloudflare
+is limiting new tunnels (status 429), wait 10 to 15 minutes and try again.
+
+**If the terminal was closed or the Mac restarted** during a session, run
+`composer run uat:remote-stop` before anything else: it stops whatever is left and restores
+`web/.env`. `composer run uat:remote` refuses to start until then.
+
+---
+
 ## Tester accounts
 
 Every tester account uses the same password: **`Uat#2026`**
