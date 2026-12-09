@@ -36,7 +36,7 @@ class WalletController extends Controller
         $movement = Gate::inspect('move-money');
 
         $filters = ListFilters::from($request, ['type' => array_keys(WalletTransaction::LABELS)]);
-        $query = WalletTransaction::where('wallet_account_id', $account?->id ?? 0)
+        $query = WalletTransaction::inWalletOf($user, $account)
             ->when($filters->get('type'), fn ($q, $type) => $q->where('type', $type));
         $filters->applySearch($query, ['transfer_ref', 'description']);
         $page = $query->with('pledge:id,campaign_id')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();

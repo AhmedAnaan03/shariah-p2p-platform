@@ -14,7 +14,6 @@ use App\Http\Controllers\Admin\CreditReportCheckController;
 use App\Http\Controllers\Admin\KycUpdateController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RiskNoteController;
-use App\Http\Controllers\Admin\SearchController as AdminSearchController;
 use App\Http\Controllers\Admin\ShariahRuleController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VerificationController;
@@ -40,10 +39,12 @@ use App\Http\Controllers\Legal\AcceptUpdatesController;
 use App\Http\Controllers\Legal\LegalDocumentController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StagedUploadController;
 use App\Http\Controllers\Wallet\WalletController;
 use App\Support\AccountType;
 use App\Support\OnboardingSteps;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -110,6 +111,11 @@ Route::middleware('auth')->group(function () {
 
     // PB-65: the notifications bell: open one (marks it read) or mark all as read.
     Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+
+    // PB-71: the global search, scoped to the signed-in user (SearchController). The palette's
+    // suggestions are a POST so the text stays out of URLs and logs; both share one rate limit.
+    Route::get('/search', [SearchController::class, 'show'])->middleware('throttle:search')->name('search');
+    Route::post('/search/suggestions', [SearchController::class, 'suggestions'])->middleware('throttle:search')->name('search.suggestions');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
     // Laravel's "confirm your password" step (password.confirm sends the user here).
@@ -290,8 +296,8 @@ Route::middleware('auth')->prefix('investor')->group(function () {
 
 Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [PortalController::class, 'admin'])->name('portal');
-    // PB-68: the header's search, by reference number, name or email.
-    Route::get('/search', AdminSearchController::class)->name('search');
+    // PB-68: the header's search, now everyone's at /search (PB-71); old links still work.
+    Route::get('/search', fn (Request $request) => redirect()->route('search', array_filter(['q' => $request->query('q')])))->name('search');
     Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
 
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');

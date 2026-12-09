@@ -163,6 +163,6 @@ class AuditLogViewerTest extends TestCase
     {
         $entry = AuditLog::where('action', 'user.suspended')->sole();
 
-        $this->actingAs($this->admin)->get('/admin/search?q='.$entry->ref)->assertRedirect("/admin/audit-log/{$entry->id}");
+        $this->actingAs($this->admin)->get('/search?q='.$entry->ref)->assertRedirect("/admin/audit-log/{$entry->id}");
     }
 }

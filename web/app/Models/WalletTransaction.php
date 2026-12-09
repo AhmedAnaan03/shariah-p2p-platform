@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -68,6 +69,18 @@ class WalletTransaction extends Model
             'amount' => 'decimal:2',
             'balance_after' => 'decimal:2',
         ];
+    }
+
+    /**
+     * The legs in $user's own wallet, as their wallet page lists them (PB-18). PB-71: the wallet
+     * page and the command palette both use this, so search can never reach another wallet.
+     *
+     * @param  Builder<WalletTransaction>  $query
+     */
+    public function scopeInWalletOf(Builder $query, User $user, ?WalletAccount $account = null): void
+    {
+        $account ??= WalletAccount::where('user_id', $user->id)->first();
+        $query->where('wallet_account_id', $account?->id ?? 0);
     }
 
     public function walletAccount(): BelongsTo

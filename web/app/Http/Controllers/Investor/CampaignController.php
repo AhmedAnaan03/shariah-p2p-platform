@@ -43,10 +43,10 @@ class CampaignController extends Controller
         $filters = MarketplaceFilters::normalise(
             ListFilters::from($request, MarketplaceFilters::allowed($shariahOnly), MarketplaceFilters::numbers()),
         );
-        $query = Campaign::visibleTo($user)->withFunding()->with(['borrower.borrowerProfile', 'currentRiskScore']);
+        // PB-71: the same query and search as the command palette's marketplace results.
+        $query = MarketplaceFilters::query($user);
         MarketplaceFilters::apply($query, $filters);
-        // An individual borrower's name is never shown to investors, so it isn't searched either.
-        $filters->applySearch($query, ['title', 'borrower.borrowerProfile.business_name']);
+        MarketplaceFilters::search($query, $filters);
 
         // Closest deadline first, so campaigns about to close are seen; id keeps pages stable
         // when two deadlines are the same.
