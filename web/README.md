@@ -384,8 +384,9 @@ with `prefers-reduced-motion: reduce` (so charts, rings and figures render at th
 and, for every page and width, fails on a console error, an uncaught exception or a
 horizontal scrollbar or anything still drawn the design system v1 way (a font other than Geist,
 a monospace font, a bordered tile, a background pattern, a page off the v2 canvas gradient;
-REDESIGN-3), and runs axe-core's WCAG 2.2 AA rules (including the contrast of the rendered text)
-at 1440 and 390 px. It uses its own throwaway database, so your development data
+REDESIGN-3), or, on the dashboards and other StatCard pages, text in a card that overlaps other
+text or a figure that runs out of its column, and runs axe-core's WCAG 2.2 AA rules (including the
+contrast of the rendered text) at 1440 and 390 px. It uses its own throwaway database, so your development data
 is untouched. Its data is the demo platform above (PB-46) plus a few onboarding accounts
 (`ScreenshotSeeder`); no risk service is needed there, because requests get sample grades from
 a fixed rule (`SampleRiskClient`), not the model:
@@ -414,6 +415,8 @@ runs at 1440 and 390); `--motion=full` runs with motion on and waits for animati
 light conventional for `check:a11y`, all four for `screenshots`); `--out=<dir>` sets where
 screenshots go. The full run also checks the Shariah-only switch and theme toggle round trips
 and the no-flash first paint (or name `mode-switch` / `theme-toggle` to run them alone).
+Each dashboard and StatCard page has a second case, `<page>-large-amounts` (e.g.
+`admin-portal-large-amounts`), which shows every amount as MVR 99,999,999.99 to check it still fits.
 Re-seed after pulling new migrations. It needs Google Chrome (`CHROME_PATH` to point
 elsewhere). Without `--out`, screenshots go to the git-ignored
 `docs/report-notes/screenshots/design-system/`, except `focus-input.png` and

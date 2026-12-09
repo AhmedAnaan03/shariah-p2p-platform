@@ -41,7 +41,7 @@ export default function DonutChart({ data, size = 176, thickness = 14, centerLab
                 <Tooltip content={<DonutTooltip />} />
             </PieChart>
             {centerLabel && (
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <div aria-hidden="true" data-donut-hole={size - 2 * thickness} className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                     {/* Never wraps (ACCOUNTS-2); a long amount steps down a size to fit inside the ring. */}
                     <span className={`tabular-nums whitespace-nowrap text-ink ${String(centerLabel).length > 12 ? 'text-body-strong' : 'text-heading'}`}>{centerLabel}</span>
                     {centerCaption && <span className="text-small text-ink-muted">{centerCaption}</span>}

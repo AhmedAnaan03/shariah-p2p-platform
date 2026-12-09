@@ -197,10 +197,14 @@ export function GradeChart({ rows, total }) {
     );
 }
 
-/** Instalments already due, paid on time against late (a ring), completed campaigns, and what was returned to investors. */
+/**
+ * What was returned to investors and the completed campaigns, stacked, beside the instalments
+ * already due: paid on time against late (a ring). The share paid on time is the same one-decimal
+ * figure in the ring and in the line above it.
+ */
 export function RepaymentPerformance({ repayment }) {
     const due = repayment.paidOnTime + repayment.paidLate + repayment.overdue;
-    const onTime = due > 0 ? (repayment.paidOnTime / due) * 100 : 0;
+    const onTime = formatPercent(due > 0 ? (repayment.paidOnTime / due) * 100 : 0);
 
     return (
         <Card
@@ -208,19 +212,18 @@ export function RepaymentPerformance({ repayment }) {
             title="Repayment performance"
             description="Conventional and Murabahah instalments already due. A Mudarabah’s capital returns follow its business reports, so they aren’t counted as on time or late."
         >
-            <div className="@container h-full">
-                <div className="grid h-full items-center gap-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="@container">
+                <div className="grid items-start gap-6 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <DescriptionList
-                        columns={1}
+                        stacked
                         items={[
-                            ['Returned to investors: capital and returns', <Money key="returned" value={repayment.returned} size="figure-xl" />],
-                            ['Instalments paid on time', due > 0 ? `${count(repayment.paidOnTime)} of ${count(due)} due` : 'None due yet', true],
+                            ['Returned to investors: capital and returns', <Money key="returned" value={repayment.returned} size="fit-xl" />],
                             ['Completed campaigns', count(repayment.completedCampaigns), true],
                         ]}
                     />
                     <ChartFrame
                         title="Instalments already due"
-                        takeaway={due > 0 ? `${formatPercent(onTime)} paid on time: ${count(repayment.paidOnTime)} of ${count(due)}.` : 'No instalment has been due yet.'}
+                        takeaway={due > 0 ? `${onTime} on time: ${count(repayment.paidOnTime)} of ${count(due)} instalments.` : 'No instalment has been due yet.'}
                         legend={due > 0 ? PAID_STATES.map((state) => ({ label: `${state.label} ${count(repayment[state.key])}`, color: state.color })) : []}
                         table={due > 0 ? { columns: ['Instalments', 'Count'], rows: PAID_STATES.map((state) => [state.label, count(repayment[state.key])]) } : undefined}
                     >
@@ -228,7 +231,7 @@ export function RepaymentPerformance({ repayment }) {
                             <div className="flex justify-center">
                                 <DonutChart
                                     data={PAID_STATES.map((state) => ({ label: state.label, value: repayment[state.key], color: state.color }))}
-                                    centerLabel={formatPercent(onTime, { decimals: 0 })}
+                                    centerLabel={onTime}
                                     centerCaption="on time"
                                 />
                             </div>
@@ -254,9 +257,10 @@ export function Payments({ items }) {
         >
             {/* The tiles grow to the card's height, so the row has no empty foot beside Repayment performance. */}
             <div className="@container flex flex-1 flex-col">
-                <div className="grid flex-1 gap-3 @[15rem]:grid-cols-2">
+                <div className="grid flex-1 gap-3 @2xs:grid-cols-2">
                     <StatCard compact nested label={late.label} value={late.count} href={late.href} emptyLabel="None late">
-                        <Money value={late.amount} /> due
+                        {/* In a narrow tile a very large amount puts "MVR" above the figure. */}
+                        <Money value={late.amount} className="flex-wrap" /> due
                     </StatCard>
                     <StatCard compact nested label={waiting.label} value={waiting.count} href={waiting.href} emptyLabel="Nothing waiting" />
                     <StatCard compact nested label={missing.label} value={missing.count} href={missing.href} emptyLabel="None missing" />

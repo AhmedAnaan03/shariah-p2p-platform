@@ -32,7 +32,9 @@ export default function LedgerHealthStrip({ ledger, action }) {
                         <StatusBadge status={ledger.ok ? 'verified' : 'failed'} size="sm">
                             {ledger.ok ? 'Reconciles' : `${count(ledger.count)} ${ledger.count === 1 ? 'problem' : 'problems'}`}
                         </StatusBadge>
-                        <p className="min-w-0 flex-1 text-small text-ink-muted @2xl:truncate" role={ledger.ok ? undefined : 'alert'}>
+                        {/* Until the strip is one line, the sentence has a line of its own: sharing one,
+                            it would be squeezed to whatever the pill and the button leave. */}
+                        <p className="min-w-0 basis-full text-small text-ink-muted @2xl:flex-1 @2xl:truncate" role={ledger.ok ? undefined : 'alert'}>
                             {ledger.ok ? `Double entry, balances, escrow and every payout check out over ${count(ledger.transfers)} transfers.` : `${ledger.problems[0]}${more}`}
                         </p>
                         <span className="text-small whitespace-nowrap tabular-nums text-ink-muted">Checked {formatTime(ledger.checkedAt)}</span>

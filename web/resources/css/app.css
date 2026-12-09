@@ -357,11 +357,11 @@
     }
 }
 
-/* PB-62 review, re-fitted for Geist in REDESIGN-1: a StatCard figure that scales with its card
-   (StatCard is a size container). Geist's tabular figures are narrower than the old mono, so
-   12 % of the card's width fits "10,000,000.00"; clamp() keeps it between the table figure
-   (15 px) and money-lg (28 px), the StatCard size in v2, so it never runs out of its card from
-   a 390 px phone up and never grows past the design size. */
+/* PB-62 review, re-fitted for Geist in REDESIGN-1: a StatCard figure that scales with the space it
+   has (the size container around it). 12 % of that width fits "MVR 99,999,999.99", which is 7.7 em
+   wide with its code; clamp() keeps it between the table figure (15 px) and money-lg (28 px), the
+   StatCard size in v2, so it never runs out of its card from a 390 px phone up and never grows
+   past the design size. */
 @utility text-figure-fit {
     font-size: clamp(15px, 12cqi, 28px);
     line-height: 32px;
@@ -374,5 +374,20 @@
 @utility text-figure-fit-code {
     font-size: clamp(11px, 6cqi, 14px);
     line-height: 32px;
+    font-weight: 500;
+}
+
+/* A card's main figure, fitted the same way up to money-hero (40 px). */
+@utility text-figure-fit-xl {
+    font-size: clamp(15px, 12cqi, 40px);
+    line-height: 44px;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+@utility text-figure-fit-xl-code {
+    font-size: clamp(11px, 6cqi, 20px);
+    line-height: 44px;
     font-weight: 500;
 }

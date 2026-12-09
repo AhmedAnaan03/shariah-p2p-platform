@@ -21,12 +21,18 @@ describe('StatCard', () => {
         expect(html).toContain('1,250,000.00');
     });
 
-    it('TC-62-Y03 (ACCOUNTS-2) keeps the whole amount, code and figure, on one line; the figure scales to fit', () => {
-        const html = renderToStaticMarkup(<StatCard label="Total financed" value="10000000.00" format="money" />);
+    it('TC-62-Y03 (ACCOUNTS-2) never breaks the figure; it scales to fit, and only "MVR" may go above it', () => {
+        const html = renderToStaticMarkup(<StatCard label="Total financed" value="99999999.99" format="money" />);
 
-        expect(html).not.toContain('flex-wrap');
-        expect(html).toMatch(/tabular-nums whitespace-nowrap/);
-        expect(html).toMatch(/text-figure-fit whitespace-nowrap">10,000,000\.00/);
+        expect(html).toMatch(/flex max-w-full flex-wrap gap-x-1 items-baseline tabular-nums whitespace-nowrap/);
+        expect(html).toMatch(/text-figure-fit whitespace-nowrap">99,999,999\.99/);
+    });
+
+    it('TC-40-J21 measures the space inside the padding: a linked tile’s size container is inside its link, around the figure', () => {
+        const html = renderToStaticMarkup(<StatCard compact nested label="Losses" value="99999999.99" format="money" href="/admin/reports" />);
+
+        expect(html.match(/@container(?!\/)/g)).toHaveLength(1);
+        expect(html).toMatch(/<a [^>]*p-4.*<div class="@container">.*99,999,999\.99.*<\/a>/s);
     });
 
     it.each([null, undefined])('TC-62-Y04 shows an em dash, not 0, for %s', (value) => {

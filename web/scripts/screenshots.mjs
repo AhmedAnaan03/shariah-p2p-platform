@@ -30,7 +30,9 @@
 //
 // For every page and width it fails on a console error, an uncaught exception, a horizontal
 // scrollbar, text squeezed to one letter per line or the funding ring overlapping its figures
-// (checkLayout), and at 1440 and 390 px runs axe-core's WCAG 2.2 A/AA rules (contrast of the real
+// (checkLayout), on the dashboards and other StatCard pages text in a card overlapping other text
+// or a figure running out of its column (checkStatText; the <page>-large-amounts pages repeat it
+// with every amount at MVR 99,999,999.99), and at 1440 and 390 px runs axe-core's WCAG 2.2 A/AA rules (contrast of the real
 // rendered text included). Exits with code 1 if any check fails.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -209,6 +211,29 @@ const PAGES = [
     ['admin', 'admin-campaign-funding', null], // PB-40: a repaying campaign's funding and pledges
     ['guest', 'design-preview', '/dev/design'],
 ];
+
+// Every page with StatCards or dashboard cards: checkStatText runs on these (elsewhere text is
+// sometimes laid over text by design, like the landing page's sample cards). Each is checked a
+// second time as <name>-large-amounts with every amount the server sent changed to LARGE_AMOUNT:
+// a figure must fit whatever its size.
+const LARGE_AMOUNT = '99999999.99';
+const STAT_PAGES = [
+    'admin-portal',
+    'individual-dashboard-investing',
+    'individual-dashboard-empty',
+    'individual-dashboard-borrowing',
+    'individual-dashboard-both',
+    'individual-dashboard-nothing-on',
+    'borrower-dashboard',
+    'individual-cash-flow',
+    'borrower-cash-flow',
+    'borrower-kyc',
+    'individual-kyc',
+];
+for (const name of STAT_PAGES) {
+    const [account, , path] = PAGES.find(([, page]) => page === name);
+    PAGES.push([account, `${name}-large-amounts`, path]);
+}
 
 // Pages whose URL is the first matching link on another page, found at run time, with an
 // optional suffix added to its path.
@@ -406,6 +431,119 @@ async function checkLayout(page, where) {
 }
 
 /**
+ * Stat text stays readable: inside a card no text overlaps other text, no figure runs out of its
+ * column or its card, and a donut's centre stays inside the ring. Found on the admin overview,
+ * where a 40 px "MVR 2,160,238.03" ran over the stat beside it: nothing scrolled sideways and axe
+ * saw no problem, so only measuring the text itself catches it. Table cells have checkLayout's own check.
+ */
+async function checkStatText(page, where) {
+    const problems = await page.evaluate(() => {
+        const found = new Set();
+        const quote = (text) => `"${text.slice(0, 40)}"`;
+        // The cards that aren't inside another card.
+        const cards = [...document.querySelectorAll('[class*="shadow-card"]')].filter((card) => !card.parentElement.closest('[class*="shadow-card"]'));
+
+        for (const card of cards) {
+            const runs = []; // every line of visible text: its words, its element and its box
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                const el = node.parentElement;
+                const text = node.textContent.trim();
+                if (!text || el.closest('svg, .sr-only, td, th') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                // Words cut short by an ellipsis (a sentence, a title) end there on purpose.
+                let end = Infinity;
+                for (let box = el; box !== card; box = box.parentElement) {
+                    const style = getComputedStyle(box);
+                    if (style.textOverflow === 'ellipsis' && style.overflowX !== 'visible') end = Math.min(end, box.getBoundingClientRect().right);
+                }
+                for (const box of range.getClientRects()) {
+                    if (box.width < 2) continue;
+                    // A line's box is taller than its letters: trim it, so tight lines don't count.
+                    runs.push({ node, el, text, left: box.left, right: Math.min(box.right, end), top: box.top + box.height * 0.25, bottom: box.bottom - box.height * 0.25 });
+                }
+            }
+
+            // 1. No text over other text.
+            for (let i = 0; i < runs.length; i++) {
+                for (let j = i + 1; j < runs.length; j++) {
+                    const [a, b] = [runs[i], runs[j]];
+                    if (a.node === b.node) continue;
+                    const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                    const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                    if (x > 1 && y > 1) found.add(`${quote(a.text)} overlaps ${quote(b.text)} by ${Math.round(x)}px`);
+                }
+            }
+
+            // 2. No figure outside its column, its card or its donut.
+            for (const run of runs.filter(({ text }) => /\d/.test(text))) {
+                const hole = run.el.closest('[data-donut-hole]');
+                if (hole && run.right - run.left > Number(hole.dataset.donutHole)) {
+                    found.add(`${quote(run.text)} is ${Math.round(run.right - run.left)}px wide, wider than its donut's ${hole.dataset.donutHole}px centre`);
+                }
+                for (let box = run.el; box; box = box === card ? null : box.parentElement) {
+                    const style = getComputedStyle(box);
+                    if (/^(inline|contents)$/.test(style.display)) continue;
+                    if (/auto|scroll/.test(style.overflowX)) break; // it scrolls: the rest is reachable
+                    const edge = box.getBoundingClientRect();
+                    const over = Math.max(run.right - (edge.right - parseFloat(style.paddingRight)), edge.left + parseFloat(style.paddingLeft) - run.left);
+                    if (over > 1) {
+                        found.add(`${quote(run.text)} runs ${Math.round(over)}px out of its ${box === card ? 'card' : 'column'}`);
+                        break;
+                    }
+                }
+            }
+        }
+        return [...found];
+    });
+    for (const problem of problems) fail(where, problem);
+}
+
+/**
+ * The <name>-large-amounts pages: every amount in the page's data, whether a value ("2160238.03")
+ * or words ("MVR 2,160,238.03"), becomes LARGE_AMOUNT on its way to the browser. The response
+ * keeps its headers, so the CSP stays on, and nothing in the database changes. Returns a function
+ * that says how many amounts the last load changed.
+ */
+async function useLargeAmounts(page) {
+    let changed = 0;
+    const words = Number(LARGE_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 });
+    const enlarge = (value) => {
+        if (Array.isArray(value)) return value.map(enlarge);
+        if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, enlarge(inner)]));
+        if (typeof value !== 'string') return value;
+        const large = value.replace(/^(-?)\d+\.\d{2}$/, `$1${LARGE_AMOUNT}`).replace(/MVR [\d,]+\.\d{2}/g, `MVR ${words}`);
+        if (large !== value) changed++;
+        return large;
+    };
+
+    const session = await page.createCDPSession();
+    await session.send('Fetch.enable', { patterns: [{ resourceType: 'Document', requestStage: 'Response' }] });
+    session.on('Fetch.requestPaused', async ({ requestId, responseStatusCode, responseHeaders }) => {
+        if (responseStatusCode !== 200) {
+            await session.send('Fetch.continueRequest', { requestId });
+            return;
+        }
+        const { body, base64Encoded } = await session.send('Fetch.getResponseBody', { requestId });
+        const html = Buffer.from(body, base64Encoded ? 'base64' : 'utf8').toString('utf8');
+        changed = 0;
+        const large = html.replace(/(<script data-page="app" type="application\/json">)(.*?)(<\/script>)/s, (_, open, json, close) => {
+            const data = JSON.parse(json);
+            // "<" stays escaped, so no string in the data can close the script element.
+            return open + JSON.stringify({ ...data, props: enlarge(data.props) }).replaceAll('<', '\\u003c') + close;
+        });
+        await session.send('Fetch.fulfillRequest', {
+            requestId,
+            responseCode: 200,
+            responseHeaders: responseHeaders.filter(({ name }) => !/^content-(length|encoding)$/i.test(name)),
+            body: Buffer.from(large).toString('base64'),
+        });
+    });
+    return () => changed;
+}
+
+/**
  * PB-68: a list of thin rows (ExpandableTable) opens its first row before the checks, so axe
  * also checks an open panel. Returns whether a row was opened.
  */
@@ -583,6 +721,7 @@ async function capture(context, name, path) {
     const errors = [];
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     page.on('pageerror', (error) => errors.push(error.message));
+    const amountsChanged = name.endsWith('-large-amounts') ? await useLargeAmounts(page) : null;
 
     for (const width of WIDTHS) {
         // A navigation in the middle of a check (seen once in a long run, not reproducible) would
@@ -601,6 +740,8 @@ async function capture(context, name, path) {
         }
     }
 
+    // Nothing changed would check the ordinary page again and "pass".
+    if (amountsChanged?.() === 0) fail(name, 'no amount on the page was made large');
     for (const error of errors) fail(name, `console: ${error}`);
     await page.close();
 }
@@ -654,6 +795,7 @@ async function checkWidth(page, name, path, width) {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (overflow > 0) fail(where, `scrolls sideways by ${overflow}px`);
         await checkLayout(page, where);
+        if (STAT_PAGES.includes(name.replace('-large-amounts', ''))) await checkStatText(page, where);
         await checkThinRows(page, where, width, opened);
         await checkV1Styling(page, where);
         await checkCanvasGradient(page, where);
