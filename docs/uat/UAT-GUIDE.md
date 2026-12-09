@@ -402,6 +402,28 @@ business, its sector), not the business's own answers.
 |---|---|---|
 | | | |
 
+### I9. Search from anywhere
+
+1. Open **Investments** and note the reference of your pledge to the campaign you funded in I5,
+   your latest pledge (it starts `PLG-`).
+2. Go back to **Overview**. Press **⌘K** on a Mac or **Ctrl K** on Windows (or choose **Search** at
+   the top of the page).
+3. Type your pledge's reference, then press **Enter**.
+4. Press **⌘K** or **Ctrl K** again, type `wallet`, and open **Wallet** from the list with the
+   arrow keys and **Enter**.
+5. Press **⌘K** or **Ctrl K** once more, then **Esc**.
+
+**Expected:** The search opens over the page with the cursor already in the box, and the top bar's
+**Search** button shows the shortcut for your computer. Your pledge is the first result, with its
+reference, **Settled** and **MVR 3,000.00**, and **Enter** opens its campaign. Typing `wallet`
+lists the **Wallet** page, and opening it takes you there. With the box empty, you see links to your
+main pages, never your earlier searches. **Esc** closes the search and puts you back on the
+**Search** button. Nothing from another tester ever appears.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
 ---
 
 ## Part 3: borrowing as a person (`borrowerN`)
@@ -635,6 +657,23 @@ number of employees and the franchise answer.
 **Expected:** There are three versions, each with its reason and what changed. It's clear which sectors are
 prohibited for Murabahah and Mudarabah. The page says the rules are not a formal Shariah
 certification.
+
+| Did it work? | What happened, or what was confusing | Severity |
+|---|---|---|
+| | | |
+
+### A8. Find a person and a transaction without leaving the page
+
+1. As `investorN`, open **Wallet** and note the reference of your top-up from I6 (it starts
+   `TXN-`). Then sign in as `admin@amanah.test` and stay on **Overview**.
+2. Press **⌘K** or **Ctrl K** and type `investorN@amanah.test` (with your number).
+3. Clear the box and type the top-up's reference.
+
+**Expected:** Your investorN account is the first result under **Records**, with its `USR-`
+reference, email and **Verified** status. The top-up is the first result for its reference:
+**Top-up of MVR …**, from outside the platform to investorN's wallet, with its amount. Both show
+in the search, over the Overview, without opening another page. **See all results** opens the
+full list.
 
 | Did it work? | What happened, or what was confusing | Severity |
 |---|---|---|

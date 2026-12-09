@@ -160,7 +160,8 @@ export default function CommandPalette({ open, onClose, pill, seeAll = true, fet
                                     </RadixDialog.Close>
                                 </div>
 
-                                <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                                {/* A tab stop of its own, so a keyboard can scroll a long list (axe: scrollable-region-focusable); the arrow keys in the box move the selection. */}
+                                <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
                                     <PaletteNotice state={state} hasOptions={options.length > 0} />
                                     <div role="listbox" id={LISTBOX} aria-label="Search results">
                                         {exact && (

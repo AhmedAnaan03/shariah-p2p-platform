@@ -65,7 +65,7 @@ export default function Search({ query, exact, groups, total, throttled }) {
                                 grow: true,
                                 fullText: (row) => row.title,
                                 render: (row) => (
-                                    <CellStack secondary={row.ref ? <Reference value={row.ref} size="sm" copy={false} /> : (row.detail ?? row.type)}>{title(row)}</CellStack>
+                                    <CellStack secondary={row.ref ? <Reference value={row.ref} size="sm" copy={false} /> : <span className="min-w-0 truncate">{row.detail ?? row.type}</span>}>{title(row)}</CellStack>
                                 ),
                             },
                             { key: 'type', label: 'Type', show: 'wider' },

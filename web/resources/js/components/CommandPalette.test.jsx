@@ -11,16 +11,16 @@ const { Option } = await import('./CommandPalette');
 describe('the search pill', () => {
     it('TC-71-J19 holds the icon, “Search” and the keyboard hint in a <kbd>, and is named “Search”', () => {
         const html = renderToStaticMarkup(<SearchPill onClick={() => {}} />);
-        expect(html).toMatch(/^<button type="button" aria-label="Search" aria-haspopup="dialog" aria-expanded="false" aria-keyshortcuts="Control\+K"/);
-        expect(html).toContain('<kbd');
-        expect(html).toContain('>Ctrl K</kbd>');
+        expect(html).toMatch(/^<button type="button" aria-haspopup="dialog" aria-expanded="false" aria-keyshortcuts="Control\+K"/);
+        expect(html).not.toContain('aria-label'); // its name is its visible word, never a different label
+        expect(html).toMatch(/<kbd aria-hidden="true"[^>]*>Ctrl K<\/kbd>/);
         expect(html).toContain('>Search</span>');
     });
 
     it('TC-71-J20 below 768 px it is the icon alone: the word and the hint only show from the md width', () => {
         const html = renderToStaticMarkup(<SearchPill onClick={() => {}} />);
-        expect(html).toMatch(/<span class="hidden [^"]*@bp-md\/shell:inline">Search<\/span>/);
-        expect(html).toMatch(/<kbd class="hidden [^"]*@bp-md\/shell:inline">/);
+        expect(html).toMatch(/<span class="sr-only [^"]*@bp-md\/shell:not-sr-only">Search<\/span>/);
+        expect(html).toMatch(/<kbd aria-hidden="true" class="hidden [^"]*@bp-md\/shell:inline">/);
         expect(html).toContain('min-w-14'); // still a 56 px tile, like the bell
     });
 });

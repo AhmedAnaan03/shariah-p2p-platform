@@ -188,7 +188,8 @@ const PAGES = [
     ['verifiedBorrower', 'borrower-wallet', '/borrower/wallet'],
     ['admin', 'admin-campaigns', '/admin/campaigns'],
     ['admin', 'admin-campaigns-live', '/admin/campaigns?tab=live'], // PB-68: another status tab of the dense table
-    ['admin', 'admin-search', '/admin/search?q=a'], // PB-68: global search with several matches
+    ['admin', 'admin-search', '/search?q=an'], // PB-68: global search with several matches (PB-71: at /search)
+    ['investor', 'individual-search', '/search?q=pl'], // PB-71: a user's search page, their records, marketplace and pages
     ['admin', 'admin-campaign-review', null],
     // PB-67: an SME request on the business-loan model with both "Indicative only" notes and a
     // sector not assessed, for the admin and on the marketplace.
@@ -214,7 +215,26 @@ const PAGES = [
     ['admin', 'admin-payments', '/admin/payments'], // PB-40
     ['admin', 'admin-campaign-funding', null], // PB-40: a repaying campaign's funding and pledges
     ['guest', 'design-preview', '/dev/design'],
+    // PB-71: each portal's dashboard with the command palette open, empty (its quick links) and
+    // with results (PALETTE below has the text typed into it).
+    ['admin', 'admin-portal-palette', '/admin'],
+    ['admin', 'admin-portal-palette-results', '/admin'],
+    ['investor', 'individual-dashboard-palette', '/individual'],
+    ['investor', 'individual-dashboard-palette-results', '/individual'],
+    ['verifiedBorrower', 'borrower-dashboard-palette', '/borrower'],
+    ['verifiedBorrower', 'borrower-dashboard-palette-results', '/borrower'],
 ];
+
+// PB-71: pages checked with the command palette open (Ctrl K), and the text typed into it ('' for
+// the empty palette's quick links). Each must show at least one result.
+const PALETTE = {
+    'admin-portal-palette': '',
+    'admin-portal-palette-results': 'an',
+    'individual-dashboard-palette': '',
+    'individual-dashboard-palette-results': 'pl',
+    'borrower-dashboard-palette': '',
+    'borrower-dashboard-palette-results': 'in',
+};
 
 // Every page with StatCards or dashboard cards: checkStatText runs on these (elsewhere text is
 // sometimes laid over text by design, like the landing page's sample cards). Each is checked a
@@ -830,6 +850,7 @@ async function checkWidth(page, name, path, width) {
         if (FULL_MOTION) await scrollThrough(page);
     }
     const opened = await openFirstRow(page);
+    if (name in PALETTE) await openPalette(page, `${name} ${width}`, PALETTE[name]);
 
     for (const [mode, theme, label] of THEMES) {
         const where = `${name} ${width} ${label}`;
@@ -852,14 +873,44 @@ async function checkWidth(page, name, path, width) {
         if (STAT_PAGES.includes(name.replace('-large-amounts', ''))) await checkStatText(page, where);
         await checkThinRows(page, where, width, opened);
         await checkV1Styling(page, where);
-        await checkCanvasGradient(page, where);
+        // The open palette's scrim (or, on a phone, its full-screen sheet) covers the canvas.
+        if (!(name in PALETTE)) await checkCanvasGradient(page, where);
 
         if (width === 1440 || width === 390) await runAxe(page, where);
 
         if (!AXE_ONLY) await page.screenshot({ path: `${OUT}${name}-${width}-${label}.png`, fullPage: true });
         console.log(`  ok   ${where}`);
     }
-    if (width === 1440) await checkRowClick(page, `${name} ${width} row click`, path);
+    if (width === 1440 && !(name in PALETTE)) await checkRowClick(page, `${name} ${width} row click`, path);
+}
+
+/**
+ * PB-71: open the command palette the way a person would (Ctrl K, with focus on the page), type
+ * the text if any, and wait for the answer: the live region's count of results or quick links.
+ */
+async function openPalette(page, where, query) {
+    await page.keyboard.down('Control');
+    await page.keyboard.press('KeyK');
+    await page.keyboard.up('Control');
+    const box = await page.waitForSelector('[role="dialog"] [role="combobox"]', { timeout: 5000 }).catch(() => null);
+    if (!box) return fail(where, 'Ctrl K did not open the command palette');
+    if (!(await page.evaluate(() => document.activeElement?.getAttribute('role') === 'combobox'))) fail(where, 'the palette did not open with the cursor in its box');
+    if (query) await page.type('[role="dialog"] [role="combobox"]', query);
+    const answered = await page
+        .waitForFunction(
+            (typed) => {
+                const live = document.querySelector('[role="dialog"] [aria-live="polite"]')?.textContent ?? '';
+                return document.querySelector('[role="dialog"] [role="combobox"]').value === typed && /\d+ (results?|quick links?)|No results|Slow down/.test(live);
+            },
+            { timeout: 5000 },
+            query,
+        )
+        .then(
+            () => true,
+            () => false,
+        );
+    const options = await page.$$eval('[role="dialog"] [role="option"]', (all) => all.length);
+    if (!answered || options === 0) fail(where, `the palette showed no results for "${query}"`);
 }
 
 /** Flip the real Shariah mode toggle in the page header (PB-65): palette changes at once, the PATCH saves it. */
