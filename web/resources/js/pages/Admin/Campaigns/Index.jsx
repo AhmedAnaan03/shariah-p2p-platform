@@ -59,7 +59,6 @@ export default function AdminCampaignsIndex({ campaigns, tabs, filters, table, f
             grow: true,
             // PB-69: the reference without its copy button (it is in the details), so the row
             // fits a 390 px phone beside the amount and its status.
-            growMin: 'narrow',
             fullText: (row) => row.title,
             sortable: true,
             sortKey: 'title',

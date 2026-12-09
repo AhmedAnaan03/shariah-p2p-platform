@@ -29,13 +29,16 @@ import { openRow, SortButton } from './Table';
  *   from 640 px; 'wider', from 896 px; 'roomy', from 1120 px; 'widest', from 1344 px (PB-69).
  *   Give each tier no more columns than fit its width at their minimums (the title's 10rem
  *   included): a column with no room waits in the row's details for a wider list.
- * - `growMin: 'narrow'`: a phone title column whose second line is short (a reference without
- *   its copy button) may go down to 7rem, for a row that must fit a 390 px phone. A phone column usually combines two wide ones (title and
- *   reference, amount and status), so a phone keeps the same thin row instead of stacked cards.
- * - `grow`: the column takes the room left, at least 10rem (9rem in a phone column, which also holds the reference under the title), and its
- *   content truncates only when it must (the title, in a TruncatedLink). The minimum is on the
- *   cell itself, so the browser can't squeeze the column below it and let the text run into the
- *   next cell (PB-69: it did, once the Credit report column was added).
+ * A phone column usually combines two wide ones (title and reference, amount and status), so a
+ *   phone keeps the same thin row instead of stacked cards.
+ * - `grow`: the column takes the room left, at least 10rem, or 7rem while the list is narrower than
+ *   `list` (a phone, where a 390 px screen leaves the list 318 px for the title, the amount and its
+ *   status, and the chevron), and its content truncates only when it must (the title, in a
+ *   TruncatedLink). The minimum is on the cell itself, so the browser can't squeeze the column
+ *   below it and let the text run into the next cell (PB-69: it did, once the Credit report column
+ *   was added). On a phone the cells' side padding is 8 px instead of 12, for the same reason.
+ *   A title column's second line must fit 7rem: a reference there goes without its copy button,
+ *   which is in the details.
  * - `truncate`: a text column (a borrower's name) that fits its content up to 12rem, then ends
  *   in an ellipsis, never less than 6rem. Every other column is sized to its content and never
  *   wraps.
@@ -91,15 +94,14 @@ export function fullTextItems(columns, row) {
 
 // Static class names: the room each kind of column may take.
 const CELL_WIDTH = {
-    grow: 'w-full max-w-0 min-w-40',
-    growPhone: 'w-full max-w-0 min-w-36',
-    growNarrow: 'w-full max-w-0 min-w-28',
+    grow: 'w-full max-w-0 min-w-28 @list:min-w-40',
+    // A phone column is only shown below `list`.
+    growPhone: 'w-full max-w-0 min-w-28',
     truncate: 'w-px min-w-24 max-w-48',
     fit: 'w-px',
 };
 
 function cellWidth(column) {
-    if (column.grow && column.growMin === 'narrow') return CELL_WIDTH.growNarrow;
     if (column.grow) return column.show === 'phone' ? CELL_WIDTH.growPhone : CELL_WIDTH.grow;
     return column.truncate ? CELL_WIDTH.truncate : CELL_WIDTH.fit;
 }
@@ -290,7 +292,7 @@ export default function ExpandableTable({
                                         >
                                             <div
                                                 className={cx(
-                                                    'flex min-h-(--row-thin) min-w-0 items-center gap-2 px-3 py-1 text-body text-ink',
+                                                    'flex min-h-(--row-thin) min-w-0 items-center gap-2 px-2 py-1 text-body text-ink @list:px-3',
                                                     // The title takes the room left and the borrower fits up to its
                                                     // maximum, both ending in an ellipsis; the rest fit their content.
                                                     !column.grow && 'whitespace-nowrap',
@@ -312,7 +314,7 @@ export default function ExpandableTable({
                                             )}
                                         >
                                             {detail && (
-                                                <div className="flex min-h-(--row-thin) items-center justify-center px-2">
+                                                <div className="flex min-h-(--row-thin) items-center justify-center px-0.5 @list:px-2">
                                                     <button
                                                         type="button"
                                                         aria-expanded={isOpen}
@@ -373,7 +375,11 @@ export default function ExpandableTable({
 // Static class names: a detail item that is also a column leaves the panel once that column shows.
 const HIDE_FROM = { wide: '@list:hidden', wider: '@list-full:hidden', roomy: '@list-roomy:hidden', widest: '@list-widest:hidden' };
 
-/** The open row's other fields on a sunken surface: a compact grid, any notice, and the action. */
+/**
+ * The open row's other fields on a sunken surface: a compact grid, any notice, and the action. One
+ * field a row until the panel is 28rem wide: in two columns of a phone's ~127 px, a pill pair
+ * ("Murabahah" "Shariah", ~180 px) or a long status ran over the field beside it.
+ */
 function DetailPanel({ detail, full = [] }) {
     const { notice, action } = detail;
     // The whole title (and any other text a column may cut short) comes first, across the row.
@@ -384,7 +390,7 @@ function DetailPanel({ detail, full = [] }) {
         <div className="mx-1 my-2 space-y-4 rounded-lg bg-surface-sunken p-4">
             {notice}
             {items.length > 0 && (
-                <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @list:grid-cols-3 @list-full:grid-cols-4">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2 @list:grid-cols-3 @list-full:grid-cols-4">
                     {items.map((item) => (
                         <div key={item.label} className={cx('min-w-0', item.full && 'col-span-full', HIDE_FROM[item.hideFrom])}>
                             <dt className="text-small text-ink-muted">{item.label}</dt>

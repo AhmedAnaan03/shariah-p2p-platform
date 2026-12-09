@@ -35,6 +35,10 @@ describe('CashFlowGrid', () => {
     const items = [item(), item({ id: 'ledger-2', direction: 'in', amount: '500.00', state: 'actual', stateLabel: 'Received' }), item({ id: 'kyc', kind: 'kyc', short: 'KYC review', direction: 'none', amount: null, state: 'marker', counted: false })];
     const grid = (props = {}) => html(<CashFlowGrid month="2026-12" label="December 2026" items={items} today="2026-12-01" onOpen={noop} {...props} />);
 
+    it('TC-LF-08 each day is a size container, so its chips follow the day\u2019s own width, not the window\u2019s', () => {
+        expect(grid()).toMatch(/<button type="button"[^>]*class="@container flex h-30/);
+    });
+
     it('TC-63-V01 is a real table: a caption and a column header per weekday', () => {
         const markup = grid();
         expect(markup).toMatch(/<table[^>]*aria-describedby=/);
@@ -78,10 +82,16 @@ describe('CashFlowChip (never colour alone)', () => {
         expect(markup.match(/<svg/g)).toHaveLength(1);
     });
 
-    it('TC-70-16 on a tablet, where a day is narrow, keeps the arrow and figure and drops the words', () => {
-        const text = html(<CashFlowChip item={item()} />).replace(/<span class="[^"]*max-lg:hidden"[^>]*>[^<]*<\/span>/g, '');
+    it('TC-70-16 in a narrow day (under 9rem of its own width) keeps the arrow and figure and drops the words', () => {
+        const text = html(<CashFlowChip item={item()} />).replace(/<span class="[^"]*@max-\[9rem\]:hidden"[^>]*>[^<]*<\/span>/g, '');
         expect(text.replace(/<[^>]+>/g, '')).toBe('1.2K');
         expect(text).toContain('<svg');
+    });
+
+    it('TC-LF-07 the words never shrink to nothing: at least 1.5rem, ending in an ellipsis', () => {
+        expect(html(<CashFlowChip item={item()} />)).toMatch(/<span class="min-w-6 truncate @max-\[9rem\]:hidden">Payment<\/span>/);
+        // A marker has no figure, so its words always show.
+        expect(html(<CashFlowChip item={item({ state: 'marker', amount: null, kind: 'deadline', short: 'Funding' })} />)).toMatch(/<span class="min-w-6 truncate">Funding<\/span>/);
     });
 
     it('TC-63-V07 tells expected from actual by outline, not only colour', () => {

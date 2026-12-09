@@ -100,7 +100,7 @@ export default function CampaignShow({ campaign, repaymentHistory, risk, health,
                                     ]}
                                 />
                             </FundingRing>
-                            <DescriptionList items={[['Funding deadline', campaign.funding_deadline_label, true]]} columns={1} />
+                            <DescriptionList items={[['Funding deadline', campaign.funding_deadline_label, true]]} columns={2} />
                             {standing ? (
                                 <Alert tone={standing.tone} role="note" title={standing.title}>
                                     {standing.body}
@@ -174,7 +174,7 @@ export default function CampaignShow({ campaign, repaymentHistory, risk, health,
 
                     <Card title="About this campaign">
                         <DescriptionList
-                            columns={1}
+                            columns={2}
                             items={[
                                 ['What the money is for', campaign.description],
                                 ['Business background', campaign.business_background],
