@@ -2,6 +2,11 @@
 # A remote UAT session over a Cloudflare quick tunnel (docs/uat/UAT-GUIDE.md, "Remote session").
 #
 #   composer run uat:remote        start: build, open the tunnel, start the app, print the link
+#   composer run uat:remote -- --email=tester@example.com
+#                                  the same, but only that address gets in: Cloudflare asks the
+#                                  visitor for their email and a one-time PIN before the app
+#                                  (cloudflared's --allowed-mail; a comma-separated list or
+#                                  *@domain also works)
 #   composer run uat:remote-stop   stop it from another terminal (or press Ctrl+C in this one)
 #
 # Start backs up web/.env to .env.before-tunnel, builds the front end, opens
@@ -36,6 +41,9 @@ APP_LOG=$LOGS/uat-remote-app.log
 BUILD_LOG=$LOGS/uat-remote-build.log
 LOCAL=http://127.0.0.1:8000
 TUNNEL_CMD="cloudflared tunnel --no-autoupdate --url http://localhost:8000"
+# Any tunnel this script started, with or without --allowed-mail (for pkill -f).
+TUNNEL_MATCH="^$TUNNEL_CMD( --allowed-mail [^ ]+)?\$"
+EMAIL=""
 PORTS="8000 5001 5173"
 
 CLEANED=0
@@ -137,7 +145,7 @@ cleanup() {
     stop_pids 'cloudflared' "$(state_get TUNNEL_PID)"
     # The public link closes whatever else happened: also stop any tunnel this script's command
     # started that the state file doesn't name (one started just before a Ctrl+C, say).
-    pkill -KILL -f "^$TUNNEL_CMD\$" 2> /dev/null
+    pkill -KILL -f "$TUNNEL_MATCH" 2> /dev/null
     say "  tunnel closed"
     stop_app && say "  app stopped"
     stop_pids 'caffeinate' "$(state_get CAFFEINATE_PID)" && say "  caffeinate stopped"
@@ -176,7 +184,92 @@ port_in_use() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t > /dev/null 2>&1; }
 # host" (which would also break the link in this Mac's own browser for a while).
 public_curl() { curl --silent --max-time 15 --doh-url https://1.1.1.1/dns-query "$@"; }
 
+# The app's own answer, as the tester's browser gets it: the CSP on (built assets), HTTPS seen by
+# Laravel (HSTS is sent only then), every cookie Secure, and no http:// links to the tunnel.
+check_app_headers() { # URL HEADERS PAGE
+    local url=$1 headers=$2 page=$3
+    printf '%s\n' "$headers" | grep -qi '^content-security-policy:' \
+        || fail "no Content-Security-Policy through the tunnel: the built assets aren't in use."
+    printf '%s\n' "$headers" | grep -qi '^strict-transport-security:' \
+        || fail "Laravel didn't see the request as HTTPS (no Strict-Transport-Security)."
+    printf '%s\n' "$headers" | grep -i '^set-cookie:' | grep -vqi 'secure' \
+        && fail "a cookie was sent without Secure."
+    printf '%s\n' "$headers" | grep -i '^set-cookie:' | grep -qi 'secure' \
+        || fail "no session cookie came back through the tunnel."
+    printf '%s' "$page" | grep -q "http://${url#https://}" \
+        && fail "the page links to http:// addresses, not https://."
+    return 0
+}
+
+check_public() {
+    local url=$1 code="" i headers page
+    say "Checking the app through the public link (can take a minute)..."
+    for i in $(seq 1 30); do
+        check_stop
+        code=$(public_curl -o /dev/null -w '%{http_code}' "$url/login")
+        [ "$code" = 200 ] && break
+        sleep 3
+    done
+    check_stop
+    if [ "$code" = 200 ]; then
+        headers=$(public_curl -D - -o /dev/null "$url/login" | tr -d '\r')
+        page=$(public_curl "$url/login")
+        check_app_headers "$url" "$headers" "$page"
+        say "  HTTPS seen by Laravel, Secure cookies, CSP on: ok"
+    else
+        say "  Warning: couldn't reach the link from this Mac yet (DNS can take a few minutes)."
+        say "  Open it in a private window before sending it."
+    fi
+}
+
+# --email: the public link must not show the app before the PIN. The app's own headers are then
+# checked the way cloudflared reaches it (from this Mac, over HTTPS, for the tunnel's host name).
+check_protected() {
+    local url=$1 code="" page="" i host=${1#https://}
+    say "Checking that the link asks for the email PIN first (can take a minute)..."
+    for i in $(seq 1 30); do
+        check_stop
+        code=$(public_curl -o /dev/null -w '%{http_code}' "$url/login")
+        case "$code" in 2??|3??|401|403) break ;; esac
+        sleep 3
+    done
+    check_stop
+    case "$code" in
+        2??|3??|401|403)
+            page=$(public_curl -L "$url/login")
+            printf '%s' "$page" | grep -q 'data-page=' \
+                && fail "the link shows the app without asking for the email PIN (--allowed-mail had no effect)."
+            say "  the link asks for the email PIN first: ok (status $code)" ;;
+        *)
+            say "  Warning: couldn't reach the link from this Mac yet (DNS can take a few minutes)."
+            say "  Open it in a private window before sending it." ;;
+    esac
+    check_app_headers "$url" \
+        "$(curl -s -D - -o /dev/null --max-time 10 -H "Host: $host" -H 'X-Forwarded-Proto: https' "$LOCAL/login" | tr -d '\r')" \
+        "$(curl -s --max-time 10 -H "Host: $host" -H 'X-Forwarded-Proto: https' "$LOCAL/login")"
+    say "  HTTPS seen by Laravel, Secure cookies, CSP on (checked from this Mac): ok"
+}
+
+# --email=ADDRESS[,ADDRESS...]: each an address or *@domain, as cloudflared's --allowed-mail takes.
+parse_start_args() {
+    local arg one
+    for arg in "$@"; do
+        case "$arg" in
+            --email=*) EMAIL=${arg#--email=} ;;
+            *) fail "unknown option $arg. Usage: composer run uat:remote [-- --email=tester@example.com]" ;;
+        esac
+    done
+    [ -n "$EMAIL" ] || return 0
+    case "$EMAIL" in *" "*) fail "--email takes addresses separated by commas, without spaces." ;; esac
+    for one in $(printf '%s' "$EMAIL" | tr ',' ' '); do
+        printf '%s' "$one" | grep -Eq '^([A-Za-z0-9._%+-]+|\*)@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' \
+            || fail "\"$one\" isn't an email address (or *@domain)."
+    done
+    TUNNEL_CMD="$TUNNEL_CMD --allowed-mail $EMAIL"
+}
+
 start() {
+    parse_start_args "$@"
     command -v cloudflared > /dev/null || fail "cloudflared isn't installed. Install it with: brew install cloudflared"
     command -v caffeinate > /dev/null || fail "caffeinate isn't available (it comes with macOS)."
     [ -f "$ENV_FILE" ] || fail "web/.env doesn't exist."
@@ -198,6 +291,10 @@ start() {
     say ""
     say " - The link is public while this runs, and the passwords are shared:"
     say "   send the link only to the tester."
+    if [ -n "$EMAIL" ]; then
+        say " - Only $EMAIL can open it: Cloudflare sends a one-time PIN"
+        say "   to that address before the app appears."
+    fi
     say " - Stop the tunnel as soon as the session ends: Ctrl+C here, or"
     say "   composer run uat:remote-stop in another terminal."
     say " - Before each new tester: php artisan demo:reset, then"
@@ -270,33 +367,10 @@ start() {
     disown
     check_stop
 
-    say "Checking the app through the public link (can take a minute)..."
-    local code=""
-    for i in $(seq 1 30); do
-        check_stop
-        code=$(public_curl -o /dev/null -w '%{http_code}' "$url/login")
-        [ "$code" = 200 ] && break
-        sleep 3
-    done
-    check_stop
-    if [ "$code" = 200 ]; then
-        local headers page
-        headers=$(public_curl -D - -o /dev/null "$url/login" | tr -d '\r')
-        page=$(public_curl "$url/login")
-        printf '%s\n' "$headers" | grep -qi '^content-security-policy:' \
-            || fail "no Content-Security-Policy through the tunnel: the built assets aren't in use."
-        printf '%s\n' "$headers" | grep -qi '^strict-transport-security:' \
-            || fail "Laravel didn't see the request as HTTPS (no Strict-Transport-Security)."
-        printf '%s\n' "$headers" | grep -i '^set-cookie:' | grep -vqi 'secure' \
-            && fail "a cookie was sent without Secure."
-        printf '%s\n' "$headers" | grep -i '^set-cookie:' | grep -qi 'secure' \
-            || fail "no session cookie came back through the tunnel."
-        printf '%s' "$page" | grep -q "http://${url#https://}" \
-            && fail "the page links to http:// addresses, not https://."
-        say "  HTTPS seen by Laravel, Secure cookies, CSP on: ok"
+    if [ -n "$EMAIL" ]; then
+        check_protected "$url"
     else
-        say "  Warning: couldn't reach the link from this Mac yet (DNS can take a few minutes)."
-        say "  Open it in a private window before sending it."
+        check_public "$url"
     fi
 
     say ""
@@ -347,7 +421,7 @@ stop() {
 }
 
 case "${1:-}" in
-    start) start ;;
+    start) shift; start "$@" ;;
     stop) stop ;;
     *) say "Usage: $0 start|stop"; exit 2 ;;
 esac

@@ -140,9 +140,27 @@ a password.
 - checks the link from this Mac (Laravel sees HTTPS, cookies are Secure, the security policy is
   on) and prints it.
 
+**Only one tester's email (optional):** `composer run uat:remote -- --email=tester@example.com`
+does all of the above, and also passes `--allowed-mail` to `cloudflared` (version 2026.9.2 or
+later). Anyone opening the link first sees Cloudflare's "Sign in" page, enters their email and
+types the one-time PIN Cloudflare sends there. Only then does the app appear, where they sign
+in as usual. Several addresses can be given separated by commas (no spaces), and `*@domain`
+lets a whole domain in. To let in someone else, stop and start again with the new address. Every
+path is protected, not only the sign-in page. Start checks this, and checks the app's own
+security headers from this Mac, because the link itself answers only to the tester's browser.
+Not yet tried: the whole path through the PIN into the app. Check it once with your own
+address (the link opens, the PIN arrives, signing in to the app works) before relying on it
+with a tester.
+
 Laravel treats the tunnel's requests as HTTPS without any change: `cloudflared` connects from
 this Mac and says the request came over HTTPS, and the app trusts that only from this machine
 (PB-44).
+
+Quick tunnels can't carry Server-Sent Events, and the app uses none (no websockets either).
+The pages that update by themselves (a risk score being worked out, a credit report being
+checked, the administrator's verification and Update KYC queues) ask the server again every
+few seconds with ordinary requests (Inertia polling), which work through the tunnel like any
+other page.
 
 **Check, then send:** open the link in a private window, sign in as `admin@amanah.test`, open
 the search (Ctrl K) and a request's credit report, then sign out. Send the link to the tester
