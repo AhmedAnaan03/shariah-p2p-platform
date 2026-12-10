@@ -424,6 +424,32 @@ elsewhere). Without `--out`, screenshots go to the git-ignored
 `docs/report-notes/screenshots/design-system/`. The report's screenshots are made by
 `scripts/screenshots/capture.mjs` instead (see "Report screenshots" below).
 
+### Report screenshots
+
+`scripts/screenshots/capture.mjs` takes the final report's screenshots into
+`docs/report/screenshots/<section>/<NN>-<role>-<page>-<variant>.png` and writes
+`docs/report/screenshots/MANIFEST.csv` (file, section, role, account, URL, mode and theme,
+viewport, requirement IDs and a draft caption). Each flow in `scripts/screenshots/flows/` signs in
+as a demo account and changes data (it submits requests, approves one, changes the Shariah rules
+and restores them), so run it on fresh demo data, with the built assets and the CSP on:
+
+```bash
+php artisan demo:reset --force && php artisan demo:make-credit-report --uat
+# USE_BUILT_ASSETS=true in .env, npm run build, and composer run dev (with the risk service)
+node scripts/screenshots/capture.mjs                       # everything (about 6 minutes)
+node scripts/screenshots/capture.mjs --only=admin --parts=queues   # one flow, some of its parts
+node scripts/screenshots/capture.mjs --list                # the flows, in run order
+```
+
+Desktop shots are 1440 × 900 at 2× and phone shots 390 × 844, light theme, reduced motion,
+conventional mode unless the shot is about Shariah mode. A shot fails (and the run exits 1) on a
+CSP violation, a console error, a spinner or skeleton still showing, a toast cut off, or a local
+path or tunnel URL on screen. It uses the Playwright package with the installed Google Chrome
+(`CAPTURE_CHANNEL` to change it). Run `demo:reset` again afterwards, before UAT.
+
+The report's context pack and the two zips are made by `scripts/report-context/generate.py` (see
+its header).
+
 ## Where things live
 
 | Path | Purpose |
