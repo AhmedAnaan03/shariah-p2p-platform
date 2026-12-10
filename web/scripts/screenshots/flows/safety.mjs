@@ -124,7 +124,7 @@ FLOWS.safety = async () => {
             role: 'Guest',
             fr: 'NFR1',
             caption:
-                'The page shown for an address that does not exist. It is a deliberately minimal error page giving only the status code and "Not Found", served with the same security headers as every other page. It reveals no stack trace, file path or software version.',
+                'The page shown for an address that does not exist, to someone not signed in. It uses the sign-in pages’ frame, with a plain title, one sentence on what may have happened and a link to the home page, and it answers with status 404 and the same security headers as every other page. It reveals no stack trace, file path or software version.',
         });
         await page.context().close();
 
@@ -137,7 +137,7 @@ FLOWS.safety = async () => {
             role: 'Individual (investing)',
             fr: 'NFR1',
             caption:
-                'An Individual who types the admin portal’s address is refused with a minimal 403 Forbidden page. Access is decided on the server for every request by the account type and its capabilities (an administrator, an investor, a borrower), not by hiding links, and the same check protects every admin action.',
+                'An Individual who types the admin portal’s address is refused with status 403. The page stays inside their own portal, with their navigation, and offers a way back to their overview. Access is decided on the server for every request by the account type and its capabilities (an administrator, an investor, a borrower), not by hiding links, and the same check protects every admin action.',
         });
         await page.context().close();
 
