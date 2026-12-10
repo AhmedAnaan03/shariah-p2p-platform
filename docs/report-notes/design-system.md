@@ -180,21 +180,12 @@ stepper's states are written out for screen readers.
 
 ## Screenshots
 
-`docs/report-notes/screenshots/design-system/`, named `<page>-<width>-<mode>.png`, for 18 pages
-at 1440, 820 and 390 px in conventional and Shariah mode, plus `focus-input.png` and
-`focus-button.png`. Only the two focus shots are committed; the rest (about 12 MB) are kept
-out of git and regenerated with `npm run screenshots` (see `web/README.md`), which writes them
-to the same folder. Good ones for the report:
-
-| Figure | File |
-|---|---|
-| Investor home, conventional vs Shariah | `investor-portal-1440-conventional.png`, `investor-portal-1440-shariah.png` |
-| Same page on a phone | `investor-portal-390-conventional.png` |
-| Admin queue, table vs stacked cards | `admin-queue-1440-conventional.png`, `admin-queue-820-conventional.png` |
-| Borrower profile form | `borrower-profile-1440-conventional.png` |
-| Sign in, Shariah mode, phone | `login-390-shariah.png` |
-| Keyboard focus | `focus-input.png`, `focus-button.png` |
-| Every component | `design-preview-1440-conventional.png` |
+`npm run screenshots` (see `web/README.md`) writes full-page shots of every page into the
+git-ignored `docs/report-notes/screenshots/design-system/`. The shots of this v1 design system,
+including the two focus-state shots `focus-input.png` and `focus-button.png`, were removed on
+10 Dec 2026 because design system v2 (REDESIGN) replaced it; the focus shots remain in git
+history (`git show 533e530:docs/report-notes/screenshots/design-system/focus-input.png`). The
+report's current screenshots are in `docs/report/screenshots/` (see its `MANIFEST.csv`).
 
 ## Unit test tables
 

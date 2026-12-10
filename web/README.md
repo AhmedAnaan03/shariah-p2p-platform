@@ -421,8 +421,8 @@ Each dashboard and StatCard page has a second case, `<page>-large-amounts` (e.g.
 `admin-portal-large-amounts`), which shows every amount as MVR 99,999,999.99 to check it still fits.
 Re-seed after pulling new migrations. It needs Google Chrome (`CHROME_PATH` to point
 elsewhere). Without `--out`, screenshots go to the git-ignored
-`docs/report-notes/screenshots/design-system/`, except `focus-input.png` and
-`focus-button.png`, which are tracked for the PB-51 report notes.
+`docs/report-notes/screenshots/design-system/`. The report's screenshots are made by
+`scripts/screenshots/capture.mjs` instead (see "Report screenshots" below).
 
 ## Where things live
 
