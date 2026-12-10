@@ -479,9 +479,9 @@ def testing(skip: bool) -> None:
         copy(f, f'testing/axe-full/{f.name}')
     axe = [f for f in sorted((ROOT / 'docs' / 'report-notes').glob('*.md')) if re.search(r'(?i)\baxe\b', f.read_text())]
     lines = ['# Accessibility (axe-core) results', '',
-             '**The full run (PB-56)** is in `axe-full/`: every page in all four themes, axe at 1440 and 390 px and the',
-             'layout checks also at 820 px, with the built assets and the CSP on: 880 axe runs, no violations and no',
-             'layout failures (`axe-full/SUMMARY.md`).', '',
+             '**The full run (PB-56)** is in `axe-full/`: every page in all four themes at 1440, 820 and 390 px, with',
+             'the built assets and the CSP on: 1320 axe runs and 1320 layout checks, with no violations and no',
+             'failures (`axe-full/SUMMARY.md`).', '',
              '**During development**, each item that changed pages or styling ran axe-core (WCAG 2.2 A/AA) on the pages it touched, in the',
              'light conventional theme (`npm run check:a11y -- <pages>`). The lines below are every mention in the',
              'report notes; the full notes are in report-notes/. `npm run check:contrast` checks every colour pair',

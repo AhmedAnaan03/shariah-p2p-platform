@@ -21,8 +21,10 @@
 //   --out=<dir>       where screenshots go (default docs/report-notes/screenshots/design-system/,
 //                     git-ignored); Sprint 5 report screenshots are saved outside the repo
 //   --all             with --axe-only: every page instead of named ones (REDESIGN-1)
-//   --widths=<list>   comma-separated viewport widths (default 1440,820,390); axe runs at 1440
-//                     and 390 when they are in the list
+//   --widths=<list>   comma-separated viewport widths (default 1440,820,390)
+//   --axe-widths=<list> the widths axe runs at, of those checked (default 1440,390: during
+//                     development 820 gets the layout checks only); PB-56's full run uses
+//                     --axe-widths=1440,820,390
 //   --axe-json=<file> also write every axe run and its violations (with their impact) to this
 //                     JSON file, for the PB-56 evidence (docs/report/context/testing/axe-full/)
 //   --motion=full     run with motion on, waiting for animations to settle before each check
@@ -69,6 +71,7 @@ const AXE_ONLY = args.includes('--axe-only');
 const ALL = args.includes('--all');
 const ONLY = args.filter((arg) => !arg.startsWith('--')); // page names to limit the run
 const WIDTHS = option('widths') ? option('widths').split(',').map(Number) : DEFAULT_WIDTHS;
+const AXE_WIDTHS = option('axe-widths') ? option('axe-widths').split(',').map(Number) : [1440, 390].filter((width) => WIDTHS.includes(width));
 const FULL_MOTION = option('motion') === 'full';
 const AXE_JSON = option('axe-json');
 /** Every axe run, for --axe-json: { where, violations: [{ id, impact, help, nodes, targets }] }. */
@@ -82,6 +85,10 @@ const motion = { name: 'prefers-reduced-motion', value: FULL_MOTION ? 'no-prefer
 const colourScheme = (value) => [motion, { name: 'prefers-color-scheme', value }];
 if (WIDTHS.some((width) => !Number.isInteger(width) || width < 320)) {
     console.error('--widths takes whole pixel widths of 320 or more, e.g. --widths=1440,390.');
+    process.exit(2);
+}
+if (AXE_WIDTHS.some((width) => !WIDTHS.includes(width))) {
+    console.error('--axe-widths must be among the --widths checked, e.g. --widths=1440,820,390 --axe-widths=1440,820,390.');
     process.exit(2);
 }
 const OUT = option('out') ? `${resolve(option('out'))}/` : fileURLToPath(new URL('../../docs/report-notes/screenshots/design-system/', import.meta.url));
@@ -927,7 +934,7 @@ async function checkWidth(page, name, path, width) {
         // The open palette's scrim (or, on a phone, its full-screen sheet) covers the canvas.
         if (!(name in PALETTE)) await checkCanvasGradient(page, where);
 
-        if (width === 1440 || width === 390) await runAxe(page, where);
+        if (AXE_WIDTHS.includes(width)) await runAxe(page, where);
 
         if (!AXE_ONLY) await page.screenshot({ path: `${OUT}${name}-${width}-${label}.png`, fullPage: true });
         console.log(`  ok   ${where}`);
@@ -1105,7 +1112,7 @@ try {
 
 if (AXE_JSON) {
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(AXE_JSON, JSON.stringify({ finished: new Date().toISOString(), base: BASE, widths: WIDTHS, themes: THEMES.map(([, , label]) => label), runs: axeRuns, failures }, null, 2));
+    writeFileSync(AXE_JSON, JSON.stringify({ finished: new Date().toISOString(), base: BASE, widths: WIDTHS, axeWidths: AXE_WIDTHS, themes: THEMES.map(([, , label]) => label), runs: axeRuns, failures }, null, 2));
 }
 
 console.log(failures.length ? `\n${failures.length} problem(s).` : '\nAll pages passed.');

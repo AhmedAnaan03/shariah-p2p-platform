@@ -413,7 +413,7 @@ npm run screenshots -- --out=$HOME/amanah-evidence/screenshots
 
 Options: page names limit any run (required for `check:a11y` unless `--all`; a wrong name lists
 the valid ones); `--widths=1440,390` picks the viewport widths (default 1440, 820 and 390; axe
-runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--axe-json=<file>` also writes every axe run with its violations and their impact (the PB-56 evidence in `scripts/report-context/axe-full/`); `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
+runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--axe-widths=<list>` chooses the widths axe runs at (default 1440 and 390, with 820 getting the layout checks only; PB-56's full run used `--axe-widths=1440,820,390`); `--axe-json=<file>` also writes every axe run with its violations and their impact (the PB-56 evidence in `scripts/report-context/axe-full/`); `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
 light conventional for `check:a11y`, all four for `screenshots`); `--out=<dir>` sets where
 screenshots go. The full run also checks the Shariah-only switch and theme toggle round trips
 and the no-flash first paint (or name `mode-switch` / `theme-toggle` to run them alone).

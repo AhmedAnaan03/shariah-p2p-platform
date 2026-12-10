@@ -1,7 +1,12 @@
 {
- "finished": "2026-12-10T08:30:40.563Z",
+ "finished": "2026-12-10T08:46:51.694Z",
  "base": "http://127.0.0.1:8010",
  "widths": [
+  1440,
+  820,
+  390
+ ],
+ "axeWidths": [
   1440,
   820,
   390
@@ -11,6 +16,10 @@
   "shariah",
   "conventional-dark",
   "shariah-dark"
+ ],
+ "passes": [
+  "1440, 820 (layout) and 390 px, axe at 1440 and 390: run.log",
+  "820 px, axe: run-axe-820.log"
  ],
  "runs": [
   {
@@ -27,6 +36,22 @@
   },
   {
    "where": "landing 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "landing 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "landing 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "landing 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "landing 820 shariah-dark",
    "violations": []
   },
   {
@@ -62,6 +87,22 @@
    "violations": []
   },
   {
+   "where": "landing-signed-in 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "landing-signed-in 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "landing-signed-in 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "landing-signed-in 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "landing-signed-in 390 conventional",
    "violations": []
   },
@@ -91,6 +132,22 @@
   },
   {
    "where": "login 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "login 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "login 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "login 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "login 820 shariah-dark",
    "violations": []
   },
   {
@@ -126,6 +183,22 @@
    "violations": []
   },
   {
+   "where": "register 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "register 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "register 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "register 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "register 390 conventional",
    "violations": []
   },
@@ -155,6 +228,22 @@
   },
   {
    "where": "register-financing 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "register-financing 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "register-financing 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "register-financing 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "register-financing 820 shariah-dark",
    "violations": []
   },
   {
@@ -190,6 +279,22 @@
    "violations": []
   },
   {
+   "where": "forgot-password 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "forgot-password 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "forgot-password 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "forgot-password 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "forgot-password 390 conventional",
    "violations": []
   },
@@ -219,6 +324,22 @@
   },
   {
    "where": "reset-password 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "reset-password 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "reset-password 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "reset-password 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "reset-password 820 shariah-dark",
    "violations": []
   },
   {
@@ -254,6 +375,22 @@
    "violations": []
   },
   {
+   "where": "borrower-portal 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-portal 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-portal 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-portal 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-portal 390 conventional",
    "violations": []
   },
@@ -283,6 +420,22 @@
   },
   {
    "where": "onboarding-borrower-profile 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-profile 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-profile 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-profile 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-profile 820 shariah-dark",
    "violations": []
   },
   {
@@ -318,6 +471,22 @@
    "violations": []
   },
   {
+   "where": "onboarding-borrower-address 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-address 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-address 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-address 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "onboarding-borrower-address 390 conventional",
    "violations": []
   },
@@ -347,6 +516,22 @@
   },
   {
    "where": "onboarding-borrower-finances 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-finances 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-finances 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-finances 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-borrower-finances 820 shariah-dark",
    "violations": []
   },
   {
@@ -382,6 +567,22 @@
    "violations": []
   },
   {
+   "where": "onboarding-individual-documents 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "onboarding-individual-documents 390 conventional",
    "violations": []
   },
@@ -411,6 +612,22 @@
   },
   {
    "where": "onboarding-individual-review 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-review 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-review 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-review 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-review 820 shariah-dark",
    "violations": []
   },
   {
@@ -446,6 +663,22 @@
    "violations": []
   },
   {
+   "where": "onboarding-individual-profile 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-profile 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-profile 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-profile 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "onboarding-individual-profile 390 conventional",
    "violations": []
   },
@@ -475,6 +708,22 @@
   },
   {
    "where": "onboarding-individual-documents-empty 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents-empty 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents-empty 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents-empty 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-individual-documents-empty 820 shariah-dark",
    "violations": []
   },
   {
@@ -510,6 +759,22 @@
    "violations": []
   },
   {
+   "where": "onboarding-sme-documents 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "onboarding-sme-documents 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "onboarding-sme-documents 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "onboarding-sme-documents 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "onboarding-sme-documents 390 conventional",
    "violations": []
   },
@@ -539,6 +804,22 @@
   },
   {
    "where": "settings-individual 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "settings-individual 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "settings-individual 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "settings-individual 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "settings-individual 820 shariah-dark",
    "violations": []
   },
   {
@@ -574,6 +855,22 @@
    "violations": []
   },
   {
+   "where": "date-of-birth-prompt 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "date-of-birth-prompt 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "date-of-birth-prompt 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "date-of-birth-prompt 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "date-of-birth-prompt 390 conventional",
    "violations": []
   },
@@ -603,6 +900,22 @@
   },
   {
    "where": "account-date-of-birth 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "account-date-of-birth 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "account-date-of-birth 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "account-date-of-birth 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "account-date-of-birth 820 shariah-dark",
    "violations": []
   },
   {
@@ -638,6 +951,22 @@
    "violations": []
   },
   {
+   "where": "settings-sme 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "settings-sme 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "settings-sme 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "settings-sme 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "settings-sme 390 conventional",
    "violations": []
   },
@@ -667,6 +996,22 @@
   },
   {
    "where": "settings-admin 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "settings-admin 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "settings-admin 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "settings-admin 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "settings-admin 820 shariah-dark",
    "violations": []
   },
   {
@@ -702,6 +1047,22 @@
    "violations": []
   },
   {
+   "where": "legal-terms 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "legal-terms 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "legal-terms 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "legal-terms 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "legal-terms 390 conventional",
    "violations": []
   },
@@ -731,6 +1092,22 @@
   },
   {
    "where": "legal-privacy 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "legal-privacy 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "legal-privacy 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "legal-privacy 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "legal-privacy 820 shariah-dark",
    "violations": []
   },
   {
@@ -766,6 +1143,22 @@
    "violations": []
   },
   {
+   "where": "legal-risk-disclosure 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "legal-risk-disclosure 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "legal-risk-disclosure 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "legal-risk-disclosure 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "legal-risk-disclosure 390 conventional",
    "violations": []
   },
@@ -795,6 +1188,22 @@
   },
   {
    "where": "confirm-password 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "confirm-password 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "confirm-password 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "confirm-password 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "confirm-password 820 shariah-dark",
    "violations": []
   },
   {
@@ -830,6 +1239,22 @@
    "violations": []
   },
   {
+   "where": "individual-dashboard-investing 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-dashboard-investing 390 conventional",
    "violations": []
   },
@@ -859,6 +1284,22 @@
   },
   {
    "where": "individual-dashboard-empty 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty 820 shariah-dark",
    "violations": []
   },
   {
@@ -894,6 +1335,22 @@
    "violations": []
   },
   {
+   "where": "individual-dashboard-borrowing 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-dashboard-borrowing 390 conventional",
    "violations": []
   },
@@ -923,6 +1380,22 @@
   },
   {
    "where": "individual-dashboard-both 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both 820 shariah-dark",
    "violations": []
   },
   {
@@ -958,6 +1431,22 @@
    "violations": []
   },
   {
+   "where": "individual-history 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-history 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-history 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-history 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-history 390 conventional",
    "violations": []
   },
@@ -987,6 +1476,22 @@
   },
   {
    "where": "individual-dashboard-nothing-on 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on 820 shariah-dark",
    "violations": []
   },
   {
@@ -1022,6 +1527,22 @@
    "violations": []
   },
   {
+   "where": "investor-investments 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "investor-investments 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "investor-investments 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "investor-investments 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "investor-investments 390 conventional",
    "violations": []
   },
@@ -1051,6 +1572,22 @@
   },
   {
    "where": "borrower-dashboard 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard 820 shariah-dark",
    "violations": []
   },
   {
@@ -1086,6 +1623,22 @@
    "violations": []
   },
   {
+   "where": "individual-cash-flow 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-cash-flow 390 conventional",
    "violations": []
   },
@@ -1115,6 +1668,22 @@
   },
   {
    "where": "borrower-cash-flow 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow 820 shariah-dark",
    "violations": []
   },
   {
@@ -1150,6 +1719,22 @@
    "violations": []
   },
   {
+   "where": "borrower-cash-flow-mudarabah 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow-mudarabah 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow-mudarabah 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow-mudarabah 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-cash-flow-mudarabah 390 conventional",
    "violations": []
   },
@@ -1179,6 +1764,22 @@
   },
   {
    "where": "start-investing 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "start-investing 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "start-investing 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "start-investing 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "start-investing 820 shariah-dark",
    "violations": []
   },
   {
@@ -1214,6 +1815,22 @@
    "violations": []
   },
   {
+   "where": "apply-for-financing 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "apply-for-financing 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "apply-for-financing 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "apply-for-financing 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "apply-for-financing 390 conventional",
    "violations": []
   },
@@ -1243,6 +1860,22 @@
   },
   {
    "where": "side-locked-invest 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "side-locked-invest 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "side-locked-invest 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "side-locked-invest 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "side-locked-invest 820 shariah-dark",
    "violations": []
   },
   {
@@ -1278,6 +1911,22 @@
    "violations": []
   },
   {
+   "where": "side-locked-borrow 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "side-locked-borrow 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "side-locked-borrow 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "side-locked-borrow 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "side-locked-borrow 390 conventional",
    "violations": []
   },
@@ -1307,6 +1956,22 @@
   },
   {
    "where": "side-locked-unverified 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "side-locked-unverified 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "side-locked-unverified 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "side-locked-unverified 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "side-locked-unverified 820 shariah-dark",
    "violations": []
   },
   {
@@ -1342,6 +2007,22 @@
    "violations": []
   },
   {
+   "where": "individual-portal-setup 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-portal-setup 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-portal-setup 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-portal-setup 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-portal-setup 390 conventional",
    "violations": []
   },
@@ -1371,6 +2052,22 @@
   },
   {
    "where": "admin-portal 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-portal 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-portal 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-portal 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-portal 820 shariah-dark",
    "violations": []
   },
   {
@@ -1406,6 +2103,22 @@
    "violations": []
   },
   {
+   "where": "admin-queue 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-queue 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-queue 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-queue 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-queue 390 conventional",
    "violations": []
   },
@@ -1435,6 +2148,22 @@
   },
   {
    "where": "admin-review 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-review 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-review 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-review 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-review 820 shariah-dark",
    "violations": []
   },
   {
@@ -1470,6 +2199,22 @@
    "violations": []
   },
   {
+   "where": "borrower-campaign-create-unverified 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-unverified 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-unverified 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-unverified 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-campaign-create-unverified 390 conventional",
    "violations": []
   },
@@ -1499,6 +2244,22 @@
   },
   {
    "where": "borrower-campaigns 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaigns 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaigns 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaigns 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaigns 820 shariah-dark",
    "violations": []
   },
   {
@@ -1534,6 +2295,22 @@
    "violations": []
   },
   {
+   "where": "borrower-campaign-create 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-campaign-create 390 conventional",
    "violations": []
   },
@@ -1563,6 +2340,22 @@
   },
   {
    "where": "borrower-campaign-create-prohibited-sector 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-prohibited-sector 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-prohibited-sector 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-prohibited-sector 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-create-prohibited-sector 820 shariah-dark",
    "violations": []
   },
   {
@@ -1598,6 +2391,22 @@
    "violations": []
   },
   {
+   "where": "borrower-campaign-show 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-show 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-show 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-show 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-campaign-show 390 conventional",
    "violations": []
   },
@@ -1627,6 +2436,22 @@
   },
   {
    "where": "borrower-campaign-live 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-live 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-live 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-live 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-campaign-live 820 shariah-dark",
    "violations": []
   },
   {
@@ -1662,6 +2487,22 @@
    "violations": []
   },
   {
+   "where": "borrower-schedule 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-schedule 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-schedule 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-schedule 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-schedule 390 conventional",
    "violations": []
   },
@@ -1691,6 +2532,22 @@
   },
   {
    "where": "borrower-mudarabah 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-mudarabah 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-mudarabah 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-mudarabah 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-mudarabah 820 shariah-dark",
    "violations": []
   },
   {
@@ -1726,6 +2583,22 @@
    "violations": []
   },
   {
+   "where": "borrower-report-form 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-report-form 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-report-form 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-report-form 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-report-form 390 conventional",
    "violations": []
   },
@@ -1755,6 +2628,22 @@
   },
   {
    "where": "marketplace 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "marketplace 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "marketplace 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "marketplace 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "marketplace 820 shariah-dark",
    "violations": []
   },
   {
@@ -1790,6 +2679,22 @@
    "violations": []
   },
   {
+   "where": "marketplace-campaign 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "marketplace-campaign 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "marketplace-campaign 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "marketplace-campaign 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "marketplace-campaign 390 conventional",
    "violations": []
   },
@@ -1819,6 +2724,22 @@
   },
   {
    "where": "individual-wallet 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-wallet 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-wallet 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-wallet 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-wallet 820 shariah-dark",
    "violations": []
   },
   {
@@ -1854,6 +2775,22 @@
    "violations": []
   },
   {
+   "where": "pledged-campaign 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "pledged-campaign 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "pledged-campaign 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "pledged-campaign 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "pledged-campaign 390 conventional",
    "violations": []
   },
@@ -1883,6 +2820,22 @@
   },
   {
    "where": "borrower-wallet 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-wallet 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-wallet 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-wallet 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-wallet 820 shariah-dark",
    "violations": []
   },
   {
@@ -1918,6 +2871,22 @@
    "violations": []
   },
   {
+   "where": "admin-campaigns 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-campaigns 390 conventional",
    "violations": []
   },
@@ -1947,6 +2916,22 @@
   },
   {
    "where": "admin-campaigns-live 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns-live 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns-live 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns-live 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaigns-live 820 shariah-dark",
    "violations": []
   },
   {
@@ -1982,6 +2967,22 @@
    "violations": []
   },
   {
+   "where": "admin-search 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-search 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-search 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-search 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-search 390 conventional",
    "violations": []
   },
@@ -2011,6 +3012,22 @@
   },
   {
    "where": "individual-search 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-search 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-search 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-search 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-search 820 shariah-dark",
    "violations": []
   },
   {
@@ -2046,6 +3063,22 @@
    "violations": []
   },
   {
+   "where": "admin-campaign-review 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-campaign-review 390 conventional",
    "violations": []
   },
@@ -2075,6 +3108,22 @@
   },
   {
    "where": "admin-campaign-review-sme 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review-sme 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review-sme 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review-sme 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-review-sme 820 shariah-dark",
    "violations": []
   },
   {
@@ -2110,6 +3159,22 @@
    "violations": []
   },
   {
+   "where": "marketplace-campaign-sme 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "marketplace-campaign-sme 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "marketplace-campaign-sme 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "marketplace-campaign-sme 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "marketplace-campaign-sme 390 conventional",
    "violations": []
   },
@@ -2139,6 +3204,22 @@
   },
   {
    "where": "admin-reports 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-reports 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-reports 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-reports 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-reports 820 shariah-dark",
    "violations": []
   },
   {
@@ -2174,6 +3255,22 @@
    "violations": []
   },
   {
+   "where": "admin-report-review 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-report-review 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-report-review 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-report-review 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-report-review 390 conventional",
    "violations": []
   },
@@ -2203,6 +3300,22 @@
   },
   {
    "where": "borrower-kyc 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc 820 shariah-dark",
    "violations": []
   },
   {
@@ -2238,6 +3351,22 @@
    "violations": []
   },
   {
+   "where": "borrower-kyc-finances 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-finances 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-finances 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-finances 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-kyc-finances 390 conventional",
    "violations": []
   },
@@ -2267,6 +3396,22 @@
   },
   {
    "where": "borrower-kyc-business 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-business 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-business 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-business 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-business 820 shariah-dark",
    "violations": []
   },
   {
@@ -2302,6 +3447,22 @@
    "violations": []
   },
   {
+   "where": "borrower-kyc-documents 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-documents 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-documents 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-documents 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-kyc-documents 390 conventional",
    "violations": []
   },
@@ -2331,6 +3492,22 @@
   },
   {
    "where": "individual-kyc 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc 820 shariah-dark",
    "violations": []
   },
   {
@@ -2366,6 +3543,22 @@
    "violations": []
   },
   {
+   "where": "individual-kyc-documents 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-documents 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-documents 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-documents 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-kyc-documents 390 conventional",
    "violations": []
   },
@@ -2395,6 +3588,22 @@
   },
   {
    "where": "individual-kyc-finances 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-finances 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-finances 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-finances 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-finances 820 shariah-dark",
    "violations": []
   },
   {
@@ -2430,6 +3639,22 @@
    "violations": []
   },
   {
+   "where": "admin-kyc-updates 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-updates 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-updates 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-updates 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-kyc-updates 390 conventional",
    "violations": []
   },
@@ -2459,6 +3684,22 @@
   },
   {
    "where": "admin-kyc-update-review 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-update-review 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-update-review 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-update-review 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-kyc-update-review 820 shariah-dark",
    "violations": []
   },
   {
@@ -2494,6 +3735,22 @@
    "violations": []
   },
   {
+   "where": "admin-shariah-rules 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-shariah-rules 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-shariah-rules 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-shariah-rules 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-shariah-rules 390 conventional",
    "violations": []
   },
@@ -2523,6 +3780,22 @@
   },
   {
    "where": "admin-users 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-users 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-users 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-users 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-users 820 shariah-dark",
    "violations": []
   },
   {
@@ -2558,6 +3831,22 @@
    "violations": []
   },
   {
+   "where": "admin-user 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-user 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-user 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-user 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-user 390 conventional",
    "violations": []
   },
@@ -2587,6 +3876,22 @@
   },
   {
    "where": "admin-audit-log 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-log 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-log 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-log 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-log 820 shariah-dark",
    "violations": []
   },
   {
@@ -2622,6 +3927,22 @@
    "violations": []
   },
   {
+   "where": "admin-audit-entry 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-entry 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-entry 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-audit-entry 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-audit-entry 390 conventional",
    "violations": []
   },
@@ -2651,6 +3972,22 @@
   },
   {
    "where": "admin-payments 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-payments 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-payments 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-payments 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-payments 820 shariah-dark",
    "violations": []
   },
   {
@@ -2686,6 +4023,22 @@
    "violations": []
   },
   {
+   "where": "admin-campaign-funding 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-funding 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-funding 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-campaign-funding 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-campaign-funding 390 conventional",
    "violations": []
   },
@@ -2715,6 +4068,22 @@
   },
   {
    "where": "design-preview 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "design-preview 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "design-preview 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "design-preview 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "design-preview 820 shariah-dark",
    "violations": []
   },
   {
@@ -2750,6 +4119,22 @@
    "violations": []
   },
   {
+   "where": "admin-portal-palette 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-portal-palette 390 conventional",
    "violations": []
   },
@@ -2779,6 +4164,22 @@
   },
   {
    "where": "admin-portal-palette-results 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette-results 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette-results 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette-results 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-palette-results 820 shariah-dark",
    "violations": []
   },
   {
@@ -2814,6 +4215,22 @@
    "violations": []
   },
   {
+   "where": "individual-dashboard-palette 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-dashboard-palette 390 conventional",
    "violations": []
   },
@@ -2843,6 +4260,22 @@
   },
   {
    "where": "individual-dashboard-palette-results 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette-results 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette-results 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette-results 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-palette-results 820 shariah-dark",
    "violations": []
   },
   {
@@ -2878,6 +4311,22 @@
    "violations": []
   },
   {
+   "where": "borrower-dashboard-palette 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-dashboard-palette 390 conventional",
    "violations": []
   },
@@ -2907,6 +4356,22 @@
   },
   {
    "where": "borrower-dashboard-palette-results 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette-results 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette-results 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette-results 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-palette-results 820 shariah-dark",
    "violations": []
   },
   {
@@ -2942,6 +4407,22 @@
    "violations": []
   },
   {
+   "where": "error-404 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-404 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-404 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-404 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "error-404 390 conventional",
    "violations": []
   },
@@ -2971,6 +4452,22 @@
   },
   {
    "where": "error-404-signed-in 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "error-404-signed-in 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-404-signed-in 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-404-signed-in 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-404-signed-in 820 shariah-dark",
    "violations": []
   },
   {
@@ -3006,6 +4503,22 @@
    "violations": []
   },
   {
+   "where": "error-403 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-403 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-403 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-403 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "error-403 390 conventional",
    "violations": []
   },
@@ -3035,6 +4548,22 @@
   },
   {
    "where": "error-419 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "error-419 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-419 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-419 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-419 820 shariah-dark",
    "violations": []
   },
   {
@@ -3070,6 +4599,22 @@
    "violations": []
   },
   {
+   "where": "error-419-signed-in 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-419-signed-in 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-419-signed-in 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-419-signed-in 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "error-419-signed-in 390 conventional",
    "violations": []
   },
@@ -3099,6 +4644,22 @@
   },
   {
    "where": "error-500 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "error-500 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-500 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-500 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-500 820 shariah-dark",
    "violations": []
   },
   {
@@ -3134,6 +4695,22 @@
    "violations": []
   },
   {
+   "where": "error-500-signed-in 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-500-signed-in 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-500-signed-in 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-500-signed-in 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "error-500-signed-in 390 conventional",
    "violations": []
   },
@@ -3163,6 +4740,22 @@
   },
   {
    "where": "error-503 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "error-503 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "error-503 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "error-503 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "error-503 820 shariah-dark",
    "violations": []
   },
   {
@@ -3198,6 +4791,22 @@
    "violations": []
   },
   {
+   "where": "admin-portal-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "admin-portal-large-amounts 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "admin-portal-large-amounts 390 conventional",
    "violations": []
   },
@@ -3227,6 +4836,22 @@
   },
   {
    "where": "individual-dashboard-investing-large-amounts 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-investing-large-amounts 820 shariah-dark",
    "violations": []
   },
   {
@@ -3262,6 +4887,22 @@
    "violations": []
   },
   {
+   "where": "individual-dashboard-empty-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-empty-large-amounts 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-dashboard-empty-large-amounts 390 conventional",
    "violations": []
   },
@@ -3291,6 +4932,22 @@
   },
   {
    "where": "individual-dashboard-borrowing-large-amounts 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-borrowing-large-amounts 820 shariah-dark",
    "violations": []
   },
   {
@@ -3326,6 +4983,22 @@
    "violations": []
   },
   {
+   "where": "individual-dashboard-both-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-both-large-amounts 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "individual-dashboard-both-large-amounts 390 conventional",
    "violations": []
   },
@@ -3355,6 +5028,22 @@
   },
   {
    "where": "individual-dashboard-nothing-on-large-amounts 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-dashboard-nothing-on-large-amounts 820 shariah-dark",
    "violations": []
   },
   {
@@ -3390,6 +5079,22 @@
    "violations": []
   },
   {
+   "where": "borrower-dashboard-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-dashboard-large-amounts 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-dashboard-large-amounts 390 conventional",
    "violations": []
   },
@@ -3419,6 +5124,22 @@
   },
   {
    "where": "individual-cash-flow-large-amounts 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-cash-flow-large-amounts 820 shariah-dark",
    "violations": []
   },
   {
@@ -3454,6 +5175,22 @@
    "violations": []
   },
   {
+   "where": "borrower-cash-flow-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-cash-flow-large-amounts 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-cash-flow-large-amounts 390 conventional",
    "violations": []
   },
@@ -3486,6 +5223,22 @@
    "violations": []
   },
   {
+   "where": "borrower-kyc-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "borrower-kyc-large-amounts 820 shariah-dark",
+   "violations": []
+  },
+  {
    "where": "borrower-kyc-large-amounts 390 conventional",
    "violations": []
   },
@@ -3515,6 +5268,22 @@
   },
   {
    "where": "individual-kyc-large-amounts 1440 shariah-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-large-amounts 820 conventional",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-large-amounts 820 shariah",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-large-amounts 820 conventional-dark",
+   "violations": []
+  },
+  {
+   "where": "individual-kyc-large-amounts 820 shariah-dark",
    "violations": []
   },
   {
