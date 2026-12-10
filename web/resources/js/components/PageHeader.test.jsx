@@ -51,7 +51,19 @@ describe('PageHeader', () => {
 
         expect(html.match(/role="switch"/g)).toHaveLength(1);
         expect(html.match(/Notifications, none unread/g)).toHaveLength(1);
-        expect(html).toContain('order-3 min-w-0 basis-full @bp-md/shell:order-1');
+        expect(html).toContain('order-3 min-w-0 basis-full @bp-xl/shell:order-1');
+    });
+
+    it('TC-R1-H07 keeps the title on its own row until 1280 px, where it fits beside the chips (found by the 820 px check)', () => {
+        const html = render({ modeSwitch: { mode: 'conventional', change: () => {} } });
+
+        // One row only from bp-xl: from 768 px it squeezed the title to nothing and the page
+        // scrolled sideways. Between 768 and 1279 px the chips sit on the right of their own row,
+        // with the avatar alone in the account chip until 1024 px.
+        expect(html).toContain('@bp-xl/shell:flex-nowrap');
+        expect(html).not.toContain('@bp-md/shell:flex-nowrap');
+        expect(html).toContain('@bp-md/shell:ml-auto');
+        expect(html).toContain('sr-only min-w-0 @bp-lg/shell:not-sr-only');
     });
 
     it('TC-R1-H07 has no user chip for a guest', () => {

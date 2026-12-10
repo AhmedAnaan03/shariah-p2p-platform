@@ -38,20 +38,23 @@ import Wordmark from './Wordmark';
 export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, user, notifications, extraItems = [] }) {
     return (
         // One set of chips, reordered rather than rendered twice: on a phone the mark and the chips
-        // share the first row and the title takes the next; from 768 px the title is on the left and
-        // the chips on the right. The DOM order (title, then chips) is the reading order at any width.
-        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-3 pb-6 @bp-md/shell:flex-nowrap @bp-md/shell:pb-8">
+        // share the first row and the title takes the next; from 768 px the mark is in the rail, so
+        // the chips sit alone on the right of the first row; from 1280 px, where there is room for
+        // both, the title is on the left and the chips on the right of one row. (One row from 768 px
+        // squeezed the title to nothing and scrolled the page sideways, found by the 820 px check.)
+        // The DOM order (title, then chips) is the reading order at any width.
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-3 pb-6 @bp-md/shell:pb-8 @bp-xl/shell:flex-nowrap">
             <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className="order-1 grid size-12 place-items-center rounded-lg @bp-md/shell:hidden">
                 <Wordmark mark />
             </Link>
 
-            <div className="order-3 min-w-0 basis-full @bp-md/shell:order-1 @bp-md/shell:basis-auto">
+            <div className="order-3 min-w-0 basis-full @bp-xl/shell:order-1 @bp-xl/shell:basis-auto">
                 {breadcrumb && <div className="mb-2 min-w-0">{breadcrumb}</div>}
                 <h1 className="text-page-title-compact text-ink @bp-md/shell:text-page-title">{title}</h1>
                 {subtitle && <p className="mt-1.5 max-w-prose text-body text-ink-muted">{subtitle}</p>}
             </div>
 
-            <div className="order-2 flex shrink-0 items-center gap-3">
+            <div className="order-2 flex shrink-0 items-center gap-3 @bp-md/shell:ml-auto">
                 {modeSwitch && <ModeSwitch mode={modeSwitch.mode} onChange={modeSwitch.change} disabledReason={modeSwitch.disabledReason} />}
                 {/* PB-71: every portal's search pill and command palette (PB-68's admin search before). */}
                 {user && <GlobalSearch />}
@@ -200,11 +203,13 @@ function ProfileChip({ user, extraItems }) {
             onClick={phone ? () => setSheetOpen(true) : undefined}
             className={cx(
                 'flex h-14 items-center gap-3 rounded-pill bg-surface px-2 text-left text-ink shadow-card transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover',
-                '@bp-md/shell:pr-5',
+                // The name shows from 1024 px; below that the chips share a row with nothing else
+                // and the avatar alone keeps them on the screen.
+                '@bp-lg/shell:pr-5',
             )}
         >
             <Avatar name={user.name} size={40} />
-            <span className="sr-only min-w-0 @bp-md/shell:not-sr-only @bp-md/shell:grid">
+            <span className="sr-only min-w-0 @bp-lg/shell:not-sr-only @bp-lg/shell:grid">
                 <span className="block max-w-40 truncate text-body-strong font-semibold">{user.name}</span>
                 <span className="block text-caption text-ink-muted uppercase">{user.account_label}</span>
             </span>
