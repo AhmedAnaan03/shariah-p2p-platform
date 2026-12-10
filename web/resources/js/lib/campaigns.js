@@ -61,3 +61,15 @@ export const CAMPAIGN_PAGE_TEXT = {
 export function shariahCampaignText() {
     return [RATE_LABELS[MURABAHAH], RATE_LABELS[MUDARABAH], ...Object.values(CAMPAIGN_PAGE_TEXT), daysLeftText(3), investorsText(2)];
 }
+
+/**
+ * The rows of a campaign's "Terms and expected return" list: its contract terms, then the
+ * projected return, unless a term already says the same thing. A conventional loan's projected
+ * return is its yearly interest rate, which is already its only term, so it is listed once.
+ * Each row is [label, value, tabular figures].
+ */
+export function termRows(terms, projected) {
+    const rows = terms.map((term) => [term.label, term.value, term.mono]);
+    const repeated = terms.some((term) => term.label === projected.label && term.value === projected.value);
+    return repeated ? rows : [...rows, [projected.label, projected.value, true]];
+}

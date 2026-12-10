@@ -231,7 +231,7 @@ final class CreditReportChecker
         $label = self::LABELS[$key];
 
         return $application !== null && $application === $report
-            ? self::check($key, true, "The {$label} matches the application.")
+            ? self::check($key, true, "{$label} matches the application.")
             : self::check($key, false, "{$label}: ".self::both($application, $report));
     }
 
