@@ -24,6 +24,7 @@ use Database\Seeders\DemoData;
 use Database\Seeders\KycDemo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
@@ -150,6 +151,13 @@ final class Story
      */
     private function shariahRules(): void
     {
+        // Version 1 comes from its migration, stamped with the moment the database was built.
+        // In the demo the platform opened 500 days ago, the day the administrators joined (Cast),
+        // so the rules were in force before the first request. The model refuses any change to a
+        // saved version, which is right for the app; the seed sets the history directly.
+        $this->t->at($this->t->daysAgo(500, '08:00'), 'Shariah rules v1', function () {
+            DB::table('shariah_rule_versions')->where('version', 1)->update(['created_at' => now()]);
+        });
         $this->t->at($this->t->daysAgo(40, '14:00'), 'Shariah rules v2', function () {
             $current = ShariahRuleVersion::current();
             app(ShariahRules::class)->update($this->cast->get('shariah'), [...$current->prohibited_sectors, 'other_services'], $current->allowed_contracts,

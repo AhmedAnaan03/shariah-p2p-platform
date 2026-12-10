@@ -140,6 +140,11 @@ class DemoSeedTest extends TestCase
         // has conventional financing.
         $this->assertSame(3, ShariahRuleVersion::count());
         $this->assertSame([1, 2, 3], ShariahRuleVersion::whereIn('id', Campaign::select('shariah_rule_version_id'))->orderBy('version')->pluck('version')->all());
+        // Version 1 is dated when the platform opened, before the first request (it was dated
+        // the day of the reset, found while capturing the report screenshots).
+        $first = Campaign::whereNotNull('submitted_at')->orderBy('submitted_at')->value('submitted_at');
+        $this->assertTrue(ShariahRuleVersion::where('version', 1)->value('created_at')->lt($first));
+        $this->assertTrue(ShariahRuleVersion::where('version', 1)->value('created_at')->lt(ShariahRuleVersion::where('version', 2)->value('created_at')));
         $this->assertTrue(Campaign::whereHas('borrower.borrowerProfile', fn ($q) => $q->where('business_name', 'Resort Cellar Supplies'))->where('contract_type', 'conventional')->where('status', 'live')->exists());
 
         // KYC: current, due soon, overdue, under review (with the update in the queue).
