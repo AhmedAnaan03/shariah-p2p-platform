@@ -1,0 +1,11 @@
+
+> check:a11y
+> node scripts/screenshots.mjs --axe-only mode-switch theme-toggle --widths=1440,390 --theme=conventional,shariah,conventional-dark,shariah-dark
+
+Axe-only check, conventional, shariah, conventional-dark, shariah-dark, widths 1440, 390, reduced motion, no screenshots saved.
+  ok   mode switch: conventional → shariah at once, PATCH 303, shariah after reload, toast seen: true
+  ok   theme switch: light → dark at once, PATCH 303, dark after reload on the same device setting
+  ok   device changed to dark after the light choice: dark at DOMContentLoaded
+
+All pages passed.
+exit 0

@@ -472,11 +472,17 @@ def testing(skip: bool) -> None:
     lines += [f"| {r['databaseId']} | {r['displayTitle'][:70].replace('|', '/')} | {r['headBranch']} | {r['event']} | {r['conclusion'] or r['status']} | {r['createdAt'][:16].replace('T', ' ')} |" for r in runs]
     write('testing/ci-last-20-runs.md', '\n'.join(lines) + '\n')
     copy(ROOT / '.github' / 'workflows' / 'ci.yml', 'testing/ci.yml')
-    # Accessibility: the axe-core results recorded item by item (scripts/screenshots.mjs --axe-only
-    # needs its own seeded database and server, and the four-theme run is a separate task).
+    # Accessibility: the full four-theme run (PB-56, scripts/report-context/axe-full/, made with
+    # screenshots.mjs --axe-only --all --axe-json on its own seeded database and server), then the
+    # results recorded item by item during development.
+    for f in sorted((HERE / 'axe-full').iterdir()):
+        copy(f, f'testing/axe-full/{f.name}')
     axe = [f for f in sorted((ROOT / 'docs' / 'report-notes').glob('*.md')) if re.search(r'(?i)\baxe\b', f.read_text())]
     lines = ['# Accessibility (axe-core) results', '',
-             'Each item that changed pages or styling ran axe-core (WCAG 2.2 A/AA) on the pages it touched, in the',
+             '**The full run (PB-56)** is in `axe-full/`: every page in all four themes, axe at 1440 and 390 px and the',
+             'layout checks also at 820 px, with the built assets and the CSP on: 880 axe runs, no violations and no',
+             'layout failures (`axe-full/SUMMARY.md`).', '',
+             '**During development**, each item that changed pages or styling ran axe-core (WCAG 2.2 A/AA) on the pages it touched, in the',
              'light conventional theme (`npm run check:a11y -- <pages>`). The lines below are every mention in the',
              'report notes; the full notes are in report-notes/. `npm run check:contrast` checks every colour pair',
              'of the four themes in CI.', '']
