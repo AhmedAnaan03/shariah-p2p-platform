@@ -3,7 +3,11 @@
 namespace App\Support;
 
 use App\Models\User;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
+use Illuminate\Pipeline\Pipeline;
+use Illuminate\Session\Middleware\StartSession;
 use Inertia\ExceptionResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -19,6 +23,11 @@ use Throwable;
  * developer's machine (APP_DEBUG) an unexpected exception keeps its stack trace; and if the page
  * itself can't be built (the database is down, say), the plain errors/minimal.blade.php page,
  * which needs nothing but the CSP nonce.
+ *
+ * An address that matches no route never reaches the web middleware, so nothing has read the
+ * session: the page runs the part of it that does (SESSION), to know who is signed in. A catch-all
+ * route would do the same, but ReturnUrl and IntendedUrl treat "some route matches" as "this is
+ * a page of the app", and it would also turn a 405 (GET /logout) into a 404.
  */
 final class ErrorPages
 {
@@ -30,6 +39,9 @@ final class ErrorPages
         500 => ['Something went wrong', 'Something went wrong on our side, so this couldn’t be finished. Try again in a few minutes.'],
         503 => ['Back soon', 'The platform is being updated. Try again in a few minutes.'],
     ];
+
+    /** What loads the session and who is signed in, in the web middleware's order. */
+    private const SESSION = [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class];
 
     public static function respond(ExceptionResponse $error): ?Response
     {
@@ -43,8 +55,14 @@ final class ErrorPages
             return null;
         }
 
+        $page = fn (Request $request) => $error->render('ErrorPage', self::props($status, $request))->withSharedData()->toResponse($request);
+
         try {
-            return $error->render('ErrorPage', self::props($status, $request))->withSharedData()->toResponse($request);
+            if ($request->route() === null && ! $request->hasSession()) {
+                return (new Pipeline(app()))->send($request)->through(self::SESSION)->then($page);
+            }
+
+            return $page($request);
         } catch (Throwable $e) {
             report($e);
 

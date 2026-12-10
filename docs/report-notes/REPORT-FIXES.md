@@ -1,7 +1,8 @@
-# Fixes from the report screenshots (10 Dec 2026, PR #125)
+# Fixes from the report screenshots and the PB-56 run (10 Dec 2026, PR #125)
 
-No backlog item: small bugs seen while reviewing the final report screenshots at full size
-(incidents note "Smaller incidents"), fixed before the screenshots were taken again.
+No backlog item: small bugs seen while reviewing the final report screenshots at full size, and
+one found by the full accessibility and layout run (PB-56) at 820 px (incidents note "Smaller
+incidents"), fixed before the screenshots were taken again.
 
 ## What was built
 
@@ -22,6 +23,12 @@ No backlog item: small bugs seen while reviewing the final report screenshots at
 - **A short portal page on a phone started 250 px down.** The portal grid's empty rail row (the
   rail is fixed to the bottom on a phone) took half the spare height. `content-start` keeps the
   rows at their own height.
+- **The page title on a tablet.** From 768 px the portal header put the title and the chips
+  (Shariah mode, search, bell, settings, account) on one row, which only fits from about 1280 px.
+  Between 768 and 1279 px the title was squeezed to nothing and the page scrolled sideways by up
+  to 49 px, on 70 pages. The development checks ran at 1440 and 390 px only; the PB-56 layout pass
+  at 820 px found it. The chips now have their own row until 1280 px, and the account chip shows
+  the name from 1024 px.
 
 ## Key files
 
@@ -29,10 +36,11 @@ No backlog item: small bugs seen while reviewing the final report screenshots at
 |---|---|
 | `web/app/Support/ErrorPages.php` | Which statuses get the page, its wording and link, and what is left to Laravel |
 | `web/app/Providers/AppServiceProvider.php` | `Inertia::handleExceptionsUsing(...)` registers it |
-| `web/routes/web.php` | `Route::fallback`: an unknown address is answered inside the web middleware, so the 404 knows who is signed in; `/dev/errors/{419,500,503}` (local only) for the accessibility check |
+| `web/routes/web.php` | `/dev/errors/{419,500,503}` (local only), so the accessibility check can reach those pages |
 | `web/resources/js/pages/ErrorPage.jsx`, `web/resources/js/app.jsx` | The page, and the layout chosen from `auth.user` |
 | `web/resources/js/lib/format.js` (`lowerFirst`), `web/resources/js/lib/campaigns.js` (`termRows`) | The two wording fixes, as tested functions |
 | `web/app/Services/CreditReportChecker.php`, `web/database/seeders/Demo/Story.php`, `web/resources/js/components/PortalLayout.jsx` | The check wording, the rules date, the phone layout |
+| `web/resources/js/components/PageHeader.jsx` | The header's rows: one from 1280 px, two below |
 | `web/scripts/screenshots.mjs` | The error pages in the accessibility check (each must answer with its status and show its link back); `--axe-json` for the PB-56 evidence |
 
 ## Design decisions and alternatives
@@ -44,8 +52,13 @@ No backlog item: small bugs seen while reviewing the final report screenshots at
   uploads read it); on a developer's machine an unexpected exception keeps its stack trace; and
   if the page itself can't be built (the database is down, say) Laravel's plain page is used,
   which still carries the CSP nonce (TC-44-17).
-- **A fallback route for 404.** Without it, an unknown address never reaches the web middleware:
-  no session, so a signed-in user would see the guest page.
+- **The session for an unknown address, not a catch-all route.** An address that matches no
+  route never reaches the web middleware, so nothing has read the session and a signed-in user
+  would get the guest page. A catch-all `Route::fallback` was tried first and broke three tests:
+  `ReturnUrl` and `IntendedUrl` treat "a route matches" as "this is a page of the app", so it
+  would have accepted any path on this site as a `return_to`, page or not; `GET /logout` became 404 instead of 405; and
+  an unknown `PATCH` became 405. Instead, `ErrorPages` runs just the session part of the web
+  middleware (cookies, session) for that one page.
 - **Fix at the source.** `lowerFirst()` and `termRows()` are plain functions with table tests,
   instead of special cases in the pages.
 
@@ -64,8 +77,14 @@ public static function respond(ExceptionResponse $error): ?Response
         return null;
     }
 
+    $page = fn (Request $request) => $error->render('ErrorPage', self::props($status, $request))->withSharedData()->toResponse($request);
+
     try {
-        return $error->render('ErrorPage', self::props($status, $request))->withSharedData()->toResponse($request);
+        if ($request->route() === null && ! $request->hasSession()) {
+            return (new Pipeline(app()))->send($request)->through(self::SESSION)->then($page);
+        }
+
+        return $page($request);
     } catch (Throwable $e) {
         report($e);
 
@@ -76,7 +95,8 @@ public static function respond(ExceptionResponse $error): ?Response
 
 Returning `null` hands the response back to Laravel unchanged. `withSharedData()` runs the
 Inertia middleware's `share()`, so the page has the signed-in user and theme even for an error
-raised before that middleware ran (a 419 from the CSRF check, say).
+raised before that middleware ran (a 419 from the CSRF check, say). When no route matched, the
+`Pipeline` first runs the three session middleware, so `share()` can see who is signed in.
 
 ## Unit tests
 
@@ -108,4 +128,6 @@ The wording fixes (PHP and Vitest):
 | `termRows` | Murabahah terms and an "Expected markup" projected return | The terms, then the projected return | As expected | Pass |
 | `termRows` | Same label, different value | Both rows | As expected | Pass |
 | `termRows` | No terms | Only the projected return | As expected | Pass |
+| TC-R1-H07 | The header's classes | One row only from `bp-xl`; the chips to the right from `bp-md`; the account name from `bp-lg` | As expected | Pass |
+| PB-56 layout pass | Every page at 820 px in four themes | No sideways scroll, no text in a 0 px box (812 failures before the fix) | As expected | Pass |
 | DemoSeedTest | The seeded demo | Version 1 dated before the first submitted request and before version 2 | As expected | Pass |

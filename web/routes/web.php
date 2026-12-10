@@ -358,9 +358,3 @@ if (app()->environment('local')) {
     // maintenance), for the accessibility check: the real error, so the real handler draws it.
     Route::get('/dev/errors/{status}', fn (int $status) => abort($status))->whereIn('status', ['419', '500', '503'])->name('dev.errors');
 }
-
-/*
-| An address that matches no route: answered here, inside the web middleware, so the 404 page
-| knows who is signed in and shows the portal layout to them (ErrorPages).
-*/
-Route::fallback(fn () => abort(404));

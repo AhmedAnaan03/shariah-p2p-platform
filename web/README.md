@@ -413,11 +413,11 @@ npm run screenshots -- --out=$HOME/amanah-evidence/screenshots
 
 Options: page names limit any run (required for `check:a11y` unless `--all`; a wrong name lists
 the valid ones); `--widths=1440,390` picks the viewport widths (default 1440, 820 and 390; axe
-runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
+runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--axe-json=<file>` also writes every axe run with its violations and their impact (the PB-56 evidence in `scripts/report-context/axe-full/`); `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
 light conventional for `check:a11y`, all four for `screenshots`); `--out=<dir>` sets where
 screenshots go. The full run also checks the Shariah-only switch and theme toggle round trips
 and the no-flash first paint (or name `mode-switch` / `theme-toggle` to run them alone).
-Each dashboard and StatCard page has a second case, `<page>-large-amounts` (e.g.
+The error pages are in the list too (`error-404`, `error-403`, `error-419`, `error-500`, `error-503`, and signed-in versions): each must answer with its status and link back to the overview when signed in or the home page for a guest; 419, 500 and 503 are raised by `/dev/errors/{status}`, a local-only route. Each dashboard and StatCard page has a second case, `<page>-large-amounts` (e.g.
 `admin-portal-large-amounts`), which shows every amount as MVR 99,999,999.99 to check it still fits.
 Re-seed after pulling new migrations. It needs Google Chrome (`CHROME_PATH` to point
 elsewhere). Without `--out`, screenshots go to the git-ignored

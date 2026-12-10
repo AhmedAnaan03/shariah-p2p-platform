@@ -240,6 +240,9 @@ const PAGES = [
     ['guest', 'error-503', '/dev/errors/503'],
 ];
 
+// Who sees each error page, from PAGES.
+const ERROR_ACCOUNT = Object.fromEntries(PAGES.filter(([, page]) => page.startsWith('error-')).map(([account, page]) => [page, account]));
+
 // The error pages answer with their status: Chrome logs it as a console error ("Failed to load
 // resource"), which is expected there and only there. Any other status fails the check.
 const ERROR_STATUS = {
@@ -883,8 +886,11 @@ async function checkWidth(page, name, path, width) {
     if (ERROR_STATUS[name] && response?.status() !== ERROR_STATUS[name]) {
         fail(`${name} ${width}`, `answered ${response?.status()}, not ${ERROR_STATUS[name]}`);
     }
-    if (ERROR_STATUS[name] && !(await page.evaluate(() => [...document.querySelectorAll('a[href]')].some((a) => /^Go (to|back)/.test(a.textContent.trim()))))) {
-        fail(`${name} ${width}`, 'no link back');
+    // Signed in, the page is in the portal and links to its overview; a guest's links home.
+    if (ERROR_STATUS[name]) {
+        const expected = ERROR_ACCOUNT[name] === 'guest' ? 'Go to the home page' : 'Go to your overview';
+        const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.textContent.trim()));
+        if (!links.includes(expected)) fail(`${name} ${width}`, `no "${expected}" link (the wrong layout?)`);
     }
     await page.evaluate(() => document.fonts.ready);
     // Chrome restores the scroll position when the same URL is opened again (checkRowClick
