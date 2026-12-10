@@ -30,7 +30,11 @@ createInertiaApp({
     // the page inside, so the app shell never re-renders from scratch or animates on a page
     // change (PB-51). AppRoot is outermost on every page (mode, tooltips, toasts). A page passes
     // its title to the layout with `Page.layout = { title: '...' }`.
-    layout: (name) => {
+    layout: (name, page) => {
+        // The error pages: inside the portal for someone signed in, the sign-in frame otherwise.
+        if (name === 'ErrorPage') {
+            return page.props.auth?.user ? [AppRoot, PortalLayout] : [AppRoot, AuthLayout];
+        }
         if (name.startsWith('Auth/')) {
             return [AppRoot, AuthLayout];
         }

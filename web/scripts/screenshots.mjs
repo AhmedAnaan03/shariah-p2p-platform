@@ -23,6 +23,8 @@
 //   --all             with --axe-only: every page instead of named ones (REDESIGN-1)
 //   --widths=<list>   comma-separated viewport widths (default 1440,820,390); axe runs at 1440
 //                     and 390 when they are in the list
+//   --axe-json=<file> also write every axe run and its violations (with their impact) to this
+//                     JSON file, for the PB-56 evidence (docs/report/context/testing/axe-full/)
 //   --motion=full     run with motion on, waiting for animations to settle before each check
 //                     (REDESIGN-3). Without it every page is loaded with prefers-reduced-motion:
 //                     reduce, so charts, rings and counters render at their final values and
@@ -68,6 +70,9 @@ const ALL = args.includes('--all');
 const ONLY = args.filter((arg) => !arg.startsWith('--')); // page names to limit the run
 const WIDTHS = option('widths') ? option('widths').split(',').map(Number) : DEFAULT_WIDTHS;
 const FULL_MOTION = option('motion') === 'full';
+const AXE_JSON = option('axe-json');
+/** Every axe run, for --axe-json: { where, violations: [{ id, impact, help, nodes, targets }] }. */
+const axeRuns = [];
 // PB-65: --rail=expanded checks every portal page with the rail expanded (each account's saved
 // choice is set to expanded after signing in); --rail=collapsed saves collapsed. Without it, each
 // account keeps its saved choice (collapsed in a fresh database).
@@ -223,7 +228,30 @@ const PAGES = [
     ['investor', 'individual-dashboard-palette-results', '/individual'],
     ['verifiedBorrower', 'borrower-dashboard-palette', '/borrower'],
     ['verifiedBorrower', 'borrower-dashboard-palette-results', '/borrower'],
+    // The error pages (ErrorPages): the public layout for a guest, the portal for someone signed
+    // in. 419, 500 and 503 can't be caused on purpose, so /dev/errors raises them (local only).
+    ['guest', 'error-404', '/no-such-page'],
+    ['investor', 'error-404-signed-in', '/individual/no-such-page'],
+    ['investor', 'error-403', '/admin'],
+    ['guest', 'error-419', '/dev/errors/419'],
+    ['investor', 'error-419-signed-in', '/dev/errors/419'],
+    ['guest', 'error-500', '/dev/errors/500'],
+    ['admin', 'error-500-signed-in', '/dev/errors/500'],
+    ['guest', 'error-503', '/dev/errors/503'],
 ];
+
+// The error pages answer with their status: Chrome logs it as a console error ("Failed to load
+// resource"), which is expected there and only there. Any other status fails the check.
+const ERROR_STATUS = {
+    'error-404': 404,
+    'error-404-signed-in': 404,
+    'error-403': 403,
+    'error-419': 419,
+    'error-419-signed-in': 419,
+    'error-500': 500,
+    'error-500-signed-in': 500,
+    'error-503': 503,
+};
 
 // PB-71: pages checked with the command palette open (Ctrl K), and the text typed into it ('' for
 // the empty palette's quick links). Each must show at least one result.
@@ -381,8 +409,15 @@ async function runAxe(page, where) {
     const result = await page.evaluate(async () => {
         // eslint-disable-next-line no-undef
         const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
-        return r.violations.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`) }));
+        return r.violations.map((v) => ({
+            id: v.id,
+            impact: v.impact,
+            help: v.help,
+            count: v.nodes.length,
+            nodes: v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`),
+        }));
     });
+    axeRuns.push({ where, violations: result });
     for (const violation of result) {
         fail(where, `axe ${violation.id}: ${violation.help}\n      ${violation.nodes.join('\n      ')}`);
     }
@@ -814,7 +849,11 @@ async function capture(context, name, path) {
 
     // Nothing changed would check the ordinary page again and "pass".
     if (amountsChanged?.() === 0) fail(name, 'no amount on the page was made large');
-    for (const error of errors) fail(name, `console: ${error}`);
+    const expected = ERROR_STATUS[name];
+    for (const error of errors) {
+        if (expected && error.includes(`status of ${expected}`)) continue;
+        fail(name, `console: ${error}`);
+    }
     await page.close();
 }
 
@@ -840,7 +879,13 @@ async function scrollThrough(page) {
 
 async function checkWidth(page, name, path, width) {
     await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
-    await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
+    const response = await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
+    if (ERROR_STATUS[name] && response?.status() !== ERROR_STATUS[name]) {
+        fail(`${name} ${width}`, `answered ${response?.status()}, not ${ERROR_STATUS[name]}`);
+    }
+    if (ERROR_STATUS[name] && !(await page.evaluate(() => [...document.querySelectorAll('a[href]')].some((a) => /^Go (to|back)/.test(a.textContent.trim()))))) {
+        fail(`${name} ${width}`, 'no link back');
+    }
     await page.evaluate(() => document.fonts.ready);
     // Chrome restores the scroll position when the same URL is opened again (checkRowClick
     // scrolls, opens a record and comes back): every width starts at the top.
@@ -1050,6 +1095,11 @@ try {
     }
 } finally {
     await browser.close();
+}
+
+if (AXE_JSON) {
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(AXE_JSON, JSON.stringify({ finished: new Date().toISOString(), base: BASE, widths: WIDTHS, themes: THEMES.map(([, , label]) => label), runs: axeRuns, failures }, null, 2));
 }
 
 console.log(failures.length ? `\n${failures.length} problem(s).` : '\nAll pages passed.');

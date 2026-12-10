@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
 use App\Support\DestructiveCommandGuard;
+use App\Support\ErrorPages;
 use App\Support\KycReview;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -56,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The error pages (403, 404, 419, 500, 503) in the design system (ErrorPages).
+        Inertia::handleExceptionsUsing(fn (ExceptionResponse $error) => ErrorPages::respond($error));
+
         // PB-65 (the 5 Dec 2026 incident): never wipe or reseed a database that isn't a testing
         // database by mistake (DestructiveCommandGuard).
         if ($this->app->runningInConsole()) {
