@@ -84,7 +84,7 @@ I checked every `rounded-*` against v2's radius for that kind of element (from `
 - **`NavRail`** (new, `index.d.ts` NavRail) is the floating 88 px icon rail.
   - Each item is 64 × 56 px with the label as a tooltip and as the link's accessible name. The
     active item sits on the `accent` pill with `on-accent` text.
-  - The top has the placeholder "a" mark, and the bottom has the theme toggle.
+  - The top has the placeholder "a" mark (replaced by the "a." logo in feat/logo), and the bottom has the theme toggle.
   - Below 768 px it becomes a floating bottom bar (80 % surface, `blur-nav`) with an icon and a short
     label per item. The bar shows the role's first nav group. Labels that don't fit 390 px use a
     `short` word from the full label ("Financing", "Setup", "KYC", "Reports"), and the full label
@@ -285,7 +285,7 @@ it('TC-R1-T01 the committed theme.css is exactly what tokens.json produces (no h
 | TC-R1-N03 | Auto layout | Rail `hidden @bp-md/shell:flex`; bar `fixed … @bp-md/shell:hidden` | As expected | Pass |
 | TC-R1-N04 | Borrower | Name "Financing requests", visible bar label "Financing" | As expected | Pass |
 | TC-R1-N05 | Admin with demo tools, rail / bar | Demo link in the rail, not in the 5-item bar | As expected | Pass |
-| TC-R1-N06 | Rail | Home link "Amanah P2P, home" with the "a" mark, no drawn logo | As expected | Pass |
+| TC-R1-N06 | Rail | Home link "Amanah P2P, home" with the "a" mark, no drawn logo (later, feat/logo: the "a." logo, named "Amanah P2P home", collapsed and expanded) | As expected | Pass |
 | TC-R1-N07 | Verified borrower on `/borrower/kyc` | "Update KYC" (bar "KYC"), no "Account setup" | As expected | Pass |
 | TC-R1-N08 | No role (blank) | No links | No links | Pass |
 
