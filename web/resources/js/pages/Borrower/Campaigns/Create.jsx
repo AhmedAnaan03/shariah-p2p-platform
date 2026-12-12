@@ -19,6 +19,7 @@ import TextLink from '../../../components/TextLink';
 import Textarea from '../../../components/Textarea';
 import { CONVENTIONAL, DEFINITIONS, fillLimits, isShariahContract, MUDARABAH, MURABAHAH, TERM_FIELDS } from '../../../lib/contracts';
 import { formatDate, formatPercent, toNumber } from '../../../lib/format';
+import FinancingBlock from '../../../components/FinancingBlock';
 
 const PURPOSE_ICONS = { start_up: 'rocket-launch', growth: 'trend-up', education: 'graduation-cap', personal: 'user' };
 
@@ -44,7 +45,7 @@ const ALL_TERMS = Object.values(TERMS_BY_CONTRACT).flat();
  * this request's monthly payment, when the request is submitted. The form itself only asks
  * about this request.
  */
-export default function CampaignCreate({ canSubmit, blockedReason, blockedAction, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, creditReport = null, unavailableContracts = {}, conventionalNote = null }) {
+export default function CampaignCreate({ canSubmit, blocked = null, isSme, businessProfile, finances, creditHistory, investorDisclosure, financesUrl, purposes, tenures, limits, creditReport = null, unavailableContracts = {}, conventionalNote = null }) {
     const form = useForm({
         title: '',
         purpose: '',
@@ -68,19 +69,7 @@ export default function CampaignCreate({ canSubmit, blockedReason, blockedAction
     }, [conventionalNote, contract]);
 
     if (!canSubmit) {
-        return (
-            <Alert
-                tone="warning"
-                title="You can’t submit a request yet"
-                action={
-                    <Button href={blockedAction.href} variant="secondary" size="sm">
-                        {blockedAction.label}
-                    </Button>
-                }
-            >
-                {blockedReason}
-            </Alert>
-        );
+        return <FinancingBlock blocked={blocked} tone="warning" />;
     }
 
     function submit(event) {

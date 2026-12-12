@@ -4,8 +4,7 @@ namespace App\Policies;
 
 use App\Models\Campaign;
 use App\Models\User;
-use App\Support\CreditReports;
-use App\Support\KycReview;
+use App\Support\FinancingGate;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -14,10 +13,6 @@ use Illuminate\Auth\Access\Response;
  */
 class CampaignPolicy
 {
-    public const NO_FINANCIAL_PROFILE = 'Complete your financial profile in account setup before you submit a financing request.';
-
-    public const NOT_VERIFIED = 'Your account must be verified before you can submit a financing request.';
-
     public const NO_BUSINESS_FIGURES = 'Add your business’s figures, its number of employees and whether it is part of a franchise in Update KYC before you submit a financing request. An administrator checks them first.';
 
     /** PB-62: the response code for a refusal Update KYC can fix, so the page links there. */
@@ -25,11 +20,6 @@ class CampaignPolicy
 
     /** PB-69: the response code for a missing date of birth, so the page links to the form. */
     public const NEEDS_DATE_OF_BIRTH = 'needs_date_of_birth';
-
-    /** PB-69: the response code for a missing, waiting or stale credit report. */
-    public const NEEDS_CREDIT_REPORT = 'needs_credit_report';
-
-    public const ADD_DATE_OF_BIRTH = 'Add your date of birth before you submit a financing request. We now ask every account for it.';
 
     public const AGE_RESTRICTED = 'Your account is restricted because the date of birth on it is under 18. An administrator will contact you.';
 
@@ -41,56 +31,15 @@ class CampaignPolicy
     public const SHARIAH_ONLY_PLEDGED = 'This campaign uses a conventional contract. You can still see it because you pledged to it, but it stays hidden from the marketplace while Shariah mode is on, and you can’t pledge to it again.';
 
     /**
-     * Only a verified account with borrowing on may submit a request (PB-13 acceptance
-     * criterion; a capability since ACCOUNTS-1).
+     * Only a verified account with borrowing on, with nothing else missing, may submit a request
+     * (PB-13; a capability since ACCOUNTS-1). FinancingGate decides, in one place, so the pages
+     * name the same missing step as this refusal; its state is the refusal's code.
      */
     public function create(User $user): Response
     {
-        if (! $user->canBorrow()) {
-            return Response::deny('Apply for financing first: borrowing isn’t switched on for your account.');
-        }
+        $block = FinancingGate::check($user);
 
-        if ($user->status !== 'verified') {
-            return Response::deny(self::NOT_VERIFIED);
-        }
-
-        // PB-69: an account from before date of birth was asked at registration adds it first;
-        // one whose date shows them as under 18 can't submit at all.
-        if ($user->isAgeRestricted()) {
-            return Response::deny(self::AGE_RESTRICTED);
-        }
-        if ($user->needsDateOfBirth()) {
-            return Response::deny(self::ADD_DATE_OF_BIRTH, self::NEEDS_DATE_OF_BIRTH);
-        }
-
-        // PB-58: every request carries a snapshot of the financial profile, so a borrower verified
-        // before the profile existed must complete it first (which sends it for checking).
-        if (! $user->borrowerProfile?->hasFinancialProfile()) {
-            return Response::deny(self::NO_FINANCIAL_PROFILE, self::NEEDS_KYC);
-        }
-
-        // PB-62: an overdue periodic review blocks new financing only, never what exists.
-        if (KycReview::blocksNewExposure($user)) {
-            return Response::deny(KycReview::OVERDUE_MESSAGE_REQUEST, self::NEEDS_KYC);
-        }
-
-        // PB-62: an SME's health check runs on its verified business figures. PB-67: so does its
-        // business risk grade, with the number of employees and the franchise answer, which an
-        // SME registered before PB-67 hasn't given yet.
-        if (! $user->borrowerProfile->hasBusinessFigures()) {
-            return Response::deny(self::NO_BUSINESS_FIGURES, self::NEEDS_KYC);
-        }
-
-        // PB-69: a request uses the credit report on the profile, if it was generated within
-        // 90 days of submission.
-        $report = CreditReports::forRequest($user);
-
-        return match ($report['state']) {
-            CreditReports::MISSING => Response::deny(CreditReports::UPLOAD_REQUIRED, self::NEEDS_CREDIT_REPORT),
-            CreditReports::WAITING => Response::deny(CreditReports::WAITING_MESSAGE),
-            CreditReports::STALE => Response::deny(CreditReports::staleMessage($report['generated_on']), self::NEEDS_CREDIT_REPORT),
-            default => Response::allow(),
-        };
+        return $block === null ? Response::allow() : Response::deny($block['message'], $block['state']);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Services\KycUpdateService;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
 use App\Support\DataExport;
+use App\Support\FinancingGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -188,7 +189,7 @@ class SmeModelFieldsTest extends TestCase
 
         $this->assertFalse($response->allowed());
         $this->assertSame(CampaignPolicy::NO_BUSINESS_FIGURES, $response->message());
-        $this->assertSame(CampaignPolicy::NEEDS_KYC, $response->code());
+        $this->assertSame(FinancingGate::BUSINESS_FIGURES_MISSING, $response->code());
         $this->assertStringContainsString('number of employees', $response->message());
     }
 

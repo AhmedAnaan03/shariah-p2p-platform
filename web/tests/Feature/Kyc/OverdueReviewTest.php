@@ -99,8 +99,8 @@ class OverdueReviewTest extends TestCase
         $this->actingAs($borrower)->get('/borrower/campaigns/create')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canSubmit', false)
-                ->where('blockedReason', KycReview::OVERDUE_MESSAGE_REQUEST)
-                ->where('blockedAction', ['label' => 'Go to Update KYC', 'href' => route('individual.kyc.show')]));
+                ->where('blocked.message', KycReview::OVERDUE_MESSAGE_REQUEST)
+                ->where('blocked.action', ['label' => 'Go to Update KYC', 'href' => route('individual.kyc.show')]));
 
         $this->actingAs($borrower)->post('/borrower/campaigns', CampaignSubmissionTest::validInput(['purpose' => 'personal']))->assertForbidden();
         $this->assertSame(0, Campaign::count());
@@ -132,8 +132,8 @@ class OverdueReviewTest extends TestCase
         $this->actingAs($sme)->get('/borrower/campaigns/create')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canSubmit', false)
-                ->where('blockedReason', CampaignPolicy::NO_BUSINESS_FIGURES)
-                ->where('blockedAction.href', route('borrower.kyc.show')));
+                ->where('blocked.message', CampaignPolicy::NO_BUSINESS_FIGURES)
+                ->where('blocked.action.href', route('borrower.kyc.edit', 'business')));
         $this->actingAs($sme)->post('/borrower/campaigns', CampaignSubmissionTest::validInput())->assertForbidden();
     }
 
