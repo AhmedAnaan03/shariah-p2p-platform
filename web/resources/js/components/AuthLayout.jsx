@@ -1,12 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import Card from './Card';
 import PageTransition from './PageTransition';
 import StatusMessage from './StatusMessage';
-import Wordmark from './Wordmark';
-import { PLATFORM_NAME } from '../lib/brand';
+import Logo from './Logo';
 
 /**
- * The frame for the register, sign-in and password pages: the wordmark on the v2 canvas, a
+ * The frame for the register, sign-in and password pages (and the error pages for a guest): the
+ * logo on the v2 canvas, a
  * centred tile with the form, and the prototype note. Set for Auth/* pages in app.jsx, so it
  * stays mounted while the user moves between them. A page gives it `title`, `intro` and
  * `footer` (the small line under the form, e.g. "New here? Create an account") through
@@ -22,9 +22,7 @@ export default function AuthLayout({ title, intro, footer, children }) {
 
             <div className="@container/shell min-h-dvh">
                 <div className="mx-auto w-full max-w-md px-4 py-10 @bp-sm/shell:py-16">
-                    <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className="inline-block rounded-sm">
-                        <Wordmark size="lg" />
-                    </Link>
+                    <Logo wordmark size="lg" />
 
                     <PageTransition>
                         <Card title={title} titleAs="h1" description={intro} className="mt-6 @bp-sm/shell:p-8">

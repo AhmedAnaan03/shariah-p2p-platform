@@ -86,7 +86,7 @@ describe('NavRail', () => {
         const html = render('admin', '/admin', {}, { layout: 'rail', expanded: true });
         const order = [...html.matchAll(/<p [^>]*>(Review|Oversight|Platform)<\/p>|aria-label="([^"]+)" (?:aria-current|class)/g)]
             .map((m) => m[1] ?? m[2])
-            .filter((name) => !name.endsWith(', home') && !name.endsWith('sidebar'));
+            .filter((name) => !name.endsWith(' home') && !name.endsWith('sidebar'));
 
         expect(order).toEqual([
             'Overview',
@@ -114,7 +114,7 @@ describe('NavRail', () => {
 
     it('TC-40-N03 is a three-part column: logo, a scrolling middle with the items, and a pinned footer', () => {
         const html = render('admin', '/admin', {}, { layout: 'rail', footer: <button type="button">Theme</button>, onToggle: () => {} });
-        const logo = html.indexOf(', home"');
+        const logo = html.indexOf(' home"');
         const middle = html.indexOf('scroll-fade');
         const footer = html.indexOf('>Theme</button>');
 
@@ -141,12 +141,13 @@ describe('NavRail', () => {
         expect(hrefs(render('borrower', '/borrower', {}, { layout: 'bar' }))).toContain('/borrower/cash-flow');
     });
 
-    it('TC-R1-N06 shows the placeholder "a" mark linking home, and no drawn logo', () => {
-        const html = render('individual', '/individual', {}, { layout: 'rail' });
+    it('TC-R1-N06 shows the "a." logo linking home, collapsed and expanded', () => {
+        for (const expanded of [false, true]) {
+            const html = render('individual', '/individual', {}, { layout: 'rail', expanded });
 
-        expect(html).toContain('aria-label="Amanah P2P, home"');
-        expect(html).toMatch(/aria-hidden="true"[^>]*>a<\/span>/);
-        expect(html).not.toContain('<svg viewBox="0 0 48 48"');
+            expect(html).toMatch(/<a aria-label="Amanah P2P home" [^>]*href="\/"><svg aria-hidden="true"/);
+            expect(html).toContain('class="fill-accent-strong"');
+        }
     });
 
     it('TC-R1-N07 shows Update KYC (short "KYC") to a verified borrower instead of Account setup', () => {

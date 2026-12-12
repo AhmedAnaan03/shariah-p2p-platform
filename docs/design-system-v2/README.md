@@ -89,7 +89,9 @@ Motion is subtle and kinetic. It uses springs, not linear easing, and they are m
 
 ## Logo
 
-No logo file was provided. The rail shows a lowercase **a** set in Geist Bold as a placeholder, and the name is set in plain type. Swap in the real mark as an asset when you have it. Do not draw one.
+The logo is **"a."**: a lowercase Geist Bold "a" in `--ink` followed by a round dot in `--accent-strong` (blue in conventional mode, sage in Shariah mode), set with tight spacing so the dot sits like a full stop. It was added after the redesign (feat/logo), replacing the earlier placeholder "a". In the app it is one component, `<Logo />` (`web/resources/js/components/Logo.jsx`): the mark alone in the nav rail and the phone header, and "a. Amanah P2P" (`wordmark`) in the public headers, the landing page and the sign-in, register and error pages. It is always the link home, named "Amanah P2P home".
+
+The source files are in `web/resources/brand/`: the mark, the mark on a rounded tile, and the wordmark, each in the four colour variants. They are outlines traced from Geist by `web/scripts/brand/build-logo.py`, so they don't need the font installed. Don't redraw or restyle it; regenerate from the script.
 
 ## Intentional additions
 

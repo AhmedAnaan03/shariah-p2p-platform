@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/resources/brand/logo-wordmark-dark.svg">
+  <img src="web/resources/brand/logo-wordmark.svg" alt="Amanah P2P" height="40">
+</picture>
+
 # Shariah-Compliant P2P Financing & SME Crowdinvesting Platform
 
 [![CI](https://github.com/AhmedAnaan03/shariah-p2p-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AhmedAnaan03/shariah-p2p-platform/actions/workflows/ci.yml)

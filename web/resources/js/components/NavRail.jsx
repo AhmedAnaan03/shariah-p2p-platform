@@ -1,13 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { LayoutGroup, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { PLATFORM_NAME } from '../lib/brand';
 import cx from '../lib/cx';
 import { duration, settle, spring, useReducedMotion } from '../lib/motion';
 import { useScrollEdges } from '../lib/scrollEdges';
 import Icon from './Icon';
 import Tooltip from './Tooltip';
-import Wordmark from './Wordmark';
+import Logo from './Logo';
 
 /**
  * The portal navigation in design system v2 (index.d.ts, NavRail; README, "Layout"): a floating
@@ -70,13 +69,7 @@ export default function NavRail({ portal, groups = [], footer, layout = 'auto', 
                     data-expanded={expanded || undefined}
                     className={cx('nav-rail-width h-full flex-col gap-4 overflow-hidden rounded-xl bg-surface px-3 py-6 shadow-card', auto ? 'hidden @bp-md/shell:flex' : 'flex')}
                 >
-                    <Link
-                        href="/"
-                        aria-label={`${PLATFORM_NAME}, home`}
-                        className={cx('grid size-12 shrink-0 place-items-center rounded-lg', expanded ? 'ms-2 self-start' : 'self-center')}
-                    >
-                        <Wordmark mark />
-                    </Link>
+                    <Logo className={cx('grid size-12 shrink-0 place-items-center rounded-lg', expanded ? 'ms-2 self-start' : 'self-center')} />
 
                     <LayoutGroup id="nav-rail">
                         {/* layoutScroll: Motion measures the sliding pill inside a scrolled region correctly. */}

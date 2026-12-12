@@ -52,6 +52,6 @@ class PlatformNameTest extends TestCase
         foreach ($files as $file) {
             $this->assertDoesNotMatchRegularExpression('/Amanah(?! P2P)/', file_get_contents($file), $file);
         }
-        $this->assertStringContainsString('{PLATFORM_NAME}', file_get_contents(resource_path('js/components/Wordmark.jsx')));
+        $this->assertStringContainsString('{PLATFORM_NAME}', file_get_contents(resource_path('js/components/Logo.jsx')));
     }
 }

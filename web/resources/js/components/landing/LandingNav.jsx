@@ -1,5 +1,6 @@
 import { REGISTER_INVESTOR } from '../../landing/copy';
 import Button from '../Button';
+import Logo from '../Logo';
 import ThemeToggle from '../ThemeToggle';
 import { useLanding } from './LandingContext';
 
@@ -25,9 +26,7 @@ export default function LandingNav({ onSection }) {
     return (
         <header className="sticky top-4 z-20 flex justify-center px-4 pt-4 max-md:top-2 max-md:px-2 max-md:pt-2">
             <nav aria-label={nav.label} data-flood className="lp-nav flex w-full max-w-270 items-center gap-2 py-2 pr-2 pl-5.5">
-                <a href="#top" aria-label={nav.home} className="lp-logo mr-auto" onClick={(event) => follow(event, '#top')}>
-                    amanah<span>.</span>
-                </a>
+                <Logo wordmark href="#top" onClick={(event) => follow(event, '#top')} className="mr-auto" />
                 <ul className="mr-2 flex gap-1 max-md:hidden" role="list">
                     {nav.links.map((link) => (
                         <li key={link.href}>

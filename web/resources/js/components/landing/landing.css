@@ -130,21 +130,6 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
-.lp-logo {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.05em;
-    color: var(--ink);
-    text-decoration: none;
-    border-radius: var(--radius-xs);
-}
-.lp-logo span {
-    color: var(--accent-strong);
-}
-.lp-logo:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 4px;
-}
 
 /* ---------- hero ---------- */
 .lp-hero-title em {
