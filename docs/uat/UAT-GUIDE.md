@@ -350,13 +350,14 @@ Rejecting needs a reason.
 ### N4. Apply again with the right credit report
 
 1. As `newN`, open the bell at the top, then **Update KYC**, and find the reason.
-2. Open **Financing requests**, then **Apply for financing**. Fill it in as in N3, but with
+2. Open **Financing requests**, then **Apply again**. Fill it in as in N3, but with
    `SAMPLE-credit-report-newN.pdf` as the credit report. Send it.
 3. **[Admin]** Open the new application in **KYC updates**, read the credit report panel, choose
    **Approve** and **Approve and notify user**.
 4. As `newN`, open **Financing requests** once more.
 
-**Expected:** The bell says the application was not approved, and **Update KYC** shows your reason. The form
+**Expected:** The bell says the application was not approved, and **Update KYC** shows your reason. **Financing
+requests** says your last application wasn't approved, quotes the reason, and offers **Apply again**. The form
 starts empty again: both files are needed again. This time the credit report panel says **No
 manual review needed**. Once approved, **New request** is available, and Overview shows your
 borrowing figures.

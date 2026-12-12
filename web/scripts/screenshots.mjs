@@ -185,6 +185,7 @@ const PAGES = [
     ['admin', 'admin-queue', '/admin/verifications'],
     ['admin', 'admin-review', null], // the first queue row's review page, found at run time
     ['borrower', 'borrower-campaign-create-unverified', '/borrower/campaigns/create'],
+    ['borrower', 'borrower-campaigns-blocked', '/borrower/campaigns'], // fix/financing-gate: the list names the missing step
     ['verifiedBorrower', 'borrower-campaigns', '/borrower/campaigns'],
     ['verifiedBorrower', 'borrower-campaign-create', '/borrower/campaigns/create'],
     ['prohibitedSectorBorrower', 'borrower-campaign-create-prohibited-sector', '/borrower/campaigns/create'], // PB-32: Shariah cards switched off
