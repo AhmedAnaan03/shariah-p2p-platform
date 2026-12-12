@@ -48,7 +48,7 @@ class SideController extends Controller
             return to_route('investor.campaigns.index');
         }
         if (SideStart::notice($user, AccountType::INVEST) !== null) {
-            return Inertia::render('Individual/SideLocked', SideStart::props($user, AccountType::INVEST));
+            return Inertia::render('Individual/SideLocked', SideStart::props($user, AccountType::INVEST, screen: true));
         }
 
         return Inertia::render('Individual/StartInvesting', [
@@ -93,7 +93,7 @@ class SideController extends Controller
             return to_route('borrower.campaigns.index');
         }
         if (SideStart::notice($user, AccountType::BORROW) !== null) {
-            return Inertia::render('Individual/SideLocked', SideStart::props($user, AccountType::BORROW));
+            return Inertia::render('Individual/SideLocked', SideStart::props($user, AccountType::BORROW, screen: true));
         }
         $profile = $user->borrowerProfile;
 

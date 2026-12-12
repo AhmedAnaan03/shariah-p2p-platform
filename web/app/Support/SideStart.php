@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\KycUpdate;
 use App\Models\User;
 
 /**
@@ -16,6 +15,9 @@ use App\Models\User;
  */
 final class SideStart
 {
+    /** The financing states that stop an Individual applying now (the others leave the button). */
+    private const BORROW_NOTICES = [FinancingGate::NOT_VERIFIED, FinancingGate::VERIFICATION_PENDING, FinancingGate::APPLICATION_PENDING, FinancingGate::KYC_CHANGE_PENDING];
+
     public const TEXT = [
         AccountType::INVEST => [
             'title' => 'Start investing',
@@ -32,16 +34,22 @@ final class SideStart
     /**
      * @return array{side: string, title: string, description: string, actionLabel: string, actionUrl: ?string, notice: ?array{tone: string, message: string, linkLabel: ?string, linkUrl: ?string}}
      */
-    public static function props(User $user, string $side): array
+    public static function props(User $user, string $side, bool $screen = false): array
     {
         $text = self::TEXT[$side];
         $notice = self::notice($user, $side);
+        // fix/financing-gate: after a rejected application the card says so, with the reason, and
+        // its button applies again. On the screen shown in place of a financing page ($screen), it
+        // starts by saying borrowing isn't switched on; the Overview tile keeps the invitation.
+        $block = $side === AccountType::BORROW && ! $user->canBorrow() ? FinancingGate::check($user) : null;
+        $state = $block['state'] ?? null;
+        $named = $state === FinancingGate::APPLICATION_REJECTED || ($screen && $state === FinancingGate::BORROWING_OFF);
 
         return [
             'side' => $side,
             'title' => $text['title'],
-            'description' => $text['description'],
-            'actionLabel' => $text['action'],
+            'description' => $named ? $block['message'] : $text['description'],
+            'actionLabel' => $named ? $block['action']['label'] : $text['action'],
             'actionUrl' => $notice === null ? route($side === AccountType::INVEST ? 'individual.start-investing' : 'individual.apply-for-financing') : null,
             'notice' => $notice,
         ];
@@ -54,25 +62,23 @@ final class SideStart
      */
     public static function notice(User $user, string $side): ?array
     {
+        // fix/financing-gate: the financing side's reasons come from FinancingGate, so this
+        // screen, the request list and the new-request page name the same step.
+        if ($side === AccountType::BORROW) {
+            $block = $user->canBorrow() ? null : FinancingGate::check($user);
+            if ($block === null || ! in_array($block['state'], self::BORROW_NOTICES, true)) {
+                return null;
+            }
+
+            return ['tone' => 'info', 'message' => $block['message'], 'linkLabel' => $block['action']['label'], 'linkUrl' => $block['action']['href']];
+        }
+
         if ($user->status !== 'verified') {
             return [
                 'tone' => 'info',
-                'message' => $side === AccountType::INVEST
-                    ? 'Finish account setup first. An administrator checks your identity before you can start investing.'
-                    : 'Finish account setup first. An administrator checks your identity before you can apply for financing.',
+                'message' => 'Finish account setup first. An administrator checks your identity before you can start investing.',
                 'linkLabel' => 'Go to account setup',
                 'linkUrl' => route('individual.onboarding'),
-            ];
-        }
-
-        if ($side === AccountType::BORROW && ($pending = $user->pendingKycUpdate) !== null) {
-            return [
-                'tone' => 'info',
-                'message' => $pending->kind === KycUpdate::KIND_FINANCING
-                    ? 'Your financing application is with an administrator. Borrowing switches on when they approve it, usually within two working days.'
-                    : 'You have changes to your details waiting for an administrator. You can apply for financing once they are decided.',
-                'linkLabel' => 'Go to Update KYC',
-                'linkUrl' => route('individual.kyc.show'),
             ];
         }
 

@@ -1,5 +1,4 @@
 import { usePage } from '@inertiajs/react';
-import Alert from '../../../components/Alert';
 import Button from '../../../components/Button';
 import Card from '../../../components/Card';
 import ContractBadge from '../../../components/ContractBadge';
@@ -12,16 +11,15 @@ import StatusBadge from '../../../components/StatusBadge';
 import TruncatedLink from '../../../components/TruncatedLink';
 import { formatDate } from '../../../lib/format';
 import { withReturn } from '../../../lib/returnUrl';
-import { usePortal } from '../../../lib/portal';
+import FinancingBlock from '../../../components/FinancingBlock';
 
 /**
  * The borrower's financing requests, newest first (PB-13), with the shared search-and-filter bar
- * (PB-54). Only a verified borrower gets the "New request" button; the create page explains why
- * to anyone else.
+ * (PB-54). Only a borrower with nothing missing gets the "New request" button; anyone else sees
+ * the missing step and a button to it (FinancingBlock), as the create page does.
  */
-export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, filterOptions }) {
+export default function CampaignsIndex({ campaigns, hasAny, canCreate, blocked = null, filters, filterOptions }) {
     const { url } = usePage();
-    const portal = usePortal();
     const newRequest = (
         <Button href="/borrower/campaigns/create" iconLeft="plus">
             New request
@@ -77,19 +75,9 @@ export default function CampaignsIndex({ campaigns, hasAny, canCreate, filters, 
 
     return (
         <>
-            {!canCreate && (
-                <Alert
-                    tone="info"
-                    role="note"
-                    action={
-                        <Button href={`/${portal}`} variant="secondary" size="sm">
-                            See your verification steps
-                        </Button>
-                    }
-                >
-                    Your account must be verified before you can submit a financing request.
-                </Alert>
-            )}
+            {/* fix/financing-gate: the missing step itself (App\Support\FinancingGate), not
+                "verify" for every refusal with a link back to Overview, as UAT found. */}
+            {blocked && <FinancingBlock blocked={blocked} />}
 
             <Card title="Your requests" actions={canCreate && hasAny ? newRequest : null}>
                 {hasAny && (

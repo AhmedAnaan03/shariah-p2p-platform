@@ -31,6 +31,6 @@ class EnsureCapability
         abort_unless($user !== null && AccountType::allows($user->account_type, $side), 403);
         abort_unless($request->isMethod('GET'), 403);
 
-        return Inertia::render('Individual/SideLocked', SideStart::props($user, $side))->toResponse($request);
+        return Inertia::render('Individual/SideLocked', SideStart::props($user, $side, screen: true))->toResponse($request);
     }
 }

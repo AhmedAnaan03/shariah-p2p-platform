@@ -13,6 +13,7 @@ use App\Services\PledgeService;
 use App\Support\BusinessHealthInput;
 use App\Support\CampaignPresenter;
 use App\Support\CreditReports;
+use App\Support\FinancingGate;
 use App\Support\InvestorDisclosure;
 use App\Support\KycFields;
 use App\Support\ListFilters;
@@ -73,7 +74,10 @@ class CampaignController extends Controller
             // Whether the borrower has any request at all, so "no results for these filters"
             // and "no requests yet" can be told apart.
             'hasAny' => $user->campaigns()->exists(),
-            'canCreate' => Gate::forUser($user)->allows('create', Campaign::class),
+            // fix/financing-gate: why a new request can't be made yet, named with a button to
+            // the missing step (FinancingGate, the same check as CampaignPolicy::create).
+            'blocked' => $blocked = FinancingGate::check($user),
+            'canCreate' => $blocked === null,
             // PB-54: the shared search-and-filter bar.
             'filters' => $filters->toArray(),
             'filterOptions' => [
@@ -86,24 +90,16 @@ class CampaignController extends Controller
     public function create(Request $request): Response
     {
         $user = $request->user();
-        $permission = Gate::forUser($user)->inspect('create', Campaign::class);
+        $blocked = FinancingGate::check($user);
         $profile = $user->borrowerProfile;
 
         $returnHere = [ReturnUrl::PARAM => route('borrower.campaigns.create', [], false)];
 
         return Inertia::render('Borrower/Campaigns/Create', [
-            // An unverified borrower sees the page with the reason instead of the form.
-            'canSubmit' => $permission->allowed(),
-            'blockedReason' => $permission->message(),
-            // PB-62: a refusal Update KYC can fix (overdue review, missing figures) links there.
-            // PB-69: a missing date of birth links to its form; a missing or old credit report to
-            // the documents in Update KYC.
-            'blockedAction' => match ($permission->code()) {
-                CampaignPolicy::NEEDS_KYC => ['label' => 'Go to Update KYC', 'href' => route($user->portalPrefix().'.kyc.show')],
-                CampaignPolicy::NEEDS_DATE_OF_BIRTH => ['label' => 'Add your date of birth', 'href' => route('account.date-of-birth')],
-                CampaignPolicy::NEEDS_CREDIT_REPORT => ['label' => 'Upload your credit report', 'href' => route($user->portalPrefix().'.kyc.edit', 'documents')],
-                default => ['label' => 'See your verification steps', 'href' => route($user->portalRoute())],
-            },
+            // A borrower who can't submit yet sees the page with the missing step instead of the
+            // form: what it is and a button straight to it (FinancingGate).
+            'canSubmit' => $blocked === null,
+            'blocked' => $blocked,
             // PB-69: the credit report on the profile this request will use, read-only.
             'creditReport' => ($report = CreditReports::forRequest($user))['document'] ? [
                 'document' => $report['document']->toListItem(),

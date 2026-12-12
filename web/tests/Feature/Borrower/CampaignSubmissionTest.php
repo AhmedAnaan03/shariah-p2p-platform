@@ -10,6 +10,7 @@ use App\Models\KycDocument;
 use App\Models\User;
 use App\Services\KycDocumentStore;
 use App\Support\CreditReports;
+use App\Support\FinancingGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
@@ -153,7 +154,8 @@ class CampaignSubmissionTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Borrower/Campaigns/Create')
                 ->where('canSubmit', false)
-                ->where('blockedReason', 'Your account must be verified before you can submit a financing request.')
+                ->where('blocked.state', FinancingGate::NOT_VERIFIED)
+                ->where('blocked.action.href', route($this->borrower->portalPrefix().'.onboarding'))
             );
     }
 
@@ -425,7 +427,8 @@ class CampaignSubmissionTest extends TestCase
         $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canSubmit', false)
-                ->where('blockedReason', 'Complete your financial profile in account setup before you submit a financing request.')
+                ->where('blocked.state', FinancingGate::FINANCES_MISSING)
+                ->where('blocked.action.href', route($this->borrower->portalPrefix().'.kyc.edit', 'finances'))
             );
         $this->assertSame(0, Campaign::count());
     }
@@ -464,9 +467,9 @@ class CampaignSubmissionTest extends TestCase
         $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canSubmit', false)
-                ->where('blockedReason', CreditReports::UPLOAD_REQUIRED)
-                ->where('blockedAction.label', 'Upload your credit report')
-                ->where('blockedAction.href', route('borrower.kyc.edit', 'documents')));
+                ->where('blocked.state', FinancingGate::CREDIT_REPORT_MISSING)
+                ->where('blocked.action.label', 'Upload your credit report')
+                ->where('blocked.action.href', route('borrower.kyc.edit', 'documents')));
         $this->submit(self::validInput())->assertForbidden();
         $this->assertSame(0, Campaign::count());
     }
@@ -487,7 +490,7 @@ class CampaignSubmissionTest extends TestCase
             $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
                 ->assertInertia(fn (Assert $page) => $page
                     ->where('canSubmit', false)
-                    ->where('blockedReason', fn (string $reason) => str_starts_with($reason, 'Upload a recent credit report.')));
+                    ->where('blocked.message', fn (string $reason) => str_starts_with($reason, 'Upload a recent credit report.')));
         }
     }
 
@@ -504,7 +507,7 @@ class CampaignSubmissionTest extends TestCase
         KycDocument::factory()->ofType(KycDocument::TYPE_CREDIT_REPORT)->for($this->borrower)->create(['kyc_update_id' => $update->id]);
 
         $this->actingAs($this->borrower)->get('/borrower/campaigns/create')
-            ->assertInertia(fn (Assert $page) => $page->where('canSubmit', false)->where('blockedReason', CreditReports::WAITING_MESSAGE));
+            ->assertInertia(fn (Assert $page) => $page->where('canSubmit', false)->where('blocked.message', CreditReports::WAITING_MESSAGE));
     }
 
     public function test_tc_69_r05_the_form_shows_the_report_it_will_use_with_its_generated_date(): void

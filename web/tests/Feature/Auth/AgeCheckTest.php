@@ -11,6 +11,7 @@ use App\Models\LegalAcceptance;
 use App\Models\User;
 use App\Policies\CampaignPolicy;
 use App\Support\Age;
+use App\Support\FinancingGate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -247,12 +248,13 @@ class AgeCheckTest extends TestCase
         $pledge = Gate::forUser($investor->fresh())->inspect('pledge', $campaign);
         $this->assertSame(CampaignPolicy::NEEDS_DATE_OF_BIRTH, $pledge->code());
         $request = Gate::forUser($borrower->fresh())->inspect('create', Campaign::class);
-        $this->assertSame([CampaignPolicy::ADD_DATE_OF_BIRTH, CampaignPolicy::NEEDS_DATE_OF_BIRTH], [$request->message(), $request->code()]);
+        $this->assertSame(FinancingGate::DATE_OF_BIRTH_MISSING, $request->code());
+        $this->assertStringStartsWith('Your date of birth is missing.', $request->message());
 
         $this->actingAs($borrower)->get('/borrower/campaigns/create')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('auth.user.needs_date_of_birth', true)
-                ->where('blockedAction.href', route('account.date-of-birth')));
+                ->where('blocked.action.href', route('account.date-of-birth')));
         $this->actingAs($investor)->get("/investor/campaigns/{$campaign->id}")
             ->assertInertia(fn (Assert $page) => $page->where('pledge.actionUrl', route('account.date-of-birth'))->where('pledge.actionLabel', 'Add your date of birth'));
     }
