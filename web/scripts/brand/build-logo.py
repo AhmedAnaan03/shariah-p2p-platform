@@ -1,8 +1,9 @@
 """
 Builds the Amanah P2P logo, "a.", from the Geist font the app already ships.
 
-The "a" and the full stop are Geist glyphs (Bold for the mark, SemiBold for the name in the
-wordmark), traced into SVG paths so no file depends on the font being installed. The colours
+The "a" and the name are Geist glyphs (Bold for the mark, SemiBold for the name in the
+wordmark), traced into SVG paths so no file depends on the font being installed. The dot is a circle
+sized from Geist's (square) full stop. The colours
 come from the theme (resources/css/theme.css): the "a" is --ink and the dot is --accent-strong,
 blue in conventional mode and sage in Shariah mode, in the light and dark themes.
 
@@ -39,6 +40,7 @@ NAME_WEIGHT = 600  # "Amanah P2P" (Geist SemiBold, as the app's wordmark text)
 MARK_GAP = 30  # font units (of 1000) between the "a" and the dot: a tight full stop
 NAME_TRACKING = -20  # -0.02em, the theme's title tracking
 FAVICON_DOT = 1.35  # the favicon's dot is larger so it survives at 16 px
+DOT_ROUND = 1.08  # the round dot's diameter against Geist's square full stop: a circle looks smaller than a square of the same width
 
 
 def theme_colours():
@@ -72,18 +74,25 @@ def bounds(glyphs, name):
     return pen.bounds
 
 
+def circle_path(cx, cy, r):
+    """A circle as SVG path data (two arcs), so it stays a path like the glyphs."""
+    n = lambda v: ('%.1f' % v).rstrip('0').rstrip('.')
+    return f'M{n(cx - r)} {n(cy)}A{n(r)} {n(r)} 0 1 0 {n(cx + r)} {n(cy)}A{n(r)} {n(r)} 0 1 0 {n(cx - r)} {n(cy)}Z'
+
+
 def mark(dot_scale=1.0):
     """The "a." in font units: the paths and the ink's box (x0, y0, x1, y1), y down."""
     _, glyphs, cmap = instance(MARK_WEIGHT)
     a, dot = cmap[ord('a')], cmap[ord('.')]
     ax0, ay0, ax1, ay1 = bounds(glyphs, a)
-    dx0, _, dx1, dy1 = bounds(glyphs, dot)
-    # The dot keeps its bottom-left corner on the baseline as it grows, so it stays a full stop.
-    shift = ax1 + MARK_GAP - dx0
-    dot_path = glyph_path(glyphs, dot, dx=shift, scale=dot_scale, origin=(dx0, 0))
-    right = shift + dx0 + (dx1 - dx0) * dot_scale
-    top = max(ay1, dy1 * dot_scale)
-    return glyph_path(glyphs, a), dot_path, (ax0, -top, right, -ay0)
+    dx0, _, dx1, _ = bounds(glyphs, dot)
+    # The dot is a circle sized from Geist's (square) full stop. It sits on the baseline as it
+    # grows, so it stays a full stop, and keeps the same gap from the "a".
+    d = (dx1 - dx0) * DOT_ROUND * dot_scale
+    left = ax1 + MARK_GAP
+    dot_path = circle_path(left + d / 2, -d / 2, d / 2)
+    top = max(ay1, d)
+    return glyph_path(glyphs, a), dot_path, (ax0, -top, left + d, -ay0)
 
 
 def name_paths():

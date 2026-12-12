@@ -4,9 +4,9 @@ import cx from '../lib/cx';
 import { A_PATH, DOT_PATH, MARK_HEIGHT, MARK_VIEWBOX, MARK_WIDTH } from './logo-paths';
 
 /**
- * The Amanah P2P logo, "a.": a lowercase Geist Bold "a" in the text colour and a full stop in the
+ * The Amanah P2P logo, "a.": a lowercase Geist Bold "a" in the text colour and a round dot in the
  * accent (blue in conventional mode, sage in Shariah mode), so it follows the mode and the theme
- * like any other token. The shapes are traced from the font (scripts/brand/build-logo.py), the
+ * like any other token. The "a" is traced from the font (scripts/brand/build-logo.py), the
  * same paths as the files in resources/brand/, so the mark looks the same everywhere.
  *
  * Always the link home, named "Amanah P2P home"; the drawing itself is hidden from screen readers.

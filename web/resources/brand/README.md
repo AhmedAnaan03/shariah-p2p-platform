@@ -1,7 +1,7 @@
 # Amanah P2P logo, "a."
 
-A lowercase Geist Bold "a" in the text colour, then a full stop in the accent colour: blue in
-conventional mode and sage in Shariah mode. Every file is outlines traced from the font, so none
+A lowercase Geist Bold "a" in the text colour, then a round dot in the accent colour: blue in
+conventional mode and sage in Shariah mode. Every file is outlines (the dot a circle sized from Geist's full stop), so none
 depends on Geist being installed. Don't edit them by hand: change `web/scripts/brand/build-logo.py`
 and rebuild.
 
