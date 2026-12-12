@@ -413,16 +413,42 @@ npm run screenshots -- --out=$HOME/amanah-evidence/screenshots
 
 Options: page names limit any run (required for `check:a11y` unless `--all`; a wrong name lists
 the valid ones); `--widths=1440,390` picks the viewport widths (default 1440, 820 and 390; axe
-runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
+runs at 1440 and 390); `--motion=full` runs with motion on and waits for animations to settle; `--axe-widths=<list>` chooses the widths axe runs at (default 1440 and 390, with 820 getting the layout checks only; PB-56's full run used `--axe-widths=1440,820,390`); `--axe-json=<file>` also writes every axe run with its violations and their impact (the PB-56 evidence in `scripts/report-context/axe-full/`); `--theme=conventional,shariah,conventional-dark,shariah-dark` picks the themes (default
 light conventional for `check:a11y`, all four for `screenshots`); `--out=<dir>` sets where
 screenshots go. The full run also checks the Shariah-only switch and theme toggle round trips
 and the no-flash first paint (or name `mode-switch` / `theme-toggle` to run them alone).
-Each dashboard and StatCard page has a second case, `<page>-large-amounts` (e.g.
+The error pages are in the list too (`error-404`, `error-403`, `error-419`, `error-500`, `error-503`, and signed-in versions): each must answer with its status and link back to the overview when signed in or the home page for a guest; 419, 500 and 503 are raised by `/dev/errors/{status}`, a local-only route. Each dashboard and StatCard page has a second case, `<page>-large-amounts` (e.g.
 `admin-portal-large-amounts`), which shows every amount as MVR 99,999,999.99 to check it still fits.
 Re-seed after pulling new migrations. It needs Google Chrome (`CHROME_PATH` to point
 elsewhere). Without `--out`, screenshots go to the git-ignored
-`docs/report-notes/screenshots/design-system/`, except `focus-input.png` and
-`focus-button.png`, which are tracked for the PB-51 report notes.
+`docs/report-notes/screenshots/design-system/`. The report's screenshots are made by
+`scripts/screenshots/capture.mjs` instead (see "Report screenshots" below).
+
+### Report screenshots
+
+`scripts/screenshots/capture.mjs` takes the final report's screenshots into
+`docs/report/screenshots/<section>/<NN>-<role>-<page>-<variant>.png` and writes
+`docs/report/screenshots/MANIFEST.csv` (file, section, role, account, URL, mode and theme,
+viewport, requirement IDs and a draft caption). Each flow in `scripts/screenshots/flows/` signs in
+as a demo account and changes data (it submits requests, approves one, changes the Shariah rules
+and restores them), so run it on fresh demo data, with the built assets and the CSP on:
+
+```bash
+php artisan demo:reset --force && php artisan demo:make-credit-report --uat
+# USE_BUILT_ASSETS=true in .env, npm run build, and composer run dev (with the risk service)
+node scripts/screenshots/capture.mjs                       # everything (about 6 minutes)
+node scripts/screenshots/capture.mjs --only=admin --parts=queues   # one flow, some of its parts
+node scripts/screenshots/capture.mjs --list                # the flows, in run order
+```
+
+Desktop shots are 1440 × 900 at 2× and phone shots 390 × 844, light theme, reduced motion,
+conventional mode unless the shot is about Shariah mode. A shot fails (and the run exits 1) on a
+CSP violation, a console error, a spinner or skeleton still showing, a toast cut off, or a local
+path or tunnel URL on screen. It uses the Playwright package with the installed Google Chrome
+(`CAPTURE_CHANNEL` to change it). Run `demo:reset` again afterwards, before UAT.
+
+The report's context pack and the two zips are made by `scripts/report-context/generate.py` (see
+its header).
 
 ## Where things live
 

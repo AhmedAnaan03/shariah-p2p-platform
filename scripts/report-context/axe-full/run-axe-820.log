@@ -1,0 +1,558 @@
+
+> check:a11y
+> node scripts/screenshots.mjs --axe-only --all --widths=820 --axe-widths=820 --theme=conventional,shariah,conventional-dark,shariah-dark --axe-json=<scratch>/axe-820.json
+
+Axe-only check, conventional, shariah, conventional-dark, shariah-dark, widths 820, reduced motion, no screenshots saved.
+landing
+  ok   landing 820 conventional
+  ok   landing 820 shariah
+  ok   landing 820 conventional-dark
+  ok   landing 820 shariah-dark
+landing-signed-in
+  ok   landing-signed-in 820 conventional
+  ok   landing-signed-in 820 shariah
+  ok   landing-signed-in 820 conventional-dark
+  ok   landing-signed-in 820 shariah-dark
+login
+  ok   login 820 conventional
+  ok   login 820 shariah
+  ok   login 820 conventional-dark
+  ok   login 820 shariah-dark
+register
+  ok   register 820 conventional
+  ok   register 820 shariah
+  ok   register 820 conventional-dark
+  ok   register 820 shariah-dark
+register-financing
+  ok   register-financing 820 conventional
+  ok   register-financing 820 shariah
+  ok   register-financing 820 conventional-dark
+  ok   register-financing 820 shariah-dark
+forgot-password
+  ok   forgot-password 820 conventional
+  ok   forgot-password 820 shariah
+  ok   forgot-password 820 conventional-dark
+  ok   forgot-password 820 shariah-dark
+reset-password
+  ok   reset-password 820 conventional
+  ok   reset-password 820 shariah
+  ok   reset-password 820 conventional-dark
+  ok   reset-password 820 shariah-dark
+borrower-portal
+  ok   borrower-portal 820 conventional
+  ok   borrower-portal 820 shariah
+  ok   borrower-portal 820 conventional-dark
+  ok   borrower-portal 820 shariah-dark
+onboarding-borrower-profile
+  ok   onboarding-borrower-profile 820 conventional
+  ok   onboarding-borrower-profile 820 shariah
+  ok   onboarding-borrower-profile 820 conventional-dark
+  ok   onboarding-borrower-profile 820 shariah-dark
+onboarding-borrower-address
+  ok   onboarding-borrower-address 820 conventional
+  ok   onboarding-borrower-address 820 shariah
+  ok   onboarding-borrower-address 820 conventional-dark
+  ok   onboarding-borrower-address 820 shariah-dark
+onboarding-borrower-finances
+  ok   onboarding-borrower-finances 820 conventional
+  ok   onboarding-borrower-finances 820 shariah
+  ok   onboarding-borrower-finances 820 conventional-dark
+  ok   onboarding-borrower-finances 820 shariah-dark
+onboarding-individual-documents
+  ok   onboarding-individual-documents 820 conventional
+  ok   onboarding-individual-documents 820 shariah
+  ok   onboarding-individual-documents 820 conventional-dark
+  ok   onboarding-individual-documents 820 shariah-dark
+onboarding-individual-review
+  ok   onboarding-individual-review 820 conventional
+  ok   onboarding-individual-review 820 shariah
+  ok   onboarding-individual-review 820 conventional-dark
+  ok   onboarding-individual-review 820 shariah-dark
+onboarding-individual-profile
+  ok   onboarding-individual-profile 820 conventional
+  ok   onboarding-individual-profile 820 shariah
+  ok   onboarding-individual-profile 820 conventional-dark
+  ok   onboarding-individual-profile 820 shariah-dark
+onboarding-individual-documents-empty
+  ok   onboarding-individual-documents-empty 820 conventional
+  ok   onboarding-individual-documents-empty 820 shariah
+  ok   onboarding-individual-documents-empty 820 conventional-dark
+  ok   onboarding-individual-documents-empty 820 shariah-dark
+onboarding-sme-documents
+  ok   onboarding-sme-documents 820 conventional
+  ok   onboarding-sme-documents 820 shariah
+  ok   onboarding-sme-documents 820 conventional-dark
+  ok   onboarding-sme-documents 820 shariah-dark
+settings-individual
+  ok   settings-individual 820 conventional
+  ok   settings-individual 820 shariah
+  ok   settings-individual 820 conventional-dark
+  ok   settings-individual 820 shariah-dark
+date-of-birth-prompt
+  ok   date-of-birth-prompt 820 conventional
+  ok   date-of-birth-prompt 820 shariah
+  ok   date-of-birth-prompt 820 conventional-dark
+  ok   date-of-birth-prompt 820 shariah-dark
+account-date-of-birth
+  ok   account-date-of-birth 820 conventional
+  ok   account-date-of-birth 820 shariah
+  ok   account-date-of-birth 820 conventional-dark
+  ok   account-date-of-birth 820 shariah-dark
+settings-sme
+  ok   settings-sme 820 conventional
+  ok   settings-sme 820 shariah
+  ok   settings-sme 820 conventional-dark
+  ok   settings-sme 820 shariah-dark
+settings-admin
+  ok   settings-admin 820 conventional
+  ok   settings-admin 820 shariah
+  ok   settings-admin 820 conventional-dark
+  ok   settings-admin 820 shariah-dark
+legal-terms
+  ok   legal-terms 820 conventional
+  ok   legal-terms 820 shariah
+  ok   legal-terms 820 conventional-dark
+  ok   legal-terms 820 shariah-dark
+legal-privacy
+  ok   legal-privacy 820 conventional
+  ok   legal-privacy 820 shariah
+  ok   legal-privacy 820 conventional-dark
+  ok   legal-privacy 820 shariah-dark
+legal-risk-disclosure
+  ok   legal-risk-disclosure 820 conventional
+  ok   legal-risk-disclosure 820 shariah
+  ok   legal-risk-disclosure 820 conventional-dark
+  ok   legal-risk-disclosure 820 shariah-dark
+confirm-password
+  ok   confirm-password 820 conventional
+  ok   confirm-password 820 shariah
+  ok   confirm-password 820 conventional-dark
+  ok   confirm-password 820 shariah-dark
+individual-dashboard-investing
+  ok   individual-dashboard-investing 820 conventional
+  ok   individual-dashboard-investing 820 shariah
+  ok   individual-dashboard-investing 820 conventional-dark
+  ok   individual-dashboard-investing 820 shariah-dark
+individual-dashboard-empty
+  ok   individual-dashboard-empty 820 conventional
+  ok   individual-dashboard-empty 820 shariah
+  ok   individual-dashboard-empty 820 conventional-dark
+  ok   individual-dashboard-empty 820 shariah-dark
+individual-dashboard-borrowing
+  ok   individual-dashboard-borrowing 820 conventional
+  ok   individual-dashboard-borrowing 820 shariah
+  ok   individual-dashboard-borrowing 820 conventional-dark
+  ok   individual-dashboard-borrowing 820 shariah-dark
+individual-dashboard-both
+  ok   individual-dashboard-both 820 conventional
+  ok   individual-dashboard-both 820 shariah
+  ok   individual-dashboard-both 820 conventional-dark
+  ok   individual-dashboard-both 820 shariah-dark
+individual-history
+  ok   individual-history 820 conventional
+  ok   individual-history 820 shariah
+  ok   individual-history 820 conventional-dark
+  ok   individual-history 820 shariah-dark
+individual-dashboard-nothing-on
+  ok   individual-dashboard-nothing-on 820 conventional
+  ok   individual-dashboard-nothing-on 820 shariah
+  ok   individual-dashboard-nothing-on 820 conventional-dark
+  ok   individual-dashboard-nothing-on 820 shariah-dark
+investor-investments
+  ok   investor-investments 820 conventional
+  ok   investor-investments 820 shariah
+  ok   investor-investments 820 conventional-dark
+  ok   investor-investments 820 shariah-dark
+borrower-dashboard
+  ok   borrower-dashboard 820 conventional
+  ok   borrower-dashboard 820 shariah
+  ok   borrower-dashboard 820 conventional-dark
+  ok   borrower-dashboard 820 shariah-dark
+individual-cash-flow
+  ok   individual-cash-flow 820 conventional
+  ok   individual-cash-flow 820 shariah
+  ok   individual-cash-flow 820 conventional-dark
+  ok   individual-cash-flow 820 shariah-dark
+borrower-cash-flow
+  ok   borrower-cash-flow 820 conventional
+  ok   borrower-cash-flow 820 shariah
+  ok   borrower-cash-flow 820 conventional-dark
+  ok   borrower-cash-flow 820 shariah-dark
+borrower-cash-flow-mudarabah
+  ok   borrower-cash-flow-mudarabah 820 conventional
+  ok   borrower-cash-flow-mudarabah 820 shariah
+  ok   borrower-cash-flow-mudarabah 820 conventional-dark
+  ok   borrower-cash-flow-mudarabah 820 shariah-dark
+start-investing
+  ok   start-investing 820 conventional
+  ok   start-investing 820 shariah
+  ok   start-investing 820 conventional-dark
+  ok   start-investing 820 shariah-dark
+apply-for-financing
+  ok   apply-for-financing 820 conventional
+  ok   apply-for-financing 820 shariah
+  ok   apply-for-financing 820 conventional-dark
+  ok   apply-for-financing 820 shariah-dark
+side-locked-invest
+  ok   side-locked-invest 820 conventional
+  ok   side-locked-invest 820 shariah
+  ok   side-locked-invest 820 conventional-dark
+  ok   side-locked-invest 820 shariah-dark
+side-locked-borrow
+  ok   side-locked-borrow 820 conventional
+  ok   side-locked-borrow 820 shariah
+  ok   side-locked-borrow 820 conventional-dark
+  ok   side-locked-borrow 820 shariah-dark
+side-locked-unverified
+  ok   side-locked-unverified 820 conventional
+  ok   side-locked-unverified 820 shariah
+  ok   side-locked-unverified 820 conventional-dark
+  ok   side-locked-unverified 820 shariah-dark
+individual-portal-setup
+  ok   individual-portal-setup 820 conventional
+  ok   individual-portal-setup 820 shariah
+  ok   individual-portal-setup 820 conventional-dark
+  ok   individual-portal-setup 820 shariah-dark
+admin-portal
+  ok   admin-portal 820 conventional
+  ok   admin-portal 820 shariah
+  ok   admin-portal 820 conventional-dark
+  ok   admin-portal 820 shariah-dark
+admin-queue
+  ok   admin-queue 820 conventional
+  ok   admin-queue 820 shariah
+  ok   admin-queue 820 conventional-dark
+  ok   admin-queue 820 shariah-dark
+admin-review
+  ok   admin-review 820 conventional
+  ok   admin-review 820 shariah
+  ok   admin-review 820 conventional-dark
+  ok   admin-review 820 shariah-dark
+borrower-campaign-create-unverified
+  ok   borrower-campaign-create-unverified 820 conventional
+  ok   borrower-campaign-create-unverified 820 shariah
+  ok   borrower-campaign-create-unverified 820 conventional-dark
+  ok   borrower-campaign-create-unverified 820 shariah-dark
+borrower-campaigns
+  ok   borrower-campaigns 820 conventional
+  ok   borrower-campaigns 820 shariah
+  ok   borrower-campaigns 820 conventional-dark
+  ok   borrower-campaigns 820 shariah-dark
+borrower-campaign-create
+  ok   borrower-campaign-create 820 conventional
+  ok   borrower-campaign-create 820 shariah
+  ok   borrower-campaign-create 820 conventional-dark
+  ok   borrower-campaign-create 820 shariah-dark
+borrower-campaign-create-prohibited-sector
+  ok   borrower-campaign-create-prohibited-sector 820 conventional
+  ok   borrower-campaign-create-prohibited-sector 820 shariah
+  ok   borrower-campaign-create-prohibited-sector 820 conventional-dark
+  ok   borrower-campaign-create-prohibited-sector 820 shariah-dark
+borrower-campaign-show
+  ok   borrower-campaign-show 820 conventional
+  ok   borrower-campaign-show 820 shariah
+  ok   borrower-campaign-show 820 conventional-dark
+  ok   borrower-campaign-show 820 shariah-dark
+borrower-campaign-live
+  ok   borrower-campaign-live 820 conventional
+  ok   borrower-campaign-live 820 shariah
+  ok   borrower-campaign-live 820 conventional-dark
+  ok   borrower-campaign-live 820 shariah-dark
+borrower-schedule
+  ok   borrower-schedule 820 conventional
+  ok   borrower-schedule 820 shariah
+  ok   borrower-schedule 820 conventional-dark
+  ok   borrower-schedule 820 shariah-dark
+borrower-mudarabah
+  ok   borrower-mudarabah 820 conventional
+  ok   borrower-mudarabah 820 shariah
+  ok   borrower-mudarabah 820 conventional-dark
+  ok   borrower-mudarabah 820 shariah-dark
+borrower-report-form
+  ok   borrower-report-form 820 conventional
+  ok   borrower-report-form 820 shariah
+  ok   borrower-report-form 820 conventional-dark
+  ok   borrower-report-form 820 shariah-dark
+marketplace
+  ok   marketplace 820 conventional
+  ok   marketplace 820 shariah
+  ok   marketplace 820 conventional-dark
+  ok   marketplace 820 shariah-dark
+marketplace-campaign
+  ok   marketplace-campaign 820 conventional
+  ok   marketplace-campaign 820 shariah
+  ok   marketplace-campaign 820 conventional-dark
+  ok   marketplace-campaign 820 shariah-dark
+individual-wallet
+  ok   individual-wallet 820 conventional
+  ok   individual-wallet 820 shariah
+  ok   individual-wallet 820 conventional-dark
+  ok   individual-wallet 820 shariah-dark
+pledged-campaign
+  ok   pledged-campaign 820 conventional
+  ok   pledged-campaign 820 shariah
+  ok   pledged-campaign 820 conventional-dark
+  ok   pledged-campaign 820 shariah-dark
+borrower-wallet
+  ok   borrower-wallet 820 conventional
+  ok   borrower-wallet 820 shariah
+  ok   borrower-wallet 820 conventional-dark
+  ok   borrower-wallet 820 shariah-dark
+admin-campaigns
+  ok   admin-campaigns 820 conventional
+  ok   admin-campaigns 820 shariah
+  ok   admin-campaigns 820 conventional-dark
+  ok   admin-campaigns 820 shariah-dark
+admin-campaigns-live
+  ok   admin-campaigns-live 820 conventional
+  ok   admin-campaigns-live 820 shariah
+  ok   admin-campaigns-live 820 conventional-dark
+  ok   admin-campaigns-live 820 shariah-dark
+admin-search
+  ok   admin-search 820 conventional
+  ok   admin-search 820 shariah
+  ok   admin-search 820 conventional-dark
+  ok   admin-search 820 shariah-dark
+individual-search
+  ok   individual-search 820 conventional
+  ok   individual-search 820 shariah
+  ok   individual-search 820 conventional-dark
+  ok   individual-search 820 shariah-dark
+admin-campaign-review
+  ok   admin-campaign-review 820 conventional
+  ok   admin-campaign-review 820 shariah
+  ok   admin-campaign-review 820 conventional-dark
+  ok   admin-campaign-review 820 shariah-dark
+admin-campaign-review-sme
+  ok   admin-campaign-review-sme 820 conventional
+  ok   admin-campaign-review-sme 820 shariah
+  ok   admin-campaign-review-sme 820 conventional-dark
+  ok   admin-campaign-review-sme 820 shariah-dark
+marketplace-campaign-sme
+  ok   marketplace-campaign-sme 820 conventional
+  ok   marketplace-campaign-sme 820 shariah
+  ok   marketplace-campaign-sme 820 conventional-dark
+  ok   marketplace-campaign-sme 820 shariah-dark
+admin-reports
+  ok   admin-reports 820 conventional
+  ok   admin-reports 820 shariah
+  ok   admin-reports 820 conventional-dark
+  ok   admin-reports 820 shariah-dark
+admin-report-review
+  ok   admin-report-review 820 conventional
+  ok   admin-report-review 820 shariah
+  ok   admin-report-review 820 conventional-dark
+  ok   admin-report-review 820 shariah-dark
+borrower-kyc
+  ok   borrower-kyc 820 conventional
+  ok   borrower-kyc 820 shariah
+  ok   borrower-kyc 820 conventional-dark
+  ok   borrower-kyc 820 shariah-dark
+borrower-kyc-finances
+  ok   borrower-kyc-finances 820 conventional
+  ok   borrower-kyc-finances 820 shariah
+  ok   borrower-kyc-finances 820 conventional-dark
+  ok   borrower-kyc-finances 820 shariah-dark
+borrower-kyc-business
+  ok   borrower-kyc-business 820 conventional
+  ok   borrower-kyc-business 820 shariah
+  ok   borrower-kyc-business 820 conventional-dark
+  ok   borrower-kyc-business 820 shariah-dark
+borrower-kyc-documents
+  ok   borrower-kyc-documents 820 conventional
+  ok   borrower-kyc-documents 820 shariah
+  ok   borrower-kyc-documents 820 conventional-dark
+  ok   borrower-kyc-documents 820 shariah-dark
+individual-kyc
+  ok   individual-kyc 820 conventional
+  ok   individual-kyc 820 shariah
+  ok   individual-kyc 820 conventional-dark
+  ok   individual-kyc 820 shariah-dark
+individual-kyc-documents
+  ok   individual-kyc-documents 820 conventional
+  ok   individual-kyc-documents 820 shariah
+  ok   individual-kyc-documents 820 conventional-dark
+  ok   individual-kyc-documents 820 shariah-dark
+individual-kyc-finances
+  ok   individual-kyc-finances 820 conventional
+  ok   individual-kyc-finances 820 shariah
+  ok   individual-kyc-finances 820 conventional-dark
+  ok   individual-kyc-finances 820 shariah-dark
+admin-kyc-updates
+  ok   admin-kyc-updates 820 conventional
+  ok   admin-kyc-updates 820 shariah
+  ok   admin-kyc-updates 820 conventional-dark
+  ok   admin-kyc-updates 820 shariah-dark
+admin-kyc-update-review
+  ok   admin-kyc-update-review 820 conventional
+  ok   admin-kyc-update-review 820 shariah
+  ok   admin-kyc-update-review 820 conventional-dark
+  ok   admin-kyc-update-review 820 shariah-dark
+admin-shariah-rules
+  ok   admin-shariah-rules 820 conventional
+  ok   admin-shariah-rules 820 shariah
+  ok   admin-shariah-rules 820 conventional-dark
+  ok   admin-shariah-rules 820 shariah-dark
+admin-users
+  ok   admin-users 820 conventional
+  ok   admin-users 820 shariah
+  ok   admin-users 820 conventional-dark
+  ok   admin-users 820 shariah-dark
+admin-user
+  ok   admin-user 820 conventional
+  ok   admin-user 820 shariah
+  ok   admin-user 820 conventional-dark
+  ok   admin-user 820 shariah-dark
+admin-audit-log
+  ok   admin-audit-log 820 conventional
+  ok   admin-audit-log 820 shariah
+  ok   admin-audit-log 820 conventional-dark
+  ok   admin-audit-log 820 shariah-dark
+admin-audit-entry
+  ok   admin-audit-entry 820 conventional
+  ok   admin-audit-entry 820 shariah
+  ok   admin-audit-entry 820 conventional-dark
+  ok   admin-audit-entry 820 shariah-dark
+admin-payments
+  ok   admin-payments 820 conventional
+  ok   admin-payments 820 shariah
+  ok   admin-payments 820 conventional-dark
+  ok   admin-payments 820 shariah-dark
+admin-campaign-funding
+  ok   admin-campaign-funding 820 conventional
+  ok   admin-campaign-funding 820 shariah
+  ok   admin-campaign-funding 820 conventional-dark
+  ok   admin-campaign-funding 820 shariah-dark
+design-preview
+  ok   design-preview 820 conventional
+  ok   design-preview 820 shariah
+  ok   design-preview 820 conventional-dark
+  ok   design-preview 820 shariah-dark
+admin-portal-palette
+  ok   admin-portal-palette 820 conventional
+  ok   admin-portal-palette 820 shariah
+  ok   admin-portal-palette 820 conventional-dark
+  ok   admin-portal-palette 820 shariah-dark
+admin-portal-palette-results
+  ok   admin-portal-palette-results 820 conventional
+  ok   admin-portal-palette-results 820 shariah
+  ok   admin-portal-palette-results 820 conventional-dark
+  ok   admin-portal-palette-results 820 shariah-dark
+individual-dashboard-palette
+  ok   individual-dashboard-palette 820 conventional
+  ok   individual-dashboard-palette 820 shariah
+  ok   individual-dashboard-palette 820 conventional-dark
+  ok   individual-dashboard-palette 820 shariah-dark
+individual-dashboard-palette-results
+  ok   individual-dashboard-palette-results 820 conventional
+  ok   individual-dashboard-palette-results 820 shariah
+  ok   individual-dashboard-palette-results 820 conventional-dark
+  ok   individual-dashboard-palette-results 820 shariah-dark
+borrower-dashboard-palette
+  ok   borrower-dashboard-palette 820 conventional
+  ok   borrower-dashboard-palette 820 shariah
+  ok   borrower-dashboard-palette 820 conventional-dark
+  ok   borrower-dashboard-palette 820 shariah-dark
+borrower-dashboard-palette-results
+  ok   borrower-dashboard-palette-results 820 conventional
+  ok   borrower-dashboard-palette-results 820 shariah
+  ok   borrower-dashboard-palette-results 820 conventional-dark
+  ok   borrower-dashboard-palette-results 820 shariah-dark
+error-404
+  ok   error-404 820 conventional
+  ok   error-404 820 shariah
+  ok   error-404 820 conventional-dark
+  ok   error-404 820 shariah-dark
+error-404-signed-in
+  ok   error-404-signed-in 820 conventional
+  ok   error-404-signed-in 820 shariah
+  ok   error-404-signed-in 820 conventional-dark
+  ok   error-404-signed-in 820 shariah-dark
+error-403
+  ok   error-403 820 conventional
+  ok   error-403 820 shariah
+  ok   error-403 820 conventional-dark
+  ok   error-403 820 shariah-dark
+error-419
+  ok   error-419 820 conventional
+  ok   error-419 820 shariah
+  ok   error-419 820 conventional-dark
+  ok   error-419 820 shariah-dark
+error-419-signed-in
+  ok   error-419-signed-in 820 conventional
+  ok   error-419-signed-in 820 shariah
+  ok   error-419-signed-in 820 conventional-dark
+  ok   error-419-signed-in 820 shariah-dark
+error-500
+  ok   error-500 820 conventional
+  ok   error-500 820 shariah
+  ok   error-500 820 conventional-dark
+  ok   error-500 820 shariah-dark
+error-500-signed-in
+  ok   error-500-signed-in 820 conventional
+  ok   error-500-signed-in 820 shariah
+  ok   error-500-signed-in 820 conventional-dark
+  ok   error-500-signed-in 820 shariah-dark
+error-503
+  ok   error-503 820 conventional
+  ok   error-503 820 shariah
+  ok   error-503 820 conventional-dark
+  ok   error-503 820 shariah-dark
+admin-portal-large-amounts
+  ok   admin-portal-large-amounts 820 conventional
+  ok   admin-portal-large-amounts 820 shariah
+  ok   admin-portal-large-amounts 820 conventional-dark
+  ok   admin-portal-large-amounts 820 shariah-dark
+individual-dashboard-investing-large-amounts
+  ok   individual-dashboard-investing-large-amounts 820 conventional
+  ok   individual-dashboard-investing-large-amounts 820 shariah
+  ok   individual-dashboard-investing-large-amounts 820 conventional-dark
+  ok   individual-dashboard-investing-large-amounts 820 shariah-dark
+individual-dashboard-empty-large-amounts
+  ok   individual-dashboard-empty-large-amounts 820 conventional
+  ok   individual-dashboard-empty-large-amounts 820 shariah
+  ok   individual-dashboard-empty-large-amounts 820 conventional-dark
+  ok   individual-dashboard-empty-large-amounts 820 shariah-dark
+individual-dashboard-borrowing-large-amounts
+  ok   individual-dashboard-borrowing-large-amounts 820 conventional
+  ok   individual-dashboard-borrowing-large-amounts 820 shariah
+  ok   individual-dashboard-borrowing-large-amounts 820 conventional-dark
+  ok   individual-dashboard-borrowing-large-amounts 820 shariah-dark
+individual-dashboard-both-large-amounts
+  ok   individual-dashboard-both-large-amounts 820 conventional
+  ok   individual-dashboard-both-large-amounts 820 shariah
+  ok   individual-dashboard-both-large-amounts 820 conventional-dark
+  ok   individual-dashboard-both-large-amounts 820 shariah-dark
+individual-dashboard-nothing-on-large-amounts
+  ok   individual-dashboard-nothing-on-large-amounts 820 conventional
+  ok   individual-dashboard-nothing-on-large-amounts 820 shariah
+  ok   individual-dashboard-nothing-on-large-amounts 820 conventional-dark
+  ok   individual-dashboard-nothing-on-large-amounts 820 shariah-dark
+borrower-dashboard-large-amounts
+  ok   borrower-dashboard-large-amounts 820 conventional
+  ok   borrower-dashboard-large-amounts 820 shariah
+  ok   borrower-dashboard-large-amounts 820 conventional-dark
+  ok   borrower-dashboard-large-amounts 820 shariah-dark
+individual-cash-flow-large-amounts
+  ok   individual-cash-flow-large-amounts 820 conventional
+  ok   individual-cash-flow-large-amounts 820 shariah
+  ok   individual-cash-flow-large-amounts 820 conventional-dark
+  ok   individual-cash-flow-large-amounts 820 shariah-dark
+borrower-cash-flow-large-amounts
+  ok   borrower-cash-flow-large-amounts 820 conventional
+  ok   borrower-cash-flow-large-amounts 820 shariah
+  ok   borrower-cash-flow-large-amounts 820 conventional-dark
+  ok   borrower-cash-flow-large-amounts 820 shariah-dark
+borrower-kyc-large-amounts
+  ok   borrower-kyc-large-amounts 820 conventional
+  ok   borrower-kyc-large-amounts 820 shariah
+  ok   borrower-kyc-large-amounts 820 conventional-dark
+  ok   borrower-kyc-large-amounts 820 shariah-dark
+individual-kyc-large-amounts
+  ok   individual-kyc-large-amounts 820 conventional
+  ok   individual-kyc-large-amounts 820 shariah
+  ok   individual-kyc-large-amounts 820 conventional-dark
+  ok   individual-kyc-large-amounts 820 shariah-dark
+
+All pages passed.
+exit 0

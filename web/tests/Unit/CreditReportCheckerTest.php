@@ -161,4 +161,24 @@ class CreditReportCheckerTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/interest|guarantee/i', $text);
         }
     }
+
+    /**
+     * TC-69-U35 (found while capturing the report screenshots): a passing identity check read
+     * "The Date of birth matches the application." No detail puts a check's label after "The".
+     */
+    public function test_tc_69_u35_passing_check_details_are_written_in_sentence_case(): void
+    {
+        $report = ['report_number' => 'W-1/2026', 'generated_on' => '2026-11-30', 'name' => 'AISHA IBRAHIM', 'date_of_birth' => '1990-03-12', 'national_id' => 'A990001',
+            'open_accounts' => [], 'closed_accounts' => [], 'overview' => [], 'suits' => 0, 'dishonours' => 0];
+        $application = ['name' => 'Aisha Ibrahim', 'date_of_birth' => '1990-03-12', 'national_id' => 'A990001', 'monthly_debt_repayments' => '0.00'];
+
+        $checks = collect(CreditReportChecker::run($report, $application, CarbonImmutable::parse('2026-12-01'), null))->keyBy('key');
+
+        $this->assertSame('Date of birth matches the application.', $checks['date_of_birth']['detail']);
+        $this->assertSame('National ID matches the application.', $checks['national_id']['detail']);
+        foreach ($checks as $key => $check) {
+            $this->assertTrue($check['passed'], $key);
+            $this->assertDoesNotMatchRegularExpression('/\bThe [A-Z]/', $check['detail'], $key);
+        }
+    }
 }

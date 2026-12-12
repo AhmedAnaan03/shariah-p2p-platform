@@ -186,3 +186,14 @@ export function daysLeftText(days) {
 export function daysLeftLabel(deadline, now = new Date()) {
     return toDate(deadline) === null ? EMPTY : daysLeftText(daysLeft(deadline, now));
 }
+
+/**
+ * A label used inside a sentence: "Salary slip" → "salary slip". A word written in capitals
+ * stays as it is ("MMA credit report", "ID card"), as does a blank value.
+ */
+export function lowerFirst(text) {
+    if (!text) return text ?? '';
+    const [first] = text.split(/\s/, 1);
+    if (first.length > 1 && first === first.toUpperCase() && /[A-Z]/.test(first)) return text;
+    return text.charAt(0).toLowerCase() + text.slice(1);
+}

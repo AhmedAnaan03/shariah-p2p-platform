@@ -354,4 +354,7 @@ Route::middleware(['auth', 'account:'.AccountType::ADMIN])->prefix('admin')->nam
 */
 if (app()->environment('local')) {
     Route::get('/dev/design', fn () => Inertia::render('Dev/Design'))->name('dev.design');
+    // The error pages that can't be reached on purpose (an expired form, a server error,
+    // maintenance), for the accessibility check: the real error, so the real handler draws it.
+    Route::get('/dev/errors/{status}', fn (int $status) => abort($status))->whereIn('status', ['419', '500', '503'])->name('dev.errors');
 }

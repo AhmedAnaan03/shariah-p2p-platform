@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { formatBytes, formatDate } from '../lib/format';
+import { formatBytes, formatDate, lowerFirst } from '../lib/format';
 import { deleteFile } from '../lib/uploads';
 import DocumentRow from './DocumentRow';
 import FileDropzone from './FileDropzone';
@@ -43,7 +43,7 @@ export default function DocumentSlot({ slot, uploadUrl, maxBytes, tooLargeMessag
 
     const rejected = current?.status === 'rejected' && !waiting;
     const id = `file-${slot.type}`;
-    const name = slot.label.charAt(0).toLowerCase() + slot.label.slice(1);
+    const name = lowerFirst(slot.label);
     const value = chosen === undefined ? asFile(shown) : chosen;
 
     function change(file) {

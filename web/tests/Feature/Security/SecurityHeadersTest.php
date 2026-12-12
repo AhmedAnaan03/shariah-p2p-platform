@@ -6,6 +6,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
 use Inertia\ResponseFactory;
@@ -172,7 +173,11 @@ class SecurityHeadersTest extends TestCase
 
     public function test_tc_44_17_an_error_page_keeps_its_styles_under_the_csp(): void
     {
-        $response = $this->get('/no-such-page')->assertNotFound();
+        // Laravel's plain error page, which is still used for a status without a page of its own
+        // (403, 404, 419, 500 and 503 have one: ErrorPagesTest) and when that page can't be built.
+        Route::middleware('web')->get('/_test/too-many', fn () => abort(429));
+
+        $response = $this->get('/_test/too-many')->assertStatus(429);
         preg_match("/'nonce-([A-Za-z0-9]+)'/", $response->headers->get('Content-Security-Policy'), $nonce);
 
         $this->assertSame(2, substr_count($response->getContent(), "<style nonce=\"{$nonce[1]}\">"));

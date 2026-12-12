@@ -56,7 +56,7 @@ export default function PortalLayout({ title, description, breadcrumbs, children
             </a>
 
             <div className="@container/shell min-h-dvh">
-                <div className="grid min-h-dvh grid-cols-1 px-4 pt-4 pb-28 @bp-md/shell:grid-cols-[auto_minmax(0,1fr)] @bp-md/shell:gap-8 @bp-md/shell:pt-6 @bp-md/shell:pr-10 @bp-md/shell:pb-10 @bp-md/shell:pl-6">
+                <div className="grid min-h-dvh grid-cols-1 content-start px-4 pt-4 pb-28 @bp-md/shell:grid-cols-[auto_minmax(0,1fr)] @bp-md/shell:gap-8 @bp-md/shell:pt-6 @bp-md/shell:pr-10 @bp-md/shell:pb-10 @bp-md/shell:pl-6">
                     <div className="z-(--z-nav) @bp-md/shell:sticky @bp-md/shell:top-6 @bp-md/shell:h-(--rail-height) @bp-md/shell:self-start">
                         <NavRail
                             portal={navigation.portal}

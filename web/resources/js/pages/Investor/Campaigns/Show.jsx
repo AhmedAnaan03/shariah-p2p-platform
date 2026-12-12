@@ -18,7 +18,7 @@ import StatusBadge from '../../../components/StatusBadge';
 import Table from '../../../components/Table';
 import Term from '../../../components/Term';
 import TextLink from '../../../components/TextLink';
-import { CAMPAIGN_PAGE_TEXT as TEXT, investorsText } from '../../../lib/campaigns';
+import { CAMPAIGN_PAGE_TEXT as TEXT, investorsText, termRows } from '../../../lib/campaigns';
 import { DEFINITIONS, isShariahContract, MURABAHAH } from '../../../lib/contracts';
 import { daysLeft, daysLeftText, EMPTY, formatDate, formatMoney } from '../../../lib/format';
 import { REPORT_TEXT } from '../../../lib/mudarabah';
@@ -158,8 +158,7 @@ export default function CampaignShow({ campaign, repaymentHistory, risk, health,
                                     ['Tenure', `${campaign.tenure_months} months`, true],
                                     ['Contract', contract],
                                     ['Purpose', campaign.purpose_label],
-                                    ...campaign.terms.map((term) => [term.label, term.value, term.mono]),
-                                    [projected.label, projected.value, true],
+                                    ...termRows(campaign.terms, projected),
                                 ]}
                             />
                             <Alert tone="info" role="note">

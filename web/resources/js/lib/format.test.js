@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanNumberInput, daysLeft, daysLeftLabel, daysLeftText, formatAmount, formatBytes, formatCompactMoney, formatDate, formatMoney, formatPercent, formatTime, initials } from './format';
+import { cleanNumberInput, daysLeft, daysLeftLabel, daysLeftText, formatAmount, formatBytes, formatCompactMoney, formatDate, formatMoney, formatPercent, formatTime, initials, lowerFirst } from './format';
 
 // Each case: [input, expected]. Grouped as blank, invalid and valid input (report table).
 const cases = (fn, table) => it.each(table)('%j → %s', (input, expected) => expect(fn(...[].concat(input))).toBe(expected));
@@ -157,4 +157,20 @@ describe('daysLeft and daysLeftText (PB-16, the campaign card)', () => {
         expect(daysLeft(value, now)).toBe(days);
         expect(daysLeftText(daysLeft(value, now))).toBe(text);
     });
+});
+
+describe('lowerFirst', () => {
+    cases(lowerFirst, [
+        // blank
+        [null, ''],
+        ['', ''],
+        // a word in capitals stays as written
+        ['MMA credit report', 'MMA credit report'],
+        ['ID card (front)', 'ID card (front)'],
+        ['KYC', 'KYC'],
+        // valid
+        ['Salary slip', 'salary slip'],
+        ['Business registration certificate', 'business registration certificate'],
+        ['A', 'a'],
+    ]);
 });
