@@ -6,7 +6,6 @@
     },
     "nav": {
         "label": "Main",
-        "home": "Amanah P2P, back to the top",
         "links": [
             {
                 "href": "#modes",

@@ -41,6 +41,8 @@
 
         <title inertia>{{ $meta['title'] ?? config('app.name') }}</title>
 
+        @include('partials.favicons', ['mode' => $page['props']['mode'] ?? null])
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.jsx'])
         @inertiaHead

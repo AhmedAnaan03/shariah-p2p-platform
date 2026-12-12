@@ -497,6 +497,6 @@ Layouts are persistent (set per page name in `app.jsx`): a page passes its title
 | `Badge`, `StatusBadge`, `RoleBadge`, `ShariahBadge`, `ContractBadge` | Small labels, always with an icon and words |
 | `Card`, `StatCard` / `StatGrid`, `PageHeading`, `DescriptionList`, `BulletList`, `Table`, `OnboardingStepper`, `DocumentList` / `DocumentRow`, `Money`, `Avatar` | Panels and read-only content |
 | `Dialog`, `ConfirmDialog`, `Sheet`, `Tooltip`, `Term`, `Popover`, `DropdownMenu`, `Tabs` | Overlays and navigation (Radix primitives); `Sheet` is v2's side and phone bottom sheet, `Tabs` has underline and segmented variants |
-| `Icon`, `KhatamIcon`, `Wordmark` | Phosphor icons by name (`icons.js`, v2 Lucide names mapped), the khatam on the Shariah-only switch, the placeholder wordmark |
+| `Icon`, `KhatamIcon`, `Logo` | Phosphor icons by name (`icons.js`, v2 Lucide names mapped), the khatam on the Shariah-only switch, the "a." logo linking home (`resources/brand/README.md`) |
 | `AppRoot`, `ModeScope`, `ModeSwitch`, `ModePanel` | The platform mode (conventional / Shariah) and the investor's Shariah-only switch |
 | `AuthLayout`, `PortalLayout`, `NavRail`, `PageHeader`, `SiteHeader`, `PageTransition` | Page frames and the v2 app shell (rail, phone bottom bar, page header) |

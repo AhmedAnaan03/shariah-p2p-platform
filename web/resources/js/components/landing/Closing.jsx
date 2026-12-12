@@ -3,6 +3,7 @@ import { REGISTER_BORROWER, REGISTER_INVESTOR } from '../../landing/copy';
 import Accordion from '../Accordion';
 import Button from '../Button';
 import Icon from '../Icon';
+import Logo from '../Logo';
 import { useLanding } from './LandingContext';
 import Reveal from './Reveal';
 
@@ -97,9 +98,7 @@ export function LandingFooter({ onSection }) {
         <footer className="relative mx-auto w-full max-w-310 px-8 pt-14 pb-14 text-small text-ink-muted max-md:px-5 max-md:pt-8">
             <div className="grid grid-cols-[1.4fr_1fr] gap-12 max-md:grid-cols-1">
                 <div>
-                    <a href="#top" className="lp-logo text-title-lg" onClick={(event) => follow(event, '#top')}>
-                        amanah<span>.</span>
-                    </a>
+                    <Logo wordmark size="lg" href="#top" onClick={(event) => follow(event, '#top')} />
                     <p className="mt-3 max-w-90 text-body">{footer.tagline}</p>
                     <p className="lp-prototype mt-4 inline-flex items-center gap-2 px-3.5 py-2">
                         <Icon name="info" size={16} />

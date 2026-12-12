@@ -1,6 +1,5 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { PLATFORM_NAME } from '../lib/brand';
 import { formatDate } from '../lib/format';
 import cx from '../lib/cx';
 import { applyTheme, systemTheme, useDocumentTheme } from '../lib/theme';
@@ -15,7 +14,7 @@ import Popover from './Popover';
 import Sheet from './Sheet';
 import { linkClasses } from './TextLink';
 import StatusBadge from './StatusBadge';
-import Wordmark from './Wordmark';
+import Logo from './Logo';
 
 /**
  * The top of every portal page in design system v2 (index.d.ts, PageHeader; README, "Layout"):
@@ -27,7 +26,7 @@ import Wordmark from './Wordmark';
  *   <PageHeader title="Marketplace" subtitle="..." breadcrumb={<Breadcrumbs .../>} modeSwitch={...} user={user} />
  *
  * The title is the page's h1. Below 768 px the chips move to a row above the title, beside the
- * "a" placeholder mark (the rail with its mark is a bottom bar there), the title drops to 32 px,
+ * "a." logo (the rail with its logo is a bottom bar there), the title drops to 32 px,
  * and the profile chip shows only the avatar (the name stays its accessible name).
  *
  * PB-65: a Settings button (gear) beside the bell, and a cleaner account menu: a header with the
@@ -44,9 +43,7 @@ export default function PageHeader({ title, subtitle, breadcrumb, modeSwitch, us
         // squeezed the title to nothing and scrolled the page sideways, found by the 820 px check.)
         // The DOM order (title, then chips) is the reading order at any width.
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-3 pb-6 @bp-md/shell:pb-8 @bp-xl/shell:flex-nowrap">
-            <Link href="/" aria-label={`${PLATFORM_NAME}, home`} className="order-1 grid size-12 place-items-center rounded-lg @bp-md/shell:hidden">
-                <Wordmark mark />
-            </Link>
+            <Logo className="order-1 grid size-12 place-items-center rounded-lg @bp-md/shell:hidden" />
 
             <div className="order-3 min-w-0 basis-full @bp-xl/shell:order-1 @bp-xl/shell:basis-auto">
                 {breadcrumb && <div className="mb-2 min-w-0">{breadcrumb}</div>}
